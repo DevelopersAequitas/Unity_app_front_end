@@ -5,6 +5,7 @@ import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../home/data/models/timeline_item_model.dart';
 import '../../../home/domain/entities/timeline_item_entity.dart';
+import '../models/follower_model.dart';
 import '../models/profile_model.dart';
 
 abstract class ProfileRemoteDataSource {
@@ -15,6 +16,9 @@ abstract class ProfileRemoteDataSource {
   Future<List<TimelineItemEntity>> getSavedPosts({int page = 1});
   Future<List<Map<String, dynamic>>> getSavedPostsRaw({int page = 1});
   Future<String> uploadFile(File file, {void Function(double progress)? onProgress});
+  Future<List<FollowerModel>> getFollowers({String? userId, int page = 1, String? search});
+  Future<void> followUser(String userId);
+  Future<void> unfollowUser(String userId);
 }
 
 class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -195,6 +199,91 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
         throw e.error as ApiException;
       }
       throw ApiException(message: e.message ?? 'Failed to upload file');
+    }
+  }
+
+  @override
+  Future<List<FollowerModel>> getFollowers({
+    String? userId,
+    int page = 1,
+    String? search,
+  }) async {
+    try {
+      final response = await dioClient.dio.get(
+        ApiEndpoints.myFollowers,
+        queryParameters: {
+          'page': page,
+          'per_page': 30,
+          if (search != null && search.trim().isNotEmpty) 'q': search.trim(),
+        },
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = response.data;
+        List<dynamic> raw = [];
+        if (data is Map<String, dynamic>) {
+          final inner = data['data'];
+          if (inner is List) {
+            raw = inner;
+          } else if (inner is Map<String, dynamic>) {
+            raw = (inner['items'] ?? inner['data'] ?? inner['followers'] ?? inner['users']) as List? ?? [];
+          } else if (data['items'] is List) {
+            raw = data['items'] as List;
+          } else if (data['followers'] is List) {
+            raw = data['followers'] as List;
+          }
+        } else if (data is List) {
+          raw = data;
+        }
+
+        return raw
+            .whereType<Map>()
+            .map((item) => FollowerModel.fromJson(Map<String, dynamic>.from(item)))
+            .where((f) => f.id.isNotEmpty)
+            .toList();
+      }
+      return [];
+    } on DioException catch (e) {
+      if (e.error is ApiException) {
+        throw e.error as ApiException;
+      }
+      throw ApiException(message: e.message ?? 'Failed to load followers');
+    }
+  }
+
+  @override
+  Future<void> followUser(String userId) async {
+    try {
+      final response = await dioClient.dio.post(ApiEndpoints.followUser(userId));
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        throw ApiException(
+          message: 'Failed to follow user',
+          statusCode: response.statusCode,
+        );
+      }
+    } on DioException catch (e) {
+      if (e.error is ApiException) {
+        throw e.error as ApiException;
+      }
+      throw ApiException(message: e.message ?? 'Failed to follow user');
+    }
+  }
+
+  @override
+  Future<void> unfollowUser(String userId) async {
+    try {
+      final response = await dioClient.dio.delete(ApiEndpoints.unfollowUser(userId));
+      if (response.statusCode != 200 && response.statusCode != 204) {
+        throw ApiException(
+          message: 'Failed to unfollow user',
+          statusCode: response.statusCode,
+        );
+      }
+    } on DioException catch (e) {
+      if (e.error is ApiException) {
+        throw e.error as ApiException;
+      }
+      throw ApiException(message: e.message ?? 'Failed to unfollow user');
     }
   }
 }

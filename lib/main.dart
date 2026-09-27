@@ -1,12 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'app.dart';
 import 'app/app_config.dart';
 import 'app/configs/peers_global_config.dart';
 import 'core/cache/app_cache_keys.dart';
 import 'core/di/app_dependencies.dart';
+import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Firebase
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (e) {
+    debugPrint('[Firebase] Initialization note/warning: $e');
+  }
 
   // Default to Peers Global configuration
   if (!AppConfig.isInitialized) {

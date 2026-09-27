@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_avatar.dart';
 import '../../../../features/peers/domain/entities/peer_entity.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 
 class AskMatchPeerHeader extends StatelessWidget {
   final PeerEntity peer;
@@ -17,8 +19,10 @@ class AskMatchPeerHeader extends StatelessWidget {
 
     return InkWell(
       onTap: () {
+        final currentUserId = context.read<ProfileBloc?>()?.state.profile?.id;
+        final isCurrentUser = currentUserId != null && currentUserId == peer.id;
         Navigator.of(context).pushNamed(
-          AppRoutes.peerProfile,
+          isCurrentUser ? AppRoutes.profile : AppRoutes.peerProfile,
           arguments: peer,
         );
       },

@@ -62,22 +62,14 @@ class RegisterStep1View extends StatelessWidget {
                 children: [
                   const SizedBox(height: 12),
                   Text(
-                    "Let's get started",
+                    "Welcome to new world of collaborations",
                     style: AppTypography.titleLarge.copyWith(
                       color: primaryTextColor,
-                      fontSize: 22,
+                      fontSize: 18,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Welcome to new world of collaborations',
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: AppColor.primaryBlue,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 13,
-                    ),
-                  ),
+
                   const SizedBox(height: 4),
                   Text(
                     'Tell us a few basic details to create your account.',
@@ -130,7 +122,9 @@ class RegisterStep1View extends StatelessWidget {
                   const SizedBox(height: 14),
                   RegisterDropdownField(
                     hintText: 'Date of birth',
-                    value: dob != null && dob!.isNotEmpty ? AppDateFormatter.format(dob) : null,
+                    value: dob != null && dob!.isNotEmpty
+                        ? AppDateFormatter.format(dob)
+                        : null,
                     prefixIcon: const Icon(
                       Icons.calendar_today_outlined,
                       size: 20,

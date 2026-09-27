@@ -1,6 +1,10 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:lottie/lottie.dart';
+import '../../firebase_options.dart';
 import '../services/app_update_service.dart';
 import '../services/local_notification_service.dart';
+import '../services/push_notification_service.dart';
 import 'package:unity_app/features/circles/domain/usecases/cancel_circle_join_request_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_category_subcategories_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_circle_closed_categories_usecase.dart';
@@ -220,6 +224,7 @@ import '../../features/auth/domain/usecases/get_cached_auth_usecase.dart';
 import '../../features/auth/domain/usecases/get_main_categories_usecase.dart';
 import '../../features/auth/domain/usecases/get_registration_draft_usecase.dart';
 import '../../features/auth/domain/usecases/get_subcategories_usecase.dart';
+import '../../features/auth/domain/usecases/login_with_password_usecase.dart';
 import '../../features/auth/domain/usecases/logout_usecase.dart';
 import '../../features/auth/domain/usecases/register_usecase.dart';
 import '../../features/auth/domain/usecases/request_otp_usecase.dart';
@@ -272,6 +277,7 @@ import '../../features/profile/data/datasources/profile_local_datasource.dart';
 import '../../features/profile/data/datasources/profile_remote_datasource.dart';
 import '../../features/profile/data/repositories_impl/profile_repository_impl.dart';
 import '../../features/profile/domain/repositories/profile_repository.dart';
+import '../../features/profile/domain/usecases/get_followers_usecase.dart';
 import '../../features/profile/domain/usecases/get_profile_usecase.dart';
 import '../../features/profile/domain/usecases/get_saved_posts_usecase.dart';
 import '../../features/profile/domain/usecases/get_user_posts_usecase.dart';
@@ -339,6 +345,7 @@ class AppDependencies {
   final HomeRepository homeRepository;
   final PeersRepository peersRepository;
   final ProfileRepository profileRepository;
+  final GetFollowersUseCase getFollowersUseCase;
   final NotificationsRepository notificationsRepository;
   final CirclesRepository circlesRepository;
   final MembershipRepository membershipRepository;
@@ -458,6 +465,7 @@ class AppDependencies {
   final RequestWhatsappOtpUseCase requestWhatsappOtpUseCase;
   final VerifyOtpUseCase verifyOtpUseCase;
   final VerifyWhatsappOtpUseCase verifyWhatsappOtpUseCase;
+  final LoginWithPasswordUseCase loginWithPasswordUseCase;
   final GetCachedAuthUseCase getCachedAuthUseCase;
   final LogoutUseCase logoutUseCase;
   final RegisterUseCase registerUseCase;
@@ -663,6 +671,7 @@ class AppDependencies {
     required this.homeRepository,
     required this.peersRepository,
     required this.profileRepository,
+    required this.getFollowersUseCase,
     required this.notificationsRepository,
     required this.circlesRepository,
     required this.membershipRepository,
@@ -698,6 +707,7 @@ class AppDependencies {
     required this.requestWhatsappOtpUseCase,
     required this.verifyOtpUseCase,
     required this.verifyWhatsappOtpUseCase,
+    required this.loginWithPasswordUseCase,
     required this.getCachedAuthUseCase,
     required this.logoutUseCase,
     required this.registerUseCase,
@@ -852,6 +862,17 @@ class AppDependencies {
   });
 
   static Future<AppDependencies> initialize() async {
+    // Ensure Firebase is initialized for all entry points / flavors
+    try {
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
+      }
+    } catch (e) {
+      debugPrint('[Firebase] AppDependencies init note/warning: $e');
+    }
+
     // Initialize deep linking service, local notification service, and network connectivity listener
     await Future.wait([
       DeepLinkService.instance.init(),
@@ -868,6 +889,13 @@ class AppDependencies {
 
     // Network Client
     final dioClient = DioClient(cacheStore: cacheStore);
+
+    // Push Notification Service (FCM & local notifications)
+    PushNotificationService.instance.initDependencies(
+      dioClient: dioClient,
+      cacheStore: cacheStore,
+    );
+    PushNotificationService.instance.init();
 
     // Contacts Sync Service
     ContactsSyncService.instance.init(
@@ -1207,6 +1235,7 @@ class AppDependencies {
     final requestWhatsappOtpUseCase = RequestWhatsappOtpUseCase(authRepository);
     final verifyOtpUseCase = VerifyOtpUseCase(authRepository);
     final verifyWhatsappOtpUseCase = VerifyWhatsappOtpUseCase(authRepository);
+    final loginWithPasswordUseCase = LoginWithPasswordUseCase(authRepository);
     final getCachedAuthUseCase = GetCachedAuthUseCase(authRepository);
     final logoutUseCase = LogoutUseCase(authRepository);
     final registerUseCase = RegisterUseCase(authRepository);
@@ -1286,6 +1315,7 @@ class AppDependencies {
 
     // Profile UseCases
     final getProfileUseCase = GetProfileUseCase(profileRepository);
+    final getFollowersUseCase = GetFollowersUseCase(profileRepository);
     final updateProfileUseCase = UpdateProfileUseCase(profileRepository);
     final getUserPostsUseCase = GetUserPostsUseCase(profileRepository);
     final getSavedPostsUseCase = GetSavedPostsUseCase(profileRepository);
@@ -1528,6 +1558,7 @@ class AppDependencies {
       homeRepository: homeRepository,
       peersRepository: peersRepository,
       profileRepository: profileRepository,
+      getFollowersUseCase: getFollowersUseCase,
       notificationsRepository: notificationsRepository,
       circlesRepository: circlesRepository,
       getMyCirclesUseCase: getMyCirclesUseCase,
@@ -1549,6 +1580,7 @@ class AppDependencies {
       requestWhatsappOtpUseCase: requestWhatsappOtpUseCase,
       verifyOtpUseCase: verifyOtpUseCase,
       verifyWhatsappOtpUseCase: verifyWhatsappOtpUseCase,
+      loginWithPasswordUseCase: loginWithPasswordUseCase,
       getCachedAuthUseCase: getCachedAuthUseCase,
       logoutUseCase: logoutUseCase,
       registerUseCase: registerUseCase,

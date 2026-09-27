@@ -251,6 +251,7 @@ class _HomeScreenState extends State<HomeScreen> {
           backgroundColor: _currentNavIndex == 4 ? Colors.black : null,
           foregroundColor: _currentNavIndex == 4 ? Colors.white : null,
           showSearch: _currentNavIndex != 4,
+          showQr: _currentNavIndex != 4,
           showChat: _currentNavIndex != 4,
           showNotifications: _currentNavIndex != 4,
           showProfile: _currentNavIndex != 4,

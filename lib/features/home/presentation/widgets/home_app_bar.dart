@@ -14,12 +14,14 @@ import '../../../notifications/presentation/bloc/notifications_state.dart';
 /// status bar safe-area, system overlay style, and elevation are all handled
 /// correctly by the Scaffold. The brand toolbar content is placed inside.
 class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
+  final VoidCallback? onQrTap;
   final VoidCallback? onSearchTap;
   final VoidCallback? onNotificationsTap;
   final VoidCallback? onProfileTap;
 
   const HomeAppBar({
     super.key,
+    this.onQrTap,
     this.onSearchTap,
     this.onNotificationsTap,
     this.onProfileTap,
@@ -56,6 +58,12 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
       titleSpacing: 16,
       title: const PeersLogo(iconSize: 30, showText: true),
       actions: [
+        _AppBarIconButton(
+          icon: Icons.qr_code_scanner_rounded,
+          color: iconColor,
+          onTap: onQrTap ??
+              () => Navigator.of(context).pushNamed(AppRoutes.qrCode),
+        ),
         _AppBarIconButton(
           icon: Icons.search_rounded,
           color: iconColor,

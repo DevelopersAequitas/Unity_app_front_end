@@ -38,9 +38,17 @@ class PeerModel {
   });
 
   factory PeerModel.fromJson(Map<String, dynamic> json) {
-    final userMap = json['user'] is Map
-        ? json['user'] as Map<String, dynamic>
-        : (json['member'] is Map ? json['member'] as Map<String, dynamic> : json);
+    final userMap = json['follower'] is Map
+        ? json['follower'] as Map<String, dynamic>
+        : (json['user'] is Map
+            ? json['user'] as Map<String, dynamic>
+            : (json['member'] is Map
+                ? json['member'] as Map<String, dynamic>
+                : (json['peer'] is Map
+                    ? json['peer'] as Map<String, dynamic>
+                    : (json['following'] is Map
+                        ? json['following'] as Map<String, dynamic>
+                        : json))));
 
     final fName = userMap['first_name']?.toString() ?? '';
     final lName = userMap['last_name']?.toString() ?? '';
@@ -171,9 +179,12 @@ class PeerModel {
       firstName: fName.isNotEmpty ? fName : null,
       lastName: lName.isNotEmpty ? lName : null,
       profilePhotoUrl: userMap['profile_photo_url']?.toString() ??
+          userMap['profile_image_url']?.toString() ??
           userMap['profile_photo_image']?.toString() ??
+          userMap['profile_image']?.toString() ??
           userMap['avatar']?.toString() ??
-          json['profile_photo_url']?.toString(),
+          json['profile_photo_url']?.toString() ??
+          json['profile_image_url']?.toString(),
       companyName: userMap['company_name']?.toString() ??
           userMap['company']?.toString() ??
           json['company_name']?.toString(),

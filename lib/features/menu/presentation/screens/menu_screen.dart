@@ -22,7 +22,6 @@ import 'activity_summary_screen.dart';
 import 'blocked_users_screen.dart';
 import 'circulars_screen.dart';
 import 'event_gallery_screen.dart';
-import 'event_videos_screen.dart';
 import 'feedback_screen.dart';
 import 'invoice_list_screen.dart';
 import 'settings_screen.dart';
@@ -62,8 +61,9 @@ class _MenuScreenState extends State<MenuScreen> {
   void _shareApp() {
     SharePlus.instance.share(
       ShareParams(
-        text: 'Join Peers Global Unity — the premier entrepreneur collaboration network! https://peersglobal.com',
-        subject: 'Peers Global Unity',
+        text:
+            'Join Peers Global — World\'s first community of collaborations! https://peersglobal.com',
+        subject: 'Peers Global',
       ),
     );
   }
@@ -100,7 +100,6 @@ class _MenuScreenState extends State<MenuScreen> {
                     MenuItemTile(icon: Icons.palette_outlined, title: 'Welcome Creative', iconColor: AppColor.primaryBlue, onTap: () => _navigateTo(const WelcomeCreativeTemplateScreen())),
                     MenuItemTile(icon: Icons.campaign_outlined, title: 'Circulars & Notices', iconColor: AppColor.primaryBlue, badgeCount: s.unreadCircularsCount, onTap: () => _navigateTo(const CircularsScreen())),
                     MenuItemTile(icon: Icons.photo_library_outlined, title: 'Event Gallery', iconColor: AppColor.primaryPink, onTap: () => _navigateTo(const EventGalleryScreen())),
-                    MenuItemTile(icon: Icons.play_circle_outline_rounded, title: 'Event Videos', iconColor: AppColor.primaryBlue, onTap: () => _navigateTo(const EventVideosScreen())),
                     MenuItemTile(icon: Icons.school_outlined, title: 'Tutorials & Guides', iconColor: AppColor.primaryPink, onTap: () => _navigateTo(const TutorialsScreen())),
                   ],
                 ),

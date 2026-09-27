@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity_app/features/asks/domain/entities/ask_item_entity.dart';
+import 'package:unity_app/features/home/presentation/screens/brand_partner_details_screen.dart';
 import 'package:unity_app/features/peers/domain/entities/peer_entity.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
@@ -103,7 +104,7 @@ import '../../features/highlights/presentation/screens/leadership_role_screen.da
 import '../../features/highlights/presentation/screens/partner_with_us_screen.dart';
 import '../../features/highlights/presentation/screens/register_visitor_screen.dart';
 import '../../features/highlights/presentation/screens/life_impact_screen.dart';
-import '../../features/menu/presentation/screens/event_videos_screen.dart';
+import '../../features/menu/presentation/screens/event_gallery_screen.dart';
 import '../../features/menu/presentation/screens/tutorials_screen.dart';
 import '../../features/menu/presentation/screens/circulars_screen.dart';
 import '../../features/highlights/presentation/screens/welcome_creative_template_screen.dart';
@@ -135,8 +136,8 @@ import '../../features/events/presentation/screens/my_events_screen.dart';
 import '../../features/events/presentation/screens/event_qr_ticket_screen.dart';
 import '../../features/highlights/presentation/screens/highlights_screen.dart';
 import '../../features/shorts/presentation/screens/shorts_screen.dart';
-import '../../features/home/presentation/screens/brand_partner_details_screen.dart';
 import '../../features/home/domain/entities/brand_partner_entity.dart';
+import '../../features/qr/presentation/screens/peers_qr_screen.dart';
 
 class AppRoutes {
   AppRoutes._();
@@ -231,6 +232,8 @@ class AppRoutes {
   static const String openAsks = '/open-asks';
   static const String shorts = '/shorts';
   static const String highlights = '/highlights';
+  static const String qrCode = '/qr-code';
+  static const String qrScanner = '/qr-code';
 
   // Profile Edit Screens
   static const String editProfileOverview = '/edit-profile-overview';
@@ -397,6 +400,8 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.followers:
+      case '/follow_requested':
+      case '/follow-requested':
         String? userId;
         String? userName;
         if (settings.arguments is String) {
@@ -411,6 +416,47 @@ class AppRouter {
         }
         return MaterialPageRoute(
           builder: (_) => FollowersScreen(userId: userId, userName: userName),
+          settings: settings,
+        );
+      case AppRoutes.postDetails:
+      case '/post_detail':
+      case '/post-detail':
+        String peerId = '';
+        if (settings.arguments is String) {
+          peerId = settings.arguments as String;
+        } else if (settings.arguments is Map) {
+          final map = settings.arguments as Map;
+          peerId = (map['actor_id'] ?? map['author_id'] ?? map['member_id'] ?? map['user_id'] ?? map['peer_id'] ?? map['profile_id'] ?? map['id'] ?? '').toString();
+        }
+        if (peerId.isNotEmpty) {
+          return MaterialPageRoute(
+            builder: (context) => BlocProvider(
+              create: (ctx) => PeerProfileBloc(
+                getMemberProfileUseCase: ctx.read<GetMemberProfileUseCase>(),
+                getMemberPostsUseCase: ctx.read<GetMemberPostsUseCase>(),
+                getMemberIntroducedPeersUseCase: ctx
+                    .read<GetMemberIntroducedPeersUseCase>(),
+                followUserUseCase: ctx.read<FollowUserUseCase>(),
+                unfollowUserUseCase: ctx.read<UnfollowUserUseCase>(),
+                sendConnectionRequestUseCase: ctx
+                    .read<SendConnectionRequestUseCase>(),
+                cancelSentConnectionRequestUseCase: ctx
+                    .read<CancelSentConnectionRequestUseCase>(),
+                togglePeerBookmarkUseCase: ctx.read<TogglePeerBookmarkUseCase>(),
+                removeConnectionUseCase: ctx.read<RemoveConnectionUseCase>(),
+                togglePostLikeUseCase: ctx.read<TogglePostLikeUseCase>(),
+                togglePostSaveUseCase: ctx.read<TogglePostSaveUseCase>(),
+                blockPeerUseCase: ctx.read<BlockPeerUseCase>(),
+                unblockPeerUseCase: ctx.read<UnblockPeerUseCase>(),
+                getPeerBlockStatusUseCase: ctx.read<GetPeerBlockStatusUseCase>(),
+              ),
+              child: PeerProfileScreen(peerId: peerId),
+            ),
+            settings: settings,
+          );
+        }
+        return MaterialPageRoute(
+          builder: (_) => const HomeScreen(),
           settings: settings,
         );
       case AppRoutes.createPost:
@@ -429,6 +475,8 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.circles:
+      case '/circle_join_requests':
+      case '/circle-join-requests':
         return MaterialPageRoute(
           builder: (_) => const CirclesScreen(),
           settings: settings,
@@ -582,6 +630,9 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.p2pMeetings:
+      case '/p2p_meetings':
+      case '/activity_p2p_meeting':
+      case '/p2p_meeting_request':
         int initialTab = 0;
         int initialSubTab = 0;
         if (settings.arguments is int) {
@@ -1057,7 +1108,9 @@ class AppRouter {
       case AppRoutes.myAsks:
       case AppRoutes.openAsks:
       case AppRoutes.openRequirements:
-        int initialTab = (settings.name == AppRoutes.myAsks) ? 1 : 0;
+        int initialTab = (settings.name == AppRoutes.myAsks)
+            ? 2
+            : ((settings.name == AppRoutes.peersFeed) ? 1 : 0);
         String? highlightAskId;
         if (settings.arguments is int) {
           initialTab = settings.arguments as int;
@@ -1065,7 +1118,9 @@ class AppRouter {
           final map = settings.arguments as Map;
           initialTab = (map['initialTab'] ??
               map['initialTabIndex'] ??
-              ((settings.name == AppRoutes.myAsks) ? 1 : 0)) as int;
+              ((settings.name == AppRoutes.myAsks)
+                  ? 2
+                  : ((settings.name == AppRoutes.peersFeed) ? 1 : 0))) as int;
           highlightAskId =
               (map['highlightAskId'] ?? map['askId'] ?? map['id'])?.toString();
         } else if (settings.arguments is String) {
@@ -1131,6 +1186,8 @@ class AppRouter {
         );
       case AppRoutes.lifeImpact:
       case AppRoutes.impactScore:
+      case '/life_impact':
+      case '/impact_received':
         final initialTab = settings.arguments is int
             ? settings.arguments as int
             : 0;
@@ -1153,6 +1210,7 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.eventDetail:
+      case '/event_detail':
         EventEntity? event;
         if (settings.arguments is EventEntity) {
           event = settings.arguments as EventEntity;
@@ -1233,7 +1291,7 @@ class AppRouter {
         );
       case AppRoutes.eventVideos:
         return MaterialPageRoute(
-          builder: (_) => const EventVideosScreen(),
+          builder: (_) => const EventGalleryScreen(initialTabIndex: 2),
           settings: settings,
         );
       case AppRoutes.myNetwork:
@@ -1272,6 +1330,7 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.circulars:
+      case '/circular':
         return MaterialPageRoute(
           builder: (_) => const CircularsScreen(),
           settings: settings,
@@ -1544,6 +1603,18 @@ class AppRouter {
       case AppRoutes.ticketHistory:
         return MaterialPageRoute(
           builder: (_) => const TicketHistoryScreen(),
+          settings: settings,
+        );
+      case AppRoutes.qrCode:
+        int initialTab = 0;
+        if (settings.arguments is int) {
+          initialTab = settings.arguments as int;
+        } else if (settings.arguments is Map) {
+          final map = settings.arguments as Map;
+          initialTab = map['tab'] as int? ?? 0;
+        }
+        return MaterialPageRoute(
+          builder: (_) => PeersQrScreen(initialTabIndex: initialTab),
           settings: settings,
         );
       default:

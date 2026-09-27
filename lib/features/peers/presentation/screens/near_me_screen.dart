@@ -1,8 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_common_bar.dart';
@@ -24,10 +25,12 @@ class NearMeScreen extends StatefulWidget {
 }
 
 class _NearMeScreenState extends State<NearMeScreen> {
-  final MapController _mapController = MapController();
+  final Completer<GoogleMapController> _mapController =
+      Completer<GoogleMapController>();
   bool _showRadiusSelector = false;
+  LatLng? _lastCenteredPosition;
 
-  // Default coordinate center (Ahmedabad / user city)
+  // Default coordinate center (Ahmedabad / user city fallback)
   static const LatLng _defaultCenter = LatLng(23.0225, 72.5714);
 
   @override
@@ -41,10 +44,17 @@ class _NearMeScreenState extends State<NearMeScreen> {
     }
   }
 
-  @override
-  void dispose() {
-    _mapController.dispose();
-    super.dispose();
+  Future<void> _moveCamera(LatLng target, {double zoom = 13.0}) async {
+    if (_mapController.isCompleted) {
+      try {
+        final controller = await _mapController.future;
+        await controller.animateCamera(
+          CameraUpdate.newCameraPosition(
+            CameraPosition(target: target, zoom: zoom),
+          ),
+        );
+      } catch (_) {}
+    }
   }
 
   @override
@@ -68,118 +78,109 @@ class _NearMeScreenState extends State<NearMeScreen> {
               actions: [
                 // Eye / Filter Radius button
                 IconButton(
-            icon: Icon(
-              _showRadiusSelector
-                  ? Icons.visibility_rounded
-                  : Icons.visibility_outlined,
-              size: 22,
-              color: _showRadiusSelector ? AppColor.primaryBlue : iconColor,
+                  icon: Icon(
+                    _showRadiusSelector
+                        ? Icons.visibility_rounded
+                        : Icons.visibility_outlined,
+                    size: 22,
+                    color: _showRadiusSelector ? AppColor.primaryBlue : iconColor,
+                  ),
+                  tooltip: 'Toggle Radius Filter',
+                  onPressed: () {
+                    setState(() => _showRadiusSelector = !_showRadiusSelector);
+                  },
+                ),
+                // Refresh button
+                IconButton(
+                  icon: Icon(Icons.refresh_rounded, size: 24, color: iconColor),
+                  tooltip: 'Refresh Nearby',
+                  onPressed: () {
+                    context.read<NearMeBloc>().add(
+                          const NearMeFetchRequested(refresh: true),
+                        );
+                  },
+                ),
+                const SizedBox(width: 4),
+              ],
             ),
-            tooltip: 'Toggle Radius Filter',
-            onPressed: () {
-              setState(() => _showRadiusSelector = !_showRadiusSelector);
-            },
-          ),
-          // Refresh button
-          IconButton(
-            icon: Icon(Icons.refresh_rounded, size: 24, color: iconColor),
-            tooltip: 'Refresh Nearby',
-            onPressed: () {
-              context.read<NearMeBloc>().add(
-                const NearMeFetchRequested(refresh: true),
-              );
-            },
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: BlocBuilder<NearMeBloc, NearMeState>(
+      body: BlocConsumer<NearMeBloc, NearMeState>(
+        listener: (context, state) {
+          if (state.userLatitude != null &&
+              state.userLongitude != null &&
+              state.userLatitude != 0) {
+            final userPos = LatLng(state.userLatitude!, state.userLongitude!);
+            if (_lastCenteredPosition == null) {
+              _lastCenteredPosition = userPos;
+              _moveCamera(userPos, zoom: 13.5);
+            }
+          }
+        },
         builder: (context, state) {
-          final userCenter =
-              (state.userLatitude != null &&
+          final userCenter = (state.userLatitude != null &&
                   state.userLongitude != null &&
                   state.userLatitude != 0)
               ? LatLng(state.userLatitude!, state.userLongitude!)
               : _defaultCenter;
 
+          final markers = _buildGoogleMarkers(state, userCenter);
+          final circles = _buildGoogleCircles(state, userCenter);
+
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Half: Map View with Pins & Compass
+              // Top Half: Google Map View with Pins & Controls
               SizedBox(
                 height: 270,
                 child: Stack(
                   children: [
-                    FlutterMap(
-                      mapController: _mapController,
-                      options: MapOptions(
-                        initialCenter: userCenter,
-                        initialZoom: 12.5,
-                        minZoom: 4,
-                        maxZoom: 18,
+                    GoogleMap(
+                      initialCameraPosition: CameraPosition(
+                        target: userCenter,
+                        zoom: 13.0,
                       ),
-                      children: [
-                        TileLayer(
-                          urlTemplate:
-                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'com.peersglobal.unity_app',
-                        ),
-                        MarkerLayer(
-                          markers: _buildMapMarkers(state, userCenter),
-                        ),
-                      ],
+                      markers: markers,
+                      circles: circles,
+                      myLocationEnabled: true,
+                      myLocationButtonEnabled: false,
+                      zoomControlsEnabled: false,
+                      mapToolbarEnabled: false,
+                      onMapCreated: (controller) {
+                        if (!_mapController.isCompleted) {
+                          _mapController.complete(controller);
+                        }
+                      },
                     ),
 
-                    // Top Left Floating Compass
+                    // Top Right Re-center button
                     Positioned(
                       top: 14,
-                      left: 14,
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: AppColor.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.12),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
+                      right: 14,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => _moveCamera(userCenter, zoom: 14.0),
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: AppColor.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.15),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                        child: Center(
-                          child: Transform.rotate(
-                            angle: -0.3,
-                            child: const Icon(
-                              Icons.navigation_rounded,
-                              size: 20,
-                              color: AppColor.error,
+                            child: const Center(
+                              child: Icon(
+                                Icons.my_location_rounded,
+                                size: 20,
+                                color: AppColor.primaryBlue,
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    // Bottom Left Map Provider Attribution
-                    Positioned(
-                      bottom: 8,
-                      left: 10,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColor.white.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text(
-                          '© OpenStreetMap',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: AppColor.lightTextSecondary,
                           ),
                         ),
                       ),
@@ -223,21 +224,21 @@ class _NearMeScreenState extends State<NearMeScreen> {
                       'Nearby Peers',
                       style: TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                         color: AppColor.lightTextPrimary,
                         letterSpacing: -0.2,
                       ),
                     ),
-                    // const Spacer(),
-                    // if (state.nearbyPeers.isNotEmpty)
-                    //   Text(
-                    //     '${state.nearbyPeers.length} Peers found',
-                    //     style: const TextStyle(
-                    //       fontSize: 12,
-                    //       fontWeight: FontWeight.w600,
-                    //       color: AppColor.lightTextSecondary,
-                    //     ),
-                    //   ),
+                    const Spacer(),
+                    if (state.nearbyPeers.isNotEmpty)
+                      Text(
+                        '${state.nearbyPeers.length} Peers found',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColor.lightTextSecondary,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -248,115 +249,123 @@ class _NearMeScreenState extends State<NearMeScreen> {
                   color: AppColor.primaryBlue,
                   onRefresh: () async {
                     context.read<NearMeBloc>().add(
-                      const NearMeFetchRequested(refresh: true),
-                    );
+                          const NearMeFetchRequested(refresh: true),
+                        );
                   },
-                  child:
-                      state.status == NearMeStatus.loading &&
+                  child: state.status == NearMeStatus.loading &&
                           state.nearbyPeers.isEmpty
                       ? const PeersSkeletonLoader()
                       : state.status == NearMeStatus.failure &&
-                          state.nearbyPeers.isEmpty
-                      ? AppErrorView(
-                          title: 'Unable to Load Nearby Peers',
-                          message: state.errorMessage,
-                          onRetry: () => context.read<NearMeBloc>().add(
-                                const NearMeFetchRequested(refresh: true),
-                              ),
-                          screenName: 'Near Me',
-                        )
-                      : state.nearbyPeers.isEmpty
-                      ? _buildEmptyState()
-                      : NotificationListener<ScrollNotification>(
-                          onNotification: (notification) {
-                            if (notification is ScrollUpdateNotification) {
-                              if (notification.metrics.pixels >=
-                                  notification.metrics.maxScrollExtent - 200) {
-                                context.read<NearMeBloc>().add(
-                                  const NearMeLoadMoreRequested(),
-                                );
-                              }
-                            }
-                            return false;
-                          },
-                          child: ListView.builder(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            itemCount:
-                                state.nearbyPeers.length +
-                                (state.isLoadingMore ? 1 : 0),
-                            itemBuilder: (context, index) {
-                              if (index >= state.nearbyPeers.length) {
-                                return const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 20),
-                                  child: Center(
-                                    child: SizedBox(
-                                      width: 24,
-                                      height: 24,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: AppColor.primaryBlue,
-                                      ),
-                                    ),
+                              state.nearbyPeers.isEmpty
+                          ? AppErrorView(
+                              title: 'Unable to Load Nearby Peers',
+                              message: state.errorMessage,
+                              onRetry: () => context.read<NearMeBloc>().add(
+                                    const NearMeFetchRequested(refresh: true),
                                   ),
-                                );
-                              }
-                              final peer = state.nearbyPeers[index];
-                              return NearMePeerCard(
-                                key: ValueKey('${peer.id}_${peer.isFollowing}_${peer.isBookmarked}_${peer.connectionStatus}'),
-                                peer: peer,
-                                onConnect: () {
-                                  context.read<NearMeBloc>().add(
-                                        NearMeConnectRequested(peer.id),
+                              screenName: 'Near Me',
+                            )
+                          : state.nearbyPeers.isEmpty
+                              ? _buildEmptyState()
+                              : NotificationListener<ScrollNotification>(
+                                  onNotification: (notification) {
+                                    if (notification is ScrollUpdateNotification) {
+                                      if (notification.metrics.pixels >=
+                                          notification.metrics.maxScrollExtent - 200) {
+                                        context.read<NearMeBloc>().add(
+                                              const NearMeLoadMoreRequested(),
+                                            );
+                                      }
+                                    }
+                                    return false;
+                                  },
+                                  child: ListView.builder(
+                                    physics: const AlwaysScrollableScrollPhysics(),
+                                    itemCount: state.nearbyPeers.length +
+                                        (state.isLoadingMore ? 1 : 0),
+                                    itemBuilder: (context, index) {
+                                      if (index >= state.nearbyPeers.length) {
+                                        return const Padding(
+                                          padding: EdgeInsets.symmetric(vertical: 20),
+                                          child: Center(
+                                            child: SizedBox(
+                                              width: 24,
+                                              height: 24,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: AppColor.primaryBlue,
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                      final peer = state.nearbyPeers[index];
+                                      return NearMePeerCard(
+                                        key: ValueKey(
+                                            '${peer.id}_${peer.isFollowing}_${peer.isBookmarked}_${peer.connectionStatus}'),
+                                        peer: peer,
+                                        onConnect: () {
+                                          context.read<NearMeBloc>().add(
+                                                NearMeConnectRequested(peer.id),
+                                              );
+                                        },
+                                        onFollow: () {
+                                          context.read<NearMeBloc>().add(
+                                                NearMeFollowToggled(
+                                                  peerId: peer.id,
+                                                  isCurrentlyFollowing:
+                                                      peer.isFollowing,
+                                                ),
+                                              );
+                                        },
+                                        onScheduleP2P: () {
+                                          Navigator.pushNamed(
+                                            context,
+                                            AppRoutes.addP2pMeeting,
+                                            arguments: peer,
+                                          );
+                                        },
+                                        onBookmark: () {
+                                          context.read<NearMeBloc>().add(
+                                                NearMeBookmarkToggled(
+                                                  peerId: peer.id,
+                                                  isCurrentlyBookmarked:
+                                                      peer.isBookmarked,
+                                                ),
+                                              );
+                                        },
+                                        onMessage: () {
+                                          Navigator.pushNamed(
+                                            context,
+                                            AppRoutes.directChat,
+                                            arguments: {
+                                              'peer_id': peer.id,
+                                              'peer_name': peer.displayName,
+                                              'peer_avatar': peer.profilePhotoUrl,
+                                            },
+                                          );
+                                        },
+                                        onTap: () {
+                                          // Move camera to peer on map
+                                          final pLat = peer.latitude != 0
+                                              ? peer.latitude
+                                              : userCenter.latitude;
+                                          final pLng = peer.longitude != 0
+                                              ? peer.longitude
+                                              : userCenter.longitude;
+                                          _moveCamera(LatLng(pLat, pLng), zoom: 15.0);
+
+                                          NearMeDirectionsSheet.show(
+                                            context,
+                                            peer: peer,
+                                            userLatitude: state.userLatitude,
+                                            userLongitude: state.userLongitude,
+                                          );
+                                        },
                                       );
-                                },
-                                onFollow: () {
-                                  context.read<NearMeBloc>().add(
-                                        NearMeFollowToggled(
-                                          peerId: peer.id,
-                                          isCurrentlyFollowing:
-                                              peer.isFollowing,
-                                        ),
-                                      );
-                                },
-                                onScheduleP2P: () {
-                                  Navigator.pushNamed(
-                                    context,
-                                    AppRoutes.addP2pMeeting,
-                                    arguments: peer,
-                                  );
-                                },
-                                onBookmark: () {
-                                  context.read<NearMeBloc>().add(
-                                        NearMeBookmarkToggled(
-                                          peerId: peer.id,
-                                          isCurrentlyBookmarked:
-                                              peer.isBookmarked,
-                                        ),
-                                      );
-                                },
-                                onMessage: () {
-                                  Navigator.pushNamed(
-                                    context,
-                                    AppRoutes.directChat,
-                                    arguments: {
-                                      'peer_id': peer.id,
-                                      'peer_name': peer.displayName,
-                                      'peer_avatar': peer.profilePhotoUrl,
                                     },
-                                  );
-                                },
-                                onTap: () {
-                                  NearMeDirectionsSheet.show(
-                                    context,
-                                    peer: peer,
-                                    userLatitude: state.userLatitude,
-                                    userLongitude: state.userLongitude,
-                                  );
-                                },
-                              );
-                            },
-                          ),
-                        ),
+                                  ),
+                                ),
                 ),
               ),
             ],
@@ -366,32 +375,20 @@ class _NearMeScreenState extends State<NearMeScreen> {
     );
   }
 
-  List<Marker> _buildMapMarkers(NearMeState state, LatLng center) {
-    final markers = <Marker>[];
+  Set<Marker> _buildGoogleMarkers(NearMeState state, LatLng center) {
+    final markers = <Marker>{};
 
     // Current User Marker
     markers.add(
       Marker(
-        point: center,
-        width: 44,
-        height: 44,
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppColor.primaryPink.withValues(alpha: 0.2),
-            shape: BoxShape.circle,
-          ),
-          child: const Center(
-            child: Icon(
-              Icons.my_location_rounded,
-              size: 24,
-              color: AppColor.primaryPink,
-            ),
-          ),
-        ),
+        markerId: const MarkerId('current_user'),
+        position: center,
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRose),
+        infoWindow: const InfoWindow(title: 'You (Current Location)'),
       ),
     );
 
-    // Nearby Peers Markers (Distribute realistically around center if coords are 0/missing)
+    // Nearby Peers Markers
     for (int i = 0; i < state.nearbyPeers.length; i++) {
       final peer = state.nearbyPeers[i];
       LatLng point;
@@ -399,7 +396,7 @@ class _NearMeScreenState extends State<NearMeScreen> {
       if (peer.latitude != 0 && peer.longitude != 0) {
         point = LatLng(peer.latitude, peer.longitude);
       } else {
-        // Generate pseudo-coordinates dispersed within ~5-8km of center
+        // Disperse within distance
         final angle = (i * 2.39996) + (i * 0.4);
         final dist = 0.015 + ((i % 5) * 0.018);
         point = LatLng(
@@ -410,11 +407,14 @@ class _NearMeScreenState extends State<NearMeScreen> {
 
       markers.add(
         Marker(
-          point: point,
-          width: 38,
-          height: 38,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          markerId: MarkerId(peer.id),
+          position: point,
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+          infoWindow: InfoWindow(
+            title: peer.displayName,
+            snippet: peer.companyName != null && peer.companyName!.isNotEmpty
+                ? '${peer.companyName} • ${peer.distanceKm.toStringAsFixed(1)} km'
+                : '${peer.distanceKm.toStringAsFixed(1)} km away',
             onTap: () {
               NearMeDirectionsSheet.show(
                 context,
@@ -423,24 +423,39 @@ class _NearMeScreenState extends State<NearMeScreen> {
                 userLongitude: state.userLongitude,
               );
             },
-            child: const Icon(
-              Icons.location_on_rounded,
-              size: 34,
-              color: AppColor.primaryBlue,
-              shadows: [
-                Shadow(
-                  color: Colors.black26,
-                  blurRadius: 4,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
           ),
+          onTap: () {
+            NearMeDirectionsSheet.show(
+              context,
+              peer: peer,
+              userLatitude: state.userLatitude,
+              userLongitude: state.userLongitude,
+            );
+          },
         ),
       );
     }
 
     return markers;
+  }
+
+  Set<Circle> _buildGoogleCircles(NearMeState state, LatLng center) {
+    final circles = <Circle>{};
+    final radiusKm = state.selectedRadiusKm ?? 50;
+    final radiusMeters = (radiusKm * 1000).toDouble();
+
+    circles.add(
+      Circle(
+        circleId: const CircleId('search_radius'),
+        center: center,
+        radius: radiusMeters,
+        fillColor: AppColor.primaryBlue.withValues(alpha: 0.08),
+        strokeColor: AppColor.primaryBlue.withValues(alpha: 0.35),
+        strokeWidth: 2,
+      ),
+    );
+
+    return circles;
   }
 
   Widget _buildEmptyState() {

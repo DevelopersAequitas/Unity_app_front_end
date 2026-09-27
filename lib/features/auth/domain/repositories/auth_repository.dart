@@ -21,6 +21,12 @@ abstract class AuthRepository {
     required String deviceName,
   });
 
+  Future<({UserEntity user, AuthTokenEntity token})> loginWithPassword({
+    required String email,
+    required String password,
+    String? deviceName,
+  });
+
   Future<({UserEntity user, AuthTokenEntity token})> register(
     RegisterParams params,
   );

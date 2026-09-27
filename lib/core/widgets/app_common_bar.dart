@@ -26,10 +26,12 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showLogo;
   final bool showBack;
   final bool showSearch;
+  final bool showQr;
   final bool showChat;
   final bool showNotifications;
   final bool showProfile;
   final VoidCallback? onSearchTap;
+  final VoidCallback? onQrTap;
   final VoidCallback? onChatTap;
   final VoidCallback? onNotificationsTap;
   final VoidCallback? onProfileTap;
@@ -51,10 +53,12 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
     this.showLogo = false,
     this.showBack = false,
     this.showSearch = false,
+    this.showQr = false,
     this.showChat = false,
     this.showNotifications = false,
     this.showProfile = false,
     this.onSearchTap,
+    this.onQrTap,
     this.onChatTap,
     this.onNotificationsTap,
     this.onProfileTap,
@@ -203,6 +207,13 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
             ),
             // Actions
             ...?actions,
+            if (showQr)
+              _IconBtn(
+                icon: Icons.qr_code_scanner_rounded,
+                color: iconColor,
+                onTap: onQrTap ??
+                    () => Navigator.of(context).pushNamed(AppRoutes.qrCode),
+              ),
             if (showSearch)
               _IconBtn(icon: Icons.search_rounded, color: iconColor, onTap: onSearchTap),
             if (showChat)

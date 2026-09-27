@@ -21,8 +21,15 @@ class MenuRemoteDataSourceImpl implements MenuRemoteDataSource {
       int meetingRequests = 0;
       if (response.data is Map<String, dynamic>) {
         final map = response.data as Map<String, dynamic>;
-        final items = map['data']?['items'] as List? ?? map['items'] as List? ?? [];
-        meetingRequests = items.length;
+        final inner = map['data'];
+        if (inner is List) {
+          meetingRequests = inner.length;
+        } else if (inner is Map<String, dynamic>) {
+          final items = inner['items'] as List? ?? inner['data'] as List? ?? [];
+          meetingRequests = items.length;
+        } else if (map['items'] is List) {
+          meetingRequests = (map['items'] as List).length;
+        }
       }
       return MenuSummaryModel(meetingRequestsCount: meetingRequests);
     } catch (_) {

@@ -190,10 +190,10 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 60),
             child: _activeTab == 0
-                ? _buildPeersFeedTab(isDark)
+                ? AskLeaderboardTab(flowCode: widget.flowCode ?? 'all')
                 : (_activeTab == 1
-                    ? _buildMyAsksTab(isDark)
-                    : AskLeaderboardTab(flowCode: widget.flowCode ?? 'all')),
+                    ? _buildPeersFeedTab(isDark)
+                    : _buildMyAsksTab(isDark)),
           ),
           Positioned(
             left: 0,

@@ -80,6 +80,31 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<({UserEntity user, AuthTokenEntity token})> loginWithPassword({
+    required String email,
+    required String password,
+    String? deviceName,
+  }) async {
+    final response = await remoteDataSource.loginWithPassword(
+      email: email,
+      password: password,
+      deviceName: deviceName,
+    );
+
+    final userModel =
+        response.user ?? UserModel(id: 'usr_default', email: email);
+    final tokenStr = response.token ?? 'fallback_token';
+
+    // Store in offline cache box
+    await localDataSource.saveAuthData(user: userModel, token: tokenStr);
+
+    return (
+      user: userModel.toEntity(),
+      token: AuthTokenEntity(token: tokenStr),
+    );
+  }
+
+  @override
   Future<({UserEntity user, AuthTokenEntity token})> register(
     RegisterParams params,
   ) async {

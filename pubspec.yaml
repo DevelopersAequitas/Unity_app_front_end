@@ -46,8 +46,7 @@ dependencies:
   sms_autofill: ^2.5.0
   image_cropper: ^12.2.1
   geolocator: ^14.0.3
-  flutter_map: ^8.3.2
-  latlong2: ^0.10.1
+  google_maps_flutter: ^2.10.0
   video_player: ^2.9.2
   chewie: ^1.8.5
   cached_network_image: ^3.3.1
@@ -69,6 +68,9 @@ dependencies:
   package_info_plus: ^10.2.1
   device_info_plus: ^13.2.0
   video_compress: ^3.1.4
+  firebase_core: ^4.15.0
+  firebase_messaging: ^16.7.0
+  mobile_scanner: ^7.4.2
 
 dev_dependencies:
   flutter_test:

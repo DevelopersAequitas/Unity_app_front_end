@@ -26,6 +26,13 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>remote-notification</string>
+	</array>
+	<key>io.flutter.embedded_views_preview</key>
+	<true/>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -36,6 +43,8 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>peersunity</string>
+				<string>fempreneur</string>
+				<string>greenpreneur</string>
 			</array>
 		</dict>
 	</array>
@@ -79,17 +88,22 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- Hardware & System Permissions (App Store Guidelines Compliant) -->
 	<key>NSContactsUsageDescription</key>
-	<string>This app requires access to contacts to help you easily pick and autofill phone numbers.</string>
+	<string>Peers Global accesses your contacts to help you invite fellow entrepreneurs to your circle, share referral opportunities, and autofill contact details.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>This app requires access to the camera to take profile photos.</string>
+	<string>Peers Global uses the camera to capture profile pictures, record business pitch and introduction videos, and scan event QR tickets.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Peers Global requires access to your microphone to record audio for your business video pitches, intro stories, and voice messages.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>This app requires access to your photo library to select a profile photo.</string>
+	<string>Peers Global accesses your photos so you can select and upload profile pictures, company logos, post media, and achievement creatives.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>This app requires permission to save photos to your photo library.</string>
+	<string>Peers Global needs permission to save event passes, global peer certificates, and promotional creatives to your photo gallery.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>This app requires access to your location to set your company address and discover nearby peers.</string>
+	<string>Peers Global uses your location to discover nearby entrepreneurs, display local circle chapters on the map, and verify event check-ins.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>This app requires access to your location to set your company address and discover nearby peers.</string>
+	<string>Peers Global uses your location to calculate distance to networking events, show nearby peers on the interactive map, and suggest local business chapters.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Peers Global uses your location to display nearby peers and connect you with local circle chapters and events.</string>
 </dict>
 </plist>

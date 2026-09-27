@@ -1,21 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_color.dart';
-import '../../../asks/domain/entities/ask_flow_entity.dart';
-import '../../../asks/domain/entities/ask_match_peer_entity.dart';
-import '../../../asks/domain/entities/ask_submission_entity.dart';
-import '../../../asks/domain/entities/ask_type_entity.dart';
-import '../../../peers/domain/entities/peer_entity.dart';
-import '../../../profile/domain/entities/profile_entity.dart';
-import '../../../profile/presentation/bloc/profile_bloc.dart';
-import '../../domain/entities/timeline_item_entity.dart';
-import 'post_options_bottom_sheet.dart';
-import 'timeline_author_row.dart';
-import 'timeline_interaction_bar.dart';
-import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../asks/presentation/bloc/peers_feed/peers_feed_bloc.dart';
 import '../../../asks/presentation/bloc/peers_feed/peers_feed_event.dart';
+import '../../../profile/domain/entities/profile_entity.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
+import '../../domain/entities/timeline_item_entity.dart';
+import '../utils/timeline_ask_helper.dart';
+import 'post_options_bottom_sheet.dart';
+import 'timeline_author_row.dart';
+import 'timeline_interaction_bar.dart';
 
 class TimelineAskCard extends StatefulWidget {
   final TimelineItemEntity item;
@@ -47,7 +42,6 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
   void _handleCongratulate() {
     if (_isCongratulated) return;
     setState(() => _isCongratulated = true);
-
     final ask = widget.item.askData ?? {};
     final askId = (ask['id'] ?? widget.item.id).toString();
 
@@ -60,127 +54,7 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
           );
     } catch (_) {}
 
-    AppSnackBar.showSuccess(
-      context,
-      'Congratulated! Added your reaction 🎉',
-    );
-  }
-
-  void _onICanHelp(BuildContext context) {
-    final ask = widget.item.askData ?? {};
-    final askId = (ask['id'] ?? widget.item.id).toString();
-    final flowMap = ask['flow'] is Map ? ask['flow'] as Map : {};
-    final typeMap = ask['type'] is Map ? ask['type'] as Map : {};
-
-    final flowCode = (flowMap['code'] ?? 'collaboration').toString();
-    final flowName = (flowMap['name'] ??
-            (flowCode == 'help'
-                ? 'Get Help'
-                : (flowCode == 'referral'
-                    ? 'Ask for an Introduction'
-                    : 'Find a Collaborator')))
-        .toString();
-
-    final flow = AskFlowEntity(
-      id: (flowMap['id'] ?? flowCode).toString(),
-      code: flowCode,
-      name: flowName,
-      description: '',
-    );
-
-    final typeCode = (typeMap['code'] ?? '').toString();
-    final typeName = (typeMap['name'] ??
-            typeMap['label'] ??
-            (typeCode.isNotEmpty
-                ? typeCode
-                    .replaceAll('_', ' ')
-                    .split(' ')
-                    .map((w) => w.isNotEmpty
-                        ? '${w[0].toUpperCase()}${w.substring(1)}'
-                        : '')
-                    .join(' ')
-                : flow.name))
-        .toString();
-
-    final type = AskTypeEntity(
-      id: (typeMap['id'] ?? typeCode).toString(),
-      flowId: flow.id,
-      code: typeCode,
-      name: typeName,
-    );
-
-    final creator = ask['creator'] is Map ? ask['creator'] as Map : {};
-    final creatorId =
-        (creator['id'] ?? widget.item.author?.id ?? '').toString();
-    final creatorName = (creator['name'] ??
-            creator['display_name'] ??
-            widget.item.author?.displayName ??
-            'Peer')
-        .toString();
-    final creatorCompany = (creator['company_name'] ??
-            creator['designation'] ??
-            widget.item.author?.companyName ??
-            widget.item.author?.designation ??
-            '')
-        .toString();
-    final creatorPhoto = (creator['profile_photo_url'] ??
-            creator['profile_photo_image'] ??
-            widget.item.author?.profilePhotoUrl)
-        ?.toString();
-    final creatorCity =
-        (creator['city'] ?? creator['location'] ?? '').toString();
-
-    final peer = AskMatchPeerEntity(
-      id: creatorId,
-      name: creatorName,
-      businessType: creatorCompany,
-      location: creatorCity,
-      typeLabel: type.name,
-      isTypeMatched: true,
-      capitalLabel: '',
-      isCapitalMatched: true,
-      stageLabel: '',
-      isStageMatched: true,
-      peer: PeerEntity(
-        id: creatorId,
-        displayName: creatorName,
-        companyName: creatorCompany,
-        profilePhotoUrl: creatorPhoto,
-      ),
-    );
-
-    final submission = AskSubmissionEntity(
-      flow: flow,
-      type: type,
-      goal: (ask['title'] ?? widget.item.contentText).toString(),
-    );
-
-    Navigator.of(context).pushNamed(
-      AppRoutes.askExpressInterest,
-      arguments: {
-        'peer': peer,
-        'submission': submission,
-        'askId': askId,
-      },
-    );
-  }
-
-  String _formatTiming(String? raw) {
-    if (raw == null || raw.isEmpty) return 'This week';
-    switch (raw.toLowerCase().replaceAll(' ', '_')) {
-      case 'today':
-        return 'Today';
-      case 'this_week':
-        return 'This week';
-      case 'this_month':
-        return 'This month';
-      case 'three_months':
-        return '3 months';
-      case 'no_rush':
-        return 'No rush';
-      default:
-        return raw.replaceAll('_', ' ').split(' ').map((w) => w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '').join(' ');
-    }
+    AppSnackBar.showSuccess(context, 'Congratulated! Added your reaction 🎉');
   }
 
   @override
@@ -209,7 +83,7 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
 
     final answers = ask['answers_by_key'] is Map ? ask['answers_by_key'] as Map : {};
     final rawTiming = (answers['help_timing'] ?? answers['timeline'] ?? ask['timeline'] ?? '').toString();
-    final timingLabel = rawTiming.isNotEmpty ? _formatTiming(rawTiming) : 'This week';
+    final timingLabel = TimelineAskHelper.formatTiming(rawTiming);
 
     final creator = ask['creator'] is Map ? ask['creator'] as Map : {};
     final designation = (creator['designation'] ?? creator['company_name'] ?? widget.item.author?.designation ?? widget.item.author?.companyName ?? '').toString().trim();
@@ -246,7 +120,6 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
             onAuthorTap: widget.onAuthorTap,
           ),
           const SizedBox(height: 12),
-          // Tags
           Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -270,7 +143,7 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
             title.isNotEmpty ? title : 'Collaboration Ask',
             style: TextStyle(
               fontSize: 15.5,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: primaryTextColor,
               height: 1.35,
             ),
@@ -310,8 +183,13 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
                   gradient: AppColor.brandGradient,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: ElevatedButton(
-                  onPressed: () => _onICanHelp(context),
+                child: ElevatedButton.icon(
+                  onPressed: () => TimelineAskHelper.handleICanHelp(context, widget.item),
+                  icon: const Icon(Icons.handshake_outlined, size: 16, color: Colors.white),
+                  label: const Text(
+                    'I Can Help',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: Colors.white),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.transparent,
                     shadowColor: Colors.transparent,
@@ -319,10 +197,6 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  child: const Text(
-                    'I Can Help',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -354,7 +228,7 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
       ),
       child: Text(
         text,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textColor),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: textColor),
       ),
     );
   }
@@ -395,7 +269,7 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
               label,
               style: TextStyle(
                 fontSize: 12.5,
-                fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w500,
+                fontWeight: FontWeight.w500,
                 color: fgColor,
               ),
             ),

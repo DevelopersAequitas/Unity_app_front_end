@@ -40,24 +40,24 @@ class PeersAsksBottomNav extends StatelessWidget {
             children: [
               Expanded(
                 child: _buildNavItem(
-                  label: 'Global Feed',
-                  icon: Icons.dynamic_feed_rounded,
+                  label: 'Leaderboard',
+                  icon: Icons.emoji_events_rounded,
                   isSelected: activeTab == 0,
                   onTap: () => onTabChanged(0),
                 ),
               ),
               Expanded(
                 child: _buildNavItem(
-                  label: 'My Asks',
-                  icon: Icons.inventory_2_outlined,
+                  label: 'Global Feed',
+                  icon: Icons.dynamic_feed_rounded,
                   isSelected: activeTab == 1,
                   onTap: () => onTabChanged(1),
                 ),
               ),
               Expanded(
                 child: _buildNavItem(
-                  label: 'Leaderboard',
-                  icon: Icons.emoji_events_rounded,
+                  label: 'My Asks',
+                  icon: Icons.inventory_2_outlined,
                   isSelected: activeTab == 2,
                   onTap: () => onTabChanged(2),
                 ),

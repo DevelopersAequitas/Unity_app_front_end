@@ -33,6 +33,7 @@ class CirclesState extends Equatable {
     final catSlug = category.slug?.trim().toLowerCase() ?? '';
 
     final matching = myJoinRequests.where((req) {
+      if (req.isCancelled || req.isRejected) return false;
       if (req.categoryId.isNotEmpty && req.categoryId == catId) return true;
       if (req.categoryName.trim().toLowerCase() == catName) return true;
       if (req.circleId.isNotEmpty && req.circleId == catId) return true;
@@ -65,7 +66,7 @@ class CirclesState extends Equatable {
   }
 
   List<CircleJoinRequestEntity> get activeJoinRequests {
-    final active = myJoinRequests.where((r) => !r.isRejected).toList();
+    final active = myJoinRequests.where((r) => r.isActive).toList();
     active.sort((a, b) => b.requestedAt.compareTo(a.requestedAt));
 
     // Deduplicate by category/circle so that newer requests override older requests for the same category

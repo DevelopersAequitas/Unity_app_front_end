@@ -1,5 +1,6 @@
 import 'dart:io';
 import '../../../home/domain/entities/timeline_item_entity.dart';
+import '../entities/follower_entity.dart';
 import '../entities/profile_entity.dart';
 
 abstract class ProfileRepository {
@@ -8,4 +9,6 @@ abstract class ProfileRepository {
   Future<List<TimelineItemEntity>> getUserPosts({int page = 1});
   Future<List<TimelineItemEntity>> getSavedPosts({int page = 1});
   Future<String> uploadFile(File file, {void Function(double progress)? onProgress});
+  Future<List<FollowerEntity>> getFollowers({String? userId, int page = 1, String? search});
+  Future<void> toggleFollowUser(String userId, bool isCurrentlyFollowing);
 }

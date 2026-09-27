@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../../../core/widgets/app_error_view.dart';
+import '../../../highlights/presentation/screens/recommend_peer_screen.dart';
 import '../../domain/entities/circle_category_entity.dart';
 import '../bloc/circles_bloc.dart';
 import '../bloc/circles_event.dart';
@@ -69,7 +70,8 @@ class _CirclesScreenState extends State<CirclesScreen> {
   String _getAppTitle(int activeTab) {
     if (activeTab == 0) return 'My Circles';
     if (activeTab == 1) return 'Join a Circle';
-    return 'My Requests';
+    if (activeTab == 2) return 'My Requests';
+    return 'Recommend a Peer';
   }
 
   String _getSearchHint(int activeTab) {
@@ -80,14 +82,17 @@ class _CirclesScreenState extends State<CirclesScreen> {
 
   void _handleCategoryTap(CircleCategoryEntity category, CirclesState state) {
     final req = state.getJoinRequestForCategory(category);
-    if (req != null && !req.isRejected) {
+    if (req != null && req.isActive) {
       ActiveRequestPromptSheet.show(
         context: context,
         categoryName: category.name,
         request: req,
         onSeeRequest: () {
           Navigator.pop(context);
-          _navigateToStatus(req.id, req.categoryName.isNotEmpty ? req.categoryName : category.name);
+          _navigateToStatus(
+            req.id,
+            req.categoryName.isNotEmpty ? req.categoryName : category.name,
+          );
         },
         onSubmitAgain: () {
           Navigator.pop(context);
@@ -105,7 +110,9 @@ class _CirclesScreenState extends State<CirclesScreen> {
       AppRoutes.joinRequestStatus,
       arguments: {'requestId': requestId, 'circleName': circleName},
     ).then((_) {
-      if (mounted) context.read<CirclesBloc>().add(const CirclesRefreshRequested());
+      if (mounted) {
+        context.read<CirclesBloc>().add(const CirclesRefreshRequested());
+      }
     });
   }
 
@@ -115,7 +122,9 @@ class _CirclesScreenState extends State<CirclesScreen> {
       AppRoutes.circleSubcategories,
       arguments: {'circleId': circleId, 'circleName': circleName},
     ).then((_) {
-      if (mounted) context.read<CirclesBloc>().add(const CirclesRefreshRequested());
+      if (mounted) {
+        context.read<CirclesBloc>().add(const CirclesRefreshRequested());
+      }
     });
   }
 
@@ -135,7 +144,7 @@ class _CirclesScreenState extends State<CirclesScreen> {
           appBar: AppCommonBar(
             title: _getAppTitle(state.activeTab),
             showBack: Navigator.canPop(context),
-            showSearch: true,
+            showSearch: state.activeTab != 3,
             showChat: true,
             showNotifications: true,
             showProfile: true,
@@ -165,80 +174,98 @@ class _CirclesScreenState extends State<CirclesScreen> {
           ),
           body: AppGradientBackground(
             child: ResponsiveContainer(
-              child: RefreshIndicator(
-                color: AppColor.primaryBlue,
-                onRefresh: () async {
-                  context.read<CirclesBloc>().add(const CirclesRefreshRequested());
-                },
-                child: CustomScrollView(
-                  controller: _scrollController,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    const SliverToBoxAdapter(child: SizedBox(height: 12)),
-                    if (state.status == CirclesStatus.loading &&
-                        state.myCircles.isEmpty &&
-                        state.categories.isEmpty &&
-                        state.myJoinRequests.isEmpty)
-                      const CirclesSkeletonLoader()
-                    else if (state.status == CirclesStatus.error &&
-                        state.myCircles.isEmpty &&
-                        state.categories.isEmpty &&
-                        state.myJoinRequests.isEmpty)
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: AppErrorView(
-                          title: 'Unable to Load Circles',
-                          message: state.errorMessage,
-                          onRetry: () => context
-                              .read<CirclesBloc>()
-                              .add(const CirclesRefreshRequested()),
-                          screenName: 'Circles',
-                        ),
-                      )
-                    else if (state.activeTab == 0)
-                      MyCirclesView(
-                        circles: state.filteredMyCircles,
-                        searchQuery: state.searchQuery,
-                        onCircleTap: (circle) {
-                          if (!PaywallGateHelper.checkPro(context, message: 'Upgrade to Pro to view Circle details.')) {
-                            return;
-                          }
-                          Navigator.pushNamed(
-                            context,
-                            AppRoutes.circleDetails,
-                            arguments: circle,
-                          );
-                        },
-                        onExploreTap: () {
-                          context.read<CirclesBloc>().add(const CirclesTabChanged(1));
-                        },
-                      )
-                    else if (state.activeTab == 1)
-                      JoinCircleView(
-                        industryCategories: state.industryCategories,
-                        interestCategories: state.interestCategories,
-                        joinRequestResolver: (category) =>
-                            state.getJoinRequestForCategory(category),
-                        onCategoryTap: (cat) => _handleCategoryTap(cat, state),
-                      )
-                    else
-                      MyRequestsView(
-                        requests: state.filteredMyJoinRequests,
-                        searchQuery: state.searchQuery,
-                        onRequestTap: (req) => _navigateToStatus(
-                          req.id,
-                          req.categoryName.isNotEmpty ? req.categoryName : req.circleName,
-                        ),
-                        onExploreTap: () {
-                          context.read<CirclesBloc>().add(const CirclesTabChanged(1));
-                        },
+              child: state.activeTab == 3
+                  ? const RecommendPeerScreen(isTab: true)
+                  : RefreshIndicator(
+                      color: AppColor.primaryBlue,
+                      onRefresh: () async {
+                        context
+                            .read<CirclesBloc>()
+                            .add(const CirclesRefreshRequested());
+                      },
+                      child: CustomScrollView(
+                        controller: _scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                          if (state.status == CirclesStatus.loading &&
+                              state.myCircles.isEmpty &&
+                              state.categories.isEmpty &&
+                              state.myJoinRequests.isEmpty)
+                            const CirclesSkeletonLoader()
+                          else if (state.status == CirclesStatus.error &&
+                              state.myCircles.isEmpty &&
+                              state.categories.isEmpty &&
+                              state.myJoinRequests.isEmpty)
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: AppErrorView(
+                                title: 'Unable to Load Circles',
+                                message: state.errorMessage,
+                                onRetry: () => context
+                                    .read<CirclesBloc>()
+                                    .add(const CirclesRefreshRequested()),
+                                screenName: 'Circles',
+                              ),
+                            )
+                          else if (state.activeTab == 0)
+                            MyCirclesView(
+                              circles: state.filteredMyCircles,
+                              searchQuery: state.searchQuery,
+                              onCircleTap: (circle) {
+                                if (!PaywallGateHelper.checkPro(
+                                  context,
+                                  message:
+                                      'Upgrade to Pro to view Circle details.',
+                                )) {
+                                  return;
+                                }
+                                Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.circleDetails,
+                                  arguments: circle,
+                                );
+                              },
+                              onExploreTap: () {
+                                context
+                                    .read<CirclesBloc>()
+                                    .add(const CirclesTabChanged(1));
+                              },
+                            )
+                          else if (state.activeTab == 1)
+                            JoinCircleView(
+                              industryCategories: state.industryCategories,
+                              interestCategories: state.interestCategories,
+                              joinRequestResolver: (category) =>
+                                  state.getJoinRequestForCategory(category),
+                              onCategoryTap: (cat) =>
+                                  _handleCategoryTap(cat, state),
+                            )
+                          else
+                            MyRequestsView(
+                              requests: state.filteredMyJoinRequests,
+                              searchQuery: state.searchQuery,
+                              onRequestTap: (req) => _navigateToStatus(
+                                req.id,
+                                req.categoryName.isNotEmpty
+                                    ? req.categoryName
+                                    : req.circleName,
+                              ),
+                              onExploreTap: () {
+                                context
+                                    .read<CirclesBloc>()
+                                    .add(const CirclesTabChanged(1));
+                              },
+                            ),
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height: 24 +
+                                  MediaQuery.of(context).padding.bottom,
+                            ),
+                          ),
+                        ],
                       ),
-                    SliverToBoxAdapter(
-                      child: SizedBox(height: 24 + MediaQuery.of(context).padding.bottom),
                     ),
-                  ],
-                ),
-              ),
             ),
           ),
         );

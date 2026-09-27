@@ -86,6 +86,7 @@ class HomeQuickTabConfig {
         HomeQuickTabItem(id: 'become_mentor', title: 'Become a Mentor', icon: Icons.workspace_premium_rounded, color: Color(0xFF059669), route: AppRoutes.becomeMentor),
         HomeQuickTabItem(id: 'become_speaker', title: 'Become a Speaker', icon: Icons.mic_rounded, color: Color(0xFFEA580C), route: AppRoutes.becomeSpeaker),
         HomeQuickTabItem(id: 'recommend_peer', title: 'Recommend a Peer', icon: Icons.person_add_alt_1_rounded, color: Color(0xFFEC4899), route: AppRoutes.recommendPeer),
+        HomeQuickTabItem(id: 'peers_qr', title: 'Peers QR', icon: Icons.qr_code_scanner_rounded, color: Color(0xFF0284C7), route: AppRoutes.qrCode),
         HomeQuickTabItem(id: 'invite_friends', title: 'Invite Friends', icon: Icons.group_add_rounded, color: Color(0xFF2563EB), route: AppRoutes.myNetwork),
         HomeQuickTabItem(id: 'vyapaar_jagat_story', title: 'Vyapaar Jagat Story', icon: Icons.auto_stories_rounded, color: Color(0xFF0284C7), route: AppRoutes.vyapaarJagatStory),
         HomeQuickTabItem(id: 'leadership_certificate', title: 'Leadership Certificate', icon: Icons.verified_rounded, color: Color(0xFF7C3AED), route: AppRoutes.leadershipCertificate),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/paywall_gate_helper.dart';
@@ -47,6 +48,10 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
   @override
   void initState() {
     super.initState();
+    PushNotificationService.instance.setActiveDirectChat(
+      chatId: widget.chatId,
+      peerUserId: widget.peerUserId,
+    );
     if (widget.initialMessage != null && widget.initialMessage!.trim().isNotEmpty) {
       _inputController.text = widget.initialMessage!.trim();
     }
@@ -98,6 +103,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
 
   @override
   void dispose() {
+    PushNotificationService.instance.clearActiveDirectChat();
     _typingDebounce?.cancel();
     if (_isCurrentlyTyping) {
       _directChatBloc.add(const SetTypingIndicatorEvent(isTyping: false));

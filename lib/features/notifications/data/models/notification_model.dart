@@ -56,15 +56,28 @@ class NotificationModel {
       meta = Map<String, dynamic>.from(rawPayload);
     }
 
+    Map<String, dynamic>? fromUser;
+    if (meta?['from_user'] is Map<String, dynamic>) {
+      fromUser = meta!['from_user'] as Map<String, dynamic>;
+    } else if (json['from_user'] is Map<String, dynamic>) {
+      fromUser = json['from_user'] as Map<String, dynamic>;
+    }
+
     String? avatar = json['avatar_url'] as String? ??
         json['avatar'] as String? ??
+        fromUser?['profile_photo_url'] as String? ??
+        fromUser?['profile_image_url'] as String? ??
+        fromUser?['profile_photo_image'] as String? ??
+        fromUser?['profile_image'] as String? ??
         meta?['avatar_url'] as String? ??
         meta?['avatar'] as String? ??
         meta?['profile_image'] as String? ??
         meta?['image_url'] as String? ??
         meta?['sender_avatar'] as String?;
 
-    String? actor = meta?['actor_name'] as String? ??
+    String? actor = fromUser?['name'] as String? ??
+        fromUser?['display_name'] as String? ??
+        meta?['actor_name'] as String? ??
         meta?['user_name'] as String? ??
         meta?['name'] as String? ??
         meta?['sender_name'] as String? ??

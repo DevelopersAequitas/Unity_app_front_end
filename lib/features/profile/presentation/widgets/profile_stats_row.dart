@@ -71,10 +71,6 @@ class ProfileStatsRow extends StatelessWidget {
             onTap: () => Navigator.pushNamed(
               context,
               AppRoutes.followers,
-              arguments: {
-                'userId': profile.id,
-                'userName': profile.displayName,
-              },
             ),
           ),
           _buildDivider(),

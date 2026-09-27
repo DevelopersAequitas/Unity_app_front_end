@@ -21,6 +21,11 @@ abstract class AuthRemoteDataSource {
     required String otp,
     required String deviceName,
   });
+  Future<AuthResponseModel> loginWithPassword({
+    required String email,
+    required String password,
+    String? deviceName,
+  });
   Future<AuthResponseModel> register(RegisterRequestModel request);
   Future<void> updateGeoLocation({
     required double latitude,
@@ -199,6 +204,48 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         ),
         token: 'sample_jwt_token_${DateTime.now().millisecondsSinceEpoch}',
       );
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  @override
+  Future<AuthResponseModel> loginWithPassword({
+    required String email,
+    required String password,
+    String? deviceName,
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.login,
+        data: {
+          'email': email,
+          'password': password,
+          'device_name': deviceName ?? 'Mobile Device',
+        },
+      );
+
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300 &&
+          response.data is Map<String, dynamic>) {
+        return AuthResponseModel.fromJson(
+          response.data as Map<String, dynamic>,
+        );
+      }
+      throw Exception('Invalid login response');
+    } on DioException catch (e) {
+      if (e.response?.data is Map<String, dynamic>) {
+        final resData = e.response!.data as Map<String, dynamic>;
+        final msg = resData['message'] as String?;
+        if (msg != null && msg.isNotEmpty) {
+          throw Exception(msg);
+        }
+      }
+      if (e.error != null) {
+        throw Exception(e.error.toString());
+      }
+      rethrow;
     } catch (e) {
       rethrow;
     }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/chat_message_entity.dart';
@@ -36,6 +37,7 @@ class _CircleChatScreenState extends State<CircleChatScreen> {
   @override
   void initState() {
     super.initState();
+    PushNotificationService.instance.setActiveCircleChat(widget.circleId);
     context.read<CircleChatBloc>().add(InitCircleChatEvent(
           circleId: widget.circleId,
           circleName: widget.circleName,
@@ -54,6 +56,7 @@ class _CircleChatScreenState extends State<CircleChatScreen> {
 
   @override
   void dispose() {
+    PushNotificationService.instance.clearActiveCircleChat();
     _inputController.dispose();
     _scrollController.dispose();
     super.dispose();

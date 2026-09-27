@@ -49,7 +49,12 @@ class TimelineItemEntity extends Equatable {
   });
 
   TimelineItemType get resolvedType {
-    if (postType == 'ask' || askData != null) {
+    if (postType == 'ask' ||
+        askData != null ||
+        tags.contains('ask') ||
+        tags.contains('collaboration') ||
+        tags.contains('help') ||
+        tags.contains('referral')) {
       return TimelineItemType.askPost;
     }
     if (type == 'impact' || impact != null) {
@@ -73,6 +78,7 @@ class TimelineItemEntity extends Equatable {
     bool? isSaved,
     List<TimelineMentionEntity>? mentions,
     TimelineAuthorEntity? author,
+    Map<String, dynamic>? askData,
   }) {
     return TimelineItemEntity(
       id: id,
@@ -92,6 +98,7 @@ class TimelineItemEntity extends Equatable {
       createdAt: createdAt,
       acceptedBy: acceptedBy,
       impact: impact,
+      askData: askData ?? this.askData,
     );
   }
 
@@ -114,6 +121,6 @@ class TimelineItemEntity extends Equatable {
     createdAt,
     acceptedBy,
     impact,
+    askData,
   ];
 }
-

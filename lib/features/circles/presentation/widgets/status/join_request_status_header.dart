@@ -29,21 +29,26 @@ class JoinRequestStatusHeader extends StatelessWidget {
 
     final isApproved = request?.isApproved ?? false;
     final isRejected = request?.isRejected ?? false;
+    final isCancelled = request?.isCancelled ?? false;
     final l4Name = request?.level4CategoryName;
 
     final title = isApproved
         ? 'Membership Approved'
-        : isRejected
-            ? (request?.statusLabel ?? 'Request Rejected')
-            : (request?.statusLabel ?? 'Pending Approval');
+        : isCancelled
+            ? 'Request Cancelled'
+            : isRejected
+                ? (request?.statusLabel ?? 'Request Rejected')
+                : (request?.statusLabel ?? 'Pending Approval');
     
     final subtitle = isApproved
         ? 'Welcome to $displayName!'
-        : isRejected
-            ? (request?.effectiveRejectionReason.isNotEmpty == true
-                ? 'Reason: ${request!.effectiveRejectionReason}'
-                : 'Your request did not meet circle criteria.')
-            : 'Your request is currently under review.';
+        : isCancelled
+            ? 'This join request has been cancelled.'
+            : isRejected
+                ? (request?.effectiveRejectionReason.isNotEmpty == true
+                    ? 'Reason: ${request!.effectiveRejectionReason}'
+                    : 'Your request did not meet circle criteria.')
+                : 'Your request is currently under review.';
 
     return Container(
       width: double.infinity,
@@ -124,9 +129,11 @@ class JoinRequestStatusHeader extends StatelessWidget {
                       decoration: BoxDecoration(
                         gradient: isApproved
                             ? const LinearGradient(colors: [Color(0xFF059669), Color(0xFF10B981)])
-                            : (isRejected
-                                ? const LinearGradient(colors: [Color(0xFFDC2626), Color(0xFFEF4444)])
-                                : AppColor.brandGradient),
+                            : (isCancelled
+                                ? const LinearGradient(colors: [Color(0xFF64748B), Color(0xFF475569)])
+                                : (isRejected
+                                    ? const LinearGradient(colors: [Color(0xFFDC2626), Color(0xFFEF4444)])
+                                    : AppColor.brandGradient)),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(

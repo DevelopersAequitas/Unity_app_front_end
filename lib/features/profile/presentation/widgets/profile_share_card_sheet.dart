@@ -88,6 +88,13 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
 
   String get _shareUrl {
     if (widget.isOwnProfile) {
+      final code = _effectiveReferralCode;
+      if (code.isNotEmpty) {
+        return AppEnvironment.getRegisterDeepLink(
+          code,
+          peerId: widget.profile.id,
+        );
+      }
       if (_loadedReferralLink != null &&
           _loadedReferralLink!.trim().isNotEmpty) {
         return _loadedReferralLink!.trim();
@@ -95,10 +102,6 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
       if (widget.profile.referralLink != null &&
           widget.profile.referralLink!.trim().isNotEmpty) {
         return widget.profile.referralLink!.trim();
-      }
-      final code = _effectiveReferralCode;
-      if (code.isNotEmpty) {
-        return AppEnvironment.getRegisterDeepLink(code);
       }
     }
     return AppEnvironment.getPeerProfileDeepLink(widget.profile.id);
@@ -109,7 +112,8 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
 
     // For peer profile: exactly matches PeerProfileHeader category fields
     if (!widget.isOwnProfile) {
-      final peerCat = p.businessSubCategory ??
+      final peerCat =
+          p.businessSubCategory ??
           p.businessCategory ??
           p.mainBusinessCategory ??
           p.businessType ??
@@ -124,7 +128,8 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
     }
 
     // For own profile: exactly matches ProfileHeaderCard category fields
-    final ownCat = (p.isOtherCategory ? p.otherCategoryName : null) ??
+    final ownCat =
+        (p.isOtherCategory ? p.otherCategoryName : null) ??
         p.businessSubCategory ??
         p.otherCategoryName ??
         (p.categories.isNotEmpty
@@ -158,30 +163,31 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
           _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary != null) {
         final image = await boundary.toImage(pixelRatio: 3.0);
-        final byteData =
-            await image.toByteData(format: ui.ImageByteFormat.png);
+        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
         if (byteData != null) {
           final pngBytes = byteData.buffer.asUint8List();
           final tempDir = await getTemporaryDirectory();
-          final cleanId = widget.profile.id
-              .replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
+          final cleanId = widget.profile.id.replaceAll(
+            RegExp(r'[^a-zA-Z0-9]'),
+            '_',
+          );
           final filePath = '${tempDir.path}/peers_card_$cleanId.png';
           final file = File(filePath);
           await file.writeAsBytes(pngBytes);
 
           final title = widget.isOwnProfile
-              ? 'Join me on ${AppEnvironment.appName}'
-              : 'Connect with ${widget.profile.displayName} on ${AppEnvironment.appName}';
+              ? 'Join me on Peers Global'
+              : 'Connect with ${widget.profile.displayName} on Peers Global';
           final text = widget.isOwnProfile
-              ? 'Join me on ${AppEnvironment.appName} - the premier entrepreneur collaboration community!\nRegister with my invite link: $_shareUrl\nInvite Code: $_effectiveReferralCode'
-              : '$title:\n$_shareUrl';
+              ? 'Join me on Peers Global - World\'s first community of collaborations! 🚀\n\nJoin using my code to get 7 days full access of Peers Global:\n👉 Invite Code: $_effectiveReferralCode\n\nRegister directly with my invite link:\n🔗 $_shareUrl'
+              : '$title:\n🔗 $_shareUrl';
 
           await SharePlus.instance.share(
             ShareParams(
               files: [XFile(filePath)],
               text: text,
               subject: widget.isOwnProfile
-                  ? 'Join ${widget.profile.displayName} on ${AppEnvironment.appName}'
+                  ? 'Join ${widget.profile.displayName} on Peers Global'
                   : '${widget.profile.displayName} - Peers Profile Card',
             ),
           );
@@ -198,16 +204,16 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
 
     // Fallback if image capture is unavailable
     final title = widget.isOwnProfile
-        ? 'Join me on ${AppEnvironment.appName}'
-        : 'Connect with ${widget.profile.displayName} on ${AppEnvironment.appName}';
+        ? 'Join me on Peers Global'
+        : 'Connect with ${widget.profile.displayName} on Peers Global';
     final text = widget.isOwnProfile
-        ? 'Join me on ${AppEnvironment.appName} - the premier entrepreneur collaboration community!\nRegister with my invite link: $_shareUrl\nInvite Code: $_effectiveReferralCode'
-        : '$title:\n$_shareUrl';
+        ? 'Join me on Peers Global - World\'s first community of collaborations! 🚀\n\nJoin using my code to get 7 days full access of Peers Global:\n👉 Invite Code: $_effectiveReferralCode\n\nRegister directly with my invite link:\n🔗 $_shareUrl'
+        : '$title:\n🔗 $_shareUrl';
     await SharePlus.instance.share(
       ShareParams(
         text: text,
         subject: widget.isOwnProfile
-            ? 'Join ${widget.profile.displayName} on ${AppEnvironment.appName}'
+            ? 'Join ${widget.profile.displayName} on Peers Global'
             : '${widget.profile.displayName} - Peers Profile',
       ),
     );
@@ -267,10 +273,7 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
               const SizedBox(height: 10),
 
               // Card Container with RepaintBoundary for high-res image sharing
-              RepaintBoundary(
-                key: _cardKey,
-                child: _buildShareCard(context),
-              ),
+              RepaintBoundary(key: _cardKey, child: _buildShareCard(context)),
               const SizedBox(height: 12),
 
               // Action Buttons
@@ -440,9 +443,13 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
                             blendMode: BlendMode.srcIn,
                             shaderCallback: (bounds) =>
                                 AppColor.brandGradient.createShader(
-                              Rect.fromLTWH(
-                                  0, 0, bounds.width, bounds.height),
-                            ),
+                                  Rect.fromLTWH(
+                                    0,
+                                    0,
+                                    bounds.width,
+                                    bounds.height,
+                                  ),
+                                ),
                             child: const Icon(
                               Icons.sell_outlined,
                               size: 10,
@@ -637,11 +644,14 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
                     color: AppColor.lightTextTertiary,
                   ),
                 ),
-                if (widget.isOwnProfile && _effectiveReferralCode.isNotEmpty) ...[
+                if (widget.isOwnProfile &&
+                    _effectiveReferralCode.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColor.primaryBlue.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(6),

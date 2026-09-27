@@ -1,6 +1,7 @@
 import 'dart:io';
 import '../../../home/data/models/timeline_item_model.dart';
 import '../../../home/domain/entities/timeline_item_entity.dart';
+import '../../domain/entities/follower_entity.dart';
 import '../../domain/entities/profile_entity.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../datasources/profile_local_datasource.dart';
@@ -99,5 +100,28 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<String> uploadFile(File file, {void Function(double progress)? onProgress}) async {
     return remoteDataSource.uploadFile(file, onProgress: onProgress);
+  }
+
+  @override
+  Future<List<FollowerEntity>> getFollowers({
+    String? userId,
+    int page = 1,
+    String? search,
+  }) async {
+    final models = await remoteDataSource.getFollowers(
+      userId: userId,
+      page: page,
+      search: search,
+    );
+    return models.map((m) => m.toEntity()).toList();
+  }
+
+  @override
+  Future<void> toggleFollowUser(String userId, bool isCurrentlyFollowing) async {
+    if (isCurrentlyFollowing) {
+      await remoteDataSource.unfollowUser(userId);
+    } else {
+      await remoteDataSource.followUser(userId);
+    }
   }
 }

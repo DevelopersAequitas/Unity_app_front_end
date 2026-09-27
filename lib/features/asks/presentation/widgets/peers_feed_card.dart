@@ -32,8 +32,10 @@ class PeersFeedCard extends StatelessWidget {
 
   void _onViewPeerProfile(BuildContext context, String? peerId) {
     if (peerId == null || peerId.isEmpty) return;
+    final currentUserId = context.read<ProfileBloc?>()?.state.profile?.id;
+    final isCurrentUser = currentUserId != null && currentUserId == peerId;
     Navigator.of(context).pushNamed(
-      AppRoutes.peerProfile,
+      isCurrentUser ? AppRoutes.profile : AppRoutes.peerProfile,
       arguments: peerId,
     );
   }

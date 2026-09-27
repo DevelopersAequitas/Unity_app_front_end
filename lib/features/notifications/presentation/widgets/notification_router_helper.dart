@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/deep_link_service.dart';
 import '../../domain/entities/notification_entity.dart';
 
 /// Central router helper to navigate to proper screens, bottom nav bars, and sub-tabs
@@ -14,191 +16,320 @@ class NotificationRouterHelper {
     BuildContext context,
     NotificationEntity notification,
   ) {
-    final meta = notification.metaData ?? {};
+    final meta = Map<String, dynamic>.from(notification.metaData ?? {});
+    
+    // Extract nested from_user or follow if they exist (handling Map or Stringified JSON)
+    Map<String, dynamic>? fromUser;
+    if (meta['from_user'] is Map) {
+      fromUser = Map<String, dynamic>.from(meta['from_user'] as Map);
+    } else if (meta['from_user'] is String && meta['from_user'].toString().trim().startsWith('{')) {
+      try {
+        fromUser = Map<String, dynamic>.from(jsonDecode(meta['from_user'] as String));
+      } catch (_) {}
+    }
+
     final rawType = (notification.type.isNotEmpty
             ? notification.type
-            : (meta['notification_type'] ?? meta['type'] ?? ''))
+            : (meta['notification_type'] ?? meta['type'] ?? meta['activity_type'] ?? ''))
         .toString()
         .toLowerCase()
         .trim();
-    final tapDest = (notification.tapDestination ??
+
+    final rawCategory = (notification.category.isNotEmpty
+            ? notification.category
+            : (meta['category'] ?? ''))
+        .toString()
+        .toLowerCase()
+        .trim();
+
+    final rawDest = (notification.tapDestination ??
             notification.screen ??
             meta['navigation_screen'] ??
             meta['screen'] ??
             meta['tap_destination'] ??
+            meta['route'] ??
+            meta['path'] ??
+            meta['destination'] ??
+            meta['click_action'] ??
             '')
         .toString()
         .trim();
 
+    final tapDest = rawDest.startsWith('/') ? rawDest : '/$rawDest';
+    final normalizedDest = tapDest.replaceAll('_', '-').toLowerCase();
+
+    // Helper to safely extract peer / author ID
+    String extractPeerId() {
+      if (fromUser != null && fromUser['id'] != null) {
+        return fromUser['id'].toString().trim();
+      }
+      final candidates = [
+        meta['actor_id'],
+        meta['author_id'],
+        meta['from_user_id'],
+        meta['peer_id'],
+        meta['viewer_id'],
+        meta['sender_id'],
+        meta['profile_id'],
+        if (rawType != 'activity_update' && rawCategory != 'follow_requested') meta['member_id'],
+        if (rawType != 'activity_update' && rawCategory != 'follow_requested') meta['user_id'],
+        if (notification.referenceType != 'post' &&
+            notification.referenceType != 'circle' &&
+            notification.referenceType != 'event' &&
+            notification.referenceType != 'circular')
+          notification.referenceId,
+      ];
+      for (final c in candidates) {
+        if (c != null && c.toString().trim().isNotEmpty) {
+          return c.toString().trim();
+        }
+      }
+      return '';
+    }
+
+    // Helper to safely extract ask ID
+    String extractAskId() {
+      final candidates = [
+        meta['ask_id'],
+        meta['askId'],
+        meta['flow_id'],
+        if (notification.referenceType?.toLowerCase().contains('ask') == true)
+          notification.referenceId,
+      ];
+      for (final c in candidates) {
+        if (c != null && c.toString().trim().isNotEmpty) {
+          return c.toString().trim();
+        }
+      }
+      return '';
+    }
+
+    // Helper to safely extract circle ID
+    String extractCircleId() {
+      final candidates = [
+        meta['circle_id'],
+        meta['circleId'],
+        if (notification.referenceType?.toLowerCase().contains('circle') == true)
+          notification.referenceId,
+      ];
+      for (final c in candidates) {
+        if (c != null && c.toString().trim().isNotEmpty) {
+          return c.toString().trim();
+        }
+      }
+      return '';
+    }
+
+    // Helper to safely extract event ID
+    String extractEventId() {
+      final candidates = [
+        meta['event_id'],
+        meta['eventId'],
+        if (notification.referenceType?.toLowerCase().contains('event') == true)
+          notification.referenceId,
+      ];
+      for (final c in candidates) {
+        if (c != null && c.toString().trim().isNotEmpty) {
+          return c.toString().trim();
+        }
+      }
+      return '';
+    }
+
+    // Helper to safely extract circular ID
+    String extractCircularId() {
+      final candidates = [
+        meta['circular_id'],
+        meta['circularId'],
+        if (notification.referenceType?.toLowerCase().contains('circular') == true)
+          notification.referenceId,
+      ];
+      for (final c in candidates) {
+        if (c != null && c.toString().trim().isNotEmpty) {
+          return c.toString().trim();
+        }
+      }
+      return '';
+    }
+
     void safePush(String routeName, {Object? arguments}) {
       try {
-        Navigator.of(context).pushNamed(routeName, arguments: arguments);
-      } catch (_) {
-        // Safe fallback to home if route is missing
+        final navState = DeepLinkService.instance.navigatorKey.currentState ??
+            Navigator.maybeOf(context);
+        if (navState != null) {
+          navState.pushNamed(routeName, arguments: arguments);
+        } else {
+          Navigator.of(context).pushNamed(routeName, arguments: arguments);
+        }
+      } catch (e) {
+        debugPrint('[NotificationRouterHelper] Error pushing route $routeName: $e');
         try {
-          Navigator.of(context).pushNamed(AppRoutes.home);
+          final navState = DeepLinkService.instance.navigatorKey.currentState ??
+              Navigator.maybeOf(context);
+          navState?.pushNamed(AppRoutes.home);
         } catch (_) {}
       }
     }
 
-    // Direct screen path overrides from backend if explicitly matching a known route
-    if (tapDest.isNotEmpty) {
-      if (tapDest == '/connection-requests' ||
-          tapDest == '/peer-requests' ||
-          tapDest == '/pending-requests') {
+    // ═════════════════════════════════════════════════════════════════════════
+    // Priority 1: Destination Screen Path Routing
+    // ═════════════════════════════════════════════════════════════════════════
+    if (rawDest.isNotEmpty && rawDest != 'FLUTTER_NOTIFICATION_CLICK') {
+      if (normalizedDest == '/follow-requested' ||
+          normalizedDest == '/followers' ||
+          normalizedDest == '/my-followers') {
+        final peerId = extractPeerId();
+        if (peerId.isNotEmpty) {
+          safePush(AppRoutes.peerProfile, arguments: peerId);
+        } else {
+          safePush(AppRoutes.followers);
+        }
+        return;
+      } else if (normalizedDest == '/connection-requests' ||
+          normalizedDest == '/peer-requests' ||
+          normalizedDest == '/pending-requests' ||
+          normalizedDest == '/requests') {
         safePush(AppRoutes.peerRequests);
         return;
-      } else if (tapDest == '/connections' || tapDest == '/my-connections') {
-        safePush(AppRoutes.connections);
+      } else if (normalizedDest == '/connections' ||
+          normalizedDest == '/my-connections' ||
+          normalizedDest == '/peers' ||
+          normalizedDest == '/my-peers') {
+        final peerId = extractPeerId();
+        if (peerId.isNotEmpty) {
+          safePush(AppRoutes.peerProfile, arguments: peerId);
+        } else {
+          safePush(AppRoutes.connections);
+        }
         return;
-      } else if (tapDest == '/profile') {
+      } else if (normalizedDest == '/profile' || normalizedDest == '/my-profile') {
         safePush(AppRoutes.profile);
         return;
-      } else if (tapDest == '/chats' || tapDest == '/chat-hub') {
+      } else if (normalizedDest == '/peer-profile' ||
+          normalizedDest == '/member-profile' ||
+          normalizedDest == '/peer' ||
+          normalizedDest == '/member') {
+        final peerId = extractPeerId();
+        if (peerId.isNotEmpty) {
+          safePush(AppRoutes.peerProfile, arguments: peerId);
+        } else {
+          safePush(AppRoutes.connections);
+        }
+        return;
+      } else if (normalizedDest == '/chats' ||
+          normalizedDest == '/chat-hub' ||
+          normalizedDest == '/messages') {
         safePush(AppRoutes.chatList);
         return;
-      } else if (tapDest == '/membership-paywall' ||
-          tapDest == '/paywall' ||
-          tapDest == '/renew') {
+      } else if (normalizedDest == '/direct-chat') {
+        final peerId = extractPeerId();
+        final chatId = meta['chat_id'] ?? meta['conversation_id'];
+        final peerName = meta['peer_name'] ?? meta['name'] ?? fromUser?['name'];
+        final peerAvatar = meta['peer_avatar'] ?? fromUser?['profile_photo_url'];
+        if (peerId.isNotEmpty) {
+          safePush(
+            AppRoutes.directChat,
+            arguments: {
+              'chat_id': chatId?.toString(),
+              'peer_id': peerId,
+              'peer_name': peerName?.toString(),
+              'peer_avatar': peerAvatar?.toString(),
+            },
+          );
+        } else {
+          safePush(AppRoutes.chatList);
+        }
+        return;
+      } else if (normalizedDest == '/membership-paywall' ||
+          normalizedDest == '/paywall' ||
+          normalizedDest == '/renew' ||
+          normalizedDest == '/membership') {
         safePush(AppRoutes.membershipPaywall);
         return;
-      } else if (tapDest == '/business-deals') {
+      } else if (normalizedDest == '/business-deals' || normalizedDest == '/deals' || normalizedDest == '/activity-business-deal') {
         safePush(AppRoutes.businessDeals);
         return;
-      } else if (tapDest == '/referrals') {
+      } else if (normalizedDest == '/referrals' || normalizedDest == '/my-referrals') {
         safePush(AppRoutes.referrals);
         return;
-      } else if (tapDest == '/leaderboard') {
+      } else if (normalizedDest == '/p2p-meetings' ||
+          normalizedDest == '/activity-p2p-meeting' ||
+          normalizedDest == '/meetings' ||
+          normalizedDest == '/1-on-1') {
+        safePush(AppRoutes.p2pMeetings);
+        return;
+      } else if (normalizedDest == '/leaderboard' || normalizedDest == '/leaderboards') {
         safePush(AppRoutes.leaderboard);
         return;
-      } else if (tapDest == '/wallet' || tapDest == '/coins') {
+      } else if (normalizedDest == '/wallet' ||
+          normalizedDest == '/coins' ||
+          normalizedDest == '/my-coins') {
         safePush(AppRoutes.coins);
         return;
-      } else if (tapDest == '/circulars') {
-        safePush(AppRoutes.circulars);
+      } else if (normalizedDest == '/claim-coins' || normalizedDest == '/claim-your-coin') {
+        safePush(AppRoutes.claimYourCoin, arguments: 1);
         return;
-      } else if (tapDest == '/support' || tapDest == '/ticket-history') {
+      } else if (normalizedDest == '/circulars' || normalizedDest == '/circular') {
+        final circularId = extractCircularId();
+        safePush(AppRoutes.circulars, arguments: circularId.isNotEmpty ? circularId : null);
+        return;
+      } else if (normalizedDest == '/support' ||
+          normalizedDest == '/ticket-history' ||
+          normalizedDest == '/tickets') {
         safePush(AppRoutes.ticketHistory);
         return;
-      } else if (tapDest == '/life-impact') {
+      } else if (normalizedDest == '/life-impact' || normalizedDest == '/impact' || normalizedDest == '/impact-received') {
         safePush(AppRoutes.lifeImpact, arguments: 0);
         return;
-      } else if (tapDest == '/vyapaar-jagat-story' ||
-          tapDest == '/story' ||
-          tapDest == '/story-submissions') {
-        safePush(AppRoutes.vyapaarJagatStory);
-        return;
-      } else if (tapDest == '/open-asks' ||
-          tapDest == '/open_asks' ||
-          tapDest == '/asks' ||
-          tapDest == '/ask' ||
-          tapDest == '/peers-feed') {
-        final askId = (meta['ask_id'] ??
-                meta['askId'] ??
-                meta['id'] ??
-                notification.referenceId ??
-                '')
-            .toString()
-            .trim();
-        safePush(
-          AppRoutes.openAsks,
-          arguments: {
-            'initialTabIndex': 0,
-            if (askId.isNotEmpty) 'highlightAskId': askId,
-          },
-        );
-        return;
-      } else if (tapDest == '/my-asks' || tapDest == '/my_asks') {
-        final askId = (meta['ask_id'] ??
-                meta['askId'] ??
-                meta['id'] ??
-                notification.referenceId ??
-                '')
-            .toString()
-            .trim();
-        safePush(
-          AppRoutes.openAsks,
-          arguments: {
-            'initialTabIndex': 1,
-            if (askId.isNotEmpty) 'highlightAskId': askId,
-          },
-        );
-        return;
-      }
-    }
-
-    switch (rawType) {
-      // ═════════════════════════════════════════════════════════════════════════
-      // Group 1: Feed, Posts & Social Interactions
-      // ═════════════════════════════════════════════════════════════════════════
-      case 'new_post':
-      case 'member_introduced':
-      case 'post':
-      case 'post_like':
-      case 'post_comment':
-      case 'post_mention':
-      case 'user_mention':
-      case 'share_post':
-        final memberId = meta['member_id'] ??
-            meta['actor_id'] ??
-            meta['profile_id'] ??
-            meta['user_id'] ??
-            meta['from_user_id'] ??
-            notification.referenceId;
-        if (memberId != null && memberId.toString().isNotEmpty) {
-          safePush(AppRoutes.peerProfile, arguments: memberId.toString());
+      } else if (normalizedDest == '/events' || normalizedDest == '/event' || normalizedDest == '/event-detail') {
+        final eventId = extractEventId();
+        if (eventId.isNotEmpty) {
+          safePush(
+            AppRoutes.eventDetail,
+            arguments: {
+              'event_id': eventId,
+              'event_title': (meta['event_title'] ?? meta['title'] ?? '').toString(),
+            },
+          );
         } else {
-          safePush(AppRoutes.home);
+          safePush(AppRoutes.events);
         }
-        break;
-
-      // ═════════════════════════════════════════════════════════════════════════
-      // Group 2: Business Requirements & Open Asks / Collaboration
-      // ═════════════════════════════════════════════════════════════════════════
-      case 'ask':
-      case 'asks':
-      case 'new_ask':
-      case 'ask_created':
-      case 'open_ask':
-      case 'open_asks':
-      case 'ask_match':
-      case 'ask_matched':
-      case 'ask_feed':
-      case 'collaboration_ask':
-      case 'ask_congratulated':
-      case 'ask_fulfilled':
-      case 'ask_completed':
-      case 'requirement':
-      case 'requirement_created':
-      case 'requirement_match':
-      case 'requirement_lead':
-        final askId = (meta['ask_id'] ??
-                meta['askId'] ??
-                meta['id'] ??
-                notification.referenceId ??
-                '')
-            .toString()
-            .trim();
-        safePush(
-          AppRoutes.openAsks,
-          arguments: {
-            'initialTabIndex': 0,
-            if (askId.isNotEmpty) 'highlightAskId': askId,
-          },
-        );
-        break;
-
-      case 'ask_response':
-      case 'ask_interest':
-      case 'ask_referral':
-      case 'ask_introduced':
-        final askId = (meta['ask_id'] ??
-                meta['askId'] ??
-                meta['id'] ??
-                notification.referenceId ??
-                '')
-            .toString()
-            .trim();
+        return;
+      } else if (normalizedDest == '/notifications') {
+        safePush(AppRoutes.notifications);
+        return;
+      } else if (normalizedDest == '/circles' ||
+          normalizedDest == '/my-circles' ||
+          normalizedDest == '/circle-join-requests' ||
+          normalizedDest == '/circle-join-request') {
+        final circleId = extractCircleId();
+        final status = (meta['status'] ?? '').toString().toLowerCase();
+        final requestId = (meta['circle_join_request_id'] ?? meta['request_id'] ?? '').toString();
+        
+        if (status == 'circle_member' && circleId.isNotEmpty) {
+          safePush(
+            AppRoutes.circleDetails,
+            arguments: {
+              'circle_id': circleId,
+              'circle_name': (meta['circle_name'] ?? meta['title'] ?? 'Circle').toString(),
+            },
+          );
+        } else if (requestId.isNotEmpty) {
+          safePush(
+            AppRoutes.joinRequestStatus,
+            arguments: {
+              'requestId': requestId,
+              'circleName': (meta['circle_name'] ?? meta['title'] ?? 'Circle').toString(),
+            },
+          );
+        } else {
+          safePush(AppRoutes.circles);
+        }
+        return;
+      } else if (normalizedDest == '/ask-response-received' ||
+          normalizedDest == '/ask-responses' ||
+          normalizedDest == '/ask-response') {
+        final askId = extractAskId();
         if (askId.isNotEmpty) {
           safePush(
             AppRoutes.askResponses,
@@ -213,16 +344,243 @@ class NotificationRouterHelper {
             arguments: {'initialTabIndex': 1},
           );
         }
+        return;
+      } else if (normalizedDest == '/ask-published-match' ||
+          normalizedDest == '/ask-matches' ||
+          normalizedDest == '/ask-match') {
+        final askId = extractAskId();
+        safePush(
+          AppRoutes.openAsks,
+          arguments: {
+            'initialTabIndex': 0,
+            if (askId.isNotEmpty) 'highlightAskId': askId,
+          },
+        );
+        return;
+      } else if (normalizedDest == '/post-details' ||
+          normalizedDest == '/post-detail' ||
+          normalizedDest == '/post') {
+        final peerId = extractPeerId();
+        if (peerId.isNotEmpty) {
+          safePush(AppRoutes.peerProfile, arguments: peerId);
+        } else {
+          safePush(AppRoutes.home);
+        }
+        return;
+      } else if (normalizedDest == '/open-asks' ||
+          normalizedDest == '/asks' ||
+          normalizedDest == '/ask' ||
+          normalizedDest == '/peers-feed' ||
+          normalizedDest == '/feed') {
+        final askId = extractAskId();
+        safePush(
+          AppRoutes.openAsks,
+          arguments: {
+            'initialTabIndex': 0,
+            if (askId.isNotEmpty) 'highlightAskId': askId,
+          },
+        );
+        return;
+      } else if (normalizedDest == '/my-asks') {
+        final askId = extractAskId();
+        safePush(
+          AppRoutes.openAsks,
+          arguments: {
+            'initialTabIndex': 1,
+            if (askId.isNotEmpty) 'highlightAskId': askId,
+          },
+        );
+        return;
+      } else if (normalizedDest == '/vyapaar-jagat-story' ||
+          normalizedDest == '/story' ||
+          normalizedDest == '/story-submissions') {
+        safePush(AppRoutes.vyapaarJagatStory);
+        return;
+      }
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // Priority 2: Category / Type Based Matching
+    // ═════════════════════════════════════════════════════════════════════════
+    // Check if category gives a clear target
+    if (rawCategory == 'follow_requested' ||
+        rawType == 'follow_requested' ||
+        rawType == 'follow_request') {
+      final peerId = extractPeerId();
+      if (peerId.isNotEmpty) {
+        safePush(AppRoutes.peerProfile, arguments: peerId);
+      } else {
+        safePush(AppRoutes.followers);
+      }
+      return;
+    }
+
+    if (rawCategory == 'ask_response_received' ||
+        rawType == 'ask_response_received' ||
+        rawType == 'ask_response') {
+      final askId = extractAskId();
+      if (askId.isNotEmpty) {
+        safePush(
+          AppRoutes.askResponses,
+          arguments: {
+            'askId': askId,
+            'title': (meta['ask_title'] ?? meta['title'] ?? '').toString(),
+          },
+        );
+      } else {
+        safePush(
+          AppRoutes.openAsks,
+          arguments: {'initialTabIndex': 1},
+        );
+      }
+      return;
+    }
+
+    if (rawCategory == 'ask_published_match' ||
+        rawType == 'ask_published_match' ||
+        rawType == 'ask_match' ||
+        rawType == 'ask_matched') {
+      final askId = extractAskId();
+      safePush(
+        AppRoutes.openAsks,
+        arguments: {
+          'initialTabIndex': 0,
+          if (askId.isNotEmpty) 'highlightAskId': askId,
+        },
+      );
+      return;
+    }
+
+    if (rawCategory == 'connection_accepted' ||
+        rawType == 'connection_accepted' ||
+        rawType == 'follow_accepted') {
+      final peerId = extractPeerId();
+      if (peerId.isNotEmpty) {
+        safePush(AppRoutes.peerProfile, arguments: peerId);
+      } else {
+        safePush(AppRoutes.connections);
+      }
+      return;
+    }
+
+    if (rawCategory == 'connection_request' ||
+        rawType == 'connection_request') {
+      safePush(AppRoutes.peerRequests);
+      return;
+    }
+
+    if (rawCategory == 'activity_p2p_meeting' ||
+        rawType == 'activity_p2p_meeting' ||
+        rawType == 'p2p_meeting') {
+      safePush(
+        AppRoutes.p2pMeetings,
+        arguments: {'initialTabIndex': 1, 'initialSubTabIndex': 0},
+      );
+      return;
+    }
+
+    if (rawCategory == 'p2p_meeting_request' ||
+        rawType == 'p2p_meeting_request') {
+      safePush(
+        AppRoutes.p2pMeetings,
+        arguments: {'initialTabIndex': 2, 'initialSubTabIndex': 0},
+      );
+      return;
+    }
+
+    if (rawCategory == 'activity_business_deal' ||
+        rawType == 'activity_business_deal' ||
+        rawType == 'business_deal') {
+      safePush(AppRoutes.businessDeals);
+      return;
+    }
+
+    if (rawCategory == 'life_impact' ||
+        rawType == 'impact_received' ||
+        rawType == 'life_impact' ||
+        rawType == 'impact_submitted' ||
+        rawType == 'impact_approved' ||
+        rawType == 'impact_rejected') {
+      safePush(AppRoutes.lifeImpact, arguments: 0);
+      return;
+    }
+
+    if (rawCategory == 'circular' ||
+        rawType == 'circular' ||
+        rawType == 'circular_notification') {
+      final circularId = extractCircularId();
+      safePush(AppRoutes.circulars, arguments: circularId.isNotEmpty ? circularId : null);
+      return;
+    }
+
+    if (rawCategory == 'event' ||
+        rawType == 'event' ||
+        rawType == 'event_created') {
+      final eventId = extractEventId();
+      if (eventId.isNotEmpty) {
+        safePush(
+          AppRoutes.eventDetail,
+          arguments: {
+            'event_id': eventId,
+            'event_title': (meta['event_title'] ?? meta['title'] ?? '').toString(),
+          },
+        );
+      } else {
+        safePush(AppRoutes.events);
+      }
+      return;
+    }
+
+    switch (rawType) {
+      // ═════════════════════════════════════════════════════════════════════════
+      // Group 1: Feed, Posts & Social Interactions
+      // ═════════════════════════════════════════════════════════════════════════
+      case 'new_post':
+      case 'member_introduced':
+      case 'post':
+      case 'post_like':
+      case 'post_comment':
+      case 'post_mention':
+      case 'user_mention':
+      case 'share_post':
+        final peerId = extractPeerId();
+        if (peerId.isNotEmpty) {
+          safePush(AppRoutes.peerProfile, arguments: peerId);
+        } else {
+          safePush(AppRoutes.home);
+        }
+        break;
+
+      // ═════════════════════════════════════════════════════════════════════════
+      // Group 2: Business Requirements & Open Asks / Collaboration
+      // ═════════════════════════════════════════════════════════════════════════
+      case 'ask':
+      case 'asks':
+      case 'new_ask':
+      case 'ask_created':
+      case 'open_ask':
+      case 'open_asks':
+      case 'ask_feed':
+      case 'collaboration_ask':
+      case 'ask_congratulated':
+      case 'ask_fulfilled':
+      case 'ask_completed':
+      case 'requirement':
+      case 'requirement_created':
+      case 'requirement_match':
+      case 'requirement_lead':
+        final askId = extractAskId();
+        safePush(
+          AppRoutes.openAsks,
+          arguments: {
+            'initialTabIndex': 0,
+            if (askId.isNotEmpty) 'highlightAskId': askId,
+          },
+        );
         break;
 
       case 'requirement_interest':
-        final askId = (meta['ask_id'] ??
-                meta['askId'] ??
-                meta['id'] ??
-                notification.referenceId ??
-                '')
-            .toString()
-            .trim();
+        final askId = extractAskId();
         safePush(
           AppRoutes.openAsks,
           arguments: {
@@ -235,18 +593,9 @@ class NotificationRouterHelper {
       // ═════════════════════════════════════════════════════════════════════════
       // Group 3: P2P 1-on-1 Peer Meetings
       // ═════════════════════════════════════════════════════════════════════════
-      case 'p2p_meeting_request':
-        // Scheduled Tab (2) -> Received SubTab (0)
-        safePush(
-          AppRoutes.p2pMeetings,
-          arguments: {'initialTabIndex': 2, 'initialSubTabIndex': 0},
-        );
-        break;
-
       case 'p2p_meeting_accepted':
       case 'p2p_meeting_rejected':
       case 'p2p_meeting_cancelled':
-        // Scheduled Tab (2) -> Sent / Status SubTab (1)
         safePush(
           AppRoutes.p2pMeetings,
           arguments: {'initialTabIndex': 2, 'initialSubTabIndex': 1},
@@ -256,96 +605,42 @@ class NotificationRouterHelper {
       case 'p2p_reschedule_requested':
       case 'p2p_reschedule_approved':
       case 'p2p_reschedule_rejected':
-        // Scheduled Tab (2) -> Reschedules SubTab (2)
         safePush(
           AppRoutes.p2pMeetings,
           arguments: {'initialTabIndex': 2, 'initialSubTabIndex': 2},
         );
         break;
 
-      case 'activity_p2p_meeting':
-      case 'meeting_scheduled':
-      case 'p2p_meeting_notification':
-      case 'p2p_reschedule_notification':
-        // Completed Tab (1) -> I Initiated SubTab (0)
-        safePush(
-          AppRoutes.p2pMeetings,
-          arguments: {'initialTabIndex': 1, 'initialSubTabIndex': 0},
-        );
-        break;
-
       // ═════════════════════════════════════════════════════════════════════════
-      // Group 4: Business Deals & Slips
+      // Group 4: Circles & Communities
       // ═════════════════════════════════════════════════════════════════════════
-      case 'deal_logged':
-      case 'activity_business_deal':
-      case 'business_deal':
-        safePush(AppRoutes.businessDeals);
-        break;
-
-      // ═════════════════════════════════════════════════════════════════════════
-      // Group 5: Connections & Social Graph
-      // ═════════════════════════════════════════════════════════════════════════
-      case 'connection_request':
-      case 'follow_requested':
-      case 'follow_request':
-      case 'connection_request_pending_reminder':
-        safePush(AppRoutes.peerRequests);
-        break;
-
-      case 'connection_accepted':
-      case 'follow_accepted':
-      case 'follow_accept':
-      case 'profile_viewed':
-      case 'unfollowed':
-        final memberId = meta['member_id'] ??
-            meta['actor_id'] ??
-            meta['profile_id'] ??
-            meta['viewer_id'] ??
-            meta['from_user_id'] ??
-            notification.referenceId;
-        if (memberId != null && memberId.toString().isNotEmpty) {
-          safePush(AppRoutes.peerProfile, arguments: memberId.toString());
-        } else {
-          safePush(AppRoutes.connections);
-        }
-        break;
-
-      // ═════════════════════════════════════════════════════════════════════════
-      // Group 6: Circles & Communities
-      // ═════════════════════════════════════════════════════════════════════════
+      case 'circle_join_request':
       case 'circle_join_request_submitted':
       case 'circle_join_request_cd_approved':
       case 'circle_join_request_cd_rejected':
       case 'circle_join_request_id_approved':
       case 'circle_join_request_id_rejected':
-        final requestId = meta['circle_join_request_id'] ??
-            meta['request_id'] ??
-            notification.referenceId;
-        final circleName = meta['circle_name'] ?? meta['title'] ?? 'Circle';
-        if (requestId != null && requestId.toString().isNotEmpty) {
-          safePush(
-            AppRoutes.joinRequestStatus,
-            arguments: {
-              'requestId': requestId.toString(),
-              'circleName': circleName.toString(),
-            },
-          );
-        } else {
-          safePush(AppRoutes.circles);
-        }
-        break;
-
-      case 'circle_approved':
       case 'circle_join_request_member_confirmed':
+      case 'circle_approved':
       case 'circle_join_notification':
-        final circleId = meta['circle_id'] ?? notification.referenceId;
-        if (circleId != null && circleId.toString().isNotEmpty) {
+        final circleId = extractCircleId();
+        final status = (meta['status'] ?? '').toString().toLowerCase();
+        final requestId = (meta['circle_join_request_id'] ?? meta['request_id'] ?? '').toString();
+        
+        if (status == 'circle_member' && circleId.isNotEmpty) {
           safePush(
             AppRoutes.circleDetails,
             arguments: {
-              'circle_id': circleId.toString(),
-              'circle_name': meta['circle_name'] ?? 'Circle',
+              'circle_id': circleId,
+              'circle_name': (meta['circle_name'] ?? meta['title'] ?? 'Circle').toString(),
+            },
+          );
+        } else if (requestId.isNotEmpty) {
+          safePush(
+            AppRoutes.joinRequestStatus,
+            arguments: {
+              'requestId': requestId,
+              'circleName': (meta['circle_name'] ?? meta['title'] ?? 'Circle').toString(),
             },
           );
         } else {
@@ -358,10 +653,9 @@ class NotificationRouterHelper {
         break;
 
       // ═════════════════════════════════════════════════════════════════════════
-      // Group 7: Business Collaborations & Partnerships
+      // Group 5: Collaborations & Partnerships
       // ═════════════════════════════════════════════════════════════════════════
       case 'collaboration_created':
-        // Tab 0: Explore Opportunities
         safePush(AppRoutes.collaborations, arguments: 0);
         break;
 
@@ -370,12 +664,11 @@ class NotificationRouterHelper {
       case 'collaboration_meeting_requested':
       case 'collaboration_meeting_accepted':
       case 'collaboration_meeting_rejected':
-        // Tab 1: My Collaborations & History
         safePush(AppRoutes.collaborations, arguments: 1);
         break;
 
       // ═════════════════════════════════════════════════════════════════════════
-      // Group 8: Member Referrals
+      // Group 6: Referrals & Testimonials
       // ═════════════════════════════════════════════════════════════════════════
       case 'activity_referral':
       case 'activity_referral_status_updated':
@@ -385,9 +678,6 @@ class NotificationRouterHelper {
         safePush(AppRoutes.referrals);
         break;
 
-      // ═════════════════════════════════════════════════════════════════════════
-      // Group 9: Testimonials & Reviews
-      // ═════════════════════════════════════════════════════════════════════════
       case 'activity_testimonial':
       case 'testimonial_received':
         safePush(AppRoutes.testimonials);
@@ -399,7 +689,7 @@ class NotificationRouterHelper {
         break;
 
       // ═════════════════════════════════════════════════════════════════════════
-      // Group 10: Reward Coins & Verified Claims
+      // Group 7: Coins & Milestones
       // ═════════════════════════════════════════════════════════════════════════
       case 'coins_received':
       case 'coin_earned_notification':
@@ -411,52 +701,11 @@ class NotificationRouterHelper {
       case 'coin_claim_rejected':
       case 'coin_claim_reviewed':
       case 'coin_milestone':
-        // Tab 1: Claim Status list
         safePush(AppRoutes.claimYourCoin, arguments: 1);
         break;
 
       // ═════════════════════════════════════════════════════════════════════════
-      // Group 11: Life Impact & Giving
-      // ═════════════════════════════════════════════════════════════════════════
-      case 'impact_submitted':
-      case 'impact_received':
-      case 'impact_approved':
-      case 'impact_rejected':
-      case 'life_impact':
-      case 'impact_reviewed':
-        // Tab 0: Impact score ledger
-        safePush(AppRoutes.lifeImpact, arguments: 0);
-        break;
-
-      // ═════════════════════════════════════════════════════════════════════════
-      // Group 12: Events & Official Circulars
-      // ═════════════════════════════════════════════════════════════════════════
-      case 'event':
-      case 'event_created':
-      case 'event_live_reminder':
-      case 'post_event_feedback':
-        final eventId = meta['event_id'] ?? notification.referenceId;
-        if (eventId != null && eventId.toString().isNotEmpty) {
-          safePush(
-            AppRoutes.eventDetail,
-            arguments: {
-              'event_id': eventId.toString(),
-              'event_title': meta['event_title'] ?? meta['title'] ?? '',
-            },
-          );
-        } else {
-          safePush(AppRoutes.events);
-        }
-        break;
-
-      case 'circular':
-      case 'circular_notification':
-        final circularId = meta['circular_id'] ?? notification.referenceId;
-        safePush(AppRoutes.circulars, arguments: circularId?.toString());
-        break;
-
-      // ═════════════════════════════════════════════════════════════════════════
-      // Group 13: Brand Partners & Exclusive Offers
+      // Group 8: Brand Partners
       // ═════════════════════════════════════════════════════════════════════════
       case 'brand_partner_offer':
       case 'new_offer_added':
@@ -470,8 +719,8 @@ class NotificationRouterHelper {
             AppRoutes.brandPartnerDetails,
             arguments: {
               'partner_id': partnerId.toString(),
-              'partner_name': meta['partner_name'] ?? 'Brand Partner',
-              'logo_url': meta['logo_url'] ?? '',
+              'partner_name': (meta['partner_name'] ?? 'Brand Partner').toString(),
+              'logo_url': (meta['logo_url'] ?? '').toString(),
             },
           );
         } else {
@@ -485,7 +734,7 @@ class NotificationRouterHelper {
         break;
 
       // ═════════════════════════════════════════════════════════════════════════
-      // Group 14: Real-Time Chat & Messaging
+      // Group 9: Real-Time Chat & Messaging
       // ═════════════════════════════════════════════════════════════════════════
       case 'chat_message':
       case 'chat_message_notification':
@@ -493,14 +742,14 @@ class NotificationRouterHelper {
       case 'circle_chat_message_notification':
         final isLeadership = meta['is_leadership'] == true ||
             meta['chat_type'] == 'leadership';
-        final circleId = meta['circle_id'] ?? notification.referenceId;
+        final circleId = extractCircleId();
         final circleName = meta['circle_name'] ?? meta['title'];
-        if (circleId != null && circleId.toString().isNotEmpty) {
+        if (circleId.isNotEmpty) {
           if (isLeadership) {
             safePush(
               AppRoutes.circleLeadershipChat,
               arguments: {
-                'circle_id': circleId.toString(),
+                'circle_id': circleId,
                 'circle_name': circleName?.toString(),
               },
             );
@@ -508,7 +757,7 @@ class NotificationRouterHelper {
             safePush(
               AppRoutes.circleChat,
               arguments: {
-                'circle_id': circleId.toString(),
+                'circle_id': circleId,
                 'circle_name': circleName?.toString(),
               },
             );
@@ -524,21 +773,19 @@ class NotificationRouterHelper {
       case 'chat_direct':
       case 'new_message':
         final chatId = meta['chat_id'] ?? meta['conversation_id'];
-        final peerId = meta['peer_id'] ??
-            meta['user_id'] ??
-            meta['sender_id'] ??
-            notification.referenceId;
+        final peerId = extractPeerId();
         final peerName =
-            meta['peer_name'] ?? meta['sender_name'] ?? meta['user_name'];
+            meta['peer_name'] ?? meta['sender_name'] ?? meta['user_name'] ?? fromUser?['name'];
         final peerAvatar = meta['peer_avatar'] ??
             meta['avatar_url'] ??
+            fromUser?['profile_photo_url'] ??
             meta['profile_photo_url'];
-        if (peerId != null && peerId.toString().isNotEmpty) {
+        if (peerId.isNotEmpty) {
           safePush(
             AppRoutes.directChat,
             arguments: {
               'chat_id': chatId?.toString(),
-              'peer_id': peerId.toString(),
+              'peer_id': peerId,
               'peer_name': peerName?.toString(),
               'peer_avatar': peerAvatar?.toString(),
             },
@@ -549,7 +796,7 @@ class NotificationRouterHelper {
         break;
 
       // ═════════════════════════════════════════════════════════════════════════
-      // Group 15: Support Tickets & SME Stories
+      // Group 10: Support Tickets & SME Stories
       // ═════════════════════════════════════════════════════════════════════════
       case 'ticket_status':
       case 'support_ticket_notification':
@@ -568,7 +815,7 @@ class NotificationRouterHelper {
         break;
 
       // ═════════════════════════════════════════════════════════════════════════
-      // Group 16: Membership Lifecycle & App System
+      // Group 11: Membership Lifecycle & App System
       // ═════════════════════════════════════════════════════════════════════════
       case 'welcome':
       case 'welcome_notification':
@@ -584,7 +831,6 @@ class NotificationRouterHelper {
       case 'circle_membership_expiry_reminder':
       case 'renew':
       case 'upgrade':
-        // Navigate to Paywall Screen for all membership renewals/upgrades/expiries
         safePush(AppRoutes.membershipPaywall);
         break;
 
@@ -625,12 +871,8 @@ class NotificationRouterHelper {
       case 'daily_engagement_reminder':
       case 'engagement_reminder':
       default:
-        // Graceful default: If no specific screen is needed, navigate to Home
-        if (tapDest.isNotEmpty && tapDest != 'home' && tapDest != '/home') {
-          safePush(tapDest);
-        } else {
-          safePush(AppRoutes.home);
-        }
+        // Graceful default: Navigate to Home tab smoothly
+        safePush(AppRoutes.home);
         break;
     }
   }

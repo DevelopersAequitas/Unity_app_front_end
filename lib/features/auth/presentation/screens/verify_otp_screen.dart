@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/constants/app_environment.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/auth_ambient_background.dart';
@@ -55,6 +56,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
 
   void _onVerify() {
     FocusScope.of(context).unfocus();
+    AppEnvironment.adjustEnvironmentForIdentifier(widget.identifier);
     context.read<AuthBloc>().add(
           AuthVerifyOtpSubmitted(
             identifier: widget.identifier,
@@ -65,6 +67,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
   }
 
   void _onResend() {
+    AppEnvironment.adjustEnvironmentForIdentifier(widget.identifier);
     context.read<AuthBloc>().add(
           AuthRequestOtpSubmitted(widget.identifier, channel: widget.channel),
         );

@@ -7,6 +7,7 @@ import 'package:unity_app/features/circles/domain/usecases/get_circle_checkout_u
 import 'package:unity_app/features/circles/domain/usecases/get_joined_circles_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/leave_circle_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/mark_circle_join_request_paid_usecase.dart';
+import 'package:unity_app/features/profile/domain/usecases/get_followers_usecase.dart';
 import 'package:unity_app/features/profile/domain/usecases/upload_file_usecase.dart';
 import '../../features/events/domain/repositories/events_repository.dart';
 import '../../features/events/domain/usecases/check_payment_status_usecase.dart';
@@ -227,6 +228,9 @@ class AppProviders extends StatelessWidget {
         ),
         RepositoryProvider<UnfollowUserUseCase>.value(
           value: dependencies.unfollowUserUseCase,
+        ),
+        RepositoryProvider<GetFollowersUseCase>.value(
+          value: dependencies.getFollowersUseCase,
         ),
         RepositoryProvider<SendConnectionRequestUseCase>.value(
           value: dependencies.sendConnectionRequestUseCase,
@@ -555,6 +559,7 @@ class AppProviders extends StatelessWidget {
               requestWhatsappOtpUseCase: dependencies.requestWhatsappOtpUseCase,
               verifyOtpUseCase: dependencies.verifyOtpUseCase,
               verifyWhatsappOtpUseCase: dependencies.verifyWhatsappOtpUseCase,
+              loginWithPasswordUseCase: dependencies.loginWithPasswordUseCase,
               getCachedAuthUseCase: dependencies.getCachedAuthUseCase,
               logoutUseCase: dependencies.logoutUseCase,
             ),

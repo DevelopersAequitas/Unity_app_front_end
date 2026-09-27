@@ -14,6 +14,22 @@ class DeepLinkService {
   StreamSubscription<Uri>? _linkSubscription;
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
+  Uri? _pendingDeepLink;
+  bool _isAppReadyForNavigation = false;
+
+  /// Called by SplashScreen / Base navigation once initial route (Home) is mounted
+  void onAppReadyForNavigation() {
+    _isAppReadyForNavigation = true;
+    if (_pendingDeepLink != null) {
+      final uri = _pendingDeepLink!;
+      _pendingDeepLink = null;
+      debugPrint('[DeepLinkService] Dispatching pending deep link: $uri');
+      Future.delayed(const Duration(milliseconds: 350), () {
+        _handleUriWithRetry(uri);
+      });
+    }
+  }
+
   Future<void> init() async {
     _appLinks = AppLinks();
 
@@ -22,7 +38,11 @@ class DeepLinkService {
       final initialUri = await _appLinks.getInitialLink();
       if (initialUri != null) {
         debugPrint('[DeepLinkService] Initial URI received: $initialUri');
-        _handleUriWithRetry(initialUri);
+        if (_isAppReadyForNavigation) {
+          _handleUriWithRetry(initialUri);
+        } else {
+          _pendingDeepLink = initialUri;
+        }
       }
     } catch (e) {
       debugPrint('[DeepLinkService] Error getting initial link: $e');
@@ -32,7 +52,11 @@ class DeepLinkService {
     _linkSubscription = _appLinks.uriLinkStream.listen(
       (uri) {
         debugPrint('[DeepLinkService] Stream URI received: $uri');
-        _handleUriWithRetry(uri);
+        if (_isAppReadyForNavigation) {
+          _handleUriWithRetry(uri);
+        } else {
+          _pendingDeepLink = uri;
+        }
       },
       onError: (err) {
         debugPrint('[DeepLinkService] Stream error: $err');
@@ -41,9 +65,14 @@ class DeepLinkService {
   }
 
   void _handleUriWithRetry(Uri uri, {int retryCount = 0}) {
+    if (!_isAppReadyForNavigation) {
+      _pendingDeepLink = uri;
+      return;
+    }
+
     final context = navigatorKey.currentContext;
     if (context == null) {
-      if (retryCount < 10) {
+      if (retryCount < 12) {
         Future.delayed(const Duration(milliseconds: 300), () {
           _handleUriWithRetry(uri, retryCount: retryCount + 1);
         });
@@ -517,19 +546,25 @@ class DeepLinkService {
         safePush(AppRoutes.membershipPaywall);
         break;
 
-      case 'notifications':
-        safePush(AppRoutes.notifications);
-        break;
-
       case 'register':
+      case 'invite':
+      case 'join':
         try {
           final token = await HiveCacheStore().get<String>(
             AppCacheBoxes.authBox,
             AppCacheKeys.authToken,
           );
           if (token != null && token.trim().isNotEmpty) {
+            final targetPeerId =
+                (cleanId != null && cleanId.isNotEmpty) ? cleanId : ref;
+            if (targetPeerId != null && targetPeerId.trim().isNotEmpty) {
+              debugPrint(
+                  '[DeepLinkService] User is already signed in; navigating to inviter peer profile: $targetPeerId');
+              safePush(AppRoutes.peerProfile, arguments: targetPeerId.trim());
+              return;
+            }
             debugPrint(
-                '[DeepLinkService] User is already signed in; ignoring register deep link.');
+                '[DeepLinkService] User is already signed in; no inviter peer id found in invite link.');
             return;
           }
         } catch (_) {}
@@ -540,6 +575,26 @@ class DeepLinkService {
         debugPrint('[DeepLinkService] Unhandled deep link type: $type');
         safePush(AppRoutes.home);
         break;
+    }
+  }
+
+  /// Public handler for content scanned from QR code or barcode
+  Future<void> handleScannedContent(
+      String rawContent, BuildContext context) async {
+    final trimmed = rawContent.trim();
+    if (trimmed.isEmpty) return;
+
+    final uri = Uri.tryParse(trimmed);
+    if (uri != null && uri.hasScheme) {
+      await _handleUri(uri, context);
+      return;
+    }
+
+    // Direct peer ID or referral code fallback
+    try {
+      Navigator.pushNamed(context, AppRoutes.peerProfile, arguments: trimmed);
+    } catch (e) {
+      debugPrint('[DeepLinkService] Scanned content navigation error: $e');
     }
   }
 

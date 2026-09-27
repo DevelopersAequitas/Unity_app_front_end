@@ -7,6 +7,7 @@ import 'package:unity_app/features/asks/domain/entities/ask_submission_entity.da
 import 'package:unity_app/features/asks/domain/entities/ask_type_entity.dart';
 import 'package:unity_app/features/peers/domain/entities/peer_entity.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_avatar.dart';
@@ -67,8 +68,10 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
 
   void _onViewPeerProfile(String? peerId) {
     if (peerId == null || peerId.isEmpty) return;
+    final currentUserId = context.read<ProfileBloc?>()?.state.profile?.id;
+    final isCurrentUser = currentUserId != null && currentUserId == peerId;
     Navigator.of(context).pushNamed(
-      AppRoutes.peerProfile,
+      isCurrentUser ? AppRoutes.profile : AppRoutes.peerProfile,
       arguments: peerId,
     );
   }

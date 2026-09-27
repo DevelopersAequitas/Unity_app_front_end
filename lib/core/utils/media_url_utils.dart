@@ -1,0 +1,79 @@
+import 'package:hive_flutter/hive_flutter.dart';
+import '../cache/app_cache_keys.dart';
+import '../constants/api_endpoints.dart';
+
+/// Central utility to resolve relative media paths from backend to full HTTPS URLs
+class MediaUrlUtils {
+  MediaUrlUtils._();
+
+  static String get baseDomain {
+    try {
+      final uri = Uri.parse(ApiEndpoints.baseUrl);
+      return '${uri.scheme}://${uri.authority}';
+    } catch (_) {
+      return 'https://peersunity.com';
+    }
+  }
+
+  /// Returns authentication headers for network image/video loaders
+  static Map<String, String>? get authHeaders {
+    try {
+      if (Hive.isBoxOpen(AppCacheBoxes.authBox)) {
+        final token = Hive.box(AppCacheBoxes.authBox).get(AppCacheKeys.authToken);
+        if (token != null && token.toString().isNotEmpty) {
+          return {'Authorization': 'Bearer $token'};
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Converts relative media URLs (e.g. `/api/v1/files/uuid` or `files/uuid`) to an absolute URL.
+  static String resolve(String? url) {
+    if (url == null) return '';
+    String raw = url.trim();
+    if (raw.isEmpty) return '';
+
+    // Convert http to https
+    if (raw.startsWith('http://')) {
+      raw = raw.replaceFirst('http://', 'https://');
+    }
+
+    if (raw.startsWith('https://')) {
+      return raw;
+    }
+
+    if (raw.startsWith('assets/') ||
+        raw.startsWith('asset://') ||
+        raw.startsWith('file://')) {
+      return raw;
+    }
+
+    if (raw.startsWith('/api/')) {
+      return '$baseDomain$raw';
+    }
+
+    if (raw.startsWith('api/')) {
+      return '$baseDomain/$raw';
+    }
+
+    if (raw.startsWith('/files/')) {
+      return '$baseDomain/api/v1$raw';
+    }
+
+    if (raw.startsWith('files/')) {
+      return '$baseDomain/api/v1/$raw';
+    }
+
+    if (raw.startsWith('/')) {
+      return '$baseDomain$raw';
+    }
+
+    // UUID or alphanumeric file ID
+    if (RegExp(r'^[a-fA-F0-9-]{20,}$').hasMatch(raw)) {
+      return '$baseDomain/api/v1/files/$raw';
+    }
+
+    return '$baseDomain/$raw';
+  }
+}

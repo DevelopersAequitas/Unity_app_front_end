@@ -4,6 +4,7 @@ class ApiEndpoints {
   ApiEndpoints._();
 
   static String get baseUrl => AppEnvironment.baseUrl;
+  static const String googleMapsApiKey = 'AIzaSyA8U8rrNjyb8mESEltLkwXysxUXn6gVPQ4';
 
   // Ads
   static String get ads {
@@ -15,6 +16,7 @@ class ApiEndpoints {
   static const String appVersion = '/app/version';
   static const String syncMobileVersion = '/user/mobile-version';
 
+  static const String login = '/auth/login';
   static const String requestOtp = '/auth/request-otp';
   static const String verifyOtp = '/auth/verify-otp';
   static const String requestWhatsappOtp = '/auth/request-whatsapp-otp';
@@ -54,7 +56,7 @@ class ApiEndpoints {
   static String followUser(String userId) => '/users/$userId/follow';
   static String unfollowUser(String userId) => '/users/$userId/unfollow';
   static const String myFollowers = '/me/followers';
-  static String userFollowers(String userId) => '/users/$userId/followers';
+  // static String userFollowers(String userId) => '/users/$userId/followers';
   static String userFollowersCount(String userId) =>
       '/users/$userId/followers/count';
   static String memberFollow(String memberId) => '/members/$memberId/follow';
@@ -92,11 +94,13 @@ class ApiEndpoints {
   static String userPosts(String userId) => '/users/$userId/posts';
   static const String fileUpload = '/files/upload';
 
-  // Notifications
+  // Notifications & Push Tokens
   static const String notifications = '/notifications';
   static String markNotificationRead(String id) => '/notifications/$id/read';
   static const String markAllNotificationsRead = '/notifications/mark-all-read';
   static const String notificationPreferences = '/notifications/preferences';
+  static const String pushTokens = '/push-tokens';
+  static const String pushTokenRegistration = '/user/push-token';
 
   // Circles
   static const String myCircles = '/circles/my';
@@ -253,9 +257,9 @@ class ApiEndpoints {
   static const String events = '/events/all';
   static const String circulars = '/circulars';
   static String circularDetail(String id) => '/circulars/$id';
-  static const String eventGalleries = '/events/galleries';
-  static String eventGalleryDetail(String id) => '/events/galleries/$id';
-  static const String eventVideos = '/events/videos';
+  static const String eventGalleries = '/event-galleries';
+  static String eventGalleryDetail(String id) => '/event-galleries/$id';
+  static const String eventVideos = '/event-galleries';
   static const String tutorials = '/tutorials';
   static const String myInvoices = '/my/invoices';
   static String downloadInvoice(String id) => '/billing/invoices/$id/pdf';

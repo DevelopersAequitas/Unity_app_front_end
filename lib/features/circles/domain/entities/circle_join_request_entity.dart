@@ -88,7 +88,12 @@ class CircleJoinRequestEntity extends Equatable {
 
   bool get isRejectedByCd => status.toLowerCase() == 'rejected_by_cd';
   bool get isRejectedById => status.toLowerCase() == 'rejected_by_id';
-  bool get isCancelled => status.toLowerCase() == 'cancelled';
+  bool get isCancelled =>
+      status.toLowerCase() == 'cancelled' ||
+      status.toLowerCase() == 'canceled' ||
+      status.toLowerCase().contains('cancel') ||
+      displayStatus.toLowerCase().contains('cancel') ||
+      statusLabel.toLowerCase().contains('cancel');
 
   bool get isApproved =>
       status.toLowerCase() == 'approved' ||
@@ -99,7 +104,10 @@ class CircleJoinRequestEntity extends Equatable {
 
   bool get isRejected =>
       status.toLowerCase().contains('rejected') ||
-      displayStatus.toLowerCase().contains('rejected');
+      displayStatus.toLowerCase().contains('rejected') ||
+      statusLabel.toLowerCase().contains('rejected');
+
+  bool get isActive => !isRejected && !isCancelled;
 
   String get effectiveRejectionReason =>
       cdRejectionReason ?? idRejectionReason ?? rejectionReason ?? '';

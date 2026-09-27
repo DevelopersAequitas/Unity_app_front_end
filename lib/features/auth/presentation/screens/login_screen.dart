@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/constants/app_environment.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/auth_ambient_background.dart';
@@ -21,23 +22,41 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
+  late final TextEditingController _passwordController;
   String _selectedChannel = 'email';
   String _selectedDialCode = '+91';
   String _selectedFlag = '🇮🇳';
+  bool _isPasswordObscured = true;
 
   @override
   void initState() {
     super.initState();
     _emailController = TextEditingController();
     _phoneController = TextEditingController();
+    _passwordController = TextEditingController();
+
+    _emailController.addListener(_onEmailChanged);
   }
 
   @override
   void dispose() {
+    _emailController.removeListener(_onEmailChanged);
     _emailController.dispose();
     _phoneController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
+
+  void _onEmailChanged() {
+    // Rebuild when email changes to toggle password field for dev password emails
+    if (_selectedChannel == 'email') {
+      setState(() {});
+    }
+  }
+
+  bool get _isPasswordMode =>
+      _selectedChannel == 'email' &&
+      AppEnvironment.isDevPasswordEmail(_emailController.text);
 
   void _onSendOtp() {
     FocusScope.of(context).unfocus();
@@ -47,14 +66,36 @@ class _LoginScreenState extends State<LoginScreen> {
           ? _selectedDialCode
           : '+$_selectedDialCode';
       final fullPhone = '$code$rawDigits';
+      AppEnvironment.adjustEnvironmentForIdentifier(fullPhone);
       context.read<AuthBloc>().add(
             AuthRequestOtpSubmitted(fullPhone, channel: 'whatsapp'),
           );
     } else {
+      final email = _emailController.text.trim();
+      AppEnvironment.adjustEnvironmentForIdentifier(email);
       context.read<AuthBloc>().add(
-            AuthRequestOtpSubmitted(_emailController.text.trim(), channel: 'email'),
+            AuthRequestOtpSubmitted(email, channel: 'email'),
           );
     }
+  }
+
+  void _onLoginWithPassword() {
+    FocusScope.of(context).unfocus();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    if (password.isEmpty) {
+      AppSnackBar.showError(context, 'Please enter your password.');
+      return;
+    }
+
+    AppEnvironment.adjustEnvironmentForIdentifier(email);
+    context.read<AuthBloc>().add(
+          AuthLoginWithPasswordSubmitted(
+            email: email,
+            password: password,
+          ),
+        );
   }
 
   void _onCreateAccount() {
@@ -71,6 +112,17 @@ class _LoginScreenState extends State<LoginScreen> {
           'email': state.identifier,
           'channel': state.channel,
         },
+      );
+    } else if (state is AuthVerifySuccess) {
+      AppSnackBar.showSuccess(context, state.message);
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.home,
+        (route) => false,
+      );
+    } else if (state is AuthAuthenticated) {
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.home,
+        (route) => false,
       );
     } else if (state is AuthError) {
       AppSnackBar.showError(context, state.message);
@@ -105,10 +157,18 @@ class _LoginScreenState extends State<LoginScreen> {
                       LoginFormSection(
                         emailController: _emailController,
                         phoneController: _phoneController,
+                        passwordController: _passwordController,
                         selectedChannel: _selectedChannel,
                         dialCode: _selectedDialCode,
                         flag: _selectedFlag,
                         isLoading: isLoading,
+                        showPasswordField: _isPasswordMode,
+                        isPasswordObscured: _isPasswordObscured,
+                        onTogglePasswordVisibility: () {
+                          setState(() {
+                            _isPasswordObscured = !_isPasswordObscured;
+                          });
+                        },
                         onChannelChanged: (ch) =>
                             setState(() => _selectedChannel = ch),
                         onCountryChanged: (c) => setState(() {
@@ -116,6 +176,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           _selectedFlag = c.flag;
                         }),
                         onSendOtp: _onSendOtp,
+                        onLoginWithPassword: _onLoginWithPassword,
                         onCreateAccount: _onCreateAccount,
                       ),
                       const SizedBox(height: 48),

@@ -63,13 +63,49 @@ class AppEnvironment {
     '919537639248',
   ];
 
+  static bool isDevEmail(String? email) {
+    if (email == null) return false;
+    final normalized = email.trim().toLowerCase();
+    return devEmails.any((e) => e.trim().toLowerCase() == normalized);
+  }
+
+  static bool isDevPasswordEmail(String? email) {
+    if (email == null) return false;
+    final normalized = email.trim().toLowerCase();
+    return devPasswordEmails.any((e) => e.trim().toLowerCase() == normalized);
+  }
+
+  static bool isDevPhone(String? phone) {
+    if (phone == null) return false;
+    final digits = phone.replaceAll(RegExp(r'[^\d]'), '');
+    if (digits.isEmpty) return false;
+    return devPhones.any((p) {
+      final pDigits = p.replaceAll(RegExp(r'[^\d]'), '');
+      return digits == pDigits ||
+          digits.endsWith(pDigits) ||
+          pDigits.endsWith(digits);
+    });
+  }
+
+  /// Automatically adjusts AppEnvironment flavor based on user identifier (email or phone)
+  static void adjustEnvironmentForIdentifier(String? identifier) {
+    if (identifier == null || identifier.trim().isEmpty) return;
+    if (isDevEmail(identifier) || isDevPhone(identifier)) {
+      flavor = Flavor.dev;
+      debugPrint('[AppEnvironment] ⚡ Dev account detected ($identifier) -> Switched to DEV base URL: $baseUrl');
+    } else {
+      flavor = kDebugMode ? Flavor.dev : Flavor.prod;
+      debugPrint('[AppEnvironment] 🌐 Standard account ($identifier) -> Using base URL: $baseUrl');
+    }
+  }
+
   static String get baseUrl {
     if (AppConfig.isInitialized) {
       return flavor == Flavor.prod
           ? AppConfig.current.prodBaseUrl
           : AppConfig.current.devBaseUrl;
     }
-    return 'https://dev.peersunity.com/api/v1';
+    return 'https://peersunity.com/api/v1';
   }
 
   static String get packageName => AppConfig.isInitialized
@@ -134,10 +170,19 @@ class AppEnvironment {
       'https://$appDomain/share?type=requests';
 
   /// 7. Referral / Register Deep Link
-  static String getRegisterDeepLink(String refCode) {
-    return Uri.https(appDomain, '/register', {
+  static String getRegisterDeepLink(String refCode, {String? peerId}) {
+    final queryParams = <String, String>{
       'ref': refCode,
-    }).toString();
+    };
+    if (peerId != null && peerId.trim().isNotEmpty) {
+      queryParams['id'] = peerId.trim();
+    }
+    return Uri.https(appDomain, '/register', queryParams).toString();
+  }
+
+  /// 8. Unified Invite Deep Link
+  static String getInviteDeepLink({required String refCode, String? peerId}) {
+    return getRegisterDeepLink(refCode, peerId: peerId);
   }
 
   /// 8. Custom Scheme deep link to navigate directly to the Join Circle/Chapter tab

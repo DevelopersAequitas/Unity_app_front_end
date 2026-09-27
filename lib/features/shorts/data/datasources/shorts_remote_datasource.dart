@@ -42,19 +42,25 @@ class ShortsRemoteDataSourceImpl implements ShortsRemoteDataSource {
     List? rawList;
     int? totalCount;
 
-    if (data is Map<String, dynamic>) {
+    if (data is Map) {
       final inner = data['data'];
-      final meta = data['meta'] as Map<String, dynamic>?;
-      totalCount = (meta?['total'] as num?)?.toInt();
+      final meta = data['meta'];
+      if (meta is Map) {
+        totalCount = (meta['total'] as num?)?.toInt();
+      }
 
       if (inner is List) {
         rawList = inner;
-      } else if (inner is Map<String, dynamic>) {
-        rawList = (inner['data'] ?? inner['items']) as List?;
+      } else if (inner is Map) {
+        rawList = (inner['data'] ?? inner['items'] ?? inner['videos']) as List?;
         final innerMeta = inner['meta'] ?? inner['pagination'];
-        if (innerMeta is Map<String, dynamic>) {
+        if (innerMeta is Map) {
           totalCount ??= (innerMeta['total'] as num?)?.toInt();
         }
+      } else if (data['items'] is List) {
+        rawList = data['items'] as List;
+      } else if (data['videos'] is List) {
+        rawList = data['videos'] as List;
       }
     } else if (data is List) {
       rawList = data;
@@ -63,8 +69,8 @@ class ShortsRemoteDataSourceImpl implements ShortsRemoteDataSource {
     final videos = rawList == null
         ? <IntroVideoModel>[]
         : rawList
-            .whereType<Map<String, dynamic>>()
-            .map((json) => IntroVideoModel.fromJson(json))
+            .whereType<Map>()
+            .map((json) => IntroVideoModel.fromJson(Map<String, dynamic>.from(json)))
             .toList();
 
     return ShortsVideosResult(videos: videos, total: totalCount);

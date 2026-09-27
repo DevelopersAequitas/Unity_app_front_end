@@ -18,6 +18,7 @@ class JoinRequestCancelButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (request == null ||
+        request!.isCancelled ||
         request!.isApproved ||
         request!.isRejected ||
         request!.isPaid ||

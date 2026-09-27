@@ -10,7 +10,7 @@ final AppConfig peersGlobalConfig = AppConfig(
   appScheme: 'peersunity',
   appDomain: 'peersunity.com',
   devBaseUrl: 'https://dev.peersunity.com/api/v1',
-  prodBaseUrl: 'https://dev.peersunity.com/api/v1', // Development base URL for both prod and dev for release testing
+  prodBaseUrl: 'https://peersunity.com/api/v1',
   appStoreUrl: 'https://apps.apple.com/in/app/peers-global-unity/id6739198477',
   appStoreId: '6739198477',
 );

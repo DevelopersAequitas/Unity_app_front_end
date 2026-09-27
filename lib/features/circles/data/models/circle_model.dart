@@ -1,3 +1,4 @@
+import '../../../../core/utils/media_url_utils.dart';
 import '../../domain/entities/circle_entity.dart';
 import 'circle_leader_model.dart';
 import 'circle_meeting_model.dart';
@@ -327,18 +328,14 @@ class CircleModel extends CircleEntity {
       if (v is String) {
         final s = v.trim();
         if (s.isEmpty) return null;
-        if (s.startsWith('http://') || s.startsWith('https://')) return s;
-        if (s.length >= 20 && !s.contains('/')) {
-          return 'https://dev.peersunity.com/api/v1/files/$s';
-        }
-        return s;
+        return MediaUrlUtils.resolve(s);
       }
       if (v is Map<String, dynamic>) {
         final url = v['url']?.toString();
-        if (url != null && url.isNotEmpty) return url;
+        if (url != null && url.isNotEmpty) return MediaUrlUtils.resolve(url);
         final fileId = v['file_id']?.toString() ?? v['id']?.toString();
         if (fileId != null && fileId.isNotEmpty) {
-          return 'https://dev.peersunity.com/api/v1/files/$fileId';
+          return MediaUrlUtils.resolve(fileId);
         }
       }
       return null;

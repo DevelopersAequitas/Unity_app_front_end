@@ -19,7 +19,6 @@ import '../../domain/entities/peer_recommendation_entity.dart';
 import '../bloc/recommend_peer/recommend_peer_bloc.dart';
 import '../bloc/recommend_peer/recommend_peer_event.dart';
 import '../bloc/recommend_peer/recommend_peer_state.dart';
-import '../widgets/certification_info_banner.dart';
 import '../widgets/recommend_peer_bottom_nav.dart';
 import '../widgets/recommend_peer_form_fields.dart';
 import '../widgets/recommend_peer_history_list.dart';
@@ -30,6 +29,7 @@ class RecommendPeerScreen extends StatefulWidget {
   final int? initialCategoryId;
   final String? initialCircleId;
   final String? initialCircleName;
+  final bool isTab;
 
   const RecommendPeerScreen({
     super.key,
@@ -37,6 +37,7 @@ class RecommendPeerScreen extends StatefulWidget {
     this.initialCategoryId,
     this.initialCircleId,
     this.initialCircleName,
+    this.isTab = false,
   });
 
   @override
@@ -83,9 +84,7 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
     _authDataSource = AuthRemoteDataSourceImpl(
       dioClient: DioClient(cacheStore: HiveCacheStore()),
     );
-    _locationDataSource = LocationRemoteDataSourceImpl(
-      dioClient: DioClient(),
-    );
+    _locationDataSource = LocationRemoteDataSourceImpl(dioClient: DioClient());
 
     _mainCategoryId = widget.initialCategoryId;
     _mainCategoryName = widget.initialCategory;
@@ -93,9 +92,9 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _loadCategories();
-      context
-          .read<RecommendPeerBloc>()
-          .add(const FetchPeerRecommendationsHistoryEvent());
+      context.read<RecommendPeerBloc>().add(
+        const FetchPeerRecommendationsHistoryEvent(),
+      );
     });
   }
 
@@ -123,14 +122,14 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
       if (_mainCategoryId != null ||
           (_mainCategoryName != null && _mainCategoryName!.isNotEmpty)) {
         final matched = mainCategories.cast<CategoryItemEntity?>().firstWhere(
-              (c) =>
-                  c?.id == _mainCategoryId ||
-                  (c != null &&
-                      _mainCategoryName != null &&
-                      c.name.trim().toLowerCase() ==
-                          _mainCategoryName!.trim().toLowerCase()),
-              orElse: () => null,
-            );
+          (c) =>
+              c?.id == _mainCategoryId ||
+              (c != null &&
+                  _mainCategoryName != null &&
+                  c.name.trim().toLowerCase() ==
+                      _mainCategoryName!.trim().toLowerCase()),
+          orElse: () => null,
+        );
         if (matched != null) {
           final id = matched.id is int
               ? matched.id as int
@@ -209,7 +208,8 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
     );
 
     if (picked != null && mounted) {
-      final isOtherChoice = picked.isOther ||
+      final isOtherChoice =
+          picked.isOther ||
           picked.id == 'other' ||
           picked.id == -1 ||
           picked.name.trim().toLowerCase() == 'other' ||
@@ -238,10 +238,12 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
     );
     if (picked != null && mounted) {
       final cityPart = picked.name.isNotEmpty ? picked.name : picked.label;
-      final statePart =
-          picked.state.isNotEmpty ? picked.state : picked.stateCode;
-      final countryPart =
-          picked.country.isNotEmpty ? picked.country : picked.countryCode;
+      final statePart = picked.state.isNotEmpty
+          ? picked.state
+          : picked.stateCode;
+      final countryPart = picked.country.isNotEmpty
+          ? picked.country
+          : picked.countryCode;
       final fullCity = picked.formattedLocation.isNotEmpty
           ? picked.formattedLocation
           : [
@@ -326,8 +328,8 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
 
     final subCategoryEffective = _isOtherCategory
         ? (_otherCategoryController.text.trim().isNotEmpty
-            ? _otherCategoryController.text.trim()
-            : 'Other')
+              ? _otherCategoryController.text.trim()
+              : 'Other')
         : _subCategoryName;
 
     final entity = PeerRecommendationEntity(
@@ -350,45 +352,51 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
     );
 
     context.read<RecommendPeerBloc>().add(
-          SubmitPeerRecommendationEvent(entity),
-        );
+      SubmitPeerRecommendationEvent(entity),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppCommonBar(
-        title: 'Recommend a Peer',
-        showBack: Navigator.canPop(context),
-        onBackTap:
-            Navigator.canPop(context) ? () => Navigator.pop(context) : null,
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.history_rounded,
-              color: AppColor.primaryBlue,
-              size: 24,
-            ),
-            tooltip: 'View Past Recommendations',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const RecommendPeerHistoryScreen(),
+      appBar: widget.isTab
+          ? null
+          : AppCommonBar(
+              title: 'Recommend a Peer',
+              showBack: Navigator.canPop(context),
+              onBackTap: Navigator.canPop(context)
+                  ? () => Navigator.pop(context)
+                  : null,
+              actions: [
+                IconButton(
+                  icon: const Icon(
+                    Icons.history_rounded,
+                    color: AppColor.primaryBlue,
+                    size: 24,
+                  ),
+                  tooltip: 'View Past Recommendations',
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            const RecommendPeerHistoryScreen(),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
-        ],
-      ),
-      bottomNavigationBar: RecommendPeerBottomNav(
-        activeIndex: _currentIndex,
-        onIndexChanged: (idx) {
-          setState(() => _currentIndex = idx);
-          _tabController.animateTo(idx);
-        },
-      ),
+              ],
+            ),
+      bottomNavigationBar: widget.isTab
+          ? null
+          : RecommendPeerBottomNav(
+              activeIndex: _currentIndex,
+              onIndexChanged: (idx) {
+                setState(() => _currentIndex = idx);
+                _tabController.animateTo(idx);
+              },
+            ),
       body: AppGradientBackground(
         child: ResponsiveContainer(
           child: BlocConsumer<RecommendPeerBloc, RecommendPeerState>(
@@ -407,90 +415,135 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
               final isSubmitting =
                   state.status == RecommendPeerStatus.submitting;
 
-              return TabBarView(
-                controller: _tabController,
+              return Column(
                 children: [
-                  ListView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    children: [
-                      const CertificationInfoBanner(
-                        title: 'Recommend High-Caliber Peers',
-                        description:
-                            'Introduce trusted entrepreneurs, business leaders, and executives into the global network.',
-                        icon: Icons.person_add_alt_1_rounded,
-                      ),
-                      const SizedBox(height: 16),
-                      RecommendPeerFormFields(
-                        nameController: _nameController,
-                        mobileController: _mobileController,
-                        emailController: _emailController,
-                        cityController: _cityController,
-                        businessController: _businessController,
-                        whyController: _whyController,
-                        noteController: _noteController,
-                        otherCategoryController: _otherCategoryController,
-                        mainCategoryName: _mainCategoryName,
-                        subCategoryName: _subCategoryName,
-                        isOtherCategory: _isOtherCategory,
-                        isLoadingSubs: _isLoadingSubs,
-                        howWellKnown: _howWellKnown,
-                        onHowWellKnownChanged: (val) => val != null
-                            ? setState(() => _howWellKnown = val)
-                            : null,
-                        onPickContact: _pickFromContacts,
-                        onPickCity: _pickCity,
-                        onSelectMainCategory: _pickMainCategory,
-                        onSelectSubCategory: _pickSubCategory,
-                        initialCircleName: widget.initialCircleName,
-                        initialCategory: widget.initialCategory,
-                      ),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton(
-                          onPressed: isSubmitting ? null : () => _submit(context),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColor.primaryBlue,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                  if (widget.isTab)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                      child: Container(
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: AppColor.lightSurface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColor.lightBorder),
+                        ),
+                        child: TabBar(
+                          controller: _tabController,
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          indicator: BoxDecoration(
+                            gradient: AppColor.brandGradient,
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                          child: isSubmitting
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : Text(
-                                  'Submit Recommendation',
-                                  style: AppTypography.labelLarge.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                          labelColor: Colors.white,
+                          unselectedLabelColor: AppColor.lightTextSecondary,
+                          labelStyle: AppTypography.labelMedium.copyWith(
+                            fontWeight: FontWeight.w500,
+                            fontSize: 12,
+                          ),
+                          unselectedLabelStyle: AppTypography.labelMedium
+                              .copyWith(
+                                fontWeight: FontWeight.w400,
+                                fontSize: 12,
+                              ),
+                          tabs: const [
+                            Tab(text: 'Recommend a Peer'),
+                            Tab(text: 'History'),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 28),
-                    ],
-                  ),
-                  RecommendPeerHistoryList(
-                    history: state.history,
-                    isLoading: state.historyStatus ==
-                        RecommendPeerHistoryStatus.loading,
-                    onRefresh: () async {
-                      context.read<RecommendPeerBloc>().add(
-                            const RefreshPeerRecommendationsHistoryEvent(),
-                          );
-                    },
+                    ),
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [
+                        ListView(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          children: [
+                            // const CertificationInfoBanner(
+                            //   title: 'Recommend High-Caliber Peers',
+                            //   description:
+                            //       'Introduce trusted entrepreneurs, business leaders, and executives into the global network.',
+                            //   icon: Icons.person_add_alt_1_rounded,
+                            // ),
+                            // const SizedBox(height: 16),
+                            RecommendPeerFormFields(
+                              nameController: _nameController,
+                              mobileController: _mobileController,
+                              emailController: _emailController,
+                              cityController: _cityController,
+                              businessController: _businessController,
+                              whyController: _whyController,
+                              noteController: _noteController,
+                              otherCategoryController: _otherCategoryController,
+                              mainCategoryName: _mainCategoryName,
+                              subCategoryName: _subCategoryName,
+                              isOtherCategory: _isOtherCategory,
+                              isLoadingSubs: _isLoadingSubs,
+                              howWellKnown: _howWellKnown,
+                              onHowWellKnownChanged: (val) => val != null
+                                  ? setState(() => _howWellKnown = val)
+                                  : null,
+                              onPickContact: _pickFromContacts,
+                              onPickCity: _pickCity,
+                              onSelectMainCategory: _pickMainCategory,
+                              onSelectSubCategory: _pickSubCategory,
+                              initialCircleName: widget.initialCircleName,
+                              initialCategory: widget.initialCategory,
+                            ),
+                            const SizedBox(height: 24),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 48,
+                              child: ElevatedButton(
+                                onPressed: isSubmitting
+                                    ? null
+                                    : () => _submit(context),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColor.primaryBlue,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                child: isSubmitting
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : Text(
+                                        'Submit Recommendation',
+                                        style: AppTypography.labelLarge
+                                            .copyWith(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(height: 28),
+                          ],
+                        ),
+                        RecommendPeerHistoryList(
+                          history: state.history,
+                          isLoading:
+                              state.historyStatus ==
+                              RecommendPeerHistoryStatus.loading,
+                          onRefresh: () async {
+                            context.read<RecommendPeerBloc>().add(
+                              const RefreshPeerRecommendationsHistoryEvent(),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               );

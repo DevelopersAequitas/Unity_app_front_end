@@ -13,7 +13,6 @@ import '../../../referrals/presentation/screens/referrals_screen.dart';
 import '../../../testimonials/presentation/screens/testimonials_screen.dart';
 import '../../../menu/presentation/screens/circulars_screen.dart';
 import '../../../menu/presentation/screens/event_gallery_screen.dart';
-import '../../../menu/presentation/screens/event_videos_screen.dart';
 import '../../../menu/presentation/screens/tutorials_screen.dart';
 import '../../domain/entities/highlight_section.dart';
 import '../screens/ask_form_screen.dart';
@@ -371,7 +370,9 @@ class HighlightsNavigationHandler {
       case 'videos':
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const EventVideosScreen()),
+          MaterialPageRoute(
+            builder: (_) => const EventGalleryScreen(initialTabIndex: 2),
+          ),
         );
         break;
       case 'tutorials':

@@ -68,6 +68,15 @@ class CirclesBottomBar extends StatelessWidget {
                 onTap: () => onTabSelected(2),
               ),
             ),
+            Expanded(
+              child: _BottomTabItem(
+                label: 'Recommend',
+                icon: Icons.person_add_alt_outlined,
+                activeIcon: Icons.person_add_alt_1_rounded,
+                isSelected: activeTab == 3,
+                onTap: () => onTabSelected(3),
+              ),
+            ),
           ],
         ),
       ),

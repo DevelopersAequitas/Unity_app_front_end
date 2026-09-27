@@ -35,13 +35,23 @@ class _CircularsScreenState extends State<CircularsScreen> {
       final data = res.data;
       List<dynamic> raw = [];
       if (data is Map<String, dynamic>) {
-        raw = data['data']?['items'] as List? ?? data['items'] as List? ?? [];
+        final inner = data['data'];
+        if (inner is List) {
+          raw = inner;
+        } else if (inner is Map<String, dynamic>) {
+          raw = (inner['items'] ?? inner['data']) as List? ?? [];
+        } else if (data['items'] is List) {
+          raw = data['items'] as List;
+        }
       } else if (data is List) {
         raw = data;
       }
       if (mounted) {
         setState(() {
-          _items = raw.whereType<Map<String, dynamic>>().toList();
+          _items = raw
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
           _isLoading = false;
         });
       }

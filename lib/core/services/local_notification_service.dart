@@ -1,9 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import '../../features/notifications/domain/entities/notification_entity.dart';
-import '../../features/notifications/presentation/widgets/notification_router_helper.dart';
-import 'deep_link_service.dart';
+import 'push_notification_service.dart';
 
 /// Service responsible for displaying native system heads-up notifications
 /// when the app is in the foreground / running, and routing on tap.
@@ -68,6 +66,25 @@ class LocalNotificationService {
       await androidNotificationPlugin.requestNotificationsPermission();
     }
 
+    // 5. Check if app was launched by tapping a local notification from terminated state
+    try {
+      final launchDetails =
+          await _localNotifications.getNotificationAppLaunchDetails();
+      if (launchDetails != null &&
+          launchDetails.didNotificationLaunchApp &&
+          launchDetails.notificationResponse != null) {
+        final payloadString = launchDetails.notificationResponse!.payload;
+        if (payloadString != null && payloadString.isNotEmpty) {
+          final Map<String, dynamic> payload = jsonDecode(payloadString);
+          debugPrint(
+              '[LocalNotificationService] Terminated app launch via local notification: $payload');
+          PushNotificationService.instance.setPendingNotificationPayload(payload);
+        }
+      }
+    } catch (e) {
+      debugPrint('[LocalNotificationService] Error checking app launch details: $e');
+    }
+
     _isInitialized = true;
     debugPrint('[LocalNotificationService] Initialized successfully');
   }
@@ -121,6 +138,11 @@ class LocalNotificationService {
     String? title,
     String? body,
   }) async {
+    if (PushNotificationService.instance.shouldSuppressNotification(data)) {
+      debugPrint('[LocalNotificationService] Suppressing notification because chat is active');
+      return;
+    }
+
     final displayTitle = title ??
         data['title']?.toString() ??
         data['notification_title']?.toString() ??
@@ -145,32 +167,7 @@ class LocalNotificationService {
 
     try {
       final Map<String, dynamic> payload = jsonDecode(payloadString);
-      final context = DeepLinkService.instance.navigatorKey.currentContext;
-
-      if (context != null) {
-        final notification = NotificationEntity(
-          id: payload['id']?.toString() ??
-              payload['notification_id']?.toString() ??
-              '',
-          type: payload['type']?.toString() ??
-              payload['notification_type']?.toString() ??
-              '',
-          title: payload['title']?.toString() ?? '',
-          body: payload['body']?.toString() ??
-              payload['message']?.toString() ??
-              '',
-          message: payload['message']?.toString() ?? '',
-          screen: payload['screen']?.toString() ??
-              payload['navigation_screen']?.toString(),
-          tapDestination: payload['tap_destination']?.toString(),
-          referenceId: payload['reference_id']?.toString() ??
-              payload['referenceId']?.toString(),
-          referenceType: payload['reference_type']?.toString(),
-          metaData: payload,
-        );
-
-        NotificationRouterHelper.handleNotificationTap(context, notification);
-      }
+      PushNotificationService.instance.handleNotificationTap(payload);
     } catch (e) {
       debugPrint('[LocalNotificationService] Error handling tapped notification: $e');
     }

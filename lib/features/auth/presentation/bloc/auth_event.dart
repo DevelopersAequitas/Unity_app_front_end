@@ -45,6 +45,21 @@ class AuthVerifyOtpSubmitted extends AuthEvent {
   List<Object?> get props => [identifier, channel, otp, deviceName];
 }
 
+class AuthLoginWithPasswordSubmitted extends AuthEvent {
+  final String email;
+  final String password;
+  final String deviceName;
+
+  const AuthLoginWithPasswordSubmitted({
+    required this.email,
+    required this.password,
+    this.deviceName = 'Mobile Device',
+  });
+
+  @override
+  List<Object?> get props => [email, password, deviceName];
+}
+
 class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();
 }
