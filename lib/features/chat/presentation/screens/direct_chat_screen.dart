@@ -166,7 +166,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                       name: titleName,
                       size: 36,
                       showOnlineBadge: true,
-                      isOnline: otherUser?.isOnline ?? true,
+                      isOnline: otherUser?.isOnline ?? false,
                       isPro: otherUser?.isPro ?? false,
                     ),
                     const SizedBox(width: 10),
@@ -224,19 +224,23 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                           Text(
                             state.isPeerTyping
                                 ? 'Typing...'
-                                : (otherUser?.category?.isNotEmpty == true
-                                    ? otherUser!.category!
-                                    : (otherUser?.isOnline == true
-                                        ? 'Active now'
-                                        : 'Peer Member')),
+                                : (otherUser?.isOnline == true
+                                    ? (otherUser?.category?.isNotEmpty == true
+                                        ? '${otherUser!.category} • Active now'
+                                        : 'Active now')
+                                    : (otherUser?.category?.isNotEmpty == true
+                                        ? otherUser!.category!
+                                        : 'Offline')),
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 11,
                               color: state.isPeerTyping
                                   ? AppColor.primaryBlue
-                                  : (isDark
-                                      ? AppColor.darkTextSecondary
-                                      : AppColor.lightTextSecondary),
-                              fontWeight: state.isPeerTyping
+                                  : (otherUser?.isOnline == true
+                                      ? const Color(0xFF10B981)
+                                      : (isDark
+                                          ? AppColor.darkTextSecondary
+                                          : AppColor.lightTextSecondary)),
+                              fontWeight: (state.isPeerTyping || otherUser?.isOnline == true)
                                   ? FontWeight.w500
                                   : FontWeight.w400,
                             ),

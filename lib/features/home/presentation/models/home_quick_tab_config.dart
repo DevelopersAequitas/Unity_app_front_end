@@ -89,8 +89,7 @@ class HomeQuickTabConfig {
         HomeQuickTabItem(id: 'peers_qr', title: 'Peers QR', icon: Icons.qr_code_scanner_rounded, color: Color(0xFF0284C7), route: AppRoutes.qrCode),
         HomeQuickTabItem(id: 'invite_friends', title: 'Invite Friends', icon: Icons.group_add_rounded, color: Color(0xFF2563EB), route: AppRoutes.myNetwork),
         HomeQuickTabItem(id: 'vyapaar_jagat_story', title: 'Vyapaar Jagat Story', icon: Icons.auto_stories_rounded, color: Color(0xFF0284C7), route: AppRoutes.vyapaarJagatStory),
-        HomeQuickTabItem(id: 'leadership_certificate', title: 'Leadership Certificate', icon: Icons.verified_rounded, color: Color(0xFF7C3AED), route: AppRoutes.leadershipCertificate),
-        HomeQuickTabItem(id: 'entrepreneur_certificate', title: 'Entrepreneur Certificate', icon: Icons.emoji_events_rounded, color: Color(0xFFF59E0B), route: AppRoutes.leadershipCertificate),
+        HomeQuickTabItem(id: 'partner_with_us', title: 'Partner with Us', icon: Icons.handshake_rounded, color: Color(0xFF2563EB), route: AppRoutes.partnerWithUs),
       ],
     ),
     HomeQuickMainTab(
@@ -106,8 +105,8 @@ class HomeQuickTabConfig {
         HomeQuickTabItem(id: 'circulars', title: 'Circulars', icon: Icons.campaign_rounded, color: Color(0xFFE11D48), route: AppRoutes.circulars),
         HomeQuickTabItem(id: 'gallery', title: 'Gallery', icon: Icons.photo_library_rounded, color: Color(0xFF3B82F6)),
         HomeQuickTabItem(id: 'videos', title: 'Videos', icon: Icons.video_library_rounded, color: Color(0xFFEA580C), route: AppRoutes.eventVideos),
-        HomeQuickTabItem(id: 'tutorials', title: 'Tutorials', icon: Icons.school_rounded, color: Color(0xFF059669), route: AppRoutes.tutorials),
-        HomeQuickTabItem(id: 'partner_with_us', title: 'Partner with Us', icon: Icons.handshake_rounded, color: Color(0xFF2563EB), route: AppRoutes.partnerWithUs),
+        HomeQuickTabItem(id: 'entrepreneur_certificate', title: 'Entrepreneur Certificate', icon: Icons.military_tech_rounded, color: Color(0xFFD97706), route: AppRoutes.entrepreneurCertificate),
+        HomeQuickTabItem(id: 'leadership_certificate', title: 'Leadership Certificate', icon: Icons.verified_rounded, color: Color(0xFF7C3AED), route: AppRoutes.leadershipCertificate),
       ],
     ),
   ];

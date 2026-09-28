@@ -41,12 +41,25 @@ class AskItemEntity extends Equatable {
 
   bool get isOpen => status.toLowerCase() == 'open' || status.toLowerCase() == 'published';
   bool get isInProgress => status.toLowerCase() == 'in_progress';
-  bool get isFulfilled =>
-      status.toLowerCase() == 'fulfilled' ||
-      status.toLowerCase() == 'completed' ||
-      status.toLowerCase().contains('got_the_business') ||
-      status.toLowerCase().contains('got things done') ||
-      status.toLowerCase().contains('got_things_done');
+  bool get isFulfilled {
+    final s = status.toLowerCase().trim();
+    final sl = statusLabel.toLowerCase().trim();
+    final it = itemType.toLowerCase().trim();
+    return it == 'ask_fulfilled' ||
+        it == 'story' ||
+        rawData['outcome_status'] != null ||
+        rawData['fulfilled_at'] != null ||
+        rawData['is_fulfilled'] == true ||
+        s == 'fulfilled' ||
+        s == 'completed' ||
+        s.contains('got_the_business') ||
+        s.contains('got things done') ||
+        s.contains('got_things_done') ||
+        sl == 'fulfilled' ||
+        sl == 'completed' ||
+        sl.contains('got the business') ||
+        sl.contains('got things done');
+  }
   bool get isClosed =>
       status.toLowerCase() == 'closed' ||
       status.toLowerCase() == 'cancelled' ||
@@ -109,10 +122,60 @@ class AskItemEntity extends Equatable {
     return '';
   }
 
+  bool get isAuthorOnline {
+    final a = rawData['author'] ?? rawData['from_user'] ?? rawData['user'];
+    if (a is Map) {
+      return a['is_online'] == true ||
+          a['is_online'] == 1 ||
+          a['is_online']?.toString() == '1' ||
+          a['is_online']?.toString() == 'true' ||
+          a['online'] == true;
+    }
+    return rawData['is_online'] == true ||
+        rawData['is_online'] == 1 ||
+        rawData['is_online']?.toString() == '1' ||
+        rawData['is_online']?.toString() == 'true';
+  }
+
+  bool get isAuthorPro {
+    final a = rawData['author'] ?? rawData['from_user'] ?? rawData['user'];
+    if (a is Map) {
+      return a['is_pro'] == true ||
+          a['is_pro'] == 1 ||
+          a['is_pro']?.toString() == '1' ||
+          a['is_pro']?.toString() == 'true';
+    }
+    return rawData['is_pro'] == true ||
+        rawData['is_pro'] == 1 ||
+        rawData['is_pro']?.toString() == '1';
+  }
+
   String get toUserId {
     final t = rawData['to_user'] ?? rawData['recipient'];
     if (t is Map) return (t['id'] ?? t['user_id'] ?? '').toString();
     return '';
+  }
+
+  bool get isToUserOnline {
+    final t = rawData['to_user'] ?? rawData['recipient'];
+    if (t is Map) {
+      return t['is_online'] == true ||
+          t['is_online'] == 1 ||
+          t['is_online']?.toString() == '1' ||
+          t['is_online']?.toString() == 'true' ||
+          t['online'] == true;
+    }
+    return false;
+  }
+
+  bool get isToUserPro {
+    final t = rawData['to_user'] ?? rawData['recipient'];
+    if (t is Map) {
+      return t['is_pro'] == true ||
+          t['is_pro'] == 1 ||
+          t['is_pro']?.toString() == '1';
+    }
+    return false;
   }
 
   String get toUserName {

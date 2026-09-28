@@ -32,22 +32,22 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
   static const List<Map<String, dynamic>> _defaultFlows = [
     {
       'code': 'collaboration',
-      'name': 'Find a Collaboration',
-      'desc': 'A partner, co-founder, JV, vendor — someone to work with',
+      'name': 'Connect to Collaborate',
+      'desc': 'Find a partner, co-founder, or peer to create and build together',
       'icon': Icons.hub_rounded,
       'bgGradient': [Color(0xFF1D4ED8), Color(0xFFE11D48)],
     },
     {
       'code': 'referral',
-      'name': 'Request a Referral',
-      'desc': 'An introduction to one specific person or company',
+      'name': 'Help Me Connect',
+      'desc': 'Facilitate a meaningful introduction with the right person or organization',
       'icon': Icons.person_pin_circle_rounded,
       'bgGradient': [Color(0xFF1E40AF), Color(0xFF1D4ED8)],
     },
     {
       'code': 'help',
-      'name': 'Get Help & Advice',
-      'desc': 'Advice, mentorship, a small task, capital guidance, or someone to talk to',
+      'name': 'Seek Guidance & Support',
+      'desc': 'Gain mentorship, advisory support, or peer insights on your journey',
       'icon': Icons.help_outline_rounded,
       'bgGradient': [Color(0xFF0F172A), Color(0xFF334155)],
     },
@@ -72,7 +72,7 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
       backgroundColor:
           isDark ? AppColor.darkBackground : AppColor.lightScaffoldBg,
       appBar: const AppCommonBar(
-        title: 'Post a New Ask',
+        title: 'Where can Peers Support You?',
         showBack: true,
       ),
       body: AppGradientBackground(
@@ -106,7 +106,7 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   children: [
                     Text(
-                      'What do you need right now?',
+                      'How can your Peers support you today?',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
@@ -116,7 +116,7 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Select the option that best matches your requirement to reach the right peers.',
+                      'Select how you would like to connect and collaborate with the community.',
                       style: TextStyle(
                         fontSize: 13,
                         color: subtitleColor,

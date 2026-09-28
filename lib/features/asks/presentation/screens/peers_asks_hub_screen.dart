@@ -340,8 +340,24 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
   }
 
   Widget _buildMyAsksTab(bool isDark) {
-    return BlocBuilder<MyAsksBloc, MyAsksState>(
+    return BlocConsumer<MyAsksBloc, MyAsksState>(
+      listener: (context, state) {
+        if (state.status == MyAsksStatus.success &&
+            widget.highlightAskId != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _scrollToHighlightedAsk();
+          });
+        }
+      },
       builder: (context, state) {
+        if (state.status == MyAsksStatus.success &&
+            widget.highlightAskId != null &&
+            !_hasScrolledToHighlight) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _scrollToHighlightedAsk();
+          });
+        }
+
         final myItems = widget.flowCode != null
             ? state.filteredAsks.where((i) {
                 if (i.flowCode.isEmpty) return true;
@@ -403,8 +419,17 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 4),
                               itemBuilder: (context, index) {
                                 final ask = myItems[index];
+                                final cardKey = _cardKeys.putIfAbsent(
+                                  ask.id,
+                                  () => GlobalKey(),
+                                );
+                                final isHighlighted =
+                                    ask.id == widget.highlightAskId;
+
                                 return MyAskDashboardCard(
+                                  key: cardKey,
                                   ask: ask,
+                                  isHighlighted: isHighlighted,
                                   onReviewTap: () => _onReviewTap(ask),
                                 );
                               },

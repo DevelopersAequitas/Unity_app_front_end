@@ -35,6 +35,10 @@ abstract class CirclesRemoteDataSource {
   Future<bool> cancelCircleJoinRequest(String requestId);
   Future<String> getCircleCheckoutUrl(String circleId);
   Future<CircleJoinRequestModel> markCircleJoinRequestPaid(String requestId);
+  Future<CircleJoinRequestModel> verifyPaymentCircleJoinRequest(
+    String requestId, {
+    String? hostedPageId,
+  });
   Future<bool> leaveCircle(String circleId);
 }
 
@@ -99,8 +103,12 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
 
   @override
   Future<CirclePackageModel> getCirclePackage(String circleId) async {
+    final cleanId = circleId.trim();
+    if (cleanId.isEmpty) {
+      throw Exception('Circle ID is required to fetch package');
+    }
     final response = await dioClient.dio.get(
-      ApiEndpoints.circlePackage(circleId),
+      ApiEndpoints.circlePackage(cleanId),
     );
     final data = response.data;
     if (data is Map<String, dynamic>) {
@@ -286,16 +294,16 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
     ).hasMatch(cleanCircleId);
 
     dynamic parsedCatId = categoryId;
-    if (parsedCatId is String) {
+    if (parsedCatId is String && parsedCatId.isNotEmpty) {
       parsedCatId = int.tryParse(parsedCatId) ?? parsedCatId;
     }
 
     dynamic parsedL4 = level4CategoryId;
-    if (parsedL4 is String) {
+    if (parsedL4 is String && parsedL4.isNotEmpty) {
       parsedL4 = int.tryParse(parsedL4) ?? parsedL4;
     }
 
-    dynamic effectiveCatId = parsedCatId;
+    dynamic effectiveCatId = parsedCatId ?? parsedL4;
     if (effectiveCatId == null && !isCircleUuid && cleanCircleId.isNotEmpty) {
       effectiveCatId = int.tryParse(cleanCircleId) ?? cleanCircleId;
     }
@@ -314,9 +322,7 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
 
     if (parsedL4 != null) {
       body['level4_category_id'] = parsedL4;
-      if (body['category_id'] == null) {
-        body['category_id'] = parsedL4;
-      }
+      body['category_id'] ??= parsedL4;
     }
 
     if (isOtherCategory) {
@@ -325,10 +331,16 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
         body['other_category_name'] = customCategoryName.trim();
         body['custom_category_name'] = customCategoryName.trim();
       }
+      if (body['category_id'] == null && cleanCircleId.isNotEmpty) {
+        body['category_id'] =
+            isCircleUuid ? cleanCircleId : (int.tryParse(cleanCircleId) ?? cleanCircleId);
+      }
     }
 
     if (isCircleUuid) {
       body['circle_id'] = cleanCircleId;
+    } else if (cleanCircleId.isNotEmpty) {
+      body['circle_id'] = int.tryParse(cleanCircleId) ?? cleanCircleId;
     }
 
     final response = await dioClient.dio.post(
@@ -470,6 +482,33 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
       }
     }
     throw Exception('Failed to mark join request as paid');
+  }
+
+  @override
+  Future<CircleJoinRequestModel> verifyPaymentCircleJoinRequest(
+    String requestId, {
+    String? hostedPageId,
+  }) async {
+    final Map<String, dynamic> body = {};
+    if (hostedPageId != null && hostedPageId.isNotEmpty) {
+      body['hostedpage_id'] = hostedPageId;
+    }
+    final response = await dioClient.dio.post(
+      ApiEndpoints.verifyPaymentCircleJoinRequest(requestId),
+      data: body,
+    );
+    final data = response.data;
+    if (data is Map<String, dynamic>) {
+      final paymentConfirmed = data['payment_confirmed'] == true;
+      final rawJson =
+          data['data'] is Map<String, dynamic> ? data['data'] : data;
+      final Map<String, dynamic> json = Map<String, dynamic>.from(rawJson as Map);
+      if (!json.containsKey('payment_confirmed')) {
+        json['payment_confirmed'] = paymentConfirmed;
+      }
+      return CircleJoinRequestModel.fromJson(json);
+    }
+    throw Exception('Failed to verify circle payment');
   }
 
   @override

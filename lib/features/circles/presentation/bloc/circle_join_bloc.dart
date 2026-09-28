@@ -38,10 +38,10 @@ class CircleJoinBloc extends Bloc<CircleJoinEvent, CircleJoinState> {
     CircleJoinPackageRequested event,
     Emitter<CircleJoinState> emit,
   ) async {
-    if (getCirclePackageUseCase == null) return;
+    if (getCirclePackageUseCase == null || event.circleId.trim().isEmpty) return;
     emit(state.copyWith(isPackageLoading: true));
     try {
-      final packageInfo = await getCirclePackageUseCase!(event.circleId);
+      final packageInfo = await getCirclePackageUseCase!(event.circleId.trim());
       emit(state.copyWith(
         isPackageLoading: false,
         packageInfo: packageInfo,
@@ -57,12 +57,13 @@ class CircleJoinBloc extends Bloc<CircleJoinEvent, CircleJoinState> {
   ) async {
     emit(state.copyWith(status: CircleJoinStatus.submitting));
     try {
+      final selectedCatId = state.selectedSubcategory?.id;
       final req = await submitCircleJoinUseCase(
         circleId: event.circleId,
         reason: event.reason,
-        categoryId: event.defaultSectorId ?? state.selectedSubcategory?.id,
+        categoryId: selectedCatId ?? event.defaultSectorId,
         level4CategoryId:
-            state.isOtherSelected ? null : state.selectedSubcategory?.id,
+            state.isOtherSelected ? null : selectedCatId,
         isOtherCategory: state.isOtherSelected,
         customCategoryName: event.customCategoryName,
       );

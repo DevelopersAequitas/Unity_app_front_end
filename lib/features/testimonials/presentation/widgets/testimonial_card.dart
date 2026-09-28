@@ -141,6 +141,9 @@ class TestimonialCard extends StatelessWidget {
                   imageUrl: testimonial.peerPhotoUrl,
                   name: testimonial.peerName,
                   size: 42,
+                  showOnlineBadge: true,
+                  isOnline: testimonial.isOnline,
+                  isPro: testimonial.isPro,
                 ),
                 const SizedBox(width: 10),
                 Expanded(

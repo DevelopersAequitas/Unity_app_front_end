@@ -82,11 +82,57 @@ class _CirclesScreenState extends State<CirclesScreen> {
 
   void _handleCategoryTap(CircleCategoryEntity category, CirclesState state) {
     final req = state.getJoinRequestForCategory(category);
-    if (req != null && req.isActive) {
+    final joinedCircle = state.getJoinedCircleForCategory(category);
+    final isAlreadyJoined = joinedCircle != null ||
+        (req != null && (req.isMember || req.isApproved || req.isPaid));
+
+    if (isAlreadyJoined) {
       ActiveRequestPromptSheet.show(
         context: context,
         categoryName: category.name,
         request: req,
+        joinedCircle: joinedCircle,
+        isJoined: true,
+        onSeeRequest: req != null
+            ? () {
+                Navigator.pop(context);
+                _navigateToStatus(
+                  req.id,
+                  req.categoryName.isNotEmpty ? req.categoryName : category.name,
+                );
+              }
+            : null,
+        onViewCircle: () {
+          Navigator.pop(context);
+          if (joinedCircle != null) {
+            if (!PaywallGateHelper.checkPro(
+              context,
+              message: 'Upgrade to Pro to view Circle details.',
+            )) {
+              return;
+            }
+            Navigator.pushNamed(
+              context,
+              AppRoutes.circleDetails,
+              arguments: joinedCircle,
+            ).then((_) {
+              if (mounted) {
+                context.read<CirclesBloc>().add(const CirclesRefreshRequested());
+              }
+            });
+          } else {
+            // Switch to My Circles tab
+            context.read<CirclesBloc>().add(const CirclesTabChanged(0));
+          }
+        },
+      );
+    } else if (req != null && req.isActive) {
+      ActiveRequestPromptSheet.show(
+        context: context,
+        categoryName: category.name,
+        request: req,
+        joinedCircle: null,
+        isJoined: false,
         onSeeRequest: () {
           Navigator.pop(context);
           _navigateToStatus(
@@ -238,6 +284,8 @@ class _CirclesScreenState extends State<CirclesScreen> {
                               interestCategories: state.interestCategories,
                               joinRequestResolver: (category) =>
                                   state.getJoinRequestForCategory(category),
+                              isJoinedResolver: (category) =>
+                                  state.isCircleJoined(category),
                               onCategoryTap: (cat) =>
                                   _handleCategoryTap(cat, state),
                             )

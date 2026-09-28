@@ -43,6 +43,8 @@ class FollowerCard extends StatelessWidget {
               imageUrl: follower.profilePhotoUrl,
               name: follower.name,
               size: 48,
+              showOnlineBadge: true,
+              isOnline: follower.isOnline,
               isPro: follower.isPro,
             ),
             const SizedBox(width: 12),

@@ -144,7 +144,8 @@ class LeaderboardStickyUserCard extends StatelessWidget {
                         imageUrl: effectiveAvatar,
                         name: effectiveName,
                         size: 38,
-                        showOnlineBadge: false,
+                        showOnlineBadge: true,
+                        isOnline: userEntry.isOnline,
                         isPro: effectiveIsPro,
                       ),
                       Positioned(

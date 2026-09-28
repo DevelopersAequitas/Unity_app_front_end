@@ -45,15 +45,35 @@ class PeersFeedCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColor.darkSurface : AppColor.lightSurface;
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final titleColor =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final titleColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
 
-    final isStory = item.itemType == 'story' ||
+    final isStory =
+        item.itemType == 'story' ||
         item.itemType == 'ask_fulfilled' ||
         item.itemType == 'spotlight' ||
         item.storyText != null;
-    final isSpotlight = item.itemType == 'spotlight' ||
+    final isSpotlight =
+        item.itemType == 'spotlight' ||
         item.title.toLowerCase().contains('spotlight');
+
+    final profile = context.watch<ProfileBloc?>()?.state.profile;
+    final currentUserId = profile?.id ?? '';
+    final authorId = item.authorId;
+    final authorName = item.authorName.isNotEmpty
+        ? item.authorName
+        : (item.rawData['author_name'] ?? '').toString();
+
+    final isMyAsk =
+        (currentUserId.isNotEmpty &&
+            authorId.isNotEmpty &&
+            currentUserId == authorId) ||
+        (profile != null &&
+            profile.displayName.isNotEmpty &&
+            authorName.isNotEmpty &&
+            authorName.toLowerCase().trim() ==
+                profile.displayName.toLowerCase().trim());
 
     return AskCardHighlightWrapper(
       isHighlighted: isHighlighted,
@@ -67,13 +87,18 @@ class PeersFeedCard extends StatelessWidget {
           border: Border.all(color: borderColor, width: 0.9),
         ),
         child: isStory
-            ? _buildStoryLayout(isDark, titleColor, isSpotlight)
-            : _buildAskLayout(context, isDark, titleColor),
+            ? _buildStoryLayout(isDark, titleColor, isSpotlight, isMyAsk)
+            : _buildAskLayout(context, isDark, titleColor, isMyAsk),
       ),
     );
   }
 
-  Widget _buildStoryLayout(bool isDark, Color titleColor, bool isSpotlight) {
+  Widget _buildStoryLayout(
+    bool isDark,
+    Color titleColor,
+    bool isSpotlight,
+    bool isMyAsk,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -95,15 +120,17 @@ class PeersFeedCard extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            _buildActionPill(
-              label: isCongratulated || item.isCongratulated
-                  ? 'Congratulated 🎉'
-                  : 'Congratulate',
-              isSelected: isCongratulated || item.isCongratulated,
-              isDark: isDark,
-              onTap: onCongratulate,
-            ),
-            const SizedBox(width: 8),
+            if (!isMyAsk) ...[
+              _buildActionPill(
+                label: isCongratulated || item.isCongratulated
+                    ? 'Congratulated 🎉'
+                    : 'Congratulate',
+                isSelected: isCongratulated || item.isCongratulated,
+                isDark: isDark,
+                onTap: onCongratulate,
+              ),
+              const SizedBox(width: 8),
+            ],
             _buildActionPill(
               label: 'Share',
               isSelected: false,
@@ -123,13 +150,19 @@ class PeersFeedCard extends StatelessWidget {
     );
   }
 
-  Widget _buildAskLayout(BuildContext context, bool isDark, Color titleColor) {
-    final subColor =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
-    final bodyColor = isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155);
+  Widget _buildAskLayout(
+    BuildContext context,
+    bool isDark,
+    Color titleColor,
+    bool isMyAsk,
+  ) {
+    final subColor = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
+    final bodyColor = isDark
+        ? const Color(0xFFCBD5E1)
+        : const Color(0xFF334155);
 
-    final profile = context.watch<ProfileBloc?>()?.state.profile;
-    final currentUserId = profile?.id ?? '';
     final authorId = item.authorId;
     final authorName = item.authorName.isNotEmpty
         ? item.authorName
@@ -137,9 +170,6 @@ class PeersFeedCard extends StatelessWidget {
     final authorCompany = item.authorCompany;
     final authorCity = item.authorCity;
     final authorAvatar = item.authorAvatar;
-
-    final isMyAsk = (currentUserId.isNotEmpty && authorId.isNotEmpty && currentUserId == authorId) ||
-        (profile != null && profile.displayName.isNotEmpty && authorName == profile.displayName);
 
     final toUserName = item.toUserName;
     final toUserCompany = item.toUserCompany;
@@ -162,6 +192,9 @@ class PeersFeedCard extends StatelessWidget {
                   imageUrl: authorAvatar,
                   name: authorName.isNotEmpty ? authorName : 'Peer',
                   size: 38,
+                  showOnlineBadge: true,
+                  isOnline: item.isAuthorOnline,
+                  isPro: item.isAuthorPro,
                 ),
               ),
               const SizedBox(width: 10),
@@ -181,16 +214,15 @@ class PeersFeedCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      if (authorCompany.isNotEmpty || authorCity.isNotEmpty) ...[
+                      if (authorCompany.isNotEmpty ||
+                          authorCity.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(
-                          [authorCompany, authorCity]
-                              .where((e) => e.isNotEmpty)
-                              .join(' • '),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: subColor,
-                          ),
+                          [
+                            authorCompany,
+                            authorCity,
+                          ].where((e) => e.isNotEmpty).join(' • '),
+                          style: TextStyle(fontSize: 12, color: subColor),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -218,10 +250,14 @@ class PeersFeedCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+              color: isDark
+                  ? AppColor.darkSurfaceSubtle
+                  : const Color(0xFFF1F5F9),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                color: isDark
+                    ? const Color(0xFF334155)
+                    : const Color(0xFFE2E8F0),
                 width: 0.8,
               ),
             ),
@@ -237,10 +273,7 @@ class PeersFeedCard extends StatelessWidget {
                   child: RichText(
                     text: TextSpan(
                       text: 'Referral for ',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: subColor,
-                      ),
+                      style: TextStyle(fontSize: 12, color: subColor),
                       children: [
                         TextSpan(
                           text: toUserName,
@@ -253,10 +286,7 @@ class PeersFeedCard extends StatelessWidget {
                         if (toUserCompany.isNotEmpty)
                           TextSpan(
                             text: ' ($toUserCompany)',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: subColor,
-                            ),
+                            style: TextStyle(fontSize: 11.5, color: subColor),
                           ),
                       ],
                     ),
@@ -293,7 +323,8 @@ class PeersFeedCard extends StatelessWidget {
                     : const Color(0xFFFEF3C7),
                 textColor: const Color(0xFFD97706),
               ),
-            if (item.statusLabel.isNotEmpty && item.statusLabel.toLowerCase() != 'open')
+            if (item.statusLabel.isNotEmpty &&
+                item.statusLabel.toLowerCase() != 'open')
               _buildChip(
                 label: item.statusLabel,
                 bgColor: isDark
@@ -352,30 +383,120 @@ class PeersFeedCard extends StatelessWidget {
 
         // 6. Action Footer Row
         const SizedBox(height: 12),
-        if (isMyAsk) ...[
-          SizedBox(
-            width: double.infinity,
-            height: 38,
-            child: OutlinedButton.icon(
-              onPressed: onHelpTap,
-              icon: const Icon(Icons.remove_red_eye_outlined, size: 16),
-              label: Text(
-                'View My Ask & Responses (${item.responseCount})',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+        if (item.isFulfilled) ...[
+          Row(
+            children: [
+              if (!isMyAsk) ...[
+                _buildActionPill(
+                  label: isCongratulated || item.isCongratulated
+                      ? 'Congratulated 🎉'
+                      : 'Congratulate',
+                  isSelected: isCongratulated || item.isCongratulated,
+                  isDark: isDark,
+                  onTap: onCongratulate,
+                ),
+                const SizedBox(width: 8),
+              ],
+              _buildActionPill(
+                label: 'Share',
+                isSelected: false,
+                isDark: isDark,
+                onTap: onShare,
+              ),
+              const SizedBox(width: 8),
+              _buildActionPill(
+                label: isSaved || item.isSaved ? 'Saved' : 'Save',
+                isSelected: isSaved || item.isSaved,
+                isDark: isDark,
+                onTap: onSave,
+              ),
+            ],
+          ),
+        ] else if (isMyAsk) ...[
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 38,
+                  child: OutlinedButton.icon(
+                    onPressed: onHelpTap,
+                    icon: const Icon(Icons.remove_red_eye_outlined, size: 16),
+                    label: const Text(
+                      'View Responses',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColor.primaryBlue,
+                      side: BorderSide(
+                        color: AppColor.primaryBlue.withValues(alpha: 0.5),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColor.primaryBlue,
-                side: BorderSide(
-                  color: AppColor.primaryBlue.withValues(alpha: 0.5),
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: onSave,
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? AppColor.darkSurfaceSubtle
+                        : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isDark
+                          ? AppColor.darkBorder
+                          : AppColor.lightBorder,
+                    ),
+                  ),
+                  child: Icon(
+                    isSaved || item.isSaved
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
+                    size: 18,
+                    color: isSaved || item.isSaved
+                        ? AppColor.primaryBlue
+                        : (isDark ? Colors.white70 : const Color(0xFF64748B)),
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(width: 6),
+              InkWell(
+                onTap: onShare,
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? AppColor.darkSurfaceSubtle
+                        : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isDark
+                          ? AppColor.darkBorder
+                          : AppColor.lightBorder,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.share_outlined,
+                    size: 17,
+                    color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                  ),
+                ),
+              ),
+            ],
           ),
         ] else ...[
           Row(
@@ -417,10 +538,14 @@ class PeersFeedCard extends StatelessWidget {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+                    color: isDark
+                        ? AppColor.darkSurfaceSubtle
+                        : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+                      color: isDark
+                          ? AppColor.darkBorder
+                          : AppColor.lightBorder,
                     ),
                   ),
                   child: Icon(
@@ -442,10 +567,14 @@ class PeersFeedCard extends StatelessWidget {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+                    color: isDark
+                        ? AppColor.darkSurfaceSubtle
+                        : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+                      color: isDark
+                          ? AppColor.darkBorder
+                          : AppColor.lightBorder,
                     ),
                   ),
                   child: Icon(
@@ -499,14 +628,13 @@ class PeersFeedCard extends StatelessWidget {
           color: isSelected
               ? AppColor.primaryBlue.withValues(alpha: 0.14)
               : (isDark
-                  ? AppColor.darkSurfaceSubtle
-                  : AppColor.lightSurfaceSubtle),
+                    ? AppColor.darkSurfaceSubtle
+                    : AppColor.lightSurfaceSubtle),
           borderRadius: BorderRadius.circular(16),
           border: isSelected
               ? Border.all(color: AppColor.primaryBlue, width: 1)
               : Border.all(
-                  color:
-                      isDark ? AppColor.darkBorder : AppColor.lightBorder,
+                  color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
                   width: 0.8,
                 ),
         ),
@@ -518,12 +646,11 @@ class PeersFeedCard extends StatelessWidget {
             color: isSelected
                 ? AppColor.primaryBlue
                 : (isDark
-                    ? AppColor.darkTextSecondary
-                    : AppColor.lightTextSecondary),
+                      ? AppColor.darkTextSecondary
+                      : AppColor.lightTextSecondary),
           ),
         ),
       ),
     );
   }
 }
-

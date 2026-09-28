@@ -13,6 +13,7 @@ class P2pMeetingModel {
   final String? peerCategory;
   final String? peerPhotoUrl;
   final bool isPeerPro;
+  final bool isPeerOnline;
   final String? meetingDate;
   final String? meetingPlace;
   final String? remarks;
@@ -35,6 +36,7 @@ class P2pMeetingModel {
     this.peerCategory,
     this.peerPhotoUrl,
     this.isPeerPro = false,
+    this.isPeerOnline = false,
     this.meetingDate,
     this.meetingPlace,
     this.remarks,
@@ -184,6 +186,18 @@ class P2pMeetingModel {
         json['is_peer_pro'] == true ||
         json['is_pro'] == true;
 
+    var pIsOnline = targetPeer?['is_online'] == true ||
+        targetPeer?['is_online'] == 1 ||
+        targetPeer?['is_online']?.toString() == '1' ||
+        targetPeer?['is_online']?.toString() == 'true' ||
+        targetPeer?['online'] == true ||
+        json['is_peer_online'] == true ||
+        json['is_online'] == true ||
+        json['is_online'] == 1 ||
+        json['is_online']?.toString() == '1' ||
+        json['is_online']?.toString() == 'true' ||
+        json['online'] == true;
+
     int? coins;
     if (json['coins'] is Map) {
       coins = parseInt(json['coins']['earned'] ?? json['coins']['points']);
@@ -213,6 +227,7 @@ class P2pMeetingModel {
       peerCategory: pCategory,
       peerPhotoUrl: pPhoto,
       isPeerPro: pIsPro,
+      isPeerOnline: pIsOnline,
       meetingDate: (json['meeting_date'] ?? json['date'])?.toString(),
       meetingPlace: (json['meeting_place'] ?? json['place'] ?? json['location'])?.toString(),
       remarks: (json['remarks'] ?? json['meeting_title'] ?? json['notes'] ?? json['description'])?.toString(),
@@ -237,6 +252,7 @@ class P2pMeetingModel {
         peerCategory: peerCategory,
         peerPhotoUrl: peerPhotoUrl,
         isPeerPro: isPeerPro,
+        isPeerOnline: isPeerOnline,
         meetingDate: meetingDate,
         meetingPlace: meetingPlace,
         remarks: remarks,

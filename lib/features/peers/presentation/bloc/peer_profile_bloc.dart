@@ -333,10 +333,12 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
       return;
     }
 
+    final wasBookmarked = profile?.isBookmark == true;
     final updatedProfile = profile?.copyWith(
       isBlocked: true,
       isConnected: false,
       isRequested: false,
+      isBookmark: false,
       connectionStatus: 'none',
     );
     emit(state.copyWith(
@@ -349,6 +351,14 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
     try {
       if (blockPeerUseCase != null) {
         await blockPeerUseCase!(targetId, reason: event.reason ?? 'Spam messages');
+      }
+      if (wasBookmarked) {
+        PeersEventBus.instance.emit(
+          PeerBookmarkToggledEvent(peerId: targetId, isBookmarked: false),
+        );
+        try {
+          await togglePeerBookmarkUseCase(targetId, true);
+        } catch (_) {}
       }
       emit(state.copyWith(
         isBlocked: true,

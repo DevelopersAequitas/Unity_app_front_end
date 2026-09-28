@@ -23,6 +23,7 @@ class ReferralEntity extends Equatable {
   final String? category;
   final int? lifeImpactedCount;
   final bool isPro;
+  final bool isOnline;
   final String? createdAt;
   final String? updatedAt;
   final int? coinsEarned;
@@ -51,6 +52,7 @@ class ReferralEntity extends Equatable {
     this.category,
     this.lifeImpactedCount,
     this.isPro = false,
+    this.isOnline = false,
     this.createdAt,
     this.updatedAt,
     this.coinsEarned,
@@ -126,6 +128,7 @@ class ReferralEntity extends Equatable {
         category,
         lifeImpactedCount,
         isPro,
+        isOnline,
         createdAt,
         updatedAt,
         coinsEarned,

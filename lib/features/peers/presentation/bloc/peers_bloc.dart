@@ -85,6 +85,11 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       }
       emit(state.copyWith(allPeers: updated, bookmarkedPeersList: updatedBookmarks));
     });
+    on<PeerBlockedSynced>((event, emit) {
+      final updatedAll = state.allPeers.where((p) => p.id != event.peerId).toList();
+      final updatedBookmarks = state.bookmarkedPeersList.where((p) => p.id != event.peerId).toList();
+      emit(state.copyWith(allPeers: updatedAll, bookmarkedPeersList: updatedBookmarks));
+    });
 
     _busSubscription = PeersEventBus.instance.stream.listen((event) {
       if (event is PeerConnectionAcceptedEvent) {
@@ -115,6 +120,8 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
             isBookmarked: event.isBookmarked,
           ),
         );
+      } else if (event is PeerBlockedEvent) {
+        add(PeerBlockedSynced(peerId: event.peerId));
       } else if (event is PeersSyncNeededEvent) {
         add(const PeersRefreshRequested());
       }

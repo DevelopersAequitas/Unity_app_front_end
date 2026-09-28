@@ -5,6 +5,7 @@ import '../../domain/usecases/get_circle_checkout_url_usecase.dart';
 import '../../domain/usecases/get_circle_join_request_status_usecase.dart';
 import '../../domain/usecases/get_my_join_requests_usecase.dart';
 import '../../domain/usecases/mark_circle_join_request_paid_usecase.dart';
+import '../../domain/usecases/verify_circle_join_payment_usecase.dart';
 import 'circle_join_request_status_event.dart';
 import 'circle_join_request_status_state.dart';
 
@@ -15,6 +16,7 @@ class CircleJoinRequestStatusBloc
   final CancelCircleJoinRequestUseCase cancelCircleJoinRequestUseCase;
   final GetCircleCheckoutUrlUseCase? getCircleCheckoutUrlUseCase;
   final MarkCircleJoinRequestPaidUseCase? markCircleJoinRequestPaidUseCase;
+  final VerifyCircleJoinPaymentUseCase? verifyCircleJoinPaymentUseCase;
 
   CircleJoinRequestStatusBloc({
     required this.getCircleJoinRequestStatusUseCase,
@@ -22,11 +24,13 @@ class CircleJoinRequestStatusBloc
     required this.cancelCircleJoinRequestUseCase,
     this.getCircleCheckoutUrlUseCase,
     this.markCircleJoinRequestPaidUseCase,
+    this.verifyCircleJoinPaymentUseCase,
   }) : super(const CircleJoinRequestStatusState()) {
     on<CircleJoinRequestStatusFetchRequested>(_onFetchStatus);
     on<CircleJoinRequestCancelRequested>(_onCancelRequest);
     on<CircleJoinRequestPayRequested>(_onPayRequested);
     on<CircleJoinRequestMarkPaidRequested>(_onMarkPaidRequested);
+    on<CircleJoinRequestVerifyPaymentRequested>(_onVerifyPaymentRequested);
     on<CircleJoinRequestClearPaymentLaunchUrl>(_onClearPaymentLaunchUrl);
   }
 
@@ -147,6 +151,46 @@ class CircleJoinRequestStatusBloc
     emit(state.copyWith(clearPaymentLaunchUrl: true));
   }
 
+  Future<void> _onVerifyPaymentRequested(
+    CircleJoinRequestVerifyPaymentRequested event,
+    Emitter<CircleJoinRequestStatusState> emit,
+  ) async {
+    if (!event.silent && state.request == null) {
+      emit(state.copyWith(status: CircleJoinRequestStatusStateStatus.loading));
+    }
+
+    CircleJoinRequestEntity? req;
+
+    final hostedId = event.hostedPageId ?? state.request?.hostedpageId;
+
+    if (verifyCircleJoinPaymentUseCase != null && event.requestId.isNotEmpty) {
+      try {
+        req = await verifyCircleJoinPaymentUseCase!(
+          event.requestId,
+          hostedPageId: hostedId,
+        );
+      } catch (_) {}
+    }
+
+    if (req == null) {
+      try {
+        req = await getCircleJoinRequestStatusUseCase(event.requestId);
+      } catch (_) {}
+    }
+
+    if (req != null) {
+      emit(state.copyWith(
+        status: CircleJoinRequestStatusStateStatus.success,
+        request: req,
+      ));
+    } else if (!event.silent && state.request == null) {
+      emit(state.copyWith(
+        status: CircleJoinRequestStatusStateStatus.error,
+        errorMessage: 'Unable to verify payment. Please try again.',
+      ));
+    }
+  }
+
   Future<void> _onMarkPaidRequested(
     CircleJoinRequestMarkPaidRequested event,
     Emitter<CircleJoinRequestStatusState> emit,
@@ -157,15 +201,29 @@ class CircleJoinRequestStatusBloc
 
     CircleJoinRequestEntity? req;
 
-    // Only call mark-paid API when request is actually in pending_circle_fee state
-    // OR when caller explicitly forces it (e.g., returning from payment browser)
     final currentStatus = state.request?.status.toLowerCase() ?? '';
     final isInPaymentStage =
         event.forceMarkPaid ||
         currentStatus == 'pending_circle_fee' ||
         (state.request?.canPay == true);
 
-    if (markCircleJoinRequestPaidUseCase != null &&
+    final hostedId = state.request?.hostedpageId;
+
+    // 1. Try verify-payment directly (Zoho hosted page verification)
+    if (verifyCircleJoinPaymentUseCase != null &&
+        event.requestId.isNotEmpty &&
+        isInPaymentStage) {
+      try {
+        req = await verifyCircleJoinPaymentUseCase!(
+          event.requestId,
+          hostedPageId: hostedId,
+        );
+      } catch (_) {}
+    }
+
+    // 2. Fallback to mark-paid if verifyPayment didn't run or wasn't confirmed
+    if ((req == null || !req.isPaid) &&
+        markCircleJoinRequestPaidUseCase != null &&
         event.requestId.isNotEmpty &&
         isInPaymentStage) {
       try {
@@ -173,11 +231,13 @@ class CircleJoinRequestStatusBloc
       } catch (_) {}
     }
 
-    // Always fetch latest real-time status as source of truth
-    try {
-      final latest = await getCircleJoinRequestStatusUseCase(event.requestId);
-      req = latest;
-    } catch (_) {}
+    // 3. Always fetch latest real-time status as source of truth if not yet resolved
+    if (req == null || !req.isPaid) {
+      try {
+        final latest = await getCircleJoinRequestStatusUseCase(event.requestId);
+        req = latest;
+      } catch (_) {}
+    }
 
     if (req != null) {
       emit(state.copyWith(

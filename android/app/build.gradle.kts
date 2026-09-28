@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -7,8 +10,14 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+}
+
 android {
-    namespace = "com.example.unity_app"
+    namespace = "com.peers.peersunity"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -31,6 +40,38 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("peersRelease") {
+            val keyFile = file(keystoreProperties.getProperty("peers.storeFile") ?: keystoreProperties.getProperty("storeFile") ?: "unity-app-key.jks")
+            if (keyFile.exists()) {
+                storeFile = keyFile
+                storePassword = keystoreProperties.getProperty("peers.storePassword") ?: keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("peers.keyAlias") ?: keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("peers.keyPassword") ?: keystoreProperties.getProperty("keyPassword")
+            }
+        }
+
+        create("greenpreneurRelease") {
+            val keyFile = file(keystoreProperties.getProperty("greenpreneur.storeFile") ?: "upload-keystore.jks")
+            if (keyFile.exists()) {
+                storeFile = keyFile
+                storePassword = keystoreProperties.getProperty("greenpreneur.storePassword")
+                keyAlias = keystoreProperties.getProperty("greenpreneur.keyAlias")
+                keyPassword = keystoreProperties.getProperty("greenpreneur.keyPassword")
+            }
+        }
+
+        create("fempreneurRelease") {
+            val keyFile = file(keystoreProperties.getProperty("fampreneur.storeFile") ?: keystoreProperties.getProperty("fempreneur.storeFile") ?: "fempreneur-app-key.jks")
+            if (keyFile.exists()) {
+                storeFile = keyFile
+                storePassword = keystoreProperties.getProperty("fampreneur.storePassword") ?: keystoreProperties.getProperty("fempreneur.storePassword")
+                keyAlias = keystoreProperties.getProperty("fampreneur.keyAlias") ?: keystoreProperties.getProperty("fempreneur.keyAlias")
+                keyPassword = keystoreProperties.getProperty("fampreneur.keyPassword") ?: keystoreProperties.getProperty("fempreneur.keyPassword")
+            }
+        }
+    }
+
     flavorDimensions += "default"
 
     productFlavors {
@@ -38,16 +79,28 @@ android {
             dimension = "default"
             applicationId = "com.peers.peersunity"
             resValue("string", "app_name", "Peers Global Unity")
+            val sc = signingConfigs.getByName("peersRelease")
+            if (sc.storeFile?.exists() == true) {
+                signingConfig = sc
+            }
         }
         create("greenpreneur") {
             dimension = "default"
             applicationId = "com.unity.greenpreneur"
             resValue("string", "app_name", "Greenpreneur Unity")
+            val sc = signingConfigs.getByName("greenpreneurRelease")
+            if (sc.storeFile?.exists() == true) {
+                signingConfig = sc
+            }
         }
         create("fempreneur") {
             dimension = "default"
             applicationId = "com.unity.fempreneur"
             resValue("string", "app_name", "Fempreneur Unity")
+            val sc = signingConfigs.getByName("fempreneurRelease")
+            if (sc.storeFile?.exists() == true) {
+                signingConfig = sc
+            }
         }
     }
 
@@ -68,8 +121,10 @@ android {
 
     buildTypes {
         release {
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 }

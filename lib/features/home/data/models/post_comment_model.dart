@@ -10,6 +10,7 @@ class PostCommentModel extends PostCommentEntity {
     super.companyName,
     super.category,
     super.city,
+    super.isOnline = false,
     required super.content,
     super.createdAt,
   });
@@ -78,6 +79,17 @@ class PostCommentModel extends PostCommentEntity {
             json['city'])
         ?.toString();
 
+    final isOnline = userMap['is_online'] == true ||
+        userMap['is_online'] == 1 ||
+        userMap['is_online']?.toString() == '1' ||
+        userMap['is_online']?.toString() == 'true' ||
+        userMap['online'] == true ||
+        json['is_online'] == true ||
+        json['is_online'] == 1 ||
+        json['is_online']?.toString() == '1' ||
+        json['is_online']?.toString() == 'true' ||
+        json['online'] == true;
+
     final content = (json['content'] ??
             json['comment'] ??
             json['text'] ??
@@ -101,6 +113,7 @@ class PostCommentModel extends PostCommentEntity {
       companyName: company,
       category: category,
       city: city,
+      isOnline: isOnline,
       content: content,
       createdAt: createdAt,
     );

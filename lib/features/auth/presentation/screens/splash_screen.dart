@@ -4,8 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lottie/lottie.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/app_update_service.dart';
-import '../../../../core/services/deep_link_service.dart';
-import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_update_dialog.dart';
 import '../../../../core/widgets/responsive_container.dart';
@@ -124,12 +122,6 @@ class _SplashScreenState extends State<SplashScreen>
         : AppRoutes.welcome;
 
     Navigator.of(context).pushReplacementNamed(target);
-
-    // Allow base route to fully mount before triggering pending notification / deep link transitions
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      PushNotificationService.instance.onAppReadyForNavigation();
-      DeepLinkService.instance.onAppReadyForNavigation();
-    });
   }
 
   void _onAnimationLoaded(LottieComposition composition) {

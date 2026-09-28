@@ -119,6 +119,46 @@ class AsksRepositoryImpl implements AsksRepository {
   }
 
   @override
+  Future<bool> saveAskDetails({
+    required String askId,
+    required AskSubmissionEntity submission,
+  }) {
+    final answers = <Map<String, dynamic>>[
+      if (submission.goal.isNotEmpty)
+        {'field_key': 'goal', 'value_text': submission.goal}
+      else if (submission.effectiveGoal.isNotEmpty)
+        {'field_key': 'goal', 'value_text': submission.effectiveGoal},
+      if (submission.whatIBring.isNotEmpty)
+        {'field_key': 'collaboration_bring', 'value_options': submission.whatIBring},
+      if (submission.whatINeed.isNotEmpty)
+        {'field_key': 'collaboration_need', 'value_options': submission.whatINeed},
+      ...submission.customAnswers.entries
+          .where((e) =>
+              e.key != 'goal' &&
+              e.key != 'collaboration_bring' &&
+              e.key != 'collaboration_need' &&
+              e.value != null &&
+              e.value.toString().trim().isNotEmpty)
+          .map((e) {
+        if (e.value is List) {
+          return {'field_key': e.key, 'value_options': e.value};
+        } else {
+          return {'field_key': e.key, 'value_text': e.value.toString()};
+        }
+      }),
+    ];
+
+    if (answers.isEmpty) {
+      answers.add({
+        'field_key': 'goal',
+        'value_text': submission.type.name.isNotEmpty ? submission.type.name : 'Ask Details',
+      });
+    }
+
+    return remoteDataSource.saveAskDetails(askId: askId, answers: answers);
+  }
+
+  @override
   Future<bool> saveAskFilters({
     required String askId,
     required AskSubmissionEntity submission,
@@ -165,9 +205,11 @@ class AsksRepositoryImpl implements AsksRepository {
         if (submission.expectedOutcome.isNotEmpty) 'expected_outcome': submission.expectedOutcome,
       };
 
-      final sanitizedVisibility = (submission.visibility == 'circle' || submission.visibility == 'connections')
-          ? submission.visibility
-          : 'public';
+      final mappedVisibility = switch (submission.visibility.toLowerCase()) {
+        'district' => 'district',
+        'circle' => 'circle',
+        _ => 'all_peers',
+      };
 
       additionalData = <String, dynamic>{
         'flow_id': submission.flow.id,
@@ -176,7 +218,7 @@ class AsksRepositoryImpl implements AsksRepository {
         'goal': goal,
         'description': goal,
         'details': goal,
-        'visibility': sanitizedVisibility,
+        'visibility': mappedVisibility,
         'post_to_timeline': postToTimeline,
         if (filters.isNotEmpty) 'filters': filters,
         ...filters,

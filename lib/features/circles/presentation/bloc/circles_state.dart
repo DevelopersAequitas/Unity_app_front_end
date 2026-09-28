@@ -54,6 +54,29 @@ class CirclesState extends Equatable {
     return matching.first;
   }
 
+  CircleEntity? getJoinedCircleForCategory(CircleCategoryEntity category) {
+    if (myCircles.isEmpty) return null;
+    final catId = category.id.trim();
+    final catName = category.name.trim().toLowerCase();
+    final catSlug = category.slug?.trim().toLowerCase() ?? '';
+
+    for (final circle in myCircles) {
+      if (circle.id.trim().isNotEmpty && circle.id.trim() == catId) return circle;
+      if (circle.name.trim().isNotEmpty && circle.name.trim().toLowerCase() == catName) return circle;
+      if (circle.category != null && circle.category!.trim().toLowerCase() == catName) return circle;
+      if (catSlug.isNotEmpty && circle.slug != null && circle.slug!.trim().toLowerCase() == catSlug) return circle;
+      if (circle.circleKey != null && category.circleKey != null && circle.circleKey == category.circleKey) return circle;
+    }
+    return null;
+  }
+
+  bool isCircleJoined(CircleCategoryEntity category) {
+    if (getJoinedCircleForCategory(category) != null) return true;
+    final req = getJoinRequestForCategory(category);
+    if (req != null && (req.isMember || req.isApproved || req.isPaid)) return true;
+    return false;
+  }
+
   List<CircleEntity> get filteredMyCircles {
     if (searchQuery.trim().isEmpty) return myCircles;
     final q = searchQuery.toLowerCase();

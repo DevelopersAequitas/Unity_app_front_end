@@ -1,3 +1,4 @@
+import '../entities/contact_invitation_entity.dart';
 import '../entities/create_peer_referral_params.dart';
 import '../entities/create_referral_params.dart';
 import '../entities/paginated_referrals_entity.dart';
@@ -30,5 +31,24 @@ abstract class ReferralsRepository {
   Future<ReferralEntity> getReferralDetail(String id);
 
   Future<List<ReferralLeaderboardEntity>> getReferralsLeaderboard({int limit = 50});
+
+  Future<ContactInvitationResultEntity> sendContactInvitations({
+    String? userId,
+    required String invitationMessage,
+    required List<Map<String, dynamic>> contacts,
+    List<dynamic>? contactPostIds,
+  });
+
+  Future<ContactInvitationHistoryEntity> getContactInvitationHistory({
+    String? userId,
+    String? status,
+    String? search,
+    int page = 1,
+    int perPage = 20,
+  });
+
+  Future<ContactInvitationStatsEntity> getContactInvitationStats({
+    required String userId,
+  });
 }
 

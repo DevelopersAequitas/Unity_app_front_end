@@ -86,6 +86,7 @@ class _AskCollaborationRoomScreenState
       Navigator.of(context).pushNamed(
         AppRoutes.askCollaborationOutcome,
         arguments: {
+          'askId': widget.submission.askId,
           'peer': widget.peer,
           'submission': widget.submission,
         },
@@ -100,6 +101,7 @@ class _AskCollaborationRoomScreenState
       Navigator.of(context).pushNamed(
         AppRoutes.askCollaborationOutcome,
         arguments: {
+          'askId': widget.submission.askId,
           'peer': widget.peer,
           'submission': widget.submission,
         },

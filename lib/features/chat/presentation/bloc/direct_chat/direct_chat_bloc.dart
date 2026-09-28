@@ -93,7 +93,22 @@ class DirectChatBloc extends Bloc<DirectChatEvent, DirectChatState> {
           conversation: conv,
           peerName: conv.otherUser?.displayName ?? event.peerName,
           peerAvatar: conv.otherUser?.profilePhotoUrl ?? event.peerAvatar,
+          peerUserId: conv.otherUser?.id ?? event.peerUserId,
         ));
+      }
+
+      // If we already have a chatId (e.g. from notification tap), fetch conversation details for otherUser info
+      if (resolvedChatId.isNotEmpty && (state.conversation == null || state.peerName == null || state.peerAvatar == null)) {
+        try {
+          final conv = await getDirectChatDetailUseCase(resolvedChatId);
+          emit(state.copyWith(
+            chatId: resolvedChatId,
+            conversation: conv,
+            peerName: conv.otherUser?.displayName ?? event.peerName ?? state.peerName,
+            peerAvatar: conv.otherUser?.profilePhotoUrl ?? event.peerAvatar ?? state.peerAvatar,
+            peerUserId: conv.otherUser?.id ?? event.peerUserId ?? state.peerUserId,
+          ));
+        } catch (_) {}
       }
 
       if (resolvedChatId.isNotEmpty) {
@@ -146,6 +161,13 @@ class DirectChatBloc extends Bloc<DirectChatEvent, DirectChatState> {
         final detail = await getDirectChatDetailUseCase(chatId);
         final typingNow = detail.otherUser?.isTyping == true;
         isPeerTyping = typingNow;
+        emit(state.copyWith(
+          conversation: detail,
+          peerName: detail.otherUser?.displayName ?? state.peerName,
+          peerAvatar: detail.otherUser?.profilePhotoUrl ?? state.peerAvatar,
+          peerUserId: detail.otherUser?.id ?? state.peerUserId,
+          isPeerTyping: isPeerTyping,
+        ));
       } catch (_) {}
 
       if (latestMessages.isEmpty) {

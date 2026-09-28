@@ -238,35 +238,35 @@ class JoinRequestPaymentCard extends StatelessWidget {
                 ),
               ),
             ),
-            if (onCheckStatusTap != null) ...[
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                height: 40,
-                child: TextButton.icon(
-                  onPressed: isCheckingStatus ? null : onCheckStatusTap,
-                  icon: isCheckingStatus
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 1.5,
-                            color: AppColor.primaryBlue,
-                          ),
-                        )
-                      : const Icon(Icons.sync_rounded, size: 16),
-                  label: Text(
-                    isCheckingStatus
-                        ? 'Verifying payment...'
-                        : 'Already Paid? Check Status',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: AppColor.primaryBlue,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            // if (onCheckStatusTap != null) ...[
+            //   const SizedBox(height: 8),
+            //   SizedBox(
+            //     width: double.infinity,
+            //     height: 40,
+            //     child: TextButton.icon(
+            //       onPressed: isCheckingStatus ? null : onCheckStatusTap,
+            //       icon: isCheckingStatus
+            //           ? const SizedBox(
+            //               width: 14,
+            //               height: 14,
+            //               child: CircularProgressIndicator(
+            //                 strokeWidth: 1.5,
+            //                 color: AppColor.primaryBlue,
+            //               ),
+            //             )
+            //           : const Icon(Icons.sync_rounded, size: 16),
+            //       label: Text(
+            //         isCheckingStatus
+            //             ? 'Verifying payment...'
+            //             : 'Already Paid? Check Status',
+            //         style: AppTypography.labelSmall.copyWith(
+            //           color: AppColor.primaryBlue,
+            //           fontWeight: FontWeight.w600,
+            //         ),
+            //       ),
+            //     ),
+            //   ),
+            // ],
           ],
         ),
       );

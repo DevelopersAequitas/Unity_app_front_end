@@ -14,6 +14,7 @@ class FollowerEntity extends Equatable {
   final bool isVerified;
   final bool isPro;
   final bool isBookmarked;
+  final bool isOnline;
   final String connectionStatus;
   final int lifeImpactedCount;
 
@@ -30,6 +31,7 @@ class FollowerEntity extends Equatable {
     this.isVerified = false,
     this.isPro = false,
     this.isBookmarked = false,
+    this.isOnline = false,
     this.connectionStatus = 'none',
     this.lifeImpactedCount = 0,
   });
@@ -48,6 +50,7 @@ class FollowerEntity extends Equatable {
       isBookmarked: isBookmarked,
       isFollowing: isFollowing,
       isPro: isPro,
+      isOnline: isOnline,
       connectionStatus: connectionStatus,
     );
   }
@@ -65,6 +68,7 @@ class FollowerEntity extends Equatable {
     bool? isVerified,
     bool? isPro,
     bool? isBookmarked,
+    bool? isOnline,
     String? connectionStatus,
     int? lifeImpactedCount,
   }) {
@@ -81,6 +85,7 @@ class FollowerEntity extends Equatable {
       isVerified: isVerified ?? this.isVerified,
       isPro: isPro ?? this.isPro,
       isBookmarked: isBookmarked ?? this.isBookmarked,
+      isOnline: isOnline ?? this.isOnline,
       connectionStatus: connectionStatus ?? this.connectionStatus,
       lifeImpactedCount: lifeImpactedCount ?? this.lifeImpactedCount,
     );
@@ -100,6 +105,7 @@ class FollowerEntity extends Equatable {
         isVerified,
         isPro,
         isBookmarked,
+        isOnline,
         connectionStatus,
         lifeImpactedCount,
       ];

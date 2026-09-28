@@ -15,6 +15,7 @@ class TestimonialEntity extends Equatable {
   final String? category;
   final int? lifeImpactedCount;
   final bool isPro;
+  final bool isOnline;
   final String? createdAt;
   final double? rating;
   final List<TestimonialMediaEntity> media;
@@ -35,6 +36,7 @@ class TestimonialEntity extends Equatable {
     this.category,
     this.lifeImpactedCount,
     this.isPro = false,
+    this.isOnline = false,
     this.createdAt,
     this.rating,
     this.media = const [],
@@ -78,6 +80,7 @@ class TestimonialEntity extends Equatable {
         category,
         lifeImpactedCount,
         isPro,
+        isOnline,
         createdAt,
         rating,
         media,

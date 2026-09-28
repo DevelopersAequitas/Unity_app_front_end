@@ -16,6 +16,7 @@ import 'package:unity_app/features/circles/domain/usecases/get_circle_checkout_u
 import 'package:unity_app/features/circles/domain/usecases/get_joined_circles_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/leave_circle_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/mark_circle_join_request_paid_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/verify_circle_join_payment_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_my_join_requests_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/submit_circle_join_usecase.dart';
 import '../../features/events/data/datasources/events_remote_datasource.dart';
@@ -176,6 +177,9 @@ import '../../features/referrals/domain/usecases/get_referrals_leaderboard_useca
 import '../../features/referrals/domain/usecases/get_referrals_stats_usecase.dart';
 import '../../features/referrals/domain/usecases/submit_peer_referral_usecase.dart';
 import '../../features/referrals/domain/usecases/update_referral_status_usecase.dart';
+import '../../features/referrals/domain/usecases/send_contact_invitations_usecase.dart';
+import '../../features/referrals/domain/usecases/get_contact_invitation_history_usecase.dart';
+import '../../features/referrals/domain/usecases/get_contact_invitation_stats_usecase.dart';
 import '../../features/p2p_meetings/data/datasources/p2p_meetings_remote_datasource.dart';
 import '../../features/p2p_meetings/data/repositories_impl/p2p_meetings_repository_impl.dart';
 import '../../features/p2p_meetings/domain/repositories/p2p_meetings_repository.dart';
@@ -452,6 +456,7 @@ class AppDependencies {
   final GetCircleCheckoutUrlUseCase getCircleCheckoutUrlUseCase;
   final GetJoinedCirclesUseCase getJoinedCirclesUseCase;
   final MarkCircleJoinRequestPaidUseCase markCircleJoinRequestPaidUseCase;
+  final VerifyCircleJoinPaymentUseCase verifyCircleJoinPaymentUseCase;
   final LeaveCircleUseCase leaveCircleUseCase;
 
   // Notifications UseCases
@@ -567,6 +572,9 @@ class AppDependencies {
   final UpdateReferralStatusUseCase updateReferralStatusUseCase;
   final SubmitPeerReferralUseCase submitPeerReferralUseCase;
   final GetReferralsLeaderboardUseCase getReferralsLeaderboardUseCase;
+  final SendContactInvitationsUseCase sendContactInvitationsUseCase;
+  final GetContactInvitationHistoryUseCase getContactInvitationHistoryUseCase;
+  final GetContactInvitationStatsUseCase getContactInvitationStatsUseCase;
 
   // Leaderboard
   final LeaderboardRepository leaderboardRepository;
@@ -648,6 +656,9 @@ class AppDependencies {
     required this.updateReferralStatusUseCase,
     required this.submitPeerReferralUseCase,
     required this.getReferralsLeaderboardUseCase,
+    required this.sendContactInvitationsUseCase,
+    required this.getContactInvitationHistoryUseCase,
+    required this.getContactInvitationStatsUseCase,
     required this.leaderboardRepository,
     required this.getCoinsLeaderboardUseCase,
     required this.getImpactsLeaderboardUseCase,
@@ -697,6 +708,7 @@ class AppDependencies {
     required this.getCircleCheckoutUrlUseCase,
     required this.getJoinedCirclesUseCase,
     required this.markCircleJoinRequestPaidUseCase,
+    required this.verifyCircleJoinPaymentUseCase,
     required this.leaveCircleUseCase,
     required this.getNotificationsUseCase,
 
@@ -999,6 +1011,8 @@ class AppDependencies {
     final getJoinedCirclesUseCase = GetJoinedCirclesUseCase(circlesRepository);
     final markCircleJoinRequestPaidUseCase =
         MarkCircleJoinRequestPaidUseCase(circlesRepository);
+    final verifyCircleJoinPaymentUseCase =
+        VerifyCircleJoinPaymentUseCase(circlesRepository);
     final leaveCircleUseCase = LeaveCircleUseCase(circlesRepository);
 
     // Highlights Data Sources & Repositories
@@ -1428,6 +1442,16 @@ class AppDependencies {
     final getReferralsLeaderboardUseCase = GetReferralsLeaderboardUseCase(
       referralsRepository,
     );
+    final sendContactInvitationsUseCase = SendContactInvitationsUseCase(
+      referralsRepository,
+    );
+    final getContactInvitationHistoryUseCase =
+        GetContactInvitationHistoryUseCase(
+      referralsRepository,
+    );
+    final getContactInvitationStatsUseCase = GetContactInvitationStatsUseCase(
+      referralsRepository,
+    );
 
     // Leaderboard
     final leaderboardRemoteDataSource = LeaderboardRemoteDataSourceImpl(
@@ -1535,6 +1559,9 @@ class AppDependencies {
       updateReferralStatusUseCase: updateReferralStatusUseCase,
       submitPeerReferralUseCase: submitPeerReferralUseCase,
       getReferralsLeaderboardUseCase: getReferralsLeaderboardUseCase,
+      sendContactInvitationsUseCase: sendContactInvitationsUseCase,
+      getContactInvitationHistoryUseCase: getContactInvitationHistoryUseCase,
+      getContactInvitationStatsUseCase: getContactInvitationStatsUseCase,
       leaderboardRepository: leaderboardRepository,
       getCoinsLeaderboardUseCase: getCoinsLeaderboardUseCase,
       getImpactsLeaderboardUseCase: getImpactsLeaderboardUseCase,
@@ -1723,6 +1750,7 @@ class AppDependencies {
       getCircleCheckoutUrlUseCase: getCircleCheckoutUrlUseCase,
       getJoinedCirclesUseCase: getJoinedCirclesUseCase,
       markCircleJoinRequestPaidUseCase: markCircleJoinRequestPaidUseCase,
+      verifyCircleJoinPaymentUseCase: verifyCircleJoinPaymentUseCase,
       leaveCircleUseCase: leaveCircleUseCase,
       chatRepository: chatRepository,
       getDirectChatsUseCase: getDirectChatsUseCase,

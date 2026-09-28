@@ -185,19 +185,56 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
   @override
   Future<List<MatchPeerModel>> getMatchPeers() async {
     try {
-      final response = await _dio.get(
-        ApiEndpoints.membersLimited,
-        queryParameters: {'page': 1, 'per_page': 30},
-      );
+      final futures = await Future.wait([
+        _dio.get(
+          ApiEndpoints.membersLimited,
+          queryParameters: {'page': 1, 'per_page': 50},
+        ),
+        _dio.get(
+          ApiEndpoints.sentConnectionRequests,
+          queryParameters: {'page': 1, 'per_page': 100},
+        ).catchError((_) => Response(requestOptions: RequestOptions(path: ''), data: null)),
+        _dio.get(
+          ApiEndpoints.connections,
+          queryParameters: {'page': 1, 'per_page': 100},
+        ).catchError((_) => Response(requestOptions: RequestOptions(path: ''), data: null)),
+      ]);
 
-      final members = _extractPeerList(response.data);
-      return members.map((p) {
+      final members = _extractPeerList(futures[0].data);
+
+      final sentRequests = _extractRequestList(futures[1].data, isSent: true);
+      final excludedPeerIds = <String>{};
+      for (final r in sentRequests) {
+        if (r.peer.id.isNotEmpty) excludedPeerIds.add(r.peer.id);
+        if (r.id.isNotEmpty) excludedPeerIds.add(r.id);
+      }
+
+      final connections = _extractPeerList(futures[2].data);
+      for (final c in connections) {
+        if (c.id.isNotEmpty) excludedPeerIds.add(c.id);
+      }
+
+      final filteredMembers = members.where((p) {
+        if (excludedPeerIds.contains(p.id)) return false;
+        final status = p.connectionStatus.toLowerCase().trim();
+        if (status == 'connected' ||
+            status == 'pending_sent' ||
+            status == 'pending' ||
+            status == 'requested' ||
+            status == 'pending_received') {
+          return false;
+        }
+        return true;
+      }).toList();
+
+      return filteredMembers.map((p) {
         return MatchPeerModel(
           peer: p,
           matchPercentage: (50 + (p.id.hashCode.abs() % 49)), // 50% to 99%
           matchReasons: [
-            if (p.category != null) 'Shared Domain Focus: ${p.category}',
-            if (p.city != null) 'Based in ${p.city}',
+            if (p.category != null && p.category!.isNotEmpty)
+              'Shared Domain Focus: ${p.category}',
+            if (p.city != null && p.city!.isNotEmpty) 'Based in ${p.city}',
             'High Collaborative Compatibility',
           ],
         );

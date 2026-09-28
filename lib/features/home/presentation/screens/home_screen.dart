@@ -19,6 +19,8 @@ import '../../../highlights/presentation/bloc/highlights_event.dart';
 import '../../../highlights/presentation/bloc/highlights_state.dart';
 import '../../../shorts/presentation/screens/shorts_screen.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../../core/services/deep_link_service.dart';
+import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_common_bar.dart';
@@ -77,9 +79,16 @@ class _HomeScreenState extends State<HomeScreen> {
       askFlowsBloc.add(const AskFlowsFetchRequested());
     }
 
-    // Check and display Ask Flows overlay on restart / first launch
+    // Dispatch any pending notification or deep link routes when HomeScreen mounts
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      PushNotificationService.instance.onAppReadyForNavigation();
+      DeepLinkService.instance.onAppReadyForNavigation();
+    });
+
+    // Check and display Ask Flows overlay on restart / first launch (only if not navigating via push notification)
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!AskFlowSelectionOverlay.hasShownInSession) {
+      if (!PushNotificationService.instance.hasPendingNotification &&
+          !AskFlowSelectionOverlay.hasShownInSession) {
         AskFlowSelectionOverlay.hasShownInSession = true;
         await Future.delayed(const Duration(milliseconds: 600));
         if (!mounted) return;
@@ -87,8 +96,9 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     });
 
-    // Check and display active event popup from /events/all-with-live-status
+    // Check and display active event popup from /events/all-with-live-status (only if not navigating via push notification)
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (PushNotificationService.instance.hasPendingNotification) return;
       await Future.delayed(const Duration(milliseconds: 1500));
       if (!mounted) return;
       EventPopupService.instance.showEventPopupIfAvailable(context);

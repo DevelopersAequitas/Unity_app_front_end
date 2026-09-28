@@ -183,8 +183,8 @@ class _AskCollaborationOutcomeScreenState
         child: Column(
           children: [
             const AskStepHeader(
-              title: 'How did this collaborate go?',
-              subtitle: 'Both sides confirm. Your reason stays private.',
+              title: 'What did this connection make possible?',
+              subtitle: 'Both peers confirm. Celebrate impact and appreciate your peer.',
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -285,7 +285,7 @@ class _AskCollaborationOutcomeScreenState
               ),
             ),
             AskBottomButton(
-              label: 'Close and thank',
+              label: 'Close the loop & appreciate',
               onPressed: _onCloseAndThank,
             ),
           ],

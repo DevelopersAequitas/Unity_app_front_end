@@ -3,6 +3,19 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'push_notification_service.dart';
 
+/// Top-level background notification tap handler for local notifications
+@pragma('vm:entry-point')
+void notificationTapBackgroundHandler(NotificationResponse response) {
+  final payloadString = response.payload;
+  if (payloadString == null || payloadString.isEmpty) return;
+  try {
+    final Map<String, dynamic> payload = jsonDecode(payloadString);
+    PushNotificationService.instance.setPendingNotificationPayload(payload);
+  } catch (e) {
+    debugPrint('[LocalNotificationService] Background tap handler error: $e');
+  }
+}
+
 /// Service responsible for displaying native system heads-up notifications
 /// when the app is in the foreground / running, and routing on tap.
 class LocalNotificationService {
@@ -23,8 +36,9 @@ class LocalNotificationService {
     if (_isInitialized) return;
 
     // 1. Android Initialization Settings
-    const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
+    );
 
     // 2. iOS / macOS Initialization Settings
     const darwinSettings = DarwinInitializationSettings(
@@ -39,16 +53,19 @@ class LocalNotificationService {
       macOS: darwinSettings,
     );
 
-    // 3. Initialize plugin with response callback
+    // 3. Initialize plugin with response callbacks (foreground + background)
     await _localNotifications.initialize(
       settings: initSettings,
       onDidReceiveNotificationResponse: _onNotificationTapped,
+      onDidReceiveBackgroundNotificationResponse:
+          notificationTapBackgroundHandler,
     );
 
     // 4. Create High-Importance Android Notification Channel
     final androidNotificationPlugin = _localNotifications
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+          AndroidFlutterLocalNotificationsPlugin
+        >();
 
     if (androidNotificationPlugin != null) {
       await androidNotificationPlugin.createNotificationChannel(
@@ -62,14 +79,25 @@ class LocalNotificationService {
         ),
       );
 
+      await androidNotificationPlugin.createNotificationChannel(
+        const AndroidNotificationChannel(
+          'high_importance_channel',
+          'High Importance Notifications',
+          description: 'Used for important alerts and messages',
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+        ),
+      );
+
       // Request notification permission for Android 13+ (API 33+)
       await androidNotificationPlugin.requestNotificationsPermission();
     }
 
     // 5. Check if app was launched by tapping a local notification from terminated state
     try {
-      final launchDetails =
-          await _localNotifications.getNotificationAppLaunchDetails();
+      final launchDetails = await _localNotifications
+          .getNotificationAppLaunchDetails();
       if (launchDetails != null &&
           launchDetails.didNotificationLaunchApp &&
           launchDetails.notificationResponse != null) {
@@ -77,12 +105,17 @@ class LocalNotificationService {
         if (payloadString != null && payloadString.isNotEmpty) {
           final Map<String, dynamic> payload = jsonDecode(payloadString);
           debugPrint(
-              '[LocalNotificationService] Terminated app launch via local notification: $payload');
-          PushNotificationService.instance.setPendingNotificationPayload(payload);
+            '[LocalNotificationService] Terminated app launch via local notification: $payload',
+          );
+          PushNotificationService.instance.setPendingNotificationPayload(
+            payload,
+          );
         }
       }
     } catch (e) {
-      debugPrint('[LocalNotificationService] Error checking app launch details: $e');
+      debugPrint(
+        '[LocalNotificationService] Error checking app launch details: $e',
+      );
     }
 
     _isInitialized = true;
@@ -96,7 +129,8 @@ class LocalNotificationService {
     required String body,
     Map<String, dynamic>? payload,
   }) async {
-    final notifId = id ?? DateTime.now().millisecondsSinceEpoch.remainder(100000);
+    final notifId =
+        id ?? DateTime.now().millisecondsSinceEpoch.remainder(100000);
 
     const androidDetails = AndroidNotificationDetails(
       _channelId,
@@ -139,15 +173,19 @@ class LocalNotificationService {
     String? body,
   }) async {
     if (PushNotificationService.instance.shouldSuppressNotification(data)) {
-      debugPrint('[LocalNotificationService] Suppressing notification because chat is active');
+      debugPrint(
+        '[LocalNotificationService] Suppressing notification because chat is active',
+      );
       return;
     }
 
-    final displayTitle = title ??
+    final displayTitle =
+        title ??
         data['title']?.toString() ??
         data['notification_title']?.toString() ??
         'Peers Global';
-    final displayBody = body ??
+    final displayBody =
+        body ??
         data['body']?.toString() ??
         data['message']?.toString() ??
         data['notification_body']?.toString() ??
@@ -169,7 +207,9 @@ class LocalNotificationService {
       final Map<String, dynamic> payload = jsonDecode(payloadString);
       PushNotificationService.instance.handleNotificationTap(payload);
     } catch (e) {
-      debugPrint('[LocalNotificationService] Error handling tapped notification: $e');
+      debugPrint(
+        '[LocalNotificationService] Error handling tapped notification: $e',
+      );
     }
   }
 }

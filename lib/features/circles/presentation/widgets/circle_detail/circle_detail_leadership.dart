@@ -258,6 +258,8 @@ class CircleDetailLeadership extends StatelessWidget {
                       imageUrl: leader.avatarUrl,
                       name: leader.name,
                       size: 28,
+                      showOnlineBadge: true,
+                      isOnline: leader.isOnline,
                     ),
                     const SizedBox(width: 7),
                     Expanded(

@@ -20,6 +20,7 @@ class BusinessDealModel extends BusinessDealEntity {
     super.category,
     super.lifeImpactedCount,
     super.isPro = false,
+    super.isOnline = false,
     super.createdAt,
     super.updatedAt,
     super.coinsEarned,
@@ -241,6 +242,16 @@ class BusinessDealModel extends BusinessDealEntity {
       category: category,
       lifeImpactedCount: lifeImpactedCount,
       isPro: isPro,
+      isOnline: (userMap?['is_online'] == true ||
+          userMap?['is_online'] == 1 ||
+          userMap?['is_online']?.toString() == '1' ||
+          userMap?['is_online']?.toString() == 'true' ||
+          userMap?['online'] == true ||
+          json['is_online'] == true ||
+          json['is_online'] == 1 ||
+          json['is_online']?.toString() == '1' ||
+          json['is_online']?.toString() == 'true' ||
+          json['online'] == true),
       createdAt: json['created_at']?.toString(),
       updatedAt: json['updated_at']?.toString(),
       coinsEarned: coinsEarned,

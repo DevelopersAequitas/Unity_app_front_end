@@ -4,7 +4,8 @@ class ApiEndpoints {
   ApiEndpoints._();
 
   static String get baseUrl => AppEnvironment.baseUrl;
-  static const String googleMapsApiKey = 'AIzaSyA8U8rrNjyb8mESEltLkwXysxUXn6gVPQ4';
+  static const String googleMapsApiKey =
+      'AIzaSyA8U8rrNjyb8mESEltLkwXysxUXn6gVPQ4';
 
   // Ads
   static String get ads {
@@ -117,6 +118,8 @@ class ApiEndpoints {
   static const String myCircleJoinRequests = '/circle-join-requests/my';
   static String circleJoinRequestStatus(String id) =>
       '/circle-join-requests/$id/status';
+  static String verifyPaymentCircleJoinRequest(String id) =>
+      '/circle-join-requests/$id/verify-payment';
   static String cancelCircleJoinRequest(String id) =>
       '/circle-join-requests/$id';
   static String circleCheckout(String circleId) =>
@@ -173,11 +176,15 @@ class ApiEndpoints {
       '/activities/referrals/$id/status';
   static const String referralsStats = '/referrals/stats';
   static const String referralsValidate = '/referrals/validate';
-  static String validateReferralCode(String code) => '/referrals/validate/$code';
+  static String validateReferralCode(String code) =>
+      '/referrals/validate/$code';
   static const String peerReferrals = '/peer-referrals';
   static const String receivedReferrals =
       '/activities/referrals?filter=received';
   static const String givenReferrals = '/activities/referrals?filter=given';
+  static const String sendContactInvitations = '/contact-invitations/send';
+  static const String contactInvitationHistory = '/contact-invitations/history';
+  static const String referralInvitationStats = '/referrals/invitation-stats';
 
   // Leaderboards & Coins & Impacts
   static const String leaderboardCoins = '/leaderboards/coins';
@@ -272,7 +279,7 @@ class ApiEndpoints {
   static const String mySupportTickets = '/support/my-tickets';
   static String singleSupportTicket(String id) => '/support/tickets/$id';
   static const String adminSupportTickets = '/admin/support-tickets';
-  static const String activitySummary = '/profile/last-month-activity';
+  static const String activitySummary = '/activities/summary';
   static const String newsletter = '/newsletter/latest';
   static const String rewardsStore = '/rewards/store/items';
   static const String industryInsights = '/insights/industry';
@@ -285,7 +292,6 @@ class ApiEndpoints {
   static const String partnerWithUs = '/partner-with-us';
   static const String storySubmission = '/story-submission';
   static const String storyStatus = '/story-status';
-
 
   // ===========================================================================
   // ASK / REQUIREMENT DISCOVERY SYSTEM (NEW COMMON ASK ENGINE)
@@ -390,11 +396,7 @@ class ApiEndpoints {
 
   /// API 14: Peers Feed (For You, My Circle, My City, All Peers)
   /// Method: GET | URL: /api/asks/feed?scope={for_you|circle|city|all}&page={page}&per_page={per_page}
-  static String peersFeed({
-    String? scope,
-    int page = 1,
-    int perPage = 15,
-  }) {
+  static String peersFeed({String? scope, int page = 1, int perPage = 15}) {
     final params = <String>[];
     if (scope != null && scope.isNotEmpty) params.add('scope=$scope');
     params.add('page=$page');
@@ -404,7 +406,8 @@ class ApiEndpoints {
 
   /// API 15: Congratulate Fulfilled Ask / Story
   /// Method: POST | URL: /api/asks/{askId}/congratulate
-  static String congratulateAsk(String askId) => '$_askApiBase/asks/$askId/congratulate';
+  static String congratulateAsk(String askId) =>
+      '$_askApiBase/asks/$askId/congratulate';
 
   /// API 16: Save / Bookmark Ask
   /// Method: POST | URL: /api/asks/{askId}/save
@@ -513,14 +516,17 @@ class ApiEndpoints {
   // 3 DEDICATED ASKS FLOWS: 9 CORE ENDPOINTS (Global Feed, My History, Leaderboard)
   // ---------------------------------------------------------------------------
   // Flow 1: Collaboration
-  static String get collaborationGlobalFeed => '$_askApiBase/asks/collaboration/global';
+  static String get collaborationGlobalFeed =>
+      '$_askApiBase/asks/collaboration/global';
   static String get collaborationMyAsks => '$_askApiBase/asks/collaboration/my';
-  static String get collaborationLeaderboard => '$_askApiBase/asks/collaboration/leaderboard';
+  static String get collaborationLeaderboard =>
+      '$_askApiBase/asks/collaboration/leaderboard';
 
   // Flow 2: Referral
   static String get referralGlobalFeed => '$_askApiBase/asks/referral/global';
   static String get referralMyAsks => '$_askApiBase/asks/referral/my';
-  static String get referralLeaderboard => '$_askApiBase/asks/referral/leaderboard';
+  static String get referralLeaderboard =>
+      '$_askApiBase/asks/referral/leaderboard';
 
   // Flow 3: Get Help
   static String get helpGlobalFeed => '$_askApiBase/asks/help/global';
@@ -558,9 +564,13 @@ class ApiEndpoints {
 
   // Certifications
   static const String leadershipCertification = '/leadership-certification';
+  static const String leadershipCertificationMy =
+      '/leadership-certification/my';
   static const String leadershipCertificationQuestions =
       '/leadership-certification/questions';
   static const String entrepreneurCertification = '/entrepreneur-certification';
+  static const String entrepreneurCertificationMy =
+      '/entrepreneur-certification/my';
   static const String entrepreneurCertificationQuestions =
       '/entrepreneur-certification/questions';
   static String userCertifications(String userId) =>
@@ -572,7 +582,6 @@ class ApiEndpoints {
   static const String recommendPeerMy = '/forms/recommend-peer/my';
   static const String registerVisitor = '/forms/register-visitor';
   static const String registerVisitorMy = '/forms/register-visitor/my';
-
 
   // Chat System (Direct 1-to-1, Circle Group, Circle Leadership)
   static const String chats = '/chats';

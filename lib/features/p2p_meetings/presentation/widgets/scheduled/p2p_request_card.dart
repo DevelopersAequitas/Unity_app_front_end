@@ -97,6 +97,7 @@ class P2pRequestCard extends StatelessWidget {
     final category =
         (isInbox ? request.requesterCategory : request.inviteeCategory)?.trim() ?? '';
     final isPro = isInbox ? request.isRequesterPro : request.isInviteePro;
+    final isOnline = isInbox ? request.isRequesterOnline : request.isInviteeOnline;
     final location = request.place?.trim() ?? '';
     final message = request.message?.trim() ?? '';
 
@@ -132,6 +133,9 @@ class P2pRequestCard extends StatelessWidget {
                   imageUrl: peerPhoto,
                   name: peerName,
                   size: 42,
+                  showOnlineBadge: true,
+                  isOnline: isOnline,
+                  isPro: isPro,
                 ),
               ),
               const SizedBox(width: 10),

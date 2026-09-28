@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity_app/features/circles/domain/entities/circle_category_entity.dart';
 import '../../../../../core/router/app_router.dart';
 import '../../../../../core/theme/app_color.dart';
 import '../../../../../core/theme/app_typography.dart';
@@ -54,8 +55,16 @@ class CircleOpenCategoryCard extends StatelessWidget {
               AppRoutes.circleJoin,
               arguments: {
                 'circle': circle,
+                'circleId': circle.id,
+                'defaultSectorName': circle.name,
+                'defaultSectorId': circle.id,
+                'preselectedCategory': CircleCategoryEntity(
+                  id: item.id,
+                  name: item.name,
+                  level: item.subcategoryName != null ? 4 : 3,
+                ),
                 'defaultCategoryName': item.name,
-                'defaultSectorId': item.id,
+                'defaultCategoryId': item.id,
               },
             );
           },

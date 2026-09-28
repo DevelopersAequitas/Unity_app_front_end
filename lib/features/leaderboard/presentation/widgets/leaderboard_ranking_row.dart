@@ -75,7 +75,8 @@ class LeaderboardRankingRow extends StatelessWidget {
                       imageUrl: entry.profilePhotoUrl,
                       name: entry.name,
                       size: 38,
-                      showOnlineBadge: false,
+                      showOnlineBadge: true,
+                      isOnline: entry.isOnline,
                       isPro: entry.isPro,
                     ),
                     Positioned(

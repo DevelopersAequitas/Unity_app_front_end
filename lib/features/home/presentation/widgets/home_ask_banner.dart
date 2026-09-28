@@ -55,7 +55,7 @@ class HomeAskBanner extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                'What do you need right now?',
+                                'How can your Peers support you today?',
                                 style: AppTypography.titleMedium.copyWith(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,

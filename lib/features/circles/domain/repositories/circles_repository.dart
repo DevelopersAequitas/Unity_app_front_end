@@ -29,6 +29,10 @@ abstract class CirclesRepository {
   Future<bool> cancelCircleJoinRequest(String requestId);
   Future<String> getCircleCheckoutUrl(String circleId);
   Future<CircleJoinRequestEntity> markCircleJoinRequestPaid(String requestId);
+  Future<CircleJoinRequestEntity> verifyPaymentCircleJoinRequest(
+    String requestId, {
+    String? hostedPageId,
+  });
   Future<bool> leaveCircle(String circleId);
   Future<List<CircleEntity>> getCachedMyCircles();
   Future<List<CircleCategoryEntity>> getCachedCircleCategories();

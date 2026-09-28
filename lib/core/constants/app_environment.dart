@@ -92,10 +92,14 @@ class AppEnvironment {
     if (identifier == null || identifier.trim().isEmpty) return;
     if (isDevEmail(identifier) || isDevPhone(identifier)) {
       flavor = Flavor.dev;
-      debugPrint('[AppEnvironment] ⚡ Dev account detected ($identifier) -> Switched to DEV base URL: $baseUrl');
+      debugPrint(
+        '[AppEnvironment] ⚡ Dev account detected ($identifier) -> Switched to DEV base URL: $baseUrl',
+      );
     } else {
       flavor = kDebugMode ? Flavor.dev : Flavor.prod;
-      debugPrint('[AppEnvironment] 🌐 Standard account ($identifier) -> Using base URL: $baseUrl');
+      debugPrint(
+        '[AppEnvironment] 🌐 Standard account ($identifier) -> Using base URL: $baseUrl',
+      );
     }
   }
 
@@ -119,12 +123,12 @@ class AppEnvironment {
       ? AppConfig.current.appStoreUrl
       : 'https://apps.apple.com/in/app/peers-global-unity/id6739198477';
 
-  static String get appStoreId => AppConfig.isInitialized
-      ? AppConfig.current.appStoreId
-      : '6739198477';
+  static String get appStoreId =>
+      AppConfig.isInitialized ? AppConfig.current.appStoreId : '6739198477';
 
-  static String get appName =>
-      AppConfig.isInitialized ? AppConfig.current.appName : 'Peers Global Unity';
+  static String get appName => AppConfig.isInitialized
+      ? AppConfig.current.appName
+      : 'Peers Global Unity';
 
   static String get appScheme =>
       AppConfig.isInitialized ? AppConfig.current.appScheme : 'peersunity';
@@ -171,9 +175,7 @@ class AppEnvironment {
 
   /// 7. Referral / Register Deep Link
   static String getRegisterDeepLink(String refCode, {String? peerId}) {
-    final queryParams = <String, String>{
-      'ref': refCode,
-    };
+    final queryParams = <String, String>{'ref': refCode};
     if (peerId != null && peerId.trim().isNotEmpty) {
       queryParams['id'] = peerId.trim();
     }
@@ -232,7 +234,8 @@ class AppEnvironment {
   }) {
     final queryParams = <String, String>{
       'type': 'testimonial',
-      if (testimonialId != null && testimonialId.isNotEmpty) 'id': testimonialId,
+      if (testimonialId != null && testimonialId.isNotEmpty)
+        'id': testimonialId,
       if (peerId != null && peerId.isNotEmpty) 'peer_id': peerId,
       if (tab != null && tab.isNotEmpty) 'tab': tab,
     };
@@ -278,10 +281,7 @@ class AppEnvironment {
   }
 
   /// 14. Event Deep Link
-  static String getEventDeepLink(
-    String eventId, {
-    String? occurrenceId,
-  }) {
+  static String getEventDeepLink(String eventId, {String? occurrenceId}) {
     final queryParams = <String, String>{
       'type': 'event',
       'id': eventId,
@@ -301,4 +301,3 @@ class AppEnvironment {
     return Uri.https(appDomain, '/share', queryParams).toString();
   }
 }
-

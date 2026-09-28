@@ -9,6 +9,7 @@ class PostCommentEntity extends Equatable {
   final String? companyName;
   final String? category;
   final String? city;
+  final bool isOnline;
   final String content;
   final String createdAt;
 
@@ -21,6 +22,7 @@ class PostCommentEntity extends Equatable {
     this.companyName,
     this.category,
     this.city,
+    this.isOnline = false,
     required this.content,
     this.createdAt = '',
   });
@@ -35,6 +37,7 @@ class PostCommentEntity extends Equatable {
         companyName,
         category,
         city,
+        isOnline,
         content,
         createdAt,
       ];

@@ -23,6 +23,7 @@ class CircleMemberEntity extends Equatable {
   final String connectionStatus;
   final bool isRequested;
   final bool isBookmark;
+  final bool isOnline;
 
   const CircleMemberEntity({
     required this.id,
@@ -46,6 +47,7 @@ class CircleMemberEntity extends Equatable {
     this.connectionStatus = 'none',
     this.isRequested = false,
     this.isBookmark = false,
+    this.isOnline = false,
   });
 
   String get effectiveName {
@@ -90,6 +92,7 @@ class CircleMemberEntity extends Equatable {
       isVerified: isLeader,
       isPro: isPro,
       isFollowing: isFollowing,
+      isOnline: isOnline,
       connectionStatus: connectionStatus,
       isBookmarked: isBookmark,
     );
@@ -117,6 +120,7 @@ class CircleMemberEntity extends Equatable {
     String? connectionStatus,
     bool? isRequested,
     bool? isBookmark,
+    bool? isOnline,
   }) {
     return CircleMemberEntity(
       id: id ?? this.id,
@@ -140,6 +144,7 @@ class CircleMemberEntity extends Equatable {
       connectionStatus: connectionStatus ?? this.connectionStatus,
       isRequested: isRequested ?? this.isRequested,
       isBookmark: isBookmark ?? this.isBookmark,
+      isOnline: isOnline ?? this.isOnline,
     );
   }
 
@@ -166,6 +171,7 @@ class CircleMemberEntity extends Equatable {
         connectionStatus,
         isRequested,
         isBookmark,
+        isOnline,
       ];
 }
 

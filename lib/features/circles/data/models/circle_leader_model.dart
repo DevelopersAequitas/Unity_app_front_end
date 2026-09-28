@@ -10,6 +10,7 @@ class CircleLeaderModel extends CircleLeaderEntity {
     super.companyName,
     super.leaderType,
     super.region,
+    super.isOnline = false,
   });
 
   factory CircleLeaderModel.fromJson(Map<String, dynamic> json, [String? defaultType]) {
@@ -23,6 +24,12 @@ class CircleLeaderModel extends CircleLeaderEntity {
     final des = json['designation']?.toString();
     final r = json['role']?.toString() ?? json['role_title']?.toString() ?? des ?? 'Leader';
 
+    final isOnline = json['is_online'] == true ||
+        json['is_online'] == 1 ||
+        json['is_online']?.toString() == '1' ||
+        json['is_online']?.toString() == 'true' ||
+        json['online'] == true;
+
     return CircleLeaderModel(
       id: json['id']?.toString() ?? json['user_id']?.toString() ?? '',
       name: rawName.isEmpty ? 'Leader' : rawName,
@@ -35,6 +42,7 @@ class CircleLeaderModel extends CircleLeaderEntity {
           json['image_url']?.toString(),
       leaderType: json['leader_type']?.toString() ?? defaultType ?? 'circle',
       region: json['region']?.toString(),
+      isOnline: isOnline,
     );
   }
 
@@ -48,6 +56,7 @@ class CircleLeaderModel extends CircleLeaderEntity {
       'avatar_url': avatarUrl,
       'leader_type': leaderType,
       'region': region,
+      'is_online': isOnline,
     };
   }
 }

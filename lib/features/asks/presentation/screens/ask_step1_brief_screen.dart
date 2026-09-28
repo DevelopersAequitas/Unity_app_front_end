@@ -142,26 +142,26 @@ class _AskStep1BriefScreenState extends State<AskStep1BriefScreen> {
   String _formatLabel(String key) {
     switch (key.toLowerCase()) {
       case 'what_needed':
-        return 'What do you need?';
+        return 'Where could you use support?';
       case 'done_definition':
-        return 'What does "done" look like?';
+        return 'What would a successful outcome look like?';
       case 'who_to_meet':
-        return 'Who do you want to meet?';
+        return 'Who would you like to connect with?';
       case 'ideal_profile':
         return 'Ideal Profile';
       case 'referral_reason':
-        return 'Reason for Referral';
+        return 'Why this connection is meaningful';
       case 'what_i_offer':
-        return 'What I offer';
+        return 'What I can contribute';
       case 'goal':
-        return 'Goal';
+        return 'Shared Goal';
       case 'collaboration_bring':
-        return 'What I bring';
+        return 'What I can contribute';
       case 'collaboration_need':
-        return 'What I need';
+        return 'Where I could use support';
       case 'problem_statement':
       case 'help_summary':
-        return 'What do you need help with?';
+        return 'How can your peers support you?';
       default:
         return key
             .replaceAll('_', ' ')
@@ -174,19 +174,19 @@ class _AskStep1BriefScreenState extends State<AskStep1BriefScreen> {
   String _formatHint(String key) {
     switch (key.toLowerCase()) {
       case 'what_needed':
-        return 'One line. Start with a verb.';
+        return 'One line: describe where you could use guidance or support';
       case 'done_definition':
-        return 'How you will know it is finished';
+        return 'What would a meaningful milestone look like?';
       case 'who_to_meet':
-        return 'e.g. Head of Procurement, Dealer Network Owner';
+        return 'e.g. Head of Procurement, Dealer Network Owner, Co-founder';
       case 'ideal_profile':
         return 'e.g. 5+ years experience in retail distribution';
       case 'referral_reason':
-        return 'Why this introduction is valuable for both sides';
+        return 'Why this introduction is valuable and impactful for both sides';
       case 'what_i_offer':
-        return 'Your strength, product demo, or reciprocal intro';
+        return 'Your strength, experience, or reciprocal contribution';
       case 'goal':
-        return 'One line: what this collaboration should achieve';
+        return 'One line: what this collaboration can make possible';
       default:
         return 'Enter ${_formatLabel(key).toLowerCase()}';
     }

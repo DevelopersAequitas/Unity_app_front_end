@@ -12,9 +12,8 @@ import '../bloc/peers_bloc.dart';
 import '../bloc/peers_event.dart';
 import '../bloc/peers_state.dart';
 import '../widgets/peer_card.dart';
-import '../widgets/peers_section_header.dart';
+import '../widgets/peers_invite_header_card.dart';
 import '../widgets/peers_skeleton_loader.dart';
-import '../widgets/peers_sort_bottom_sheet.dart';
 import 'connections_screen.dart';
 import 'matches_screen.dart';
 import 'near_me_screen.dart';
@@ -172,22 +171,29 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       bottomNavigationBar: _buildBottomNavBar(context),
       body: AppGradientBackground(
         child: ResponsiveContainer(
-          child: IndexedStack(
-            index: _activeTab,
+          child: Column(
             children: [
-              _buildAllPeersTab(),
-              _visitedTabs.contains(1)
-                  ? const ConnectionsScreen(isTab: true)
-                  : const SizedBox.shrink(),
-              _visitedTabs.contains(2)
-                  ? const PeerRequestsScreen(isTab: true)
-                  : const SizedBox.shrink(),
-              _visitedTabs.contains(3)
-                  ? const MatchesScreen(isTab: true)
-                  : const SizedBox.shrink(),
-              _visitedTabs.contains(4)
-                  ? const NearMeScreen(isTab: true)
-                  : const SizedBox.shrink(),
+              const PeersInviteHeaderCard(),
+              Expanded(
+                child: IndexedStack(
+                  index: _activeTab,
+                  children: [
+                    _buildAllPeersTab(),
+                    _visitedTabs.contains(1)
+                        ? const ConnectionsScreen(isTab: true)
+                        : const SizedBox.shrink(),
+                    _visitedTabs.contains(2)
+                        ? const PeerRequestsScreen(isTab: true)
+                        : const SizedBox.shrink(),
+                    _visitedTabs.contains(3)
+                        ? const MatchesScreen(isTab: true)
+                        : const SizedBox.shrink(),
+                    _visitedTabs.contains(4)
+                        ? const NearMeScreen(isTab: true)
+                        : const SizedBox.shrink(),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -209,41 +215,38 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 4),
-                  child: PeersSectionHeader(
-                    selectedSort: state.selectedSort,
-                    onSortTap: () {
-                      PeersSortBottomSheet.show(
-                        context,
-                        selectedSort: state.selectedSort,
-                        onSortSelected: (sort) {
-                          context.read<PeersBloc>().add(PeersSortChanged(sort));
-                        },
-                      );
-                    },
-                  ),
+                  padding: const EdgeInsets.only(top: 0, bottom: 4),
+                  // child: PeersSectionHeader(
+                  //   selectedSort: state.selectedSort,
+                  //   onSortTap: () {
+                  //     PeersSortBottomSheet.show(
+                  //       context,
+                  //       selectedSort: state.selectedSort,
+                  //       onSortSelected: (sort) {
+                  //         context.read<PeersBloc>().add(PeersSortChanged(sort));
+                  //       },
+                  //     );
+                  //   },
+                  // ),
                 ),
               ),
               if (state.status == PeersStatus.loading && state.peers.isEmpty)
-                const SliverToBoxAdapter(
-                  child: PeersSkeletonLoader(),
-                )
-              else if (state.status == PeersStatus.failure && state.peers.isEmpty)
+                const SliverToBoxAdapter(child: PeersSkeletonLoader())
+              else if (state.status == PeersStatus.failure &&
+                  state.peers.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: AppErrorView(
                     title: 'Unable to Load Peers',
                     message: state.errorMessage,
-                    onRetry: () => context
-                        .read<PeersBloc>()
-                        .add(const PeersRefreshRequested()),
+                    onRetry: () => context.read<PeersBloc>().add(
+                      const PeersRefreshRequested(),
+                    ),
                     screenName: 'Peers Directory',
                   ),
                 )
               else if (state.peers.isEmpty)
-                SliverToBoxAdapter(
-                  child: _buildEmptyState(state.searchQuery),
-                )
+                SliverToBoxAdapter(child: _buildEmptyState(state.searchQuery))
               else
                 SliverList.builder(
                   itemCount: state.peers.length + (state.isLoadingMore ? 1 : 0),
@@ -261,26 +264,29 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                     }
                     final peer = state.peers[index];
                     final statusLower = peer.connectionStatus.toLowerCase();
-                    final isConnected = statusLower == 'connected' ||
+                    final isConnected =
+                        statusLower == 'connected' ||
                         statusLower == 'approved' ||
                         statusLower == 'accepted';
 
                     return RepaintBoundary(
                       child: PeerCard(
-                        key: ValueKey('${peer.id}_${peer.isFollowing}_${peer.isBookmarked}_${peer.connectionStatus}'),
+                        key: ValueKey(
+                          '${peer.id}_${peer.isFollowing}_${peer.isBookmarked}_${peer.connectionStatus}',
+                        ),
                         peer: peer,
                         onConnect: () {
                           context.read<PeersBloc>().add(
-                                PeerConnectRequested(peer.id),
-                              );
+                            PeerConnectRequested(peer.id),
+                          );
                         },
                         onFollow: () {
                           context.read<PeersBloc>().add(
-                                PeerFollowToggled(
-                                  peerId: peer.id,
-                                  isCurrentlyFollowing: peer.isFollowing,
-                                ),
-                              );
+                            PeerFollowToggled(
+                              peerId: peer.id,
+                              isCurrentlyFollowing: peer.isFollowing,
+                            ),
+                          );
                         },
                         onScheduleP2P: isConnected
                             ? () {
@@ -311,11 +317,11 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                         },
                         onBookmark: () {
                           context.read<PeersBloc>().add(
-                                PeerBookmarkToggled(
-                                  peerId: peer.id,
-                                  isCurrentlyBookmarked: peer.isBookmarked,
-                                ),
-                              );
+                            PeerBookmarkToggled(
+                              peerId: peer.id,
+                              isCurrentlyBookmarked: peer.isBookmarked,
+                            ),
+                          );
                         },
                       ),
                     );
@@ -414,7 +420,9 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       child: Column(
         children: [
           Icon(
-            isSearching ? Icons.search_off_rounded : Icons.people_outline_rounded,
+            isSearching
+                ? Icons.search_off_rounded
+                : Icons.people_outline_rounded,
             size: 48,
             color: AppColor.lightTextDisabled,
           ),
@@ -481,17 +489,9 @@ class _PeersBottomTabItem extends StatelessWidget {
                       shaderCallback: (bounds) =>
                           AppColor.brandGradient.createShader(bounds),
                       blendMode: BlendMode.srcIn,
-                      child: Icon(
-                        activeIcon,
-                        size: 20,
-                        color: Colors.white,
-                      ),
+                      child: Icon(activeIcon, size: 20, color: Colors.white),
                     )
-                  : Icon(
-                      icon,
-                      size: 20,
-                      color: color,
-                    ),
+                  : Icon(icon, size: 20, color: color),
             ),
             const SizedBox(height: 2),
             isSelected

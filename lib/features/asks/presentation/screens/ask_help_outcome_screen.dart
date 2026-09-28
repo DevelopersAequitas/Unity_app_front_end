@@ -182,7 +182,7 @@ class _AskHelpOutcomeScreenState extends State<AskHelpOutcomeScreen> {
                         maxLines: 2,
                         style: TextStyle(fontSize: 13.5, color: titleColor),
                         decoration: const InputDecoration(
-                          hintText: 'What they did that helped',
+                          hintText: 'What did this peer support make possible?',
                           hintStyle: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
                           border: InputBorder.none,
                         ),
@@ -198,7 +198,7 @@ class _AskHelpOutcomeScreenState extends State<AskHelpOutcomeScreen> {
                         ),
                         Expanded(
                           child: Text(
-                            'Share a shout-out on the Feed',
+                            'Share a shout-out & recognition on the Feed',
                             style: TextStyle(fontSize: 12.5, color: titleColor),
                           ),
                         ),
@@ -210,7 +210,7 @@ class _AskHelpOutcomeScreenState extends State<AskHelpOutcomeScreen> {
               ),
             ),
             AskBottomButton(
-              label: 'Close and thank',
+              label: 'Close the loop & appreciate',
               onPressed: _onCloseAndThank,
             ),
           ],

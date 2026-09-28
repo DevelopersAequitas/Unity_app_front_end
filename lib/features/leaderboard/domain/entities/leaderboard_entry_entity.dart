@@ -23,6 +23,7 @@ class LeaderboardEntryEntity extends Equatable {
   final String? connectionStatus;
   final bool isRequested;
   final bool canSendConnectionRequest;
+  final bool isOnline;
   final String? coinMedalRank;
   final String? coinMilestoneTitle;
   final String? coinMilestoneMeaning;
@@ -53,6 +54,7 @@ class LeaderboardEntryEntity extends Equatable {
     this.connectionStatus,
     this.isRequested = false,
     this.canSendConnectionRequest = true,
+    this.isOnline = false,
     this.coinMedalRank,
     this.coinMilestoneTitle,
     this.coinMilestoneMeaning,
@@ -116,6 +118,7 @@ class LeaderboardEntryEntity extends Equatable {
         connectionStatus,
         isRequested,
         canSendConnectionRequest,
+        isOnline,
         coinMedalRank,
         coinMilestoneTitle,
         coinMilestoneMeaning,

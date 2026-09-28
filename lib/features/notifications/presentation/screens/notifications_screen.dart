@@ -15,7 +15,6 @@ import '../widgets/notification_item_card.dart';
 import '../widgets/notification_router_helper.dart';
 import '../widgets/notification_skeleton.dart';
 import '../widgets/notification_type_helper.dart';
-import '../widgets/notifications_header_bar.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -70,136 +69,53 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         showNotifications: false,
         showProfile: false,
         onBackTap: () => Navigator.of(context).pop(),
-        // actions: [
-        //   BlocBuilder<NotificationsBloc, NotificationsState>(
-        //     builder: (context, state) {
-        //       final isDark = Theme.of(context).brightness == Brightness.dark;
-        //       final iconColor = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+        actions: [
+          BlocBuilder<NotificationsBloc, NotificationsState>(
+            builder: (context, state) {
+              final isDark = Theme.of(context).brightness == Brightness.dark;
+              final isEnabled = state.unreadCount > 0;
+              final color = isEnabled
+                  ? AppColor.primaryBlue
+                  : (isDark
+                        ? AppColor.darkTextDisabled
+                        : AppColor.lightTextDisabled);
 
-        //       return PopupMenuButton<String>(
-        //         icon: Icon(Icons.more_vert_rounded, size: 22, color: iconColor),
-        //         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        //         color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
-        //         elevation: 4,
-        //         tooltip: 'Notification options',
-        //         onSelected: (value) {
-        //           if (value == 'filter_all') {
-        //             context.read<NotificationsBloc>().add(const NotificationsFilterChanged('all'));
-        //           } else if (value == 'filter_unread') {
-        //             context.read<NotificationsBloc>().add(const NotificationsFilterChanged('unread'));
-        //           } else if (value == 'mark_all_read') {
-        //             context.read<NotificationsBloc>().add(const NotificationsMarkAllReadRequested());
-        //           }
-        //         },
-        //         itemBuilder: (context) => [
-        //           PopupMenuItem<String>(
-        //             value: 'filter_all',
-        //             child: Row(
-        //               children: [
-        //                 Icon(
-        //                   Icons.notifications_none_rounded,
-        //                   size: 18,
-        //                   color: state.activeFilter == 'all'
-        //                       ? AppColor.primaryBlue
-        //                       : (isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary),
-        //                 ),
-        //                 const SizedBox(width: 10),
-        //                 Expanded(
-        //                   child: Text(
-        //                     'All Notifications',
-        //                     style: AppTypography.bodySmall.copyWith(
-        //                       fontWeight: state.activeFilter == 'all' ? FontWeight.w600 : FontWeight.normal,
-        //                       color: state.activeFilter == 'all'
-        //                           ? AppColor.primaryBlue
-        //                           : (isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary),
-        //                     ),
-        //                   ),
-        //                 ),
-        //                 if (state.activeFilter == 'all')
-        //                   const Icon(Icons.check_rounded, size: 16, color: AppColor.primaryBlue),
-        //               ],
-        //             ),
-        //           ),
-        //           PopupMenuItem<String>(
-        //             value: 'filter_unread',
-        //             child: Row(
-        //               children: [
-        //                 Icon(
-        //                   Icons.mark_email_unread_outlined,
-        //                   size: 18,
-        //                   color: state.activeFilter == 'unread'
-        //                       ? AppColor.primaryBlue
-        //                       : (isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary),
-        //                 ),
-        //                 const SizedBox(width: 10),
-        //                 Expanded(
-        //                   child: Row(
-        //                     children: [
-        //                       Text(
-        //                         'Unread Only',
-        //                         style: AppTypography.bodySmall.copyWith(
-        //                           fontWeight: state.activeFilter == 'unread' ? FontWeight.w600 : FontWeight.normal,
-        //                           color: state.activeFilter == 'unread'
-        //                               ? AppColor.primaryBlue
-        //                               : (isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary),
-        //                         ),
-        //                       ),
-        //                       if (state.unreadCount > 0) ...[
-        //                         const SizedBox(width: 6),
-        //                         Container(
-        //                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        //                           decoration: BoxDecoration(
-        //                             color: AppColor.primaryPink.withValues(alpha: 0.15),
-        //                             borderRadius: BorderRadius.circular(10),
-        //                           ),
-        //                           child: Text(
-        //                             '${state.unreadCount}',
-        //                             style: AppTypography.labelSmall.copyWith(
-        //                               color: AppColor.primaryPink,
-        //                               fontSize: 10,
-        //                               fontWeight: FontWeight.w600,
-        //                             ),
-        //                           ),
-        //                         ),
-        //                       ],
-        //                     ],
-        //                   ),
-        //                 ),
-        //                 if (state.activeFilter == 'unread')
-        //                   const Icon(Icons.check_rounded, size: 16, color: AppColor.primaryBlue),
-        //               ],
-        //             ),
-        //           ),
-        //           const PopupMenuDivider(),
-        //           PopupMenuItem<String>(
-        //             value: 'mark_all_read',
-        //             enabled: state.unreadCount > 0,
-        //             child: Row(
-        //               children: [
-        //                 Icon(
-        //                   Icons.done_all_rounded,
-        //                   size: 18,
-        //                   color: state.unreadCount > 0
-        //                       ? AppColor.primaryPink
-        //                       : (isDark ? AppColor.darkTextDisabled : AppColor.lightTextDisabled),
-        //                 ),
-        //                 const SizedBox(width: 10),
-        //                 Text(
-        //                   'Mark all as read',
-        //                   style: AppTypography.bodySmall.copyWith(
-        //                     color: state.unreadCount > 0
-        //                         ? (isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary)
-        //                         : (isDark ? AppColor.darkTextDisabled : AppColor.lightTextDisabled),
-        //                   ),
-        //                 ),
-        //               ],
-        //             ),
-        //           ),
-        //         ],
-        //       );
-        //     },
-        //   ),
-        // ],
+              return Center(
+                child: InkWell(
+                  onTap: isEnabled
+                      ? () {
+                          context.read<NotificationsBloc>().add(
+                            const NotificationsMarkAllReadRequested(),
+                          );
+                        }
+                      : null,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.done_all_rounded, size: 16, color: color),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Mark all read',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: color,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: AppGradientBackground(
         child: ResponsiveContainer(
@@ -216,23 +132,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   controller: _scrollController,
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    SliverToBoxAdapter(
-                      child: NotificationsHeaderBar(
-                        unreadCount: state.unreadCount,
-                        activeFilter: state.activeFilter,
-                        onFilterChanged: (filter) {
-                          context.read<NotificationsBloc>().add(
-                            NotificationsFilterChanged(filter),
-                          );
-                        },
-                        onMarkAllRead: () {
-                          context.read<NotificationsBloc>().add(
-                            const NotificationsMarkAllReadRequested(),
-                          );
-                        },
-                      ),
-                    ),
-                    const SliverToBoxAdapter(child: SizedBox(height: 4)),
+                    const SliverToBoxAdapter(child: SizedBox(height: 8)),
                     if (state.status == NotificationsStatus.loading &&
                         state.notifications.isEmpty)
                       const SliverToBoxAdapter(child: NotificationSkeleton())
@@ -244,8 +144,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           title: 'Unable to Load Notifications',
                           message: state.errorMessage,
                           onRetry: () => context.read<NotificationsBloc>().add(
-                                const NotificationsRefreshRequested(),
-                              ),
+                            const NotificationsRefreshRequested(),
+                          ),
                           screenName: 'Notifications',
                         ),
                       )

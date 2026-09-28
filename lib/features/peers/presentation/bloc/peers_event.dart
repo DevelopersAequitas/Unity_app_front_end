@@ -106,3 +106,13 @@ class PeerBookmarkStatusSynced extends PeersEvent {
   @override
   List<Object?> get props => [peerId, isBookmarked];
 }
+
+class PeerBlockedSynced extends PeersEvent {
+  final String peerId;
+
+  const PeerBlockedSynced({required this.peerId});
+
+  @override
+  List<Object?> get props => [peerId];
+}
+

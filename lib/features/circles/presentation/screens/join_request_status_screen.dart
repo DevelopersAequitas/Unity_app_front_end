@@ -12,6 +12,7 @@ import '../../domain/usecases/get_circle_checkout_url_usecase.dart';
 import '../../domain/usecases/get_circle_join_request_status_usecase.dart';
 import '../../domain/usecases/get_my_join_requests_usecase.dart';
 import '../../domain/usecases/mark_circle_join_request_paid_usecase.dart';
+import '../../domain/usecases/verify_circle_join_payment_usecase.dart';
 import '../bloc/circle_join_request_status_bloc.dart';
 import '../bloc/circle_join_request_status_event.dart';
 import '../bloc/circle_join_request_status_state.dart';
@@ -46,6 +47,8 @@ class JoinRequestStatusScreen extends StatelessWidget {
                 .read<GetCircleCheckoutUrlUseCase>(),
             markCircleJoinRequestPaidUseCase: context
                 .read<MarkCircleJoinRequestPaidUseCase>(),
+            verifyCircleJoinPaymentUseCase: context
+                .read<VerifyCircleJoinPaymentUseCase>(),
           )..add(
             CircleJoinRequestStatusFetchRequested(
               requestId: requestId,

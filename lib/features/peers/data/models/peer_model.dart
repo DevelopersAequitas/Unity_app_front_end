@@ -58,13 +58,30 @@ class PeerModel {
     if (name.isEmpty) name = 'Peer';
 
     String? categoryStr;
-    final rawCat = userMap['category'] ?? json['category'];
+    final rawCat = userMap['category'] ??
+        json['category'] ??
+        userMap['business_sub_category'] ??
+        json['business_sub_category'] ??
+        userMap['business_category'] ??
+        json['business_category'] ??
+        userMap['main_business_category'] ??
+        json['main_business_category'] ??
+        userMap['other_category_name'] ??
+        json['other_category_name'] ??
+        userMap['category_name'] ??
+        json['category_name'] ??
+        userMap['sector'] ??
+        json['sector'] ??
+        userMap['industry'] ??
+        json['industry'];
+
     if (rawCat is String && rawCat.trim().isNotEmpty && rawCat.trim().toLowerCase() != 'null') {
       categoryStr = rawCat.trim();
     } else if (rawCat is Map) {
       categoryStr = rawCat['name']?.toString() ??
           rawCat['category_name']?.toString() ??
-          rawCat['title']?.toString();
+          rawCat['title']?.toString() ??
+          rawCat['sector_name']?.toString();
     }
 
     final cats = userMap['categories'] ?? json['categories'];
@@ -73,15 +90,32 @@ class PeerModel {
       if (first is Map) {
         categoryStr = first['level2_category']?['name']?.toString() ??
             first['level1_category']?['name']?.toString() ??
+            first['category']?['name']?.toString() ??
             first['name']?.toString() ??
-            first['category_name']?.toString();
+            first['category_name']?.toString() ??
+            first['title']?.toString();
       } else if (first is String && first.trim().isNotEmpty && first.trim().toLowerCase() != 'null') {
         categoryStr = first.trim();
       }
     }
     categoryStr ??= userMap['level4_category']?.toString() ??
+        userMap['level3_category']?.toString() ??
+        userMap['level2_category']?.toString() ??
+        userMap['level1_category']?.toString() ??
         userMap['business_sub_category']?.toString() ??
-        userMap['business_type']?.toString();
+        userMap['business_category']?.toString() ??
+        userMap['main_business_category']?.toString() ??
+        userMap['other_category_name']?.toString() ??
+        userMap['category_name']?.toString() ??
+        userMap['business_type']?.toString() ??
+        userMap['sector']?.toString() ??
+        userMap['industry']?.toString() ??
+        json['business_sub_category']?.toString() ??
+        json['business_category']?.toString() ??
+        json['main_business_category']?.toString() ??
+        json['other_category_name']?.toString() ??
+        json['category_name']?.toString() ??
+        json['business_type']?.toString();
     if (categoryStr != null && (categoryStr.trim().isEmpty || categoryStr.trim().toLowerCase() == 'null')) {
       categoryStr = null;
     }

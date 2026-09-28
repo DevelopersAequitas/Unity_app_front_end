@@ -288,6 +288,8 @@ class _CircleDetailPeersPreviewState extends State<CircleDetailPeersPreview> {
               imageUrl: leader.avatarUrl,
               name: leader.name,
               size: 36,
+              showOnlineBadge: true,
+              isOnline: leader.isOnline,
             ),
             title: Text(
               leader.name,

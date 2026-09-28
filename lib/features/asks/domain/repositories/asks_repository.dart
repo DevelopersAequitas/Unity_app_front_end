@@ -15,6 +15,10 @@ abstract class AsksRepository {
     required String typeId,
   });
   Future<String?> createAskDraft(AskSubmissionEntity submission);
+  Future<bool> saveAskDetails({
+    required String askId,
+    required AskSubmissionEntity submission,
+  });
   Future<bool> saveAskFilters({
     required String askId,
     required AskSubmissionEntity submission,

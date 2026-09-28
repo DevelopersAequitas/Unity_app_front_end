@@ -62,6 +62,7 @@ class DioClient {
         ),
       QueuedInterceptorsWrapper(
         onRequest: (options, handler) async {
+          options.baseUrl = AppEnvironment.baseUrl;
           try {
             final store = cacheStore ?? HiveCacheStore();
             final token = await store.get<String>(

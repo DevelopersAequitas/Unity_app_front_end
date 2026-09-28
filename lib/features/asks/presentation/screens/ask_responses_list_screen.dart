@@ -45,7 +45,9 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<AskResponsesBloc>().add(AskResponsesFetchRequested(widget.askId));
+    context.read<AskResponsesBloc>().add(
+      AskResponsesFetchRequested(widget.askId),
+    );
   }
 
   void _onChatWithPeer({
@@ -90,7 +92,8 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
   Future<void> _openWhatsApp(String? phone, String? contactName) async {
     if (phone == null || phone.trim().isEmpty) return;
     final cleanPhone = phone.replaceAll(RegExp(r'[^0-9]'), '');
-    final askTitle = widget.askTitle ?? widget.askItem?.title ?? 'our collaboration';
+    final askTitle =
+        widget.askTitle ?? widget.askItem?.title ?? 'our collaboration';
     final text = Uri.encodeComponent(
       'Hi${contactName != null ? " $contactName" : ""}, I received your contact on Peers Unity regarding the ask: "$askTitle". Would love to connect!',
     );
@@ -120,13 +123,13 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
       item: item,
       onSelectStatus: (status) {
         context.read<MyAsksBloc>().add(
-              UpdateAskStatusRequested(
-                askId: item.id,
-                status: status.name.toLowerCase().replaceAll(' ', '_'),
-                statusId: status.id,
-                outcomeStatus: status.name,
-              ),
-            );
+          UpdateAskStatusRequested(
+            askId: item.id,
+            status: status.name.toLowerCase().replaceAll(' ', '_'),
+            statusId: status.id,
+            outcomeStatus: status.name,
+          ),
+        );
         AppSnackBar.showSuccess(
           context,
           'Referral status updated to "${status.name}"',
@@ -143,22 +146,40 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
     String? peerAvatar,
     String? peerCompany,
   }) {
-    final flowCode = (widget.flowName ?? widget.askItem?.flowCode ?? 'collaboration').toLowerCase().trim();
-    final isHelp = flowCode == 'help' || flowCode == 'advice' || flowCode == 'get_help';
-    final isReferral = flowCode == 'referral' || flowCode == 'introduction' || flowCode == 'intro';
+    final flowCode =
+        (widget.flowName ?? widget.askItem?.flowCode ?? 'collaboration')
+            .toLowerCase()
+            .trim();
+    final isHelp =
+        flowCode == 'help' || flowCode == 'advice' || flowCode == 'get_help';
+    final isReferral =
+        flowCode == 'referral' ||
+        flowCode == 'introduction' ||
+        flowCode == 'intro';
 
     final flow = AskFlowEntity(
       id: widget.askItem?.flowCode ?? flowCode,
       code: flowCode,
-      name: widget.flowName ?? widget.askItem?.flowName ?? (isHelp ? 'Get Help' : (isReferral ? 'Ask for an Introduction' : 'Find a Collaborator')),
+      name:
+          widget.flowName ??
+          widget.askItem?.flowName ??
+          (isHelp
+              ? 'Get Help'
+              : (isReferral
+                    ? 'Ask for an Introduction'
+                    : 'Find a Collaborator')),
       description: '',
     );
 
     final type = AskTypeEntity(
       id: widget.askItem?.typeName ?? 'General',
       flowId: flow.id,
-      code: widget.askItem?.typeName.toLowerCase().replaceAll(' ', '_') ?? 'partner',
-      name: widget.askItem?.typeName ?? (isHelp ? 'Advice' : (isReferral ? 'Referral' : 'Partner')),
+      code:
+          widget.askItem?.typeName.toLowerCase().replaceAll(' ', '_') ??
+          'partner',
+      name:
+          widget.askItem?.typeName ??
+          (isHelp ? 'Advice' : (isReferral ? 'Referral' : 'Partner')),
     );
 
     final effectivePeer = AskMatchPeerEntity(
@@ -180,7 +201,12 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
       ),
     );
 
+    final resolvedAskId = widget.askId.isNotEmpty
+        ? widget.askId
+        : (widget.askItem?.id ?? response.askId);
+
     final effectiveSubmission = AskSubmissionEntity(
+      askId: resolvedAskId,
       flow: flow,
       type: type,
       goal: widget.askTitle ?? widget.askItem?.title ?? 'Ask',
@@ -208,7 +234,9 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                 width: 38,
                 height: 4.5,
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
+                  color: isDark
+                      ? const Color(0xFF475569)
+                      : const Color(0xFFCBD5E1),
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -216,7 +244,11 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
             const SizedBox(height: 14),
             Text(
               'Select Fulfillment Action',
-              style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: titleColor),
+              style: TextStyle(
+                fontSize: 16.5,
+                fontWeight: FontWeight.w700,
+                color: titleColor,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
@@ -230,6 +262,7 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                 Navigator.of(context).pushNamed(
                   AppRoutes.askCollaborationRoom,
                   arguments: {
+                    'askId': resolvedAskId,
                     'peer': effectivePeer,
                     'submission': effectiveSubmission,
                     'isPoster': true,
@@ -240,10 +273,14 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+                  color: isDark
+                      ? AppColor.darkSurfaceSubtle
+                      : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                    color: isDark
+                        ? const Color(0xFF334155)
+                        : const Color(0xFFE2E8F0),
                   ),
                 ),
                 child: Row(
@@ -255,7 +292,11 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                         color: AppColor.badgeBlueBg,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.timeline_rounded, color: AppColor.primaryBlue, size: 20),
+                      child: const Icon(
+                        Icons.timeline_rounded,
+                        color: AppColor.primaryBlue,
+                        size: 20,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -264,17 +305,28 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                         children: [
                           Text(
                             'Open Collaboration Progress Room',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: titleColor),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: titleColor,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           const Text(
                             'Track milestone stages & progress bar together',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF94A3B8)),
+                    const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 14,
+                      color: Color(0xFF94A3B8),
+                    ),
                   ],
                 ),
               ),
@@ -286,11 +338,12 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                 final route = isHelp
                     ? AppRoutes.askHelpOutcome
                     : (isReferral
-                        ? AppRoutes.askReferralOutcome
-                        : AppRoutes.askCollaborationOutcome);
+                          ? AppRoutes.askReferralOutcome
+                          : AppRoutes.askCollaborationOutcome);
                 Navigator.of(context).pushNamed(
                   route,
                   arguments: {
+                    'askId': resolvedAskId,
                     'peer': effectivePeer,
                     'submission': effectiveSubmission,
                   },
@@ -300,7 +353,9 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF0D3328) : const Color(0xFFE6F4F1),
+                  color: isDark
+                      ? const Color(0xFF0D3328)
+                      : const Color(0xFFE6F4F1),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: const Color(0xFF0E7A68).withValues(alpha: 0.3),
@@ -315,7 +370,11 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                         color: const Color(0xFF0E7A68).withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.monetization_on_outlined, color: Color(0xFF0E7A68), size: 20),
+                      child: const Icon(
+                        Icons.monetization_on_outlined,
+                        color: Color(0xFF0E7A68),
+                        size: 20,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -324,17 +383,28 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                         children: [
                           Text(
                             'Record Business Deal & Outcome Now',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: titleColor),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: titleColor,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           const Text(
                             'Directly log business unlocked & mark fulfilled',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF94A3B8)),
+                    const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 14,
+                      color: Color(0xFF94A3B8),
+                    ),
                   ],
                 ),
               ),
@@ -350,16 +420,37 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
     final subColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    final bodyColor = isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155);
-    final displayTitle = widget.askTitle ?? widget.askItem?.title ?? 'Ask Details';
-    final displayFlow = widget.flowName ?? widget.askItem?.flowName ?? 'Collaboration';
+    final bodyColor = isDark
+        ? const Color(0xFFCBD5E1)
+        : const Color(0xFF334155);
+    final displayTitle =
+        widget.askTitle ?? widget.askItem?.title ?? 'Ask Details';
+    final displayFlow =
+        widget.flowName ?? widget.askItem?.flowName ?? 'Collaboration';
+
+    final myAsksState = context.watch<MyAsksBloc?>()?.state;
+    final matchedAsk = myAsksState?.asks.firstWhere(
+      (a) => a.id == widget.askId,
+      orElse: () =>
+          widget.askItem ??
+          AskItemEntity(
+            id: widget.askId,
+            flowCode: '',
+            flowName: '',
+            typeName: '',
+            title: '',
+            status: '',
+          ),
+    );
+    final isAskFulfilled =
+        (matchedAsk?.isFulfilled ?? false) ||
+        (widget.askItem?.isFulfilled ?? false);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-      appBar: AppCommonBar(
-        title: 'Responses & Interests',
-        showBack: true,
-      ),
+      backgroundColor: isDark
+          ? const Color(0xFF0F172A)
+          : const Color(0xFFF8FAFC),
+      appBar: AppCommonBar(title: 'Responses & Interests', showBack: true),
       body: SafeArea(
         child: BlocBuilder<AskResponsesBloc, AskResponsesState>(
           builder: (context, state) {
@@ -369,8 +460,8 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
               color: AppColor.primaryBlue,
               onRefresh: () async {
                 context.read<AskResponsesBloc>().add(
-                      AskResponsesFetchRequested(widget.askId),
-                    );
+                  AskResponsesFetchRequested(widget.askId),
+                );
               },
               child: CustomScrollView(
                 slivers: [
@@ -384,7 +475,9 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                           color: isDark ? AppColor.darkSurface : Colors.white,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+                            color: isDark
+                                ? AppColor.darkBorder
+                                : AppColor.lightBorder,
                             width: 0.9,
                           ),
                         ),
@@ -396,34 +489,67 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                               children: [
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 9, vertical: 3.5),
+                                    horizontal: 9,
+                                    vertical: 3.5,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: AppColor.badgeBlueBg,
+                                    color: isAskFulfilled
+                                        ? (isDark
+                                              ? const Color(0xFF0D3328)
+                                              : const Color(0xFFE6F4F1))
+                                        : AppColor.badgeBlueBg,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
                                     displayFlow,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: AppColor.primaryBlue,
+                                      color: isAskFulfilled
+                                          ? const Color(0xFF059669)
+                                          : AppColor.primaryBlue,
                                     ),
                                   ),
                                 ),
-                                Text(
-                                  '${state.responses.length} response${state.responses.length == 1 ? '' : 's'}',
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColor.primaryBlue,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isAskFulfilled
+                                        ? (isDark
+                                              ? const Color(0xFF0D3328)
+                                              : const Color(0xFFE6F4F1))
+                                        : (isDark
+                                              ? AppColor.darkSurfaceSubtle
+                                              : const Color(0xFFEFF6FF)),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    isAskFulfilled
+                                        ? 'Fulfilled'
+                                        : '${state.responses.length} response${state.responses.length == 1 ? '' : 's'}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: isAskFulfilled
+                                          ? const Color(0xFF059669)
+                                          : AppColor.primaryBlue,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                             if (widget.askItem != null &&
                                 (widget.askItem!.flowCode == 'referral' ||
-                                    widget.askItem!.flowName.toLowerCase().contains('referral') ||
-                                    (widget.flowName?.toLowerCase().contains('referral') ?? false))) ...[
+                                    widget.askItem!.flowName
+                                        .toLowerCase()
+                                        .contains('referral') ||
+                                    (widget.flowName?.toLowerCase().contains(
+                                          'referral',
+                                        ) ??
+                                        false))) ...[
                               const SizedBox(height: 8),
                               InkWell(
                                 onTap: widget.askItem!.isReferralFinalStatus
@@ -439,14 +565,14 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                                           item: widget.askItem!,
                                           onSelectStatus: (selected) {
                                             context.read<MyAsksBloc>().add(
-                                                  UpdateAskStatusRequested(
-                                                    askId: widget.askItem!.id,
-                                                    status: selected.name
-                                                        .toLowerCase()
-                                                        .replaceAll(' ', '_'),
-                                                    statusId: selected.id,
-                                                  ),
-                                                );
+                                              UpdateAskStatusRequested(
+                                                askId: widget.askItem!.id,
+                                                status: selected.name
+                                                    .toLowerCase()
+                                                    .replaceAll(' ', '_'),
+                                                statusId: selected.id,
+                                              ),
+                                            );
                                             AppSnackBar.showSuccess(
                                               context,
                                               'Status updated to "${selected.name}"',
@@ -457,7 +583,9 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                                 borderRadius: BorderRadius.circular(8),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 9, vertical: 4),
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: isDark
                                         ? AppColor.darkSurfaceSubtle
@@ -475,7 +603,8 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                                       Icon(
                                         widget.askItem!.isReferralFinalStatus
                                             ? Icons.check_circle_outline_rounded
-                                            : Icons.swap_horizontal_circle_outlined,
+                                            : Icons
+                                                  .swap_horizontal_circle_outlined,
                                         size: 14,
                                         color: AppColor.primaryBlue,
                                       ),
@@ -488,7 +617,9 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                                           color: AppColor.primaryBlue,
                                         ),
                                       ),
-                                      if (!widget.askItem!.isReferralFinalStatus) ...[
+                                      if (!widget
+                                          .askItem!
+                                          .isReferralFinalStatus) ...[
                                         const SizedBox(width: 4),
                                         const Icon(
                                           Icons.edit_outlined,
@@ -522,7 +653,10 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                     SliverToBoxAdapter(
                       child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
                         child: Row(
                           children: [
                             _buildFilterPill(
@@ -564,22 +698,26 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                     ),
 
                   // Body Content
-                  if (state.status == AskResponsesStatus.loading && state.responses.isEmpty)
+                  if (state.status == AskResponsesStatus.loading &&
+                      state.responses.isEmpty)
                     const SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(
                         child: CircularProgressIndicator(strokeWidth: 2.5),
                       ),
                     )
-                  else if (state.status == AskResponsesStatus.error && state.responses.isEmpty)
+                  else if (state.status == AskResponsesStatus.error &&
+                      state.responses.isEmpty)
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: AppErrorView(
                         title: 'Unable to Load Responses',
-                        message: state.errorMessage ?? 'Please check your connection and try again.',
-                        onRetry: () => context
-                            .read<AskResponsesBloc>()
-                            .add(AskResponsesFetchRequested(widget.askId)),
+                        message:
+                            state.errorMessage ??
+                            'Please check your connection and try again.',
+                        onRetry: () => context.read<AskResponsesBloc>().add(
+                          AskResponsesFetchRequested(widget.askId),
+                        ),
                       ),
                     )
                   else if (responses.isEmpty)
@@ -658,7 +796,12 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                         itemCount: responses.length,
                         itemBuilder: (context, index) {
                           final item = responses[index];
-                          return _buildResponseCard(item, isDark, displayTitle);
+                          return _buildResponseCard(
+                            item,
+                            isDark,
+                            displayTitle,
+                            isAskFulfilled,
+                          );
                         },
                       ),
                     ),
@@ -724,7 +867,9 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
     Color bodyColor,
     String askTitle,
   ) {
-    final contactName = item.referralOf.isNotEmpty ? item.referralOf : item.title;
+    final contactName = item.referralOf.isNotEmpty
+        ? item.referralOf
+        : item.title;
     final contactPhone = item.phone;
     final contactEmail = item.email;
     final contactAddress = item.address;
@@ -773,7 +918,10 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                       if (item.authorCompany.isNotEmpty)
                         Text(
                           item.authorCompany,
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF64748B),
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -793,7 +941,10 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
               ],
               if (hotValue > 0) ...[
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFEA580C).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
@@ -816,12 +967,19 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                 const SizedBox(width: 6),
               ],
               InkWell(
-                onTap: item.isReferralFinalStatus ? null : () => _openReferralStatusBottomSheet(item),
+                onTap: item.isReferralFinalStatus
+                    ? null
+                    : () => _openReferralStatusBottomSheet(item),
                 borderRadius: BorderRadius.circular(10),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3.5,
+                  ),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF33200A) : const Color(0xFFFEF3C7),
+                    color: isDark
+                        ? const Color(0xFF33200A)
+                        : const Color(0xFFFEF3C7),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
@@ -856,10 +1014,14 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+              color: isDark
+                  ? AppColor.darkSurfaceSubtle
+                  : const Color(0xFFF1F5F9),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                color: isDark
+                    ? const Color(0xFF334155)
+                    : const Color(0xFFE2E8F0),
               ),
             ),
             child: Column(
@@ -912,7 +1074,11 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      const Icon(Icons.phone_outlined, size: 14, color: Color(0xFF64748B)),
+                      const Icon(
+                        Icons.phone_outlined,
+                        size: 14,
+                        color: Color(0xFF64748B),
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         contactPhone,
@@ -924,8 +1090,13 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                       ),
                       const SizedBox(width: 6),
                       InkWell(
-                        onTap: () => _copyToClipboard(contactPhone, 'Phone number'),
-                        child: const Icon(Icons.copy_rounded, size: 13, color: AppColor.primaryBlue),
+                        onTap: () =>
+                            _copyToClipboard(contactPhone, 'Phone number'),
+                        child: const Icon(
+                          Icons.copy_rounded,
+                          size: 13,
+                          color: AppColor.primaryBlue,
+                        ),
                       ),
                     ],
                   ),
@@ -934,17 +1105,28 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.email_outlined, size: 14, color: Color(0xFF64748B)),
+                      const Icon(
+                        Icons.email_outlined,
+                        size: 14,
+                        color: Color(0xFF64748B),
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           contactEmail,
-                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF64748B),
+                          ),
                         ),
                       ),
                       InkWell(
                         onTap: () => _copyToClipboard(contactEmail, 'Email'),
-                        child: const Icon(Icons.copy_rounded, size: 13, color: AppColor.primaryBlue),
+                        child: const Icon(
+                          Icons.copy_rounded,
+                          size: 13,
+                          color: AppColor.primaryBlue,
+                        ),
                       ),
                     ],
                   ),
@@ -953,12 +1135,19 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.location_on_outlined, size: 14, color: Color(0xFF64748B)),
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 14,
+                        color: Color(0xFF64748B),
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           contactAddress,
-                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF64748B),
+                          ),
                         ),
                       ),
                     ],
@@ -972,7 +1161,9 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : const Color(0xFF475569),
                     ),
                   ),
                 ],
@@ -980,7 +1171,11 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                   const SizedBox(height: 4),
                   Text(
                     'Remarks: $remarks',
-                    style: TextStyle(fontSize: 12, color: bodyColor, height: 1.3),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: bodyColor,
+                      height: 1.3,
+                    ),
                   ),
                 ],
               ],
@@ -1034,18 +1229,48 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
     AskResponseItemEntity item,
     bool isDark,
     String askTitle,
+    bool isAskFulfilled,
   ) {
     final cardBg = isDark ? AppColor.darkSurface : Colors.white;
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
     final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
-    final bodyColor = isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155);
+    final bodyColor = isDark
+        ? const Color(0xFFCBD5E1)
+        : const Color(0xFF334155);
 
     if (item.isContactReferral) {
-      return _buildContactReferralCard(item, isDark, cardBg, borderColor, titleColor, bodyColor, askTitle);
+      return _buildContactReferralCard(
+        item,
+        isDark,
+        cardBg,
+        borderColor,
+        titleColor,
+        bodyColor,
+        askTitle,
+        isAskFulfilled,
+      );
     } else if (item.isPeerIntro) {
-      return _buildPeerIntroCard(item, isDark, cardBg, borderColor, titleColor, bodyColor, askTitle);
+      return _buildPeerIntroCard(
+        item,
+        isDark,
+        cardBg,
+        borderColor,
+        titleColor,
+        bodyColor,
+        askTitle,
+        isAskFulfilled,
+      );
     } else {
-      return _buildDirectHelpCard(item, isDark, cardBg, borderColor, titleColor, bodyColor, askTitle);
+      return _buildDirectHelpCard(
+        item,
+        isDark,
+        cardBg,
+        borderColor,
+        titleColor,
+        bodyColor,
+        askTitle,
+        isAskFulfilled,
+      );
     }
   }
 
@@ -1058,6 +1283,7 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
     Color titleColor,
     Color bodyColor,
     String askTitle,
+    bool isAskFulfilled,
   ) {
     final responder = item.responder;
     final name = responder?.displayName ?? 'Peer';
@@ -1116,7 +1342,10 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 3.5,
+                ),
                 decoration: BoxDecoration(
                   color: AppColor.badgeBlueBg,
                   borderRadius: BorderRadius.circular(10),
@@ -1138,7 +1367,9 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFF8FAFC),
+                color: isDark
+                    ? AppColor.darkSurfaceSubtle
+                    : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Column(
@@ -1155,7 +1386,11 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                   const SizedBox(height: 4),
                   Text(
                     item.message,
-                    style: TextStyle(fontSize: 13, color: bodyColor, height: 1.35),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: bodyColor,
+                      height: 1.35,
+                    ),
                   ),
                 ],
               ),
@@ -1165,11 +1400,18 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(Icons.schedule_rounded, size: 14, color: Color(0xFF94A3B8)),
+                const Icon(
+                  Icons.schedule_rounded,
+                  size: 14,
+                  color: Color(0xFF94A3B8),
+                ),
                 const SizedBox(width: 5),
                 Text(
                   'Can start: ${item.timeline}',
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF64748B),
+                  ),
                 ),
               ],
             ),
@@ -1207,16 +1449,24 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
               Expanded(
                 flex: 3,
                 child: _buildActionButton(
-                  icon: Icons.check_circle_outline_rounded,
-                  label: 'Fulfill',
-                  onTap: () => _onMarkFulfilledWithResponder(
-                    response: item,
-                    beneficiaryName: name,
-                    peerId: responder?.id,
-                  ),
+                  icon: isAskFulfilled
+                      ? Icons.check_circle_rounded
+                      : Icons.check_circle_outline_rounded,
+                  label: isAskFulfilled ? 'Fulfilled' : 'Fulfill',
+                  onTap: isAskFulfilled
+                      ? () => AppSnackBar.showInfo(
+                          context,
+                          'This ask is already fulfilled.',
+                        )
+                      : () => _onMarkFulfilledWithResponder(
+                          response: item,
+                          beneficiaryName: name,
+                          peerId: responder?.id,
+                        ),
                   isPrimary: false,
                   isSuccess: true,
                   isDark: isDark,
+                  isCompleted: isAskFulfilled,
                 ),
               ),
             ],
@@ -1235,6 +1485,7 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
     Color titleColor,
     Color bodyColor,
     String askTitle,
+    bool isAskFulfilled,
   ) {
     final referrer = item.responder;
     final referrerName = referrer?.displayName ?? 'Peer';
@@ -1277,7 +1528,9 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                       text: 'Referred by ',
                       style: TextStyle(
                         fontSize: 12,
-                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFF64748B),
                       ),
                       children: [
                         TextSpan(
@@ -1294,9 +1547,14 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 3.5,
+                ),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF33200A) : const Color(0xFFFEF3C7),
+                  color: isDark
+                      ? const Color(0xFF33200A)
+                      : const Color(0xFFFEF3C7),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Text(
@@ -1317,10 +1575,14 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+              color: isDark
+                  ? AppColor.darkSurfaceSubtle
+                  : const Color(0xFFF1F5F9),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                color: isDark
+                    ? const Color(0xFF334155)
+                    : const Color(0xFFE2E8F0),
               ),
             ),
             child: Column(
@@ -1354,14 +1616,18 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                               color: titleColor,
                             ),
                           ),
-                          if ((contactDesignation != null && contactDesignation.isNotEmpty) ||
-                              (contactCompany != null && contactCompany.isNotEmpty)) ...[
+                          if ((contactDesignation != null &&
+                                  contactDesignation.isNotEmpty) ||
+                              (contactCompany != null &&
+                                  contactCompany.isNotEmpty)) ...[
                             const SizedBox(height: 2),
                             Text(
                               [
-                                if (contactDesignation != null && contactDesignation.isNotEmpty)
+                                if (contactDesignation != null &&
+                                    contactDesignation.isNotEmpty)
                                   contactDesignation,
-                                if (contactCompany != null && contactCompany.isNotEmpty)
+                                if (contactCompany != null &&
+                                    contactCompany.isNotEmpty)
                                   contactCompany,
                               ].join(' • '),
                               style: const TextStyle(
@@ -1381,7 +1647,11 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.phone_outlined, size: 14, color: Color(0xFF64748B)),
+                      const Icon(
+                        Icons.phone_outlined,
+                        size: 14,
+                        color: Color(0xFF64748B),
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         contactPhone,
@@ -1393,8 +1663,13 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                       ),
                       const SizedBox(width: 6),
                       InkWell(
-                        onTap: () => _copyToClipboard(contactPhone, 'Phone number'),
-                        child: const Icon(Icons.copy_rounded, size: 13, color: AppColor.primaryBlue),
+                        onTap: () =>
+                            _copyToClipboard(contactPhone, 'Phone number'),
+                        child: const Icon(
+                          Icons.copy_rounded,
+                          size: 13,
+                          color: AppColor.primaryBlue,
+                        ),
                       ),
                     ],
                   ),
@@ -1403,7 +1678,11 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.phone_android_rounded, size: 14, color: Color(0xFF64748B)),
+                      const Icon(
+                        Icons.phone_android_rounded,
+                        size: 14,
+                        color: Color(0xFF64748B),
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         contactAltPhone,
@@ -1415,8 +1694,15 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                       ),
                       const SizedBox(width: 6),
                       InkWell(
-                        onTap: () => _copyToClipboard(contactAltPhone, 'Alternate phone'),
-                        child: const Icon(Icons.copy_rounded, size: 13, color: AppColor.primaryBlue),
+                        onTap: () => _copyToClipboard(
+                          contactAltPhone,
+                          'Alternate phone',
+                        ),
+                        child: const Icon(
+                          Icons.copy_rounded,
+                          size: 13,
+                          color: AppColor.primaryBlue,
+                        ),
                       ),
                     ],
                   ),
@@ -1425,12 +1711,19 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.email_outlined, size: 14, color: Color(0xFF64748B)),
+                      const Icon(
+                        Icons.email_outlined,
+                        size: 14,
+                        color: Color(0xFF64748B),
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           contactEmail,
-                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF64748B),
+                          ),
                         ),
                       ),
                     ],
@@ -1444,13 +1737,19 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : const Color(0xFF64748B),
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     note,
-                    style: TextStyle(fontSize: 12.5, color: bodyColor, height: 1.35),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: bodyColor,
+                      height: 1.35,
+                    ),
                   ),
                 ],
               ],
@@ -1484,16 +1783,24 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
               ],
               Expanded(
                 child: _buildActionButton(
-                  icon: Icons.check_circle_outline_rounded,
-                  label: 'Fulfill',
-                  onTap: () => _onMarkFulfilledWithResponder(
-                    response: item,
-                    beneficiaryName: contactName,
-                    peerId: referrer?.id,
-                  ),
+                  icon: isAskFulfilled
+                      ? Icons.check_circle_rounded
+                      : Icons.check_circle_outline_rounded,
+                  label: isAskFulfilled ? 'Fulfilled' : 'Fulfill',
+                  onTap: isAskFulfilled
+                      ? () => AppSnackBar.showInfo(
+                          context,
+                          'This ask is already fulfilled.',
+                        )
+                      : () => _onMarkFulfilledWithResponder(
+                          response: item,
+                          beneficiaryName: contactName,
+                          peerId: referrer?.id,
+                        ),
                   isPrimary: false,
                   isSuccess: true,
                   isDark: isDark,
+                  isCompleted: isAskFulfilled,
                 ),
               ),
             ],
@@ -1512,14 +1819,20 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
     Color titleColor,
     Color bodyColor,
     String askTitle,
+    bool isAskFulfilled,
   ) {
     final introducer = item.responder;
     final introducerName = introducer?.displayName ?? 'Peer';
     final introducedPeer = item.introducedPeer;
     final introducedId = item.introducedPeerId ?? introducedPeer?.id ?? '';
-    final introducedName = item.introducedPeerName ?? introducedPeer?.displayName ?? 'Introduced Peer';
-    final introducedCompany = item.introducedPeerCompany ?? introducedPeer?.companyName ?? '';
-    final introducedAvatar = item.introducedPeerAvatar ?? introducedPeer?.profilePhotoUrl;
+    final introducedName =
+        item.introducedPeerName ??
+        introducedPeer?.displayName ??
+        'Introduced Peer';
+    final introducedCompany =
+        item.introducedPeerCompany ?? introducedPeer?.companyName ?? '';
+    final introducedAvatar =
+        item.introducedPeerAvatar ?? introducedPeer?.profilePhotoUrl;
     final note = item.introductionNote ?? item.message;
 
     return Container(
@@ -1553,7 +1866,9 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                       text: 'Introduced by ',
                       style: TextStyle(
                         fontSize: 12,
-                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFF64748B),
                       ),
                       children: [
                         TextSpan(
@@ -1570,9 +1885,14 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 3.5,
+                ),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF28183E) : const Color(0xFFF3E8FF),
+                  color: isDark
+                      ? const Color(0xFF28183E)
+                      : const Color(0xFFF3E8FF),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Text(
@@ -1593,10 +1913,14 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+              color: isDark
+                  ? AppColor.darkSurfaceSubtle
+                  : const Color(0xFFF1F5F9),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                color: isDark
+                    ? const Color(0xFF334155)
+                    : const Color(0xFFE2E8F0),
               ),
             ),
             child: Column(
@@ -1651,13 +1975,19 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : const Color(0xFF64748B),
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     note,
-                    style: TextStyle(fontSize: 12.5, color: bodyColor, height: 1.35),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: bodyColor,
+                      height: 1.35,
+                    ),
                   ),
                 ],
               ],
@@ -1698,16 +2028,24 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
               Expanded(
                 flex: 3,
                 child: _buildActionButton(
-                  icon: Icons.check_circle_outline_rounded,
-                  label: 'Fulfill',
-                  onTap: () => _onMarkFulfilledWithResponder(
-                    response: item,
-                    beneficiaryName: introducedName,
-                    peerId: introducedId,
-                  ),
+                  icon: isAskFulfilled
+                      ? Icons.check_circle_rounded
+                      : Icons.check_circle_outline_rounded,
+                  label: isAskFulfilled ? 'Fulfilled' : 'Fulfill',
+                  onTap: isAskFulfilled
+                      ? () => AppSnackBar.showInfo(
+                          context,
+                          'This ask is already fulfilled.',
+                        )
+                      : () => _onMarkFulfilledWithResponder(
+                          response: item,
+                          beneficiaryName: introducedName,
+                          peerId: introducedId,
+                        ),
                   isPrimary: false,
                   isSuccess: true,
                   isDark: isDark,
+                  isCompleted: isAskFulfilled,
                 ),
               ),
             ],
@@ -1724,7 +2062,48 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
     required bool isPrimary,
     bool isSuccess = false,
     bool isDark = false,
+    bool isCompleted = false,
   }) {
+    if (isCompleted) {
+      return Container(
+        height: 36,
+        decoration: BoxDecoration(
+          color: isDark
+              ? const Color(0xFF0D3328).withValues(alpha: 0.5)
+              : const Color(0xFFE6F4F1),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: const Color(0xFF0E7A68).withValues(alpha: 0.3),
+          ),
+        ),
+        child: Center(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.check_circle_rounded,
+                size: 14,
+                color: Color(0xFF059669),
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF059669),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     if (isPrimary) {
       return Container(
         height: 36,
@@ -1739,7 +2118,9 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
             shadowColor: Colors.transparent,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -1752,7 +2133,10 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -1776,13 +2160,19 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
           style: TextButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 6),
             foregroundColor: const Color(0xFF0E7A68),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.check_circle_outline_rounded, size: 14, color: Color(0xFF0E7A68)),
+              const Icon(
+                Icons.check_circle_outline_rounded,
+                size: 14,
+                color: Color(0xFF0E7A68),
+              ),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
@@ -1816,13 +2206,19 @@ class _AskResponsesListScreenState extends State<AskResponsesListScreen> {
         style: TextButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           foregroundColor: isDark ? Colors.white : const Color(0xFF334155),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569)),
+            Icon(
+              icon,
+              size: 14,
+              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+            ),
             const SizedBox(width: 4),
             Flexible(
               child: Text(

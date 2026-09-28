@@ -7,6 +7,7 @@ import 'package:unity_app/features/circles/domain/usecases/get_circle_checkout_u
 import 'package:unity_app/features/circles/domain/usecases/get_joined_circles_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/leave_circle_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/mark_circle_join_request_paid_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/verify_circle_join_payment_usecase.dart';
 import 'package:unity_app/features/profile/domain/usecases/get_followers_usecase.dart';
 import 'package:unity_app/features/profile/domain/usecases/upload_file_usecase.dart';
 import '../../features/events/domain/repositories/events_repository.dart';
@@ -64,6 +65,9 @@ import '../../features/referrals/domain/usecases/get_referrals_leaderboard_useca
 import '../../features/referrals/domain/usecases/get_referrals_stats_usecase.dart';
 import '../../features/referrals/domain/usecases/submit_peer_referral_usecase.dart';
 import '../../features/referrals/domain/usecases/update_referral_status_usecase.dart';
+import '../../features/referrals/domain/usecases/send_contact_invitations_usecase.dart';
+import '../../features/referrals/domain/usecases/get_contact_invitation_history_usecase.dart';
+import '../../features/referrals/domain/usecases/get_contact_invitation_stats_usecase.dart';
 import '../../features/p2p_meetings/domain/usecases/accept_p2p_meeting_request_usecase.dart';
 import '../../features/p2p_meetings/domain/usecases/approve_reschedule_request_usecase.dart';
 import '../../features/p2p_meetings/domain/usecases/cancel_p2p_meeting_request_usecase.dart';
@@ -355,6 +359,9 @@ class AppProviders extends StatelessWidget {
         RepositoryProvider<MarkCircleJoinRequestPaidUseCase>.value(
           value: dependencies.markCircleJoinRequestPaidUseCase,
         ),
+        RepositoryProvider<VerifyCircleJoinPaymentUseCase>.value(
+          value: dependencies.verifyCircleJoinPaymentUseCase,
+        ),
         RepositoryProvider<LeaveCircleUseCase>.value(
           value: dependencies.leaveCircleUseCase,
         ),
@@ -435,6 +442,15 @@ class AppProviders extends StatelessWidget {
         ),
         RepositoryProvider<GetReferralsLeaderboardUseCase>.value(
           value: dependencies.getReferralsLeaderboardUseCase,
+        ),
+        RepositoryProvider<SendContactInvitationsUseCase>.value(
+          value: dependencies.sendContactInvitationsUseCase,
+        ),
+        RepositoryProvider<GetContactInvitationHistoryUseCase>.value(
+          value: dependencies.getContactInvitationHistoryUseCase,
+        ),
+        RepositoryProvider<GetContactInvitationStatsUseCase>.value(
+          value: dependencies.getContactInvitationStatsUseCase,
         ),
         RepositoryProvider<GetCoinsLeaderboardUseCase>.value(
           value: dependencies.getCoinsLeaderboardUseCase,

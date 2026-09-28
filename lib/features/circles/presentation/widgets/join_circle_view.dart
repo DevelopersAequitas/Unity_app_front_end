@@ -9,6 +9,7 @@ class JoinCircleView extends StatelessWidget {
   final List<CircleCategoryEntity> interestCategories;
   final CircleJoinRequestEntity? Function(CircleCategoryEntity category)?
       joinRequestResolver;
+  final bool Function(CircleCategoryEntity category)? isJoinedResolver;
   final ValueChanged<CircleCategoryEntity> onCategoryTap;
 
   const JoinCircleView({
@@ -16,6 +17,7 @@ class JoinCircleView extends StatelessWidget {
     required this.industryCategories,
     required this.interestCategories,
     this.joinRequestResolver,
+    this.isJoinedResolver,
     required this.onCategoryTap,
   });
 
@@ -48,6 +50,7 @@ class JoinCircleView extends StatelessWidget {
             iconColor: AppColor.primaryBlue,
             categories: industryCategories,
             joinRequestResolver: joinRequestResolver,
+            isJoinedResolver: isJoinedResolver,
             onCategoryTap: onCategoryTap,
           ),
         ],
@@ -59,6 +62,7 @@ class JoinCircleView extends StatelessWidget {
             iconColor: AppColor.primaryPink,
             categories: interestCategories,
             joinRequestResolver: joinRequestResolver,
+            isJoinedResolver: isJoinedResolver,
             onCategoryTap: onCategoryTap,
           ),
         ],

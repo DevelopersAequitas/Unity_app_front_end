@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/peers/presentation/widgets/peer_profile/peer_introduced_peers_card.dart';
@@ -32,7 +34,13 @@ import '../../../testimonials/presentation/widgets/testimonials_card.dart';
 
 class PeerProfileScreen extends StatelessWidget {
   final String peerId;
-  const PeerProfileScreen({super.key, required this.peerId});
+  final String? initialHighlightPostId;
+
+  const PeerProfileScreen({
+    super.key,
+    required this.peerId,
+    this.initialHighlightPostId,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -43,57 +51,162 @@ class PeerProfileScreen extends StatelessWidget {
         getGivenTestimonialsUseCase: ctx.read<GetGivenTestimonialsUseCase>(),
         getUserTestimonialsUseCase: ctx.read<GetUserTestimonialsUseCase>(),
       )..add(TestimonialsFetchUserRequested(peerId)),
-      child: _PeerProfileView(peerId: peerId),
+      child: _PeerProfileView(
+        peerId: peerId,
+        initialHighlightPostId: initialHighlightPostId,
+      ),
     );
   }
 }
 
 class _PeerProfileView extends StatefulWidget {
   final String peerId;
-  const _PeerProfileView({required this.peerId});
+  final String? initialHighlightPostId;
+
+  const _PeerProfileView({required this.peerId, this.initialHighlightPostId});
 
   @override
   State<_PeerProfileView> createState() => _PeerProfileViewState();
 }
 
 class _PeerProfileViewState extends State<_PeerProfileView> {
+  final ScrollController _scrollController = ScrollController();
+  final Map<String, GlobalKey> _postKeys = {};
+  String? _highlightPostId;
+  int _highlightPulseCount = 0;
+  Timer? _highlightPulseTimer;
+  bool _hasScrolledToTarget = false;
+
   @override
   void initState() {
     super.initState();
+    _highlightPostId = widget.initialHighlightPostId;
     context.read<PeerProfileBloc>().add(
       PeerProfileFetchRequested(widget.peerId),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<PeerProfileBloc, PeerProfileState>(
-      buildWhen: (prev, curr) =>
-          prev.profile?.displayName != curr.profile?.displayName,
-      builder: (context, state) {
-        final title = state.profile?.displayName.toUpperCase() ?? 'PEER';
-        return Scaffold(
-          backgroundColor: AppColor.lightBackground,
-          appBar: AppCommonBar(
-            title: title,
-            showBack: true,
-            showSearch: false,
-            showNotifications: false,
-            showProfile: false,
-            showChat: false,
-            onBackTap: () => Navigator.pop(context),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.more_vert_rounded),
-                onPressed: () => _showOptionsSheet(context),
-              ),
-            ],
-          ),
-          body: BlocBuilder<PeerProfileBloc, PeerProfileState>(
-            builder: (context, state) => _buildBody(context, state),
-          ),
+  void dispose() {
+    _highlightPulseTimer?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _checkAndScrollToHighlightPost(List<dynamic> posts) {
+    if (_hasScrolledToTarget ||
+        _highlightPostId == null ||
+        _highlightPostId!.isEmpty) {
+      return;
+    }
+
+    final targetIndex = posts.indexWhere(
+      (p) => p.id.toString() == _highlightPostId,
+    );
+    if (targetIndex == -1) return;
+
+    final key = _postKeys[_highlightPostId];
+    if (key == null || key.currentContext == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _checkAndScrollToHighlightPost(posts);
+      });
+      return;
+    }
+
+    _hasScrolledToTarget = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future.delayed(const Duration(milliseconds: 300));
+      if (!mounted) return;
+
+      final currentCtx = key.currentContext;
+      if (currentCtx != null && currentCtx.mounted) {
+        Scrollable.ensureVisible(
+          currentCtx,
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeInOutCubic,
+          alignment: 0.15,
         );
+
+        // Start 3-time pulsing highlight animation
+        _start3TimeHighlightPulse();
+      }
+    });
+  }
+
+  void _start3TimeHighlightPulse() {
+    _highlightPulseTimer?.cancel();
+    setState(() {
+      _highlightPulseCount = 6; // 3 full ON/OFF cycles
+    });
+
+    _highlightPulseTimer = Timer.periodic(const Duration(milliseconds: 400), (
+      timer,
+    ) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {
+        _highlightPulseCount--;
+        if (_highlightPulseCount <= 0) {
+          timer.cancel();
+          _highlightPostId = null;
+        }
+      });
+    });
+  }
+
+  GlobalKey _getPostKey(String postId) {
+    return _postKeys.putIfAbsent(postId, () => GlobalKey());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<PeerProfileBloc, PeerProfileState>(
+      listener: (context, state) {
+        if (state.posts.isNotEmpty &&
+            !_hasScrolledToTarget &&
+            _highlightPostId != null) {
+          _checkAndScrollToHighlightPost(state.posts);
+        }
       },
+      child: BlocBuilder<PeerProfileBloc, PeerProfileState>(
+        buildWhen: (prev, curr) =>
+            prev.profile?.displayName != curr.profile?.displayName,
+        builder: (context, state) {
+          final title = state.profile?.displayName.toUpperCase() ?? 'PEER';
+          return Scaffold(
+            backgroundColor: AppColor.lightBackground,
+            appBar: AppCommonBar(
+              title: title,
+              showBack: true,
+              showSearch: false,
+              showNotifications: false,
+              showProfile: false,
+              showChat: false,
+              onBackTap: () => Navigator.pop(context),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.more_vert_rounded),
+                  onPressed: () => _showOptionsSheet(context),
+                ),
+              ],
+            ),
+            body: BlocBuilder<PeerProfileBloc, PeerProfileState>(
+              builder: (context, state) {
+                if (state.posts.isNotEmpty &&
+                    !_hasScrolledToTarget &&
+                    _highlightPostId != null) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _checkAndScrollToHighlightPost(state.posts);
+                  });
+                }
+                return _buildBody(context, state);
+              },
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -212,8 +325,8 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
         title: 'Unable to Load Member Profile',
         message: state.errorMessage,
         onRetry: () => context.read<PeerProfileBloc>().add(
-              PeerProfileFetchRequested(widget.peerId),
-            ),
+          PeerProfileFetchRequested(widget.peerId),
+        ),
         screenName: 'Member Profile',
       );
     }
@@ -230,6 +343,7 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
         );
       },
       child: SingleChildScrollView(
+        controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,6 +419,12 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
               isLoading: state.isPostsLoading,
               hasMore: state.hasMorePosts,
               isLoadingMore: state.isLoadingMorePosts,
+              highlightPostId: _highlightPulseCount > 0
+                  ? _highlightPostId
+                  : null,
+              isHighlightPulseActive:
+                  _highlightPulseCount > 0 && _highlightPulseCount.isOdd,
+              getPostKey: _getPostKey,
               onLoadMore: () =>
                   bloc.add(const PeerProfilePostsLoadMoreRequested()),
               onLikeTap: (id) {
@@ -363,14 +483,14 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
               },
             ),
             const SizedBox(height: 18),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Image.asset(
-                'assets/images/end_screen_image.png',
-                width: double.infinity,
-                fit: BoxFit.fitWidth,
-              ),
-            ),
+            // Padding(
+            //   padding: const EdgeInsets.symmetric(horizontal: 16),
+            //   child: Image.asset(
+            //     'assets/images/end_screen_image.png',
+            //     width: double.infinity,
+            //     fit: BoxFit.fitWidth,
+            //   ),
+            // ),
             const SizedBox(height: 32),
           ],
         ),
@@ -453,10 +573,7 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
               )
             else if (!isBlocked)
               ListTile(
-                leading: const Icon(
-                  Icons.block_flipped,
-                  color: AppColor.error,
-                ),
+                leading: const Icon(Icons.block_flipped, color: AppColor.error),
                 title: const Text(
                   'Block Peer',
                   style: TextStyle(
@@ -520,7 +637,9 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
           TextButton(
             onPressed: () {
               Navigator.pop(dCtx);
-              bloc.add(const PeerProfileBlockRequested(reason: 'Spam messages'));
+              bloc.add(
+                const PeerProfileBlockRequested(reason: 'Spam messages'),
+              );
             },
             child: const Text(
               'Block',

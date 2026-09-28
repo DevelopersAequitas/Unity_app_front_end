@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/utils/app_date_formatter.dart';
+import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/app_gradient_text.dart';
 import '../../domain/entities/post_comment_entity.dart';
 import '../../domain/usecases/add_post_comment_usecase.dart';
@@ -291,18 +292,12 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
             InkWell(
               onTap: () => _navigateToPeer(targetId),
               borderRadius: BorderRadius.circular(18),
-              child: CircleAvatar(
-                radius: 17,
-                backgroundColor: AppColor.primaryBlue.withValues(alpha: 0.1),
-                backgroundImage: comment.profilePhotoUrl != null && comment.profilePhotoUrl!.isNotEmpty
-                    ? NetworkImage(comment.profilePhotoUrl!)
-                    : null,
-                child: comment.profilePhotoUrl == null || comment.profilePhotoUrl!.isEmpty
-                    ? Text(
-                        comment.displayName.isNotEmpty ? comment.displayName[0].toUpperCase() : 'P',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: AppColor.primaryBlue),
-                      )
-                    : null,
+              child: AppAvatar(
+                imageUrl: comment.profilePhotoUrl,
+                name: comment.displayName,
+                size: 34,
+                showOnlineBadge: true,
+                isOnline: comment.isOnline,
               ),
             ),
             const SizedBox(width: 10),

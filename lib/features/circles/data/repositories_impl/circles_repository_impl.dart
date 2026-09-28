@@ -133,6 +133,17 @@ class CirclesRepositoryImpl implements CirclesRepository {
   }
 
   @override
+  Future<CircleJoinRequestEntity> verifyPaymentCircleJoinRequest(
+    String requestId, {
+    String? hostedPageId,
+  }) async {
+    return await remoteDataSource.verifyPaymentCircleJoinRequest(
+      requestId,
+      hostedPageId: hostedPageId,
+    );
+  }
+
+  @override
   Future<bool> leaveCircle(String circleId) async {
     return await remoteDataSource.leaveCircle(circleId);
   }

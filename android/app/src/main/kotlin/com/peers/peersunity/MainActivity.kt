@@ -1,4 +1,4 @@
-package com.example.unity_app
+package com.peers.peersunity
 
 import io.flutter.embedding.android.FlutterActivity
 

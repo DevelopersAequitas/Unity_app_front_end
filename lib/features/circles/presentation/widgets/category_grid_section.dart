@@ -11,7 +11,8 @@ class CategoryGridSection extends StatefulWidget {
   final Color iconColor;
   final List<CircleCategoryEntity> categories;
   final CircleJoinRequestEntity? Function(CircleCategoryEntity category)?
-  joinRequestResolver;
+      joinRequestResolver;
+  final bool Function(CircleCategoryEntity category)? isJoinedResolver;
   final ValueChanged<CircleCategoryEntity> onCategoryTap;
   final VoidCallback? onViewAllTap;
 
@@ -22,6 +23,7 @@ class CategoryGridSection extends StatefulWidget {
     required this.iconColor,
     required this.categories,
     this.joinRequestResolver,
+    this.isJoinedResolver,
     required this.onCategoryTap,
     this.onViewAllTap,
   });
@@ -117,6 +119,7 @@ class _CategoryGridSectionState extends State<CategoryGridSection> {
               return CategoryTile(
                 category: cat,
                 joinRequest: widget.joinRequestResolver?.call(cat),
+                isJoined: widget.isJoinedResolver?.call(cat) ?? false,
                 onTap: () => widget.onCategoryTap(cat),
               );
             },

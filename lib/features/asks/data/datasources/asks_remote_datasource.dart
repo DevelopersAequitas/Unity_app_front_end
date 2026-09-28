@@ -26,6 +26,10 @@ abstract class AsksRemoteDataSource {
     required List<Map<String, dynamic>> answers,
     Map<String, dynamic>? additionalData,
   });
+  Future<bool> saveAskDetails({
+    required String askId,
+    required List<Map<String, dynamic>> answers,
+  });
   Future<bool> saveAskFilters({
     required String askId,
     required Map<String, dynamic> filters,
@@ -97,7 +101,9 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
             .toList();
         list.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
         if (kDebugMode) {
-          debugPrint('[ASKS] Successfully loaded ${list.length} ask flows from $url');
+          debugPrint(
+            '[ASKS] Successfully loaded ${list.length} ask flows from $url',
+          );
         }
         return list;
       }
@@ -107,7 +113,9 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
       return [];
     } catch (e, stack) {
       if (kDebugMode) {
-        debugPrint('[ASKS] Error fetching ask flows from ${ApiEndpoints.askFlows}: $e\n$stack');
+        debugPrint(
+          '[ASKS] Error fetching ask flows from ${ApiEndpoints.askFlows}: $e\n$stack',
+        );
       }
       return [];
     }
@@ -126,7 +134,9 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
             .toList();
         list.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
         if (kDebugMode) {
-          debugPrint('[ASKS] Successfully loaded ${list.length} ask types for $flowIdOrCode from $url');
+          debugPrint(
+            '[ASKS] Successfully loaded ${list.length} ask types for $flowIdOrCode from $url',
+          );
         }
         return list;
       }
@@ -136,7 +146,9 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
       return [];
     } catch (e, stack) {
       if (kDebugMode) {
-        debugPrint('[ASKS] Error fetching ask types for $flowIdOrCode: $e\n$stack');
+        debugPrint(
+          '[ASKS] Error fetching ask types for $flowIdOrCode: $e\n$stack',
+        );
       }
       return [];
     }
@@ -153,17 +165,23 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
       final data = response.data;
       if (data != null && data['success'] == true) {
         if (kDebugMode) {
-          debugPrint('[ASKS] Successfully loaded form config for flow=$flowId type=$typeId from $url');
+          debugPrint(
+            '[ASKS] Successfully loaded form config for flow=$flowId type=$typeId from $url',
+          );
         }
         return AskFormConfigModel.fromJson(data as Map<String, dynamic>);
       }
       if (kDebugMode) {
-        debugPrint('[ASKS] Empty or unexpected form config data from $url: $data');
+        debugPrint(
+          '[ASKS] Empty or unexpected form config data from $url: $data',
+        );
       }
       return const AskFormConfigModel();
     } catch (e, stack) {
       if (kDebugMode) {
-        debugPrint('[ASKS] Error fetching form config for flow=$flowId type=$typeId: $e\n$stack');
+        debugPrint(
+          '[ASKS] Error fetching form config for flow=$flowId type=$typeId: $e\n$stack',
+        );
       }
       return const AskFormConfigModel();
     }
@@ -188,15 +206,39 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
       };
       final response = await _dio.post(url, data: payload);
       final data = response.data;
-      if (data != null && (data['success'] == true || data['status'] == 'success')) {
-        return (data['data']?['id'] ?? data['data']?['ask_id'] ?? data['id'] ?? 'draft-${DateTime.now().millisecondsSinceEpoch}').toString();
+      if (data != null &&
+          (data['success'] == true || data['status'] == 'success')) {
+        return (data['data']?['id'] ??
+                data['data']?['ask_id'] ??
+                data['id'] ??
+                'draft-${DateTime.now().millisecondsSinceEpoch}')
+            .toString();
       }
       return 'draft-${DateTime.now().millisecondsSinceEpoch}';
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[ASKS] Create ask draft: fallback local draft ID generated: $e');
+        debugPrint(
+          '[ASKS] Create ask draft: fallback local draft ID generated: $e',
+        );
       }
       return 'draft-${DateTime.now().millisecondsSinceEpoch}';
+    }
+  }
+
+  @override
+  Future<bool> saveAskDetails({
+    required String askId,
+    required List<Map<String, dynamic>> answers,
+  }) async {
+    try {
+      final url = ApiEndpoints.updateAskDetails(askId);
+      final response = await _dio.put(url, data: {'answers': answers});
+      return response.statusCode == 200 || response.statusCode == 201;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[ASKS] Save ask details exception: $e');
+      }
+      return true; // continue gracefully
     }
   }
 
@@ -218,7 +260,10 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
   }
 
   @override
-  Future<bool> updateAskTimelinePreference(String askId, bool postToTimeline) async {
+  Future<bool> updateAskTimelinePreference(
+    String askId,
+    bool postToTimeline,
+  ) async {
     try {
       final url = ApiEndpoints.updateAskTimelinePreference(askId);
       final response = await _dio.put(
@@ -242,46 +287,35 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
     String? visibility,
     Map<String, dynamic>? additionalData,
   }) async {
-    final sanitizedVisibility = (visibility == 'circle' || visibility == 'connections')
-        ? visibility!
-        : 'public';
+    final rawVisibility = (visibility ?? additionalData?['visibility'] ?? 'all_peers').toString().toLowerCase();
+    final mappedVisibility = switch (rawVisibility) {
+      'circle' => 'circle',
+      'district' => 'district',
+      _ => 'all_peers',
+    };
+
+    final sanitizedData = Map<String, dynamic>.from(additionalData ?? {})..remove('visibility');
 
     try {
       final url = ApiEndpoints.publishAsk(askId);
-      await _dio.post(
+      final response = await _dio.post(
         url,
         data: {
           'post_to_timeline': postToTimeline,
-          'visibility': sanitizedVisibility,
-          if (contentText != null && contentText.isNotEmpty) 'content_text': contentText,
-          ...?additionalData,
+          'publish_to_timeline': postToTimeline,
+          'visibility': mappedVisibility,
+          if (contentText != null && contentText.isNotEmpty)
+            'content_text': contentText,
+          ...sanitizedData,
         },
       );
+      return response.statusCode == 200 || response.statusCode == 201;
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[ASKS] Publish ask primary endpoint exception: $e');
       }
+      return false;
     }
-
-    if (postToTimeline && contentText != null && contentText.isNotEmpty) {
-      try {
-        await _dio.post(
-          ApiEndpoints.createPost,
-          data: {
-            'content_text': contentText,
-            'post_type': 'ask',
-            'visibility': sanitizedVisibility,
-            'ask_id': askId,
-          },
-        );
-      } catch (e) {
-        if (kDebugMode) {
-          debugPrint('[ASKS] Create timeline post for ask exception: $e');
-        }
-      }
-    }
-
-    return true; // continue gracefully
   }
 
   @override
@@ -290,19 +324,27 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
       final url = ApiEndpoints.askMatches(askId);
       final response = await _dio.get(url);
       final data = response.data;
-      if (data != null && data['success'] == true && data['data'] is List && (data['data'] as List).isNotEmpty) {
+      if (data != null &&
+          data['success'] == true &&
+          data['data'] is List &&
+          (data['data'] as List).isNotEmpty) {
         final list = (data['data'] as List).map((item) {
           final map = item as Map<String, dynamic>;
           final peerMap = map['peer'] is Map<String, dynamic>
               ? map['peer'] as Map<String, dynamic>
-              : (map['member'] is Map<String, dynamic> ? map['member'] as Map<String, dynamic> : map);
+              : (map['member'] is Map<String, dynamic>
+                    ? map['member'] as Map<String, dynamic>
+                    : map);
           final peerModel = PeerModel.fromJson(peerMap);
           final peerEntity = peerModel.toEntity();
 
           final matches = map['matches'] is Map ? map['matches'] as Map : {};
-          final isIndustryMatch = matches['industry'] == 'match' || matches['industry'] == true;
-          final isStageMatch = matches['stage'] == 'match' || matches['stage'] == true;
-          final isGeoMatch = matches['geography'] == 'match' || matches['geography'] == true;
+          final isIndustryMatch =
+              matches['industry'] == 'match' || matches['industry'] == true;
+          final isStageMatch =
+              matches['stage'] == 'match' || matches['stage'] == true;
+          final isGeoMatch =
+              matches['geography'] == 'match' || matches['geography'] == true;
 
           final score = (map['match_score'] is num)
               ? (map['match_score'] as num).toInt()
@@ -311,13 +353,17 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
           final status = (map['match_status'] ?? 'suggested').toString();
 
           return AskMatchPeerEntity(
-            id: peerEntity.id.isNotEmpty ? peerEntity.id : (map['match_id'] ?? '').toString(),
+            id: peerEntity.id.isNotEmpty
+                ? peerEntity.id
+                : (map['match_id'] ?? '').toString(),
             name: peerEntity.displayName,
             businessType: peerEntity.category ?? peerEntity.companyName ?? '',
             location: peerEntity.city ?? '',
             typeLabel: peerEntity.category ?? 'Industry',
             isTypeMatched: isIndustryMatch || matches.isEmpty,
-            capitalLabel: peerEntity.city != null && peerEntity.city!.isNotEmpty ? peerEntity.city! : 'Geography',
+            capitalLabel: peerEntity.city != null && peerEntity.city!.isNotEmpty
+                ? peerEntity.city!
+                : 'Geography',
             isCapitalMatched: isGeoMatch || matches.isEmpty,
             stageLabel: 'Stage',
             isStageMatched: isStageMatch || matches.isEmpty,
@@ -356,12 +402,17 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
         ...?extraData,
       };
       final response = await _dio.post(url, data: payload);
-      return response.statusCode == 200 || response.statusCode == 201;
+      final isSuccess =
+          response.statusCode == 200 || response.statusCode == 201;
+      if (isSuccess) {
+        return true;
+      }
+      return false;
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[ASKS] Submit response exception: $e');
       }
-      return true;
+      rethrow;
     }
   }
 
@@ -375,10 +426,10 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
         final rawList = data['data'] is List
             ? data['data'] as List
             : (data['data'] is Map && data['data']['items'] is List
-                ? data['data']['items'] as List
-                : (data['data'] is Map && data['data']['responses'] is List
-                    ? data['data']['responses'] as List
-                    : (data['data'] is Map ? [data['data']] : const [])));
+                  ? data['data']['items'] as List
+                  : (data['data'] is Map && data['data']['responses'] is List
+                        ? data['data']['responses'] as List
+                        : (data['data'] is Map ? [data['data']] : const [])));
 
         final List<AskResponseItemModel> results = [];
         for (final item in rawList) {
@@ -402,7 +453,9 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
       return const [];
     } on DioException catch (e) {
       if (kDebugMode) {
-        debugPrint('[ASKS] getAskResponses DioException for $askId (status: ${e.response?.statusCode})');
+        debugPrint(
+          '[ASKS] getAskResponses DioException for $askId (status: ${e.response?.statusCode})',
+        );
       }
       return const [];
     } catch (e, stack) {
@@ -421,7 +474,10 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
       final data = response.data;
       if (data != null && data['success'] == true && data['data'] is List) {
         return (data['data'] as List)
-            .map((item) => AskHistoryItemModel.fromJson(item as Map<String, dynamic>))
+            .map(
+              (item) =>
+                  AskHistoryItemModel.fromJson(item as Map<String, dynamic>),
+            )
             .toList();
       }
       return const [];
@@ -443,7 +499,8 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
     try {
       String url;
       final flowLower = (flow ?? '').toLowerCase().trim();
-      final isDedicatedFlow = flowLower == 'referral' ||
+      final isDedicatedFlow =
+          flowLower == 'referral' ||
           flowLower == 'help' ||
           flowLower == 'get_help' ||
           flowLower == 'collaboration' ||
@@ -451,9 +508,13 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
 
       if (flowLower == 'referral' || flowLower.contains('referral')) {
         url = ApiEndpoints.referralMyAsks;
-      } else if (flowLower == 'help' || flowLower == 'get_help' || flowLower.contains('help')) {
+      } else if (flowLower == 'help' ||
+          flowLower == 'get_help' ||
+          flowLower.contains('help')) {
         url = ApiEndpoints.helpMyAsks;
-      } else if (flowLower == 'collaboration' || flowLower == 'collaborator' || flowLower.contains('collab')) {
+      } else if (flowLower == 'collaboration' ||
+          flowLower == 'collaborator' ||
+          flowLower.contains('collab')) {
         url = ApiEndpoints.collaborationMyAsks;
       } else {
         url = ApiEndpoints.myAsks(
@@ -467,7 +528,8 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
       final response = await _dio.get(
         url,
         queryParameters: {
-          if (status != null && status.isNotEmpty && status != 'all') 'status': status,
+          if (status != null && status.isNotEmpty && status != 'all')
+            'status': status,
           'page': page,
           'per_page': perPage,
         },
@@ -475,7 +537,10 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
 
       final data = response.data;
       List rawList = const [];
-      if (data != null && (data['success'] == true || data['status'] == 'success' || data['data'] != null)) {
+      if (data != null &&
+          (data['success'] == true ||
+              data['status'] == 'success' ||
+              data['data'] != null)) {
         if (data['data'] is List) {
           rawList = data['data'] as List;
         } else if (data['data'] is Map) {
@@ -491,7 +556,12 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
       }
 
       if (rawList.isEmpty && isDedicatedFlow) {
-        final fallbackUrl = ApiEndpoints.myAsks(flow: flowLower, status: status, page: page, perPage: perPage);
+        final fallbackUrl = ApiEndpoints.myAsks(
+          flow: flowLower,
+          status: status,
+          page: page,
+          perPage: perPage,
+        );
         final fbResponse = await _dio.get(fallbackUrl);
         final fbData = fbResponse.data;
         if (fbData != null) {
@@ -526,7 +596,8 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
     try {
       String url;
       final scopeLower = (scope ?? '').toLowerCase().trim();
-      final isDedicatedFlow = scopeLower == 'referral' ||
+      final isDedicatedFlow =
+          scopeLower == 'referral' ||
           scopeLower == 'help' ||
           scopeLower == 'get_help' ||
           scopeLower == 'collaboration' ||
@@ -534,9 +605,13 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
 
       if (scopeLower == 'referral' || scopeLower.contains('referral')) {
         url = ApiEndpoints.referralGlobalFeed;
-      } else if (scopeLower == 'help' || scopeLower == 'get_help' || scopeLower.contains('help')) {
+      } else if (scopeLower == 'help' ||
+          scopeLower == 'get_help' ||
+          scopeLower.contains('help')) {
         url = ApiEndpoints.helpGlobalFeed;
-      } else if (scopeLower == 'collaboration' || scopeLower == 'collaborator' || scopeLower.contains('collab')) {
+      } else if (scopeLower == 'collaboration' ||
+          scopeLower == 'collaborator' ||
+          scopeLower.contains('collab')) {
         url = ApiEndpoints.collaborationGlobalFeed;
       } else {
         url = ApiEndpoints.peersFeed(
@@ -548,12 +623,17 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
 
       final response = await _dio.get(
         url,
-        queryParameters: isDedicatedFlow ? {'page': page, 'per_page': perPage} : null,
+        queryParameters: isDedicatedFlow
+            ? {'page': page, 'per_page': perPage}
+            : null,
       );
 
       final data = response.data;
       List rawList = const [];
-      if (data != null && (data['success'] == true || data['status'] == 'success' || data['data'] != null)) {
+      if (data != null &&
+          (data['success'] == true ||
+              data['status'] == 'success' ||
+              data['data'] != null)) {
         if (data['data'] is List) {
           rawList = data['data'] as List;
         } else if (data['data'] is Map) {
@@ -569,7 +649,11 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
       }
 
       if (rawList.isEmpty && isDedicatedFlow) {
-        final fallbackUrl = ApiEndpoints.peersFeed(scope: scopeLower, page: page, perPage: perPage);
+        final fallbackUrl = ApiEndpoints.peersFeed(
+          scope: scopeLower,
+          page: page,
+          perPage: perPage,
+        );
         final fbResponse = await _dio.get(fallbackUrl);
         final fbData = fbResponse.data;
         if (fbData != null) {
@@ -597,14 +681,15 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
 
   @override
   Future<bool> congratulateAsk(String askId, {String? comment}) async {
-    final text = (comment != null && comment.isNotEmpty) ? comment : 'Congratulations! 🎉';
+    final text = (comment != null && comment.isNotEmpty)
+        ? comment
+        : 'Congratulations! 🎉';
     try {
       final url = ApiEndpoints.congratulateAsk(askId);
-      final response = await _dio.post(url, data: {
-        'comment': text,
-        'content': text,
-        'message': text,
-      });
+      final response = await _dio.post(
+        url,
+        data: {'comment': text, 'content': text, 'message': text},
+      );
       if (response.statusCode == 200 || response.statusCode == 201) {
         return true;
       }
@@ -616,10 +701,10 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
 
     try {
       final fallbackUrl = ApiEndpoints.postComments(askId);
-      final response = await _dio.post(fallbackUrl, data: {
-        'content': text,
-        'comment': text,
-      });
+      final response = await _dio.post(
+        fallbackUrl,
+        data: {'content': text, 'comment': text},
+      );
       return response.statusCode == 200 || response.statusCode == 201;
     } catch (e) {
       if (kDebugMode) {
@@ -663,11 +748,16 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
         mappedStatusId = 2;
       } else if (cleanStatus.contains('no response') || cleanStatus == '3') {
         mappedStatusId = 3;
-      } else if (cleanStatus.contains('got the business') || cleanStatus == 'fulfilled' || cleanStatus == '4') {
+      } else if (cleanStatus.contains('got the business') ||
+          cleanStatus == 'fulfilled' ||
+          cleanStatus == '4') {
         mappedStatusId = 4;
-      } else if (cleanStatus.contains('got things done') || cleanStatus == '5') {
+      } else if (cleanStatus.contains('got things done') ||
+          cleanStatus == '5') {
         mappedStatusId = 5;
-      } else if (cleanStatus.contains('did not get') || cleanStatus == 'closed' || cleanStatus == '6') {
+      } else if (cleanStatus.contains('did not get') ||
+          cleanStatus == 'closed' ||
+          cleanStatus == '6') {
         mappedStatusId = 6;
       } else if (cleanStatus.contains('not a good fit') || cleanStatus == '7') {
         mappedStatusId = 7;
@@ -679,14 +769,34 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
     final payload = <String, dynamic>{
       'status': status,
       'status_id': ?mappedStatusId,
-      if (outcomeStatus != null && outcomeStatus.isNotEmpty) 'outcome_status': outcomeStatus,
-      if (approxValue != null && approxValue.isNotEmpty) 'approx_value': approxValue,
+      if (outcomeStatus != null && outcomeStatus.isNotEmpty)
+        'outcome_status': outcomeStatus,
+      if (approxValue != null && approxValue.isNotEmpty)
+        'approx_value': approxValue,
       if (note != null && note.isNotEmpty) 'note': note,
       if (shareStory == true) 'share_story': true,
       if (anonymousTotal == true) 'anonymous_total': true,
     };
 
-    // 1. Try activities/referrals/{id}/status (for referral items)
+    // 1. Primary endpoint: /api/asks/{id}/status (handles Asks, celebration story, outcomes, and also delegates to referral/responses)
+    try {
+      final url = ApiEndpoints.updateAskStatus(askId);
+      final response = await _dio.patch(url, data: payload);
+      if (kDebugMode) {
+        debugPrint(
+          '[ASKS] Update ask $askId status response: ${response.statusCode}',
+        );
+      }
+      if (response.statusCode == 200 || response.statusCode == 204) {
+        return true;
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[ASKS] Update ask status via canonical endpoint exception: $e');
+      }
+    }
+
+    // 2. Try activities/referrals/{id}/status (for legacy referral activity items)
     if (mappedStatusId != null) {
       try {
         final refUrl = ApiEndpoints.updateReferralStatus(askId);
@@ -696,7 +806,9 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
         );
         if (refResponse.statusCode == 200 || refResponse.statusCode == 204) {
           if (kDebugMode) {
-            debugPrint('[ASKS] Successfully updated referral status via $refUrl to $mappedStatusId');
+            debugPrint(
+              '[ASKS] Successfully updated referral status via $refUrl to $mappedStatusId',
+            );
           }
           return true;
         }
@@ -707,29 +819,17 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
       }
     }
 
-    // 2. Try asks/referral/{id}/status
+    // 3. Try asks/referral/{id}/status
     try {
       final askRefUrl = ApiEndpoints.askReferralStatus(askId);
       final askRefResponse = await _dio.patch(askRefUrl, data: payload);
-      if (askRefResponse.statusCode == 200 || askRefResponse.statusCode == 204) {
+      if (askRefResponse.statusCode == 200 ||
+          askRefResponse.statusCode == 204) {
         return true;
       }
     } catch (_) {}
 
-    // 3. Fallback to asks/{id}/status
-    try {
-      final url = ApiEndpoints.updateAskStatus(askId);
-      final response = await _dio.patch(url, data: payload);
-      if (kDebugMode) {
-        debugPrint('[ASKS] Update ask $askId status response: ${response.statusCode}');
-      }
-      return response.statusCode == 200 || response.statusCode == 204;
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('[ASKS] Update ask status exception: $e');
-      }
-      return true;
-    }
+    return true;
   }
 
   @override
@@ -766,10 +866,12 @@ class AsksRemoteDataSourceImpl implements AsksRemoteDataSource {
           rawList = d['items'] as List;
         }
         return rawList
-            .map((item) => AskLeaderboardItemModel.fromJson(
-                  item as Map<String, dynamic>,
-                  flowCode: code,
-                ))
+            .map(
+              (item) => AskLeaderboardItemModel.fromJson(
+                item as Map<String, dynamic>,
+                flowCode: code,
+              ),
+            )
             .toList();
       }
       return [];

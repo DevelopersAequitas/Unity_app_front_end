@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/events/peers_event_bus.dart';
 import '../../domain/usecases/get_profile_usecase.dart';
 import '../utils/profile_completeness_calculator.dart';
 import 'profile_event.dart';
@@ -6,11 +9,37 @@ import 'profile_state.dart';
 
 class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final GetProfileUseCase getProfileUseCase;
+  StreamSubscription<PeerBusEvent>? _busSubscription;
 
   ProfileBloc({required this.getProfileUseCase}) : super(const ProfileState()) {
     on<ProfileFetchRequested>(_onFetchRequested);
     on<ProfileRefreshRequested>(_onRefreshRequested);
     on<ProfileLocallyUpdated>(_onLocallyUpdated);
+
+    _busSubscription = PeersEventBus.instance.stream.listen((event) {
+      if (event is PeerBookmarkToggledEvent) {
+        if (state.profile != null) {
+          final current = state.profile!;
+          final nextCount = event.isBookmarked
+              ? current.bookmarkCount + 1
+              : math.max(0, current.bookmarkCount - 1);
+          add(ProfileLocallyUpdated(current.copyWith(bookmarkCount: nextCount)));
+        }
+      } else if (event is PeerBlockedEvent) {
+        add(const ProfileRefreshRequested());
+      } else if (event is PeerConnectionAcceptedEvent) {
+        if (state.profile != null) {
+          final current = state.profile!;
+          add(ProfileLocallyUpdated(current.copyWith(connectionCount: current.connectionCount + 1)));
+        }
+      }
+    });
+  }
+
+  @override
+  Future<void> close() {
+    _busSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> _onFetchRequested(

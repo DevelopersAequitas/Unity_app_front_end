@@ -14,6 +14,7 @@ class FollowerModel extends FollowerEntity {
     super.isVerified = false,
     super.isPro = false,
     super.isBookmarked = false,
+    super.isOnline = false,
     super.connectionStatus = 'none',
     super.lifeImpactedCount = 0,
   });
@@ -100,6 +101,17 @@ class FollowerModel extends FollowerEntity {
         json['is_bookmark'] == true ||
         json['is_bookmarked'] == true;
 
+    final isOnline = userMap['is_online'] == true ||
+        userMap['is_online'] == 1 ||
+        userMap['is_online'] == '1' ||
+        userMap['is_online'] == 'true' ||
+        userMap['online'] == true ||
+        json['is_online'] == true ||
+        json['is_online'] == 1 ||
+        json['is_online'] == '1' ||
+        json['is_online'] == 'true' ||
+        json['online'] == true;
+
     String connStatus = 'none';
     if (json['is_connected'] == true ||
         userMap['is_connected'] == true ||
@@ -137,6 +149,7 @@ class FollowerModel extends FollowerEntity {
       isVerified: isVerified,
       isPro: isPro,
       isBookmarked: isBookmarked,
+      isOnline: isOnline,
       connectionStatus: connStatus,
       lifeImpactedCount: lifeImpacted,
     );
@@ -156,6 +169,7 @@ class FollowerModel extends FollowerEntity {
       'is_verified': isVerified,
       'is_pro': isPro,
       'is_bookmarked': isBookmarked,
+      'is_online': isOnline,
       'connection_status': connectionStatus,
       'life_impacted_count': lifeImpactedCount,
     };

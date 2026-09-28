@@ -235,7 +235,7 @@ class _AskReferralOutcomeScreenState extends State<AskReferralOutcomeScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Thank your Giver',
+                      'Recognise your Peer',
                       style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: titleColor),
                     ),
                     const SizedBox(height: 8),
@@ -251,7 +251,7 @@ class _AskReferralOutcomeScreenState extends State<AskReferralOutcomeScreen> {
                         maxLines: 3,
                         style: TextStyle(fontSize: 14, color: titleColor),
                         decoration: const InputDecoration(
-                          hintText: 'A line about what this introduction did for you',
+                          hintText: 'What did this connection make possible for you?',
                           hintStyle: TextStyle(fontSize: 14, color: Color(0xFF94A3B8)),
                           border: InputBorder.none,
                         ),
@@ -292,7 +292,7 @@ class _AskReferralOutcomeScreenState extends State<AskReferralOutcomeScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   child: const Text(
-                    'Close and thank my Giver',
+                    'Close the loop & appreciate',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                   ),
                 ),

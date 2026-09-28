@@ -17,6 +17,7 @@ class P2pMeetingRequestEntity extends Equatable {
   final String? requesterCity;
   final String? requesterCategory;
   final bool isRequesterPro;
+  final bool isRequesterOnline;
   final String? inviteeId;
   final String inviteeName;
   final String? inviteePhotoUrl;
@@ -25,6 +26,7 @@ class P2pMeetingRequestEntity extends Equatable {
   final String? inviteeCity;
   final String? inviteeCategory;
   final bool isInviteePro;
+  final bool isInviteeOnline;
   final List<P2pRescheduleRequestEntity> rescheduleRequests;
   final bool? canLogMeeting;
   final bool? isLogged;
@@ -45,6 +47,7 @@ class P2pMeetingRequestEntity extends Equatable {
     this.requesterCity,
     this.requesterCategory,
     this.isRequesterPro = false,
+    this.isRequesterOnline = false,
     this.inviteeId,
     required this.inviteeName,
     this.inviteePhotoUrl,
@@ -53,6 +56,7 @@ class P2pMeetingRequestEntity extends Equatable {
     this.inviteeCity,
     this.inviteeCategory,
     this.isInviteePro = false,
+    this.isInviteeOnline = false,
     this.rescheduleRequests = const [],
     this.canLogMeeting,
     this.isLogged,
@@ -86,6 +90,7 @@ class P2pMeetingRequestEntity extends Equatable {
         requesterCity,
         requesterCategory,
         isRequesterPro,
+        isRequesterOnline,
         inviteeId,
         inviteeName,
         inviteePhotoUrl,
@@ -94,6 +99,7 @@ class P2pMeetingRequestEntity extends Equatable {
         inviteeCity,
         inviteeCategory,
         isInviteePro,
+        isInviteeOnline,
         rescheduleRequests,
         canLogMeeting,
         isLogged,

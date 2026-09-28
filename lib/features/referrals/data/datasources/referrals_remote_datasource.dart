@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:unity_app/features/referrals/data/models/contact_invitation_model.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../domain/entities/create_peer_referral_params.dart';
@@ -33,6 +34,25 @@ abstract class ReferralsRemoteDataSource {
   Future<ReferralModel> getReferralDetail(String id);
 
   Future<List<ReferralLeaderboardModel>> getReferralsLeaderboard({int limit = 50});
+
+  Future<ContactInvitationResultModel> sendContactInvitations({
+    String? userId,
+    required String invitationMessage,
+    required List<Map<String, dynamic>> contacts,
+    List<dynamic>? contactPostIds,
+  });
+
+  Future<ContactInvitationHistoryModel> getContactInvitationHistory({
+    String? userId,
+    String? status,
+    String? search,
+    int page = 1,
+    int perPage = 20,
+  });
+
+  Future<ContactInvitationStatsModel> getContactInvitationStats({
+    required String userId,
+  });
 }
 
 class ReferralsRemoteDataSourceImpl implements ReferralsRemoteDataSource {
@@ -231,6 +251,87 @@ class ReferralsRemoteDataSourceImpl implements ReferralsRemoteDataSource {
       final item = entry.value as Map<String, dynamic>;
       return ReferralLeaderboardModel.fromJson(item, fallbackRank: index + 1);
     }).toList();
+  }
+
+  @override
+  Future<ContactInvitationResultModel> sendContactInvitations({
+    String? userId,
+    required String invitationMessage,
+    required List<Map<String, dynamic>> contacts,
+    List<dynamic>? contactPostIds,
+  }) async {
+    final body = <String, dynamic>{
+      if (userId != null && userId.isNotEmpty) 'user_id': userId,
+      'invitation_message': invitationMessage,
+      'contacts': contacts,
+      'contact_post_ids': contactPostIds ?? [],
+    };
+
+    final response = await dioClient.dio.post(
+      ApiEndpoints.sendContactInvitations,
+      data: body,
+    );
+
+    final data = response.data;
+    if (data is Map<String, dynamic>) {
+      final resultData = data['data'] is Map<String, dynamic>
+          ? data['data'] as Map<String, dynamic>
+          : data;
+      return ContactInvitationResultModel.fromJson(resultData);
+    }
+    return const ContactInvitationResultModel();
+  }
+
+  @override
+  Future<ContactInvitationHistoryModel> getContactInvitationHistory({
+    String? userId,
+    String? status,
+    String? search,
+    int page = 1,
+    int perPage = 20,
+  }) async {
+    final queryParams = <String, dynamic>{
+      if (userId != null && userId.isNotEmpty) 'user_id': userId,
+      if (status != null && status.isNotEmpty && status != 'all')
+        'status': status,
+      if (search != null && search.trim().isNotEmpty)
+        'search': search.trim(),
+      'page': page,
+      'per_page': perPage,
+    };
+
+    final response = await dioClient.dio.get(
+      ApiEndpoints.contactInvitationHistory,
+      queryParameters: queryParams,
+    );
+
+    final data = response.data;
+    if (data is Map<String, dynamic>) {
+      final resultData = data['data'] is Map<String, dynamic>
+          ? data['data'] as Map<String, dynamic>
+          : data;
+      return ContactInvitationHistoryModel.fromJson(resultData);
+    }
+    return const ContactInvitationHistoryModel();
+  }
+
+  @override
+  Future<ContactInvitationStatsModel> getContactInvitationStats({
+    required String userId,
+  }) async {
+    final response = await dioClient.dio.get(
+      ApiEndpoints.referralInvitationStats,
+      queryParameters: {'user_id': userId},
+    );
+
+    final data = response.data;
+    if (data is Map<String, dynamic>) {
+      final resultData = data['data'] is Map<String, dynamic>
+          ? data['data'] as Map<String, dynamic>
+          : data;
+      return ContactInvitationStatsModel.fromJson(resultData);
+    }
+    return const ContactInvitationStatsModel();
   }
 }
 

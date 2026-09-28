@@ -48,6 +48,7 @@ class TestimonialModel extends TestimonialEntity {
     super.category,
     super.lifeImpactedCount,
     super.isPro = false,
+    super.isOnline = false,
     super.createdAt,
     super.rating,
     super.media = const [],
@@ -70,6 +71,7 @@ class TestimonialModel extends TestimonialEntity {
     String? category;
     int? lifeImpactedCount;
     bool isPro = false;
+    bool isOnline = false;
 
     // Check other_user / given_by / given_to map
     Map<String, dynamic>? userMap;
@@ -107,6 +109,11 @@ class TestimonialModel extends TestimonialEntity {
       isPro = userMap['is_pro'] == true ||
           userMap['is_pro'] == 1 ||
           userMap['is_pro'] == '1';
+      isOnline = userMap['is_online'] == true ||
+          userMap['is_online'] == 1 ||
+          userMap['is_online']?.toString() == '1' ||
+          userMap['is_online']?.toString() == 'true' ||
+          userMap['online'] == true;
     } else {
       peerName = (json['other_user_name'] ??
               json['peer_name'] ??
@@ -131,6 +138,11 @@ class TestimonialModel extends TestimonialEntity {
             int.tryParse(json['life_impacted_count'].toString());
       }
       isPro = json['is_pro'] == true;
+      isOnline = json['is_online'] == true ||
+          json['is_online'] == 1 ||
+          json['is_online']?.toString() == '1' ||
+          json['is_online']?.toString() == 'true' ||
+          json['online'] == true;
     }
 
     final List<TestimonialMediaModel> mediaList = [];
@@ -194,6 +206,7 @@ class TestimonialModel extends TestimonialEntity {
       category: category,
       lifeImpactedCount: lifeImpactedCount,
       isPro: isPro,
+      isOnline: isOnline,
       createdAt: json['created_at']?.toString(),
       rating: rating,
       media: mediaList,
@@ -217,6 +230,7 @@ class TestimonialModel extends TestimonialEntity {
       'level4_category': category,
       'life_impacted_count': lifeImpactedCount,
       'is_pro': isPro,
+      'is_online': isOnline,
       'created_at': createdAt,
       'rating': rating,
       'media': media.map((m) {

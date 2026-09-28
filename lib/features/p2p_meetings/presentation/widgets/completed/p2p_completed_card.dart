@@ -153,6 +153,9 @@ class P2pCompletedCard extends StatelessWidget {
                     imageUrl: meeting.peerPhotoUrl,
                     name: meeting.peerName,
                     size: 44,
+                    showOnlineBadge: true,
+                    isOnline: meeting.isPeerOnline,
+                    isPro: meeting.isPeerPro,
                   ),
                   const SizedBox(width: 10),
                   Expanded(

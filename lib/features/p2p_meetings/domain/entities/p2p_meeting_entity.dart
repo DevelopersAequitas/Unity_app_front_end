@@ -12,6 +12,7 @@ class P2pMeetingEntity extends Equatable {
   final String? peerCategory;
   final String? peerPhotoUrl;
   final bool isPeerPro;
+  final bool isPeerOnline;
   final String? meetingDate;
   final String? meetingPlace;
   final String? remarks;
@@ -34,6 +35,7 @@ class P2pMeetingEntity extends Equatable {
     this.peerCategory,
     this.peerPhotoUrl,
     this.isPeerPro = false,
+    this.isPeerOnline = false,
     this.meetingDate,
     this.meetingPlace,
     this.remarks,
@@ -58,6 +60,7 @@ class P2pMeetingEntity extends Equatable {
         peerCategory,
         peerPhotoUrl,
         isPeerPro,
+        isPeerOnline,
         meetingDate,
         meetingPlace,
         remarks,

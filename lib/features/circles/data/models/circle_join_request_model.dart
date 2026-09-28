@@ -37,6 +37,8 @@ class CircleJoinRequestModel extends CircleJoinRequestEntity {
     super.amount,
     super.currency,
     super.paymentUrl,
+    super.hostedpageId,
+    super.paymentConfirmed,
     super.isPro = false,
     super.canPay = false,
   });
@@ -155,19 +157,27 @@ class CircleJoinRequestModel extends CircleJoinRequestEntity {
     double? amt;
     String? curr;
     String? payUrl;
+    String? hostedId;
     if (json['payment'] is Map<String, dynamic>) {
       final p = json['payment'] as Map<String, dynamic>;
       amt = double.tryParse(p['amount']?.toString() ?? p['fee']?.toString() ?? '');
       curr = p['currency']?.toString();
       payUrl = p['payment_url']?.toString() ?? p['payment_link']?.toString() ?? p['checkout_url']?.toString() ?? p['url']?.toString();
+      hostedId = p['hostedpage_id']?.toString() ?? p['hosted_page_id']?.toString();
     }
 
     amt ??= double.tryParse(json['fee_amount']?.toString() ?? json['amount']?.toString() ?? json['fee']?.toString() ?? '');
     curr ??= json['currency']?.toString() ?? 'INR';
     payUrl ??= json['payment_url']?.toString() ?? json['payment_link']?.toString() ?? json['checkout_url']?.toString() ?? json['pay_url']?.toString();
+    hostedId ??= json['hostedpage_id']?.toString() ?? json['hosted_page_id']?.toString();
 
     final isPro = json['is_pro'] == true || json['is_pro'] == 1 || json['is_pro'] == '1' || json['is_pro'] == 'true';
     final canPay = json['can_pay'] == true || json['can_pay'] == 1 || json['can_pay'] == '1' || json['can_pay'] == 'true';
+    final bool? paymentConfirmed = json['payment_confirmed'] is bool
+        ? json['payment_confirmed'] as bool
+        : (json['payment_confirmed'] != null
+            ? (json['payment_confirmed'] == 1 || json['payment_confirmed'] == 'true' || json['payment_confirmed'] == '1')
+            : null);
 
     final status = json['status']?.toString() ?? 'pending';
     final statusLabel = json['status_label']?.toString() ?? 'Under Review';
@@ -210,6 +220,8 @@ class CircleJoinRequestModel extends CircleJoinRequestEntity {
       amount: amt,
       currency: curr,
       paymentUrl: payUrl,
+      hostedpageId: hostedId,
+      paymentConfirmed: paymentConfirmed,
       isPro: isPro,
       canPay: canPay,
     );
@@ -230,6 +242,8 @@ class CircleJoinRequestModel extends CircleJoinRequestEntity {
       'display_status': displayStatus,
       'payment_status': paymentStatus,
       'payment_url': paymentUrl,
+      'hostedpage_id': hostedpageId,
+      'payment_confirmed': paymentConfirmed,
       'amount': amount,
       'currency': currency,
       'is_pro': isPro,

@@ -101,22 +101,22 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
   String get _buttonLabel {
     switch (_stance) {
       case 'can_help_directly':
-        if (_isHelpFlow) return 'Send Advice & Help';
-        if (_isReferralFlow) return 'Offer Introduction';
-        return 'Send my interest';
+        if (_isHelpFlow) return 'Offer Guidance & Support';
+        if (_isReferralFlow) return 'Help Make Connection';
+        return 'Offer my support';
       case 'know_someone':
-        return 'Submit Referral';
+        return 'Connect with Peer';
       case 'introduce_peer':
         return 'Introduce Peer';
       default:
-        return 'Submit';
+        return 'Offer Support';
     }
   }
 
   String get _stepTitle {
-    if (_isHelpFlow) return 'Offer Help & Guidance';
-    if (_isReferralFlow) return 'Provide Introduction';
-    return 'Express interest';
+    if (_isHelpFlow) return 'Offer Guidance & Support';
+    if (_isReferralFlow) return 'Facilitate Connection';
+    return 'Offer my support';
   }
 
   String get _stepSubtitle {
@@ -161,47 +161,65 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
   void _onSubmit() {
     if (!_canSubmit) return;
 
+    String mappedTimeline = 'immediate';
+    final tLower = _timeline.toLowerCase().replaceAll(' ', '_');
+    if (tLower.contains('today') || tLower.contains('immediate')) {
+      mappedTimeline = 'immediate';
+    } else if (tLower.contains('week') || tLower.contains('this_week')) {
+      mappedTimeline = 'this_month';
+    } else if (tLower.contains('month') || tLower.contains('this_month')) {
+      mappedTimeline = 'this_month';
+    } else if (tLower.contains('3') || tLower.contains('three')) {
+      mappedTimeline = '3_months';
+    } else {
+      mappedTimeline = 'later';
+    }
+
     if (_stance == 'can_help_directly') {
       context.read<AskResponseBloc>().add(
-            AskResponseSubmitRequested(
-              askId: widget.askId,
-              responseType: 'can_help_directly',
-              message: _bringController.text.trim(),
-              timeline: _timeline,
-            ),
-          );
+        AskResponseSubmitRequested(
+          askId: widget.askId,
+          responseType: 'can_help_directly',
+          message: _bringController.text.trim(),
+          timeline: mappedTimeline,
+          extraData: {'note': _bringController.text.trim()},
+        ),
+      );
     } else if (_stance == 'know_someone') {
       context.read<AskResponseBloc>().add(
-            AskResponseSubmitRequested(
-              askId: widget.askId,
-              responseType: 'know_someone',
-              message: _contactNoteController.text.trim(),
-              timeline: 'immediate',
-              extraData: {
-                'contact': {
-                  'full_name': _contactNameController.text.trim(),
-                  'phone': _contactPhoneController.text.trim(),
-                  if (_contactEmailController.text.trim().isNotEmpty)
-                    'email': _contactEmailController.text.trim(),
-                  'note': _contactNoteController.text.trim(),
-                },
-              },
-            ),
-          );
+        AskResponseSubmitRequested(
+          askId: widget.askId,
+          responseType: 'know_someone',
+          message: _contactNoteController.text.trim(),
+          timeline: 'immediate',
+          extraData: {
+            'note': _contactNoteController.text.trim(),
+            'contact': {
+              'full_name': _contactNameController.text.trim(),
+              'phone': _contactPhoneController.text.trim(),
+              if (_contactEmailController.text.trim().isNotEmpty)
+                'email': _contactEmailController.text.trim(),
+              'note': _contactNoteController.text.trim(),
+              'notes': _contactNoteController.text.trim(),
+            },
+          },
+        ),
+      );
     } else if (_stance == 'introduce_peer') {
       context.read<AskResponseBloc>().add(
-            AskResponseSubmitRequested(
-              askId: widget.askId,
-              responseType: 'introduce_peer',
-              message: _introNoteController.text.trim(),
-              timeline: 'immediate',
-              extraData: {
-                'introduced_peer_id': _selectedPeer!.id,
-                'introduced_peer_name': _selectedPeer!.displayName,
-                'note': _introNoteController.text.trim(),
-              },
-            ),
-          );
+        AskResponseSubmitRequested(
+          askId: widget.askId,
+          responseType: 'can_introduce_peer',
+          message: _introNoteController.text.trim(),
+          timeline: 'immediate',
+          extraData: {
+            'introduced_user_id': _selectedPeer!.id,
+            'introduced_peer_id': _selectedPeer!.id,
+            'introduced_peer_name': _selectedPeer!.displayName,
+            'note': _introNoteController.text.trim(),
+          },
+        ),
+      );
     }
   }
 
@@ -210,28 +228,30 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final borderColor =
-        isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final borderColor = isDark
+        ? const Color(0xFF334155)
+        : const Color(0xFFE2E8F0);
 
     return BlocConsumer<AskResponseBloc, AskResponseState>(
       listener: (context, state) {
         if (state.status == AskResponseStatus.success) {
           final successMsg = _stance == 'can_help_directly'
               ? (_isHelpFlow
-                  ? 'Advice & guidance sent successfully!'
-                  : (_isReferralFlow
-                      ? 'Introduction offer sent successfully!'
-                      : 'Interest sent successfully!'))
+                    ? 'Advice & guidance sent successfully!'
+                    : (_isReferralFlow
+                          ? 'Introduction offer sent successfully!'
+                          : 'Interest sent successfully!'))
               : (_stance == 'know_someone'
-                  ? 'Referral submitted successfully!'
-                  : 'Peer introduced successfully!');
+                    ? 'Referral submitted successfully!'
+                    : 'Peer introduced successfully!');
 
           AppSnackBar.showSuccess(context, successMsg);
           Navigator.of(context).pop();
         } else if (state.status == AskResponseStatus.error) {
           AppSnackBar.showError(
             context,
-            state.errorMessage ?? 'Unable to submit response. Please try again.',
+            state.errorMessage ??
+                'Unable to submit response. Please try again.',
           );
         }
       },
@@ -239,8 +259,9 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
         final isLoading = state.status == AskResponseStatus.loading;
 
         return Scaffold(
-          backgroundColor:
-              isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+          backgroundColor: isDark
+              ? const Color(0xFF0F172A)
+              : const Color(0xFFF8FAFC),
           appBar: AppCommonBar(
             title: widget.submission.flow.name.isNotEmpty
                 ? widget.submission.flow.name
@@ -250,15 +271,14 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
           body: SafeArea(
             child: Column(
               children: [
-                AskStepHeader(
-                  title: _stepTitle,
-                  subtitle: _stepSubtitle,
-                ),
+                AskStepHeader(title: _stepTitle, subtitle: _stepSubtitle),
                 const SizedBox(height: 4),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -277,18 +297,20 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
                               Row(
                                 children: [
                                   if (widget.submission.flow.name.isNotEmpty &&
-                                      widget.submission.flow.name.toLowerCase() !=
+                                      widget.submission.flow.name
+                                              .toLowerCase() !=
                                           widget.submission.type.name
                                               .toLowerCase()) ...[
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 8, vertical: 3.5),
+                                        horizontal: 8,
+                                        vertical: 3.5,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: isDark
                                             ? AppColor.darkSurfaceSubtle
                                             : const Color(0xFFDBEAFE),
-                                        borderRadius:
-                                            BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(10),
                                       ),
                                       child: Text(
                                         widget.submission.flow.name,
@@ -305,7 +327,9 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
                                   ],
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 4),
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: AppColor.badgeBlueBg,
                                       borderRadius: BorderRadius.circular(12),
@@ -352,20 +376,20 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
                         _buildStanceOption(
                           'can_help_directly',
                           _isHelpFlow
-                              ? 'I can provide advice / help directly'
+                              ? 'I can help directly'
                               : (_isReferralFlow
-                                  ? 'I can introduce directly / I know them'
-                                  : 'I can help / collaborate directly'),
+                                    ? 'I can help directly'
+                                    : 'I can help directly'),
                           isDark,
                         ),
                         const SizedBox(height: 8),
                         _buildStanceOption(
                           'know_someone',
                           _isHelpFlow
-                              ? 'I know an expert / someone'
+                              ? 'I know someone'
                               : (_isReferralFlow
-                                  ? 'I know someone connected'
-                                  : 'I know someone'),
+                                    ? 'I know someone'
+                                    : 'I know someone'),
                           isDark,
                         ),
                         const SizedBox(height: 8),
@@ -379,13 +403,25 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
                         // Dynamic Form Content
                         if (_stance == 'can_help_directly') ...[
                           _buildDirectHelpSection(
-                              isDark, cardBg, borderColor, titleColor),
+                            isDark,
+                            cardBg,
+                            borderColor,
+                            titleColor,
+                          ),
                         ] else if (_stance == 'know_someone') ...[
                           _buildKnowSomeoneSection(
-                              isDark, cardBg, borderColor, titleColor),
+                            isDark,
+                            cardBg,
+                            borderColor,
+                            titleColor,
+                          ),
                         ] else if (_stance == 'introduce_peer') ...[
                           _buildIntroducePeerSection(
-                              isDark, cardBg, borderColor, titleColor),
+                            isDark,
+                            cardBg,
+                            borderColor,
+                            titleColor,
+                          ),
                         ],
                         const SizedBox(height: 20),
                       ],
@@ -414,27 +450,23 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
   ) {
     final label = _isHelpFlow
         ? 'Your Advice / How you can help *'
-        : (_isReferralFlow
-            ? 'How you can connect them *'
-            : 'What I bring *');
+        : (_isReferralFlow ? 'How you can connect them *' : 'What I bring *');
 
     final hint = _isHelpFlow
         ? 'Share your guidance, solutions, or experience...'
         : (_isReferralFlow
-            ? 'Describe how you know them or how you will introduce...'
-            : 'Your strength, and one proof point');
+              ? 'Describe how you know them or how you will introduce...'
+              : 'Your strength, and one proof point');
 
     final timelineTitle = _isHelpFlow
         ? 'Availability'
-        : (_isReferralFlow
-            ? 'When can you introduce?'
-            : 'When can you start?');
+        : (_isReferralFlow ? 'When can you introduce?' : 'When can you start?');
 
     final timelineOptions = _isHelpFlow
         ? ['Today', 'This week', 'This month', 'Flexible']
         : (_isReferralFlow
-            ? ['Immediate', 'This week', 'This month']
-            : ['This month', '3 months', 'Later']);
+              ? ['Immediate', 'This week', 'This month']
+              : ['This month', '3 months', 'Later']);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -462,7 +494,10 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
             style: TextStyle(fontSize: 13.5, color: titleColor),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+              hintStyle: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF94A3B8),
+              ),
               border: InputBorder.none,
             ),
           ),
@@ -513,8 +548,10 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
               onTap: _pickFromContacts,
               borderRadius: BorderRadius.circular(16),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: AppColor.badgeBlueBg,
                   borderRadius: BorderRadius.circular(16),
@@ -725,8 +762,10 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
                 TextButton(
                   onPressed: _pickPeer,
                   style: TextButton.styleFrom(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
@@ -893,8 +932,9 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
 
   Widget _buildTimelinePill(String label, bool isDark) {
     final isSelected = _timeline == label;
-    final borderColor =
-        isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final borderColor = isDark
+        ? const Color(0xFF334155)
+        : const Color(0xFFE2E8F0);
     final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
 
     return Material(
@@ -913,10 +953,7 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
             borderRadius: BorderRadius.circular(20),
             border: isSelected
                 ? null
-                : Border.all(
-                    color: borderColor,
-                    width: 0.8,
-                  ),
+                : Border.all(color: borderColor, width: 0.8),
           ),
           child: Text(
             label,

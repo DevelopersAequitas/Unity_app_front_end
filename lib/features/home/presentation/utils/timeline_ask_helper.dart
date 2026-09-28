@@ -16,7 +16,17 @@ class TimelineAskHelper {
     final flowMap = ask['flow'] is Map ? ask['flow'] as Map : {};
     final typeMap = ask['type'] is Map ? ask['type'] as Map : {};
 
-    final flowCode = (flowMap['code'] ?? 'collaboration').toString().toLowerCase().trim();
+    String flowCode = (flowMap['code'] ?? '').toString().toLowerCase().trim();
+    if (flowCode.isEmpty) {
+      if (item.tags.contains('help') || item.tags.contains('get_help')) {
+        flowCode = 'help';
+      } else if (item.tags.contains('referral') || item.tags.contains('intro')) {
+        flowCode = 'referral';
+      } else {
+        flowCode = 'collaboration';
+      }
+    }
+
     final flowName = (flowMap['name'] ??
             (flowCode == 'help'
                 ? 'Get Help'
@@ -39,38 +49,46 @@ class TimelineAskHelper {
                 ? typeCode
                     .replaceAll('_', ' ')
                     .split(' ')
-                    .map((w) => w.isNotEmpty
-                        ? '${w[0].toUpperCase()}${w.substring(1)}'
-                        : '')
+                    .map(
+                      (w) => w.isNotEmpty
+                          ? '${w[0].toUpperCase()}${w.substring(1)}'
+                          : '',
+                    )
                     .join(' ')
                 : flow.name))
         .toString();
 
+    final typeId = (typeMap['id'] ?? (typeCode.isNotEmpty ? typeCode : 'general')).toString();
+
     final type = AskTypeEntity(
-      id: (typeMap['id'] ?? typeCode).toString(),
+      id: typeId.isNotEmpty ? typeId : 'general',
       flowId: flow.id,
-      code: typeCode,
+      code: typeCode.isNotEmpty ? typeCode : 'general',
       name: typeName,
     );
 
     final creator = ask['creator'] is Map ? ask['creator'] as Map : {};
     final creatorId = (creator['id'] ?? item.author?.id ?? '').toString();
-    final creatorName = (creator['name'] ??
-            creator['display_name'] ??
-            item.author?.displayName ??
-            'Peer')
+    final creatorName =
+        (creator['name'] ??
+                creator['display_name'] ??
+                item.author?.displayName ??
+                'Peer')
+            .toString();
+    final creatorCompany =
+        (creator['company_name'] ??
+                creator['designation'] ??
+                item.author?.companyName ??
+                item.author?.designation ??
+                '')
+            .toString();
+    final creatorPhoto =
+        (creator['profile_photo_url'] ??
+                creator['profile_photo_image'] ??
+                item.author?.profilePhotoUrl)
+            ?.toString();
+    final creatorCity = (creator['city'] ?? creator['location'] ?? '')
         .toString();
-    final creatorCompany = (creator['company_name'] ??
-            creator['designation'] ??
-            item.author?.companyName ??
-            item.author?.designation ??
-            '')
-        .toString();
-    final creatorPhoto = (creator['profile_photo_url'] ??
-            creator['profile_photo_image'] ??
-            item.author?.profilePhotoUrl)
-        ?.toString();
-    final creatorCity = (creator['city'] ?? creator['location'] ?? '').toString();
 
     final peer = AskMatchPeerEntity(
       id: creatorId,
@@ -97,33 +115,51 @@ class TimelineAskHelper {
       goal: (ask['title'] ?? item.contentText).toString(),
     );
 
-    final args = {
-      'peer': peer,
-      'submission': submission,
-      'askId': askId,
-      'title': submission.goal,
-      'flowName': flow.name,
-    };
+    Navigator.of(context).pushNamed(
+      AppRoutes.askExpressInterest,
+      arguments: {'peer': peer, 'submission': submission, 'askId': askId},
+    );
+  }
 
-    if (flowCode == 'help' || flowCode == 'advice') {
-      Navigator.of(context).pushNamed(AppRoutes.askHelpResponse, arguments: args);
-    } else if (flowCode == 'referral' || flowCode == 'introduction') {
-      Navigator.of(context).pushNamed(AppRoutes.askReferralContact, arguments: args);
-    } else {
-      Navigator.of(context).pushNamed(AppRoutes.askExpressInterest, arguments: args);
-    }
+  static void handleViewMyAsk(BuildContext context, TimelineItemEntity item) {
+    final ask = item.askData ?? {};
+    final askId = (ask['id'] ?? item.id).toString();
+    final title = (ask['title'] ?? item.contentText).toString();
+    final flowMap = ask['flow'] is Map ? ask['flow'] as Map : {};
+    final flowName = (flowMap['name'] ?? 'Ask').toString();
+
+    Navigator.of(context).pushNamed(
+      AppRoutes.askResponses,
+      arguments: {
+        'askId': askId,
+        'askTitle': title,
+        'flowName': flowName,
+      },
+    );
   }
 
   static String formatTiming(String? raw) {
     if (raw == null || raw.isEmpty) return 'This week';
     switch (raw.toLowerCase().replaceAll(' ', '_')) {
-      case 'today': return 'Today';
-      case 'this_week': return 'This week';
-      case 'this_month': return 'This month';
-      case 'three_months': return '3 months';
-      case 'no_rush': return 'No rush';
+      case 'today':
+        return 'Today';
+      case 'this_week':
+        return 'This week';
+      case 'this_month':
+        return 'This month';
+      case 'three_months':
+        return '3 months';
+      case 'no_rush':
+        return 'No rush';
       default:
-        return raw.replaceAll('_', ' ').split(' ').map((w) => w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '').join(' ');
+        return raw
+            .replaceAll('_', ' ')
+            .split(' ')
+            .map(
+              (w) =>
+                  w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '',
+            )
+            .join(' ');
     }
   }
 }

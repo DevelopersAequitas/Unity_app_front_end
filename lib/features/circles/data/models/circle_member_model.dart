@@ -23,6 +23,7 @@ class CircleMemberModel extends CircleMemberEntity {
     super.connectionStatus = 'none',
     super.isRequested = false,
     super.isBookmark = false,
+    super.isOnline = false,
   });
 
   factory CircleMemberModel.fromJson(Map<String, dynamic> json) {
@@ -124,6 +125,17 @@ class CircleMemberModel extends CircleMemberEntity {
         userMap['is_bookmark'] == true ||
         userMap['is_bookmarked'] == true;
 
+    final bool isOnline = userMap['is_online'] == true ||
+        userMap['is_online'] == 1 ||
+        userMap['is_online']?.toString() == '1' ||
+        userMap['is_online']?.toString() == 'true' ||
+        userMap['online'] == true ||
+        json['is_online'] == true ||
+        json['is_online'] == 1 ||
+        json['is_online']?.toString() == '1' ||
+        json['is_online']?.toString() == 'true' ||
+        json['online'] == true;
+
     return CircleMemberModel(
       id: json['id']?.toString() ?? userMap['id']?.toString() ?? '',
       userId: userMap['id']?.toString() ?? json['user_id']?.toString(),
@@ -146,6 +158,7 @@ class CircleMemberModel extends CircleMemberEntity {
       connectionStatus: connectionStatus,
       isRequested: isRequested,
       isBookmark: isBookmark,
+      isOnline: isOnline,
     );
   }
 
@@ -172,6 +185,7 @@ class CircleMemberModel extends CircleMemberEntity {
       'connection_status': connectionStatus,
       'is_requested': isRequested,
       'is_bookmark': isBookmark,
+      'is_online': isOnline,
     };
   }
 }

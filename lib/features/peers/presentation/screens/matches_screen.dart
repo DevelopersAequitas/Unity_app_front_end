@@ -60,7 +60,8 @@ class _MatchesScreenState extends State<MatchesScreen> {
         child: ResponsiveContainer(
           child: BlocBuilder<MatchesBloc, MatchesState>(
             builder: (context, state) {
-              if (state.status == MatchesStatus.loading && state.matches.isEmpty) {
+              if (state.status == MatchesStatus.loading &&
+                  state.matches.isEmpty) {
                 return const Center(
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
@@ -69,13 +70,14 @@ class _MatchesScreenState extends State<MatchesScreen> {
                 );
               }
 
-              if (state.status == MatchesStatus.failure && state.matches.isEmpty) {
+              if (state.status == MatchesStatus.failure &&
+                  state.matches.isEmpty) {
                 return AppErrorView(
                   title: 'Unable to Load Matches',
                   message: state.errorMessage,
-                  onRetry: () => context
-                      .read<MatchesBloc>()
-                      .add(const MatchesFetchRequested()),
+                  onRetry: () => context.read<MatchesBloc>().add(
+                    const MatchesFetchRequested(),
+                  ),
                   screenName: 'Peer Matches',
                 );
               }
@@ -93,8 +95,9 @@ class _MatchesScreenState extends State<MatchesScreen> {
                               controller: _controller,
                               cardsCount: matches.length,
                               isLoop: true,
-                              numberOfCardsDisplayed:
-                                  matches.length > 2 ? 3 : matches.length,
+                              numberOfCardsDisplayed: matches.length > 2
+                                  ? 3
+                                  : matches.length,
                               backCardOffset: const Offset(0, 14),
                               scale: 0.94,
                               padding: const EdgeInsets.symmetric(
@@ -103,43 +106,48 @@ class _MatchesScreenState extends State<MatchesScreen> {
                               ),
                               allowedSwipeDirection:
                                   const AllowedSwipeDirection.symmetric(
-                                horizontal: true,
-                              ),
+                                    horizontal: true,
+                                  ),
                               cardBuilder:
                                   (context, index, percentX, percentY) {
-                                return MatchDiscoveryCard(
-                                  match: matches[index],
-                                  onTap: () {
-                                    Navigator.pushNamed(
-                                      context,
-                                      AppRoutes.peerProfile,
-                                      arguments: matches[index].id,
+                                    return MatchDiscoveryCard(
+                                      match: matches[index],
+                                      onTap: () {
+                                        Navigator.pushNamed(
+                                          context,
+                                          AppRoutes.peerProfile,
+                                          arguments: matches[index].id,
+                                        );
+                                      },
                                     );
                                   },
-                                );
-                              },
                               onSwipe:
                                   (previousIndex, currentIndex, direction) {
-                                if (!PaywallGateHelper.checkPro(context, message: 'Upgrade to Pro to match with peers.')) {
-                                  return false;
-                                }
-                                final match = matches[previousIndex];
-                                if (direction == CardSwiperDirection.right) {
-                                  context.read<MatchesBloc>().add(
+                                    if (!PaywallGateHelper.checkPro(
+                                      context,
+                                      message:
+                                          'Upgrade to Pro to match with peers.',
+                                    )) {
+                                      return false;
+                                    }
+                                    final match = matches[previousIndex];
+                                    if (direction ==
+                                        CardSwiperDirection.right) {
+                                      context.read<MatchesBloc>().add(
                                         MatchConnectRequested(match.id),
                                       );
-                                  AppSnackBar.showSuccess(
-                                    context,
-                                    'Connected with ${match.displayName}',
-                                  );
-                                } else if (direction ==
-                                    CardSwiperDirection.left) {
-                                  context.read<MatchesBloc>().add(
+                                      AppSnackBar.showSuccess(
+                                        context,
+                                        'Connected with ${match.displayName}',
+                                      );
+                                    } else if (direction ==
+                                        CardSwiperDirection.left) {
+                                      context.read<MatchesBloc>().add(
                                         MatchPassRequested(match.id),
                                       );
-                                }
-                                return true;
-                              },
+                                    }
+                                    return true;
+                                  },
                               onEnd: () {
                                 setState(() => _isFinished = true);
                               },
@@ -148,13 +156,19 @@ class _MatchesScreenState extends State<MatchesScreen> {
                           const SizedBox(height: 18),
                           MatchActionButtons(
                             onPass: () {
-                              if (!PaywallGateHelper.checkPro(context, message: 'Upgrade to Pro to match with peers.')) {
+                              if (!PaywallGateHelper.checkPro(
+                                context,
+                                message: 'Upgrade to Pro to match with peers.',
+                              )) {
                                 return;
                               }
                               _controller.swipe(CardSwiperDirection.left);
                             },
                             onConnect: () {
-                              if (!PaywallGateHelper.checkPro(context, message: 'Upgrade to Pro to match with peers.')) {
+                              if (!PaywallGateHelper.checkPro(
+                                context,
+                                message: 'Upgrade to Pro to match with peers.',
+                              )) {
                                 return;
                               }
                               _controller.swipe(CardSwiperDirection.right);
@@ -217,10 +231,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 12,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
             child: const Text('Refresh Matches'),
           ),

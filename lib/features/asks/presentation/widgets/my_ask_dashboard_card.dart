@@ -5,18 +5,21 @@ import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/ask_item_entity.dart';
 import '../bloc/my_asks/my_asks_bloc.dart';
 import '../bloc/my_asks/my_asks_event.dart';
+import 'ask_card_highlight_wrapper.dart';
 import 'referral_status_bottom_sheet.dart';
 
 class MyAskDashboardCard extends StatelessWidget {
   final AskItemEntity ask;
   final VoidCallback onReviewTap;
   final VoidCallback? onCardTap;
+  final bool isHighlighted;
 
   const MyAskDashboardCard({
     super.key,
     required this.ask,
     required this.onReviewTap,
     this.onCardTap,
+    this.isHighlighted = false,
   });
 
   @override
@@ -31,6 +34,9 @@ class MyAskDashboardCard extends StatelessWidget {
 
     final isReferral = ask.flowCode == 'referral' ||
         ask.flowName.toLowerCase().contains('referral');
+    final isFulfilled = ask.isFulfilled;
+    final isClosed = ask.isClosed;
+    final isExpired = ask.isExpired;
     final responseCount = ask.responseCount;
     final hasResponses = responseCount > 0;
     final hasFlow = ask.flowName.isNotEmpty &&
@@ -39,25 +45,32 @@ class MyAskDashboardCard extends StatelessWidget {
     final hasType =
         ask.typeName.isNotEmpty && ask.typeName.toLowerCase() != 'general';
     final subtitle = ask.subtitle ??
-        (hasResponses
-            ? 'Tap to review $responseCount responder${responseCount > 1 ? 's' : ''}'
-            : (ask.isFulfilled
-                ? 'Fulfilled & closed'
-                : 'Boosted to matching Givers in your network'));
+        (isFulfilled
+            ? 'Fulfilled & closed'
+            : (isClosed
+                ? 'Closed'
+                : (isExpired
+                    ? 'Expired'
+                    : (hasResponses
+                        ? 'Tap to review $responseCount responder${responseCount > 1 ? 's' : ''}'
+                        : 'Boosted to matching Givers in your network'))));
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor, width: 0.9),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onCardTap ?? onReviewTap,
+    return AskCardHighlightWrapper(
+      isHighlighted: isHighlighted,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        decoration: BoxDecoration(
+          color: cardBg,
           borderRadius: BorderRadius.circular(14),
-          child: Padding(
+          border: Border.all(color: borderColor, width: 0.9),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onCardTap ?? onReviewTap,
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,27 +176,39 @@ class MyAskDashboardCard extends StatelessWidget {
                       )
                     else
                       _buildChip(
-                        label: hasResponses
-                            ? '$responseCount response${responseCount > 1 ? 's' : ''}'
-                            : (ask.isFulfilled
-                                ? 'Fulfilled'
-                                : (ask.isExpired ? 'Expired' : 'Open')),
-                        bgColor: hasResponses
+                        label: isFulfilled
+                            ? 'Fulfilled'
+                            : (isClosed
+                                ? 'Closed'
+                                : (isExpired
+                                    ? 'Expired'
+                                    : (hasResponses
+                                        ? '$responseCount response${responseCount > 1 ? 's' : ''}'
+                                        : 'Open'))),
+                        bgColor: isFulfilled
                             ? (isDark
-                                ? const Color(0xFF132A4A)
-                                : const Color(0xFFE0F2FE))
-                            : (ask.isFulfilled
+                                ? const Color(0xFF0D3328)
+                                : const Color(0xFFE6F4F1))
+                            : (isClosed || isExpired
                                 ? (isDark
-                                    ? const Color(0xFF0D3328)
-                                    : const Color(0xFFE6F4F1))
-                                : (isDark
-                                    ? const Color(0xFF332A15)
-                                    : const Color(0xFFFEF3C7))),
-                        textColor: hasResponses
-                            ? const Color(0xFF0284C7)
-                            : (ask.isFulfilled
-                                ? const Color(0xFF059669)
-                                : const Color(0xFFD97706)),
+                                    ? const Color(0xFF334155)
+                                    : const Color(0xFFF1F5F9))
+                                : (hasResponses
+                                    ? (isDark
+                                        ? const Color(0xFF132A4A)
+                                        : const Color(0xFFE0F2FE))
+                                    : (isDark
+                                        ? const Color(0xFF332A15)
+                                        : const Color(0xFFFEF3C7)))),
+                        textColor: isFulfilled
+                            ? const Color(0xFF059669)
+                            : (isClosed || isExpired
+                                ? (isDark
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFF64748B))
+                                : (hasResponses
+                                    ? const Color(0xFF0284C7)
+                                    : const Color(0xFFD97706))),
                       ),
                   ],
                 ),
@@ -230,7 +255,8 @@ class MyAskDashboardCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildChip({

@@ -35,6 +35,8 @@ class CircleJoinRequestEntity extends Equatable {
   final double? amount;
   final String? currency;
   final String? paymentUrl;
+  final String? hostedpageId;
+  final bool? paymentConfirmed;
   final bool isPro;
   final bool canPay;
 
@@ -73,6 +75,8 @@ class CircleJoinRequestEntity extends Equatable {
     this.amount,
     this.currency,
     this.paymentUrl,
+    this.hostedpageId,
+    this.paymentConfirmed,
     this.isPro = false,
     this.canPay = false,
   });
@@ -84,6 +88,13 @@ class CircleJoinRequestEntity extends Equatable {
   bool get isMember =>
       status.toLowerCase() == 'paid' ||
       status.toLowerCase() == 'circle_member' ||
+      status.toLowerCase() == 'member' ||
+      status.toLowerCase() == 'joined' ||
+      displayStatus.toLowerCase() == 'joined' ||
+      displayStatus.toLowerCase() == 'member' ||
+      statusLabel.toLowerCase().contains('joined') ||
+      statusLabel.toLowerCase().contains('member') ||
+      paymentConfirmed == true ||
       isApproved;
 
   bool get isRejectedByCd => status.toLowerCase() == 'rejected_by_cd';
@@ -100,7 +111,10 @@ class CircleJoinRequestEntity extends Equatable {
       displayStatus.toLowerCase() == 'approved' ||
       status.toLowerCase() == 'active' ||
       status.toLowerCase() == 'paid' ||
-      status.toLowerCase() == 'circle_member';
+      status.toLowerCase() == 'circle_member' ||
+      status.toLowerCase() == 'member' ||
+      status.toLowerCase() == 'joined' ||
+      paymentConfirmed == true;
 
   bool get isRejected =>
       status.toLowerCase().contains('rejected') ||
@@ -157,6 +171,7 @@ class CircleJoinRequestEntity extends Equatable {
       paymentStatus.toLowerCase() == 'paid' ||
       status.toLowerCase() == 'paid' ||
       status.toLowerCase() == 'circle_member' ||
+      paymentConfirmed == true ||
       feePaidAt != null ||
       status.toLowerCase() == 'approved';
 
@@ -196,6 +211,8 @@ class CircleJoinRequestEntity extends Equatable {
         amount,
         currency,
         paymentUrl,
+        hostedpageId,
+        paymentConfirmed,
         isPro,
         canPay,
       ];

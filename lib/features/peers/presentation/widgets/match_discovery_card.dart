@@ -194,17 +194,56 @@ class MatchDiscoveryCard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 3),
-                      Text(
-                        (match.city != null && match.city!.isNotEmpty)
-                            ? match.city!
-                            : 'India',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w400,
-                          color: AppColor.lightTextSecondary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 13,
+                            color: AppColor.lightTextSecondary,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            (match.city != null && match.city!.isNotEmpty)
+                                ? match.city!
+                                : 'India',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w400,
+                              color: AppColor.lightTextSecondary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (match.category != null && match.category!.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColor.primaryBlue.withValues(alpha: 0.08),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: AppColor.primaryBlue.withValues(alpha: 0.2),
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Text(
+                                  match.category!,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColor.primaryBlue,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 12),
                       Container(
@@ -281,13 +320,16 @@ class MatchDiscoveryCard extends StatelessWidget {
                                             match.designation!.isNotEmpty &&
                                             match.category != null &&
                                             match.category!.isNotEmpty)
-                                          const TextSpan(text: ', '),
-                                        if (match.category != null &&
+                                          const TextSpan(text: ' • '),
+                                        if ((match.designation == null ||
+                                                match.designation!.isEmpty) &&
+                                            match.category != null &&
                                             match.category!.isNotEmpty)
                                           TextSpan(
                                             text: match.category!,
                                             style: const TextStyle(
-                                              fontWeight: FontWeight.w400,
+                                              fontWeight: FontWeight.w500,
+                                              color: AppColor.lightTextMuted,
                                             ),
                                           ),
                                       ],

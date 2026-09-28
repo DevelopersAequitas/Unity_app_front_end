@@ -193,6 +193,9 @@ class BusinessDealCard extends StatelessWidget {
                   imageUrl: deal.peerPhotoUrl,
                   name: deal.peerName,
                   size: 42,
+                  showOnlineBadge: true,
+                  isOnline: deal.isOnline,
+                  isPro: deal.isPro,
                 ),
                 const SizedBox(width: 10),
                 Expanded(

@@ -195,11 +195,34 @@ class PushNotificationService {
 
   Map<String, dynamic>? _pendingNotificationPayload;
   bool _isAppReadyForNavigation = false;
+  bool _hasHandledTerminatedInitialMessage = false;
+
+  bool get hasPendingNotification =>
+      _pendingNotificationPayload != null && _pendingNotificationPayload!.isNotEmpty;
+
+  /// Extracts comprehensive data map from RemoteMessage (combining data, notification title/body, messageId)
+  Map<String, dynamic> extractPayloadFromRemoteMessage(RemoteMessage message) {
+    final data = Map<String, dynamic>.from(message.data);
+    if (message.notification != null) {
+      if (message.notification!.title != null && !data.containsKey('title')) {
+        data['title'] = message.notification!.title;
+      }
+      if (message.notification!.body != null && !data.containsKey('body')) {
+        data['body'] = message.notification!.body;
+      }
+    }
+    if (message.messageId != null && !data.containsKey('message_id')) {
+      data['message_id'] = message.messageId;
+    }
+    return data;
+  }
 
   /// Stashes or immediately routes the notification payload
   void setPendingNotificationPayload(Map<String, dynamic> data) {
     if (data.isEmpty) return;
-    if (_isAppReadyForNavigation) {
+    if (_isAppReadyForNavigation && DeepLinkService.instance.navigatorKey.currentContext != null) {
+      _pendingNotificationPayload = null;
+      _hasHandledTerminatedInitialMessage = true;
       handleNotificationTap(data);
     } else {
       debugPrint('[PushNotificationService] Stashing pending notification payload: $data');
@@ -213,9 +236,26 @@ class PushNotificationService {
     if (_pendingNotificationPayload != null && _pendingNotificationPayload!.isNotEmpty) {
       final payload = Map<String, dynamic>.from(_pendingNotificationPayload!);
       _pendingNotificationPayload = null;
+      _hasHandledTerminatedInitialMessage = true;
       debugPrint('[PushNotificationService] Dispatching pending notification payload: $payload');
       Future.delayed(const Duration(milliseconds: 350), () {
         handleNotificationTap(payload);
+      });
+    } else if (!_hasHandledTerminatedInitialMessage) {
+      _hasHandledTerminatedInitialMessage = true;
+      // Safety check: verify if there is an unhandled terminated FCM launch message (run at most once)
+      _messaging.getInitialMessage().then((msg) {
+        if (msg != null) {
+          final payload = extractPayloadFromRemoteMessage(msg);
+          if (payload.isNotEmpty) {
+            debugPrint('[PushNotificationService] Found getInitialMessage onAppReady: $payload');
+            Future.delayed(const Duration(milliseconds: 350), () {
+              handleNotificationTap(payload);
+            });
+          }
+        }
+      }).catchError((e) {
+        debugPrint('[PushNotificationService] getInitialMessage check error: $e');
       });
     }
   }
@@ -346,8 +386,8 @@ class PushNotificationService {
         return true;
       }
 
-      // If user is inside direct or circle chat, suppress all incoming chat push banners
-      return true;
+      // Do not suppress notifications from other peers or other circles
+      return false;
     }
 
     return false;
@@ -358,7 +398,10 @@ class PushNotificationService {
     if (_isInitialized) return;
 
     try {
-      // 1. Request notification permissions
+      // 1. Initialize Local Notification Service
+      await LocalNotificationService.instance.init();
+
+      // 2. Request notification permissions
       final NotificationSettings settings = await _messaging.requestPermission(
         alert: true,
         badge: true,
@@ -381,15 +424,15 @@ class PushNotificationService {
       // 4. Foreground message listener -> Show local notification (suppressed if chat active)
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         debugPrint('[PushNotificationService] Foreground message received: ${message.messageId}');
-        final data = Map<String, dynamic>.from(message.data);
+        final data = extractPayloadFromRemoteMessage(message);
 
         if (shouldSuppressNotification(data)) {
           debugPrint('[PushNotificationService] Suppressing foreground chat notification because chat is active.');
           return;
         }
 
-        final title = message.notification?.title ?? data['title']?.toString();
-        final body = message.notification?.body ?? data['body']?.toString() ?? data['message']?.toString();
+        final title = data['title']?.toString();
+        final body = data['body']?.toString() ?? data['message']?.toString();
 
         if (title != null || body != null) {
           LocalNotificationService.instance.showNotification(
@@ -409,16 +452,20 @@ class PushNotificationService {
 
       // 6. Interactive Tap handling when app is opened from Background
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-        debugPrint('[PushNotificationService] Notification tapped in background: ${message.data}');
-        handleNotificationTap(message.data);
+        final payload = extractPayloadFromRemoteMessage(message);
+        debugPrint('[PushNotificationService] Notification tapped in background: $payload');
+        handleNotificationTap(payload);
       });
 
       // 7. Interactive Tap handling when app is opened from Terminated state
       try {
         final initialMessage = await _messaging.getInitialMessage();
-        if (initialMessage != null && initialMessage.data.isNotEmpty) {
-          debugPrint('[PushNotificationService] Terminated app launch via FCM: ${initialMessage.data}');
-          setPendingNotificationPayload(initialMessage.data);
+        if (initialMessage != null) {
+          final payload = extractPayloadFromRemoteMessage(initialMessage);
+          if (payload.isNotEmpty) {
+            debugPrint('[PushNotificationService] Terminated app launch via FCM: $payload');
+            setPendingNotificationPayload(payload);
+          }
         }
       } catch (e) {
         debugPrint('[PushNotificationService] Error checking initial message: $e');
@@ -434,29 +481,56 @@ class PushNotificationService {
     }
   }
 
+  String? _lastHandledMessageKey;
+  DateTime? _lastHandledMessageTime;
+
   /// Helper to route notifications using NotificationRouterHelper
   void handleNotificationTap(Map<String, dynamic> rawData, {int retryCount = 0}) {
     if (rawData.isEmpty) return;
     final data = _normalizePayloadData(rawData);
 
-    if (!_isAppReadyForNavigation) {
-      debugPrint('[PushNotificationService] App not ready yet. Storing as pending notification.');
-      setPendingNotificationPayload(data);
+    // Prevent duplicate triggers for the same notification payload within 2 seconds
+    final messageKey = data['message_id']?.toString() ??
+        data['notification_id']?.toString() ??
+        data['id']?.toString() ??
+        (data['chat_id'] != null
+            ? 'chat_${data['chat_id']}'
+            : (data['circle_id'] != null
+                ? 'circle_${data['circle_id']}'
+                : (data['peer_id'] != null
+                    ? 'peer_${data['peer_id']}'
+                    : (data['post_id'] != null
+                        ? 'post_${data['post_id']}'
+                        : (data['ask_id'] != null
+                            ? 'ask_${data['ask_id']}'
+                            : '${data['type'] ?? data['screen'] ?? 'notif'}_${data['created_at'] ?? DateTime.now().millisecondsSinceEpoch}')))));
+    final now = DateTime.now();
+    if (_lastHandledMessageKey == messageKey &&
+        _lastHandledMessageTime != null &&
+        now.difference(_lastHandledMessageTime!).inMilliseconds < 2000) {
+      debugPrint('[PushNotificationService] Ignoring duplicate notification tap for key: $messageKey');
       return;
     }
+    _lastHandledMessageKey = messageKey;
+    _lastHandledMessageTime = now;
 
     final context = DeepLinkService.instance.navigatorKey.currentContext;
     if (context == null) {
-      if (retryCount < 12) {
+      if (retryCount < 15) {
         debugPrint('[PushNotificationService] Context not ready yet (attempt $retryCount), retrying...');
         Future.delayed(const Duration(milliseconds: 300), () {
           handleNotificationTap(data, retryCount: retryCount + 1);
         });
+      } else {
+        debugPrint('[PushNotificationService] Storing as pending notification after retries.');
+        _pendingNotificationPayload = Map<String, dynamic>.from(data);
       }
       return;
     }
 
     try {
+      _pendingNotificationPayload = null;
+      debugPrint('[PushNotificationService] Routing notification tap: $data');
       final destination = data['tap_destination']?.toString() ??
           data['screen']?.toString() ??
           data['navigation_screen']?.toString() ??
@@ -484,14 +558,17 @@ class PushNotificationService {
             data['circle_id']?.toString() ??
             data['event_id']?.toString() ??
             data['circular_id']?.toString() ??
-            data['user_id']?.toString(),
+            data['user_id']?.toString() ??
+            data['sender_id']?.toString() ??
+            data['peer_id']?.toString() ??
+            data['chat_id']?.toString(),
         referenceType: data['reference_type']?.toString() ?? data['referenceType']?.toString(),
         metaData: data,
       );
 
       NotificationRouterHelper.handleNotificationTap(context, notification);
-    } catch (e) {
-      debugPrint('[PushNotificationService] Error navigating on notification tap: $e');
+    } catch (e, st) {
+      debugPrint('[PushNotificationService] Error navigating on notification tap: $e\n$st');
     }
   }
 }

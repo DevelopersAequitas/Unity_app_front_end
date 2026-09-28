@@ -127,7 +127,7 @@ class LeadershipCertificationRemoteDataSourceImpl
   Future<LeadershipSubmissionsResponseModel> getSubmissions({int page = 1}) async {
     try {
       final response = await dioClient.dio.get(
-        ApiEndpoints.leadershipCertification,
+        ApiEndpoints.leadershipCertificationMy,
         queryParameters: {'page': page},
       );
       final body = response.data;

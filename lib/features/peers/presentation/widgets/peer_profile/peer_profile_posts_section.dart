@@ -10,6 +10,9 @@ class PeerProfilePostsSection extends StatelessWidget {
   final bool isLoading;
   final bool hasMore;
   final bool isLoadingMore;
+  final String? highlightPostId;
+  final bool isHighlightPulseActive;
+  final GlobalKey Function(String postId)? getPostKey;
   final VoidCallback? onLoadMore;
   final ValueChanged<String>? onLikeTap;
   final ValueChanged<String>? onSaveTap;
@@ -21,6 +24,9 @@ class PeerProfilePostsSection extends StatelessWidget {
     this.isLoading = false,
     this.hasMore = false,
     this.isLoadingMore = false,
+    this.highlightPostId,
+    this.isHighlightPulseActive = false,
+    this.getPostKey,
     this.onLoadMore,
     this.onLikeTap,
     this.onSaveTap,
@@ -79,11 +85,38 @@ class PeerProfilePostsSection extends StatelessWidget {
             separatorBuilder: (context, index) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final post = posts[index];
-              return TimelineCard(
-                item: post,
-                autoPlay: false,
-                onLikeTap: () => onLikeTap?.call(post.id),
-                onSaveTap: () => onSaveTap?.call(post.id),
+              final isTargetPost = highlightPostId != null && post.id.toString() == highlightPostId;
+              final key = getPostKey?.call(post.id);
+
+              return AnimatedContainer(
+                key: key,
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.easeInOut,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: isTargetPost && isHighlightPulseActive
+                      ? Border.all(
+                          color: AppColor.primaryBlue,
+                          width: 2.5,
+                        )
+                      : Border.all(color: Colors.transparent, width: 2.5),
+                  boxShadow: isTargetPost && isHighlightPulseActive
+                      ? [
+                          BoxShadow(
+                            color: AppColor.primaryBlue.withValues(alpha: 0.35),
+                            blurRadius: 16,
+                            spreadRadius: 2,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: TimelineCard(
+                  item: post,
+                  autoPlay: false,
+                  onLikeTap: () => onLikeTap?.call(post.id),
+                  onSaveTap: () => onSaveTap?.call(post.id),
+                ),
               );
             },
           ),

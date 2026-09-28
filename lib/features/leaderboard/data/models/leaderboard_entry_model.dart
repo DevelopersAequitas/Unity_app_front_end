@@ -25,6 +25,7 @@ class LeaderboardEntryModel extends LeaderboardEntryEntity {
     super.connectionStatus,
     super.isRequested = false,
     super.canSendConnectionRequest = true,
+    super.isOnline = false,
     super.coinMedalRank,
     super.coinMilestoneTitle,
     super.coinMilestoneMeaning,
@@ -188,6 +189,17 @@ class LeaderboardEntryModel extends LeaderboardEntryEntity {
         (userMap?['can_send_connection_request'] as bool?) ??
         (isCurrentUser ? false : true);
 
+    final isOnline = userMap?['is_online'] == true ||
+        userMap?['is_online'] == 1 ||
+        userMap?['is_online']?.toString() == '1' ||
+        userMap?['is_online']?.toString() == 'true' ||
+        userMap?['online'] == true ||
+        json['is_online'] == true ||
+        json['is_online'] == 1 ||
+        json['is_online']?.toString() == '1' ||
+        json['is_online']?.toString() == 'true' ||
+        json['online'] == true;
+
     return LeaderboardEntryModel(
       id: id,
       userId: userId,
@@ -211,6 +223,7 @@ class LeaderboardEntryModel extends LeaderboardEntryEntity {
       connectionStatus: connectionStatus,
       isRequested: isRequested,
       canSendConnectionRequest: canSendConnectionRequest,
+      isOnline: isOnline,
       coinMedalRank: coinMedalRank,
       coinMilestoneTitle: coinMilestoneTitle,
       coinMilestoneMeaning: coinMilestoneMeaning,

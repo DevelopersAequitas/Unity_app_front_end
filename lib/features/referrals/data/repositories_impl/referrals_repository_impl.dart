@@ -1,3 +1,4 @@
+import '../../domain/entities/contact_invitation_entity.dart';
 import '../../domain/entities/create_peer_referral_params.dart';
 import '../../domain/entities/create_referral_params.dart';
 import '../../domain/entities/paginated_referrals_entity.dart';
@@ -63,6 +64,50 @@ class ReferralsRepositoryImpl implements ReferralsRepository {
   Future<List<ReferralLeaderboardEntity>> getReferralsLeaderboard({int limit = 50}) async {
     final models = await remoteDataSource.getReferralsLeaderboard(limit: limit);
     return models.map((m) => m.toEntity()).toList();
+  }
+
+  @override
+  Future<ContactInvitationResultEntity> sendContactInvitations({
+    String? userId,
+    required String invitationMessage,
+    required List<Map<String, dynamic>> contacts,
+    List<dynamic>? contactPostIds,
+  }) async {
+    final model = await remoteDataSource.sendContactInvitations(
+      userId: userId,
+      invitationMessage: invitationMessage,
+      contacts: contacts,
+      contactPostIds: contactPostIds,
+    );
+    return model.toEntity();
+  }
+
+  @override
+  Future<ContactInvitationHistoryEntity> getContactInvitationHistory({
+    String? userId,
+    String? status,
+    String? search,
+    int page = 1,
+    int perPage = 20,
+  }) async {
+    final model = await remoteDataSource.getContactInvitationHistory(
+      userId: userId,
+      status: status,
+      search: search,
+      page: page,
+      perPage: perPage,
+    );
+    return model.toEntity();
+  }
+
+  @override
+  Future<ContactInvitationStatsEntity> getContactInvitationStats({
+    required String userId,
+  }) async {
+    final model = await remoteDataSource.getContactInvitationStats(
+      userId: userId,
+    );
+    return model.toEntity();
   }
 }
 

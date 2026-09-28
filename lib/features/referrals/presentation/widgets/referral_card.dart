@@ -217,6 +217,9 @@ class ReferralCard extends StatelessWidget {
                   imageUrl: referral.peerPhotoUrl,
                   name: referral.peerName,
                   size: 42,
+                  showOnlineBadge: true,
+                  isOnline: referral.isOnline,
+                  isPro: referral.isPro,
                 ),
                 const SizedBox(width: 10),
                 Expanded(

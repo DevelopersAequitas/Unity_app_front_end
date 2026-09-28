@@ -17,6 +17,7 @@ class P2pMeetingRequestModel {
   final String? requesterCity;
   final String? requesterCategory;
   final bool isRequesterPro;
+  final bool isRequesterOnline;
   final String? inviteeId;
   final String inviteeName;
   final String? inviteePhotoUrl;
@@ -25,6 +26,7 @@ class P2pMeetingRequestModel {
   final String? inviteeCity;
   final String? inviteeCategory;
   final bool isInviteePro;
+  final bool isInviteeOnline;
   final List<P2pRescheduleRequestModel> rescheduleRequests;
   final bool? canLogMeeting;
   final bool? isLogged;
@@ -45,6 +47,7 @@ class P2pMeetingRequestModel {
     this.requesterCity,
     this.requesterCategory,
     this.isRequesterPro = false,
+    this.isRequesterOnline = false,
     this.inviteeId,
     required this.inviteeName,
     this.inviteePhotoUrl,
@@ -53,6 +56,7 @@ class P2pMeetingRequestModel {
     this.inviteeCity,
     this.inviteeCategory,
     this.isInviteePro = false,
+    this.isInviteeOnline = false,
     this.rescheduleRequests = const [],
     this.canLogMeeting,
     this.isLogged,
@@ -93,6 +97,18 @@ class P2pMeetingRequestModel {
         json['is_completed'] == true ||
         json['status'] == 'completed';
 
+    final bool reqOnline = reqObj?['is_online'] == true ||
+        reqObj?['is_online'] == 1 ||
+        reqObj?['is_online']?.toString() == '1' ||
+        reqObj?['is_online']?.toString() == 'true' ||
+        reqObj?['online'] == true;
+
+    final bool invOnline = invObj?['is_online'] == true ||
+        invObj?['is_online'] == 1 ||
+        invObj?['is_online']?.toString() == '1' ||
+        invObj?['is_online']?.toString() == 'true' ||
+        invObj?['online'] == true;
+
     return P2pMeetingRequestModel(
       id: (json['id'] ?? '').toString(),
       status: (json['status'] ?? 'pending').toString(),
@@ -113,6 +129,7 @@ class P2pMeetingRequestModel {
                   reqObj?['main_business_category'])
               ?.toString(),
       isRequesterPro: reqObj?['is_pro'] == true,
+      isRequesterOnline: reqOnline,
       inviteeId: (invObj?['id'] ?? json['to_user_id'])?.toString(),
       inviteeName: invName,
       inviteePhotoUrl: invObj?['profile_photo_url']?.toString(),
@@ -125,6 +142,7 @@ class P2pMeetingRequestModel {
                   invObj?['main_business_category'])
               ?.toString(),
       isInviteePro: invObj?['is_pro'] == true,
+      isInviteeOnline: invOnline,
       rescheduleRequests: reschedList,
       canLogMeeting: canLog,
       isLogged: logged,
@@ -147,6 +165,7 @@ class P2pMeetingRequestModel {
     requesterCity: requesterCity,
     requesterCategory: requesterCategory,
     isRequesterPro: isRequesterPro,
+    isRequesterOnline: isRequesterOnline,
     inviteeId: inviteeId,
     inviteeName: inviteeName,
     inviteePhotoUrl: inviteePhotoUrl,
@@ -155,6 +174,7 @@ class P2pMeetingRequestModel {
     inviteeCity: inviteeCity,
     inviteeCategory: inviteeCategory,
     isInviteePro: isInviteePro,
+    isInviteeOnline: isInviteeOnline,
     rescheduleRequests: rescheduleRequests.map((r) => r.toEntity()).toList(),
     canLogMeeting: canLogMeeting,
     isLogged: isLogged,
