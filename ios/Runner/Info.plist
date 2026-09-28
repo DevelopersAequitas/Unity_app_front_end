@@ -115,5 +115,7 @@
 	<string>Peers Global uses your location to calculate distance to networking events, show nearby peers on the interactive map, and suggest local business chapters.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>Peers Global uses your location to display nearby peers and connect you with local circle chapters and events.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>

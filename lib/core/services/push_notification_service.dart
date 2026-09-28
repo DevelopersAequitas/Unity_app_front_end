@@ -17,11 +17,15 @@ import 'local_notification_service.dart';
 import '../../features/notifications/domain/entities/notification_entity.dart';
 import '../../features/notifications/presentation/widgets/notification_router_helper.dart';
 
+import '../../firebase_options.dart';
+
 /// Top-level background message handler required by Firebase Messaging
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
   } catch (_) {}
   debugPrint('[PushNotificationService] Background message received: ${message.messageId}');
 }
