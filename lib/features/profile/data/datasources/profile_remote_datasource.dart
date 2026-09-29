@@ -54,6 +54,35 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
             } catch (_) {}
           }
 
+          // If bookmark_count is missing in profile payload, fetch real total from bookmarkedPeers endpoint
+          final hasExplicitBookmarkCount = rawMap['bookmark_count'] != null ||
+              rawMap['bookmarks_count'] != null ||
+              rawMap['bookmarksCount'] != null ||
+              rawMap['bookmarkCount'] != null ||
+              rawMap['bookmarked_count'] != null ||
+              rawMap['bookmarked_peers_count'] != null;
+
+          if (!hasExplicitBookmarkCount) {
+            try {
+              final bmResp = await dioClient.dio.get(
+                ApiEndpoints.bookmarkedPeers,
+                queryParameters: {'page': 1, 'per_page': 15},
+              );
+              final bmData = bmResp.data;
+              if (bmData is Map<String, dynamic>) {
+                final totalVal = bmData['total'] ??
+                    bmData['total_users'] ??
+                    bmData['total_user'] ??
+                    bmData['meta']?['total'] ??
+                    bmData['pagination']?['total'] ??
+                    (bmData['data'] is List ? (bmData['data'] as List).length : null);
+                if (totalVal != null) {
+                  rawMap['bookmark_count'] = int.tryParse(totalVal.toString()) ?? totalVal;
+                }
+              }
+            } catch (_) {}
+          }
+
           return ProfileModel.fromJson(rawMap);
         }
         throw const ApiException(message: 'Invalid profile response format');
@@ -106,12 +135,25 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
         ApiEndpoints.profilePosts,
         queryParameters: {'page': page},
       );
-      if (response.statusCode == 200) {
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300) {
         final data = response.data;
-        if (data is Map<String, dynamic>) {
-          final items = data['data']?['items'] ?? data['items'] ?? data['data'];
-          if (items is List) {
-            return items.whereType<Map<String, dynamic>>().toList();
+        if (data is Map) {
+          final dynamic innerData = data['data'] ?? data;
+          List? rawItems;
+          if (innerData is Map) {
+            rawItems = (innerData['items'] ?? innerData['data']) as List?;
+          } else if (innerData is List) {
+            rawItems = innerData;
+          }
+          rawItems ??= (data['items'] ?? data['posts']) as List?;
+
+          if (rawItems != null) {
+            return rawItems
+                .map((e) => e is Map ? Map<String, dynamic>.from(e) : null)
+                .whereType<Map<String, dynamic>>()
+                .toList();
           }
         }
       }
@@ -134,12 +176,25 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
         ApiEndpoints.savedPosts,
         queryParameters: {'page': page, 'per_page': 20},
       );
-      if (response.statusCode == 200) {
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300) {
         final data = response.data;
-        if (data is Map<String, dynamic>) {
-          final items = data['data']?['items'] ?? data['items'] ?? data['data'];
-          if (items is List) {
-            return items.whereType<Map<String, dynamic>>().toList();
+        if (data is Map) {
+          final dynamic innerData = data['data'] ?? data;
+          List? rawItems;
+          if (innerData is Map) {
+            rawItems = (innerData['items'] ?? innerData['data']) as List?;
+          } else if (innerData is List) {
+            rawItems = innerData;
+          }
+          rawItems ??= (data['items'] ?? data['posts']) as List?;
+
+          if (rawItems != null) {
+            return rawItems
+                .map((e) => e is Map ? Map<String, dynamic>.from(e) : null)
+                .whereType<Map<String, dynamic>>()
+                .toList();
           }
         }
       }
@@ -152,7 +207,11 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   @override
   Future<List<TimelineItemEntity>> getSavedPosts({int page = 1}) async {
     final raw = await getSavedPostsRaw(page: page);
-    return raw.map((json) => TimelineItemModel.fromJson(json).toEntity()).toList();
+    return raw.map((json) {
+      final map = Map<String, dynamic>.from(json);
+      map.putIfAbsent('is_saved', () => true);
+      return TimelineItemModel.fromJson(map).toEntity();
+    }).toList();
   }
 
   @override

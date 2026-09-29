@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity_app/features/chat/domain/entities/chat_message_entity.dart';
 import '../../../domain/usecases/delete_circle_message_usecase.dart';
 import '../../../domain/usecases/get_circle_message_reads_usecase.dart';
 import '../../../domain/usecases/get_circle_messages_usecase.dart';
@@ -82,32 +83,68 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
     try {
       final latestMessages =
           await getCircleMessagesUseCase(state.circleId, page: 1, perPage: 20);
-      if (latestMessages.isEmpty) return;
+      if (latestMessages.isEmpty) {
+        if (state.messages.isNotEmpty) {
+          emit(state.copyWith(messages: const []));
+        }
+        return;
+      }
 
-      final existingIds = state.messages.map((m) => m.id).toSet();
+      final existingIds = state.messages
+          .map((m) => m.id)
+          .where((id) => id.isNotEmpty)
+          .toSet();
       final newItems =
           latestMessages.where((m) => !existingIds.contains(m.id)).toList();
 
-      final latestMap = {for (var m in latestMessages) m.id: m};
+      final latestMap = {
+        for (var m in latestMessages)
+          if (m.id.isNotEmpty) m.id: m
+      };
+
+      DateTime? oldestPage1Time;
+      for (final m in latestMessages) {
+        if (oldestPage1Time == null || m.createdAt.isBefore(oldestPage1Time)) {
+          oldestPage1Time = m.createdAt;
+        }
+      }
+
       bool hasReadStatusChange = false;
-      final updatedExisting = state.messages.map((m) {
+      bool hasDeletedMessages = false;
+      final updatedExisting = <ChatMessageEntity>[];
+
+      for (final m in state.messages) {
+        if (m.id.isEmpty || m.id.startsWith('temp_')) {
+          updatedExisting.add(m);
+          continue;
+        }
+
         if (latestMap.containsKey(m.id)) {
           final refreshed = latestMap[m.id]!;
           if (refreshed.isRead != m.isRead ||
               refreshed.readCount != m.readCount ||
               refreshed.isReadByMe != m.isReadByMe) {
             hasReadStatusChange = true;
-            return m.copyWith(
+            updatedExisting.add(m.copyWith(
               isRead: refreshed.isRead,
               readCount: refreshed.readCount,
               isReadByMe: refreshed.isReadByMe,
-            );
+            ));
+          } else {
+            updatedExisting.add(m);
+          }
+        } else {
+          final wasCoveredByPage1 = latestMessages.length < 20 ||
+              (oldestPage1Time != null && !m.createdAt.isBefore(oldestPage1Time));
+          if (wasCoveredByPage1) {
+            hasDeletedMessages = true;
+          } else {
+            updatedExisting.add(m);
           }
         }
-        return m;
-      }).toList();
+      }
 
-      if (newItems.isNotEmpty || hasReadStatusChange) {
+      if (newItems.isNotEmpty || hasDeletedMessages || hasReadStatusChange) {
         final merged = [...newItems, ...updatedExisting];
         emit(state.copyWith(messages: merged));
         final unreadIds =

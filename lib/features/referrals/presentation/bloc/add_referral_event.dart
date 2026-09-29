@@ -40,6 +40,14 @@ class AddReferralOfChanged extends AddReferralEvent {
   List<Object?> get props => [referralOf];
 }
 
+class AddReferralCompanyChanged extends AddReferralEvent {
+  final String company;
+  const AddReferralCompanyChanged(this.company);
+
+  @override
+  List<Object?> get props => [company];
+}
+
 class AddReferralPhoneChanged extends AddReferralEvent {
   final String phone;
   const AddReferralPhoneChanged(this.phone);

@@ -44,6 +44,7 @@ class _AddReferralView extends StatefulWidget {
 
 class _AddReferralViewState extends State<_AddReferralView> {
   final TextEditingController _referralOfController = TextEditingController();
+  final TextEditingController _companyController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
@@ -63,6 +64,7 @@ class _AddReferralViewState extends State<_AddReferralView> {
   @override
   void dispose() {
     _referralOfController.dispose();
+    _companyController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
     _addressController.dispose();
@@ -86,6 +88,10 @@ class _AddReferralViewState extends State<_AddReferralView> {
       if (result.name.isNotEmpty && result.name != 'Unknown') {
         _referralOfController.text = result.name;
         context.read<AddReferralBloc>().add(AddReferralOfChanged(result.name));
+      }
+      if (result.company != null && result.company!.isNotEmpty) {
+        _companyController.text = result.company!;
+        context.read<AddReferralBloc>().add(AddReferralCompanyChanged(result.company!));
       }
       if (result.phone.isNotEmpty) {
         _phoneController.text = result.phone;
@@ -187,7 +193,9 @@ class _AddReferralViewState extends State<_AddReferralView> {
                   const SizedBox(height: 16),
                   ReferralProspectInput(
                     controller: _referralOfController,
+                    companyController: _companyController,
                     onChanged: (v) => bloc.add(AddReferralOfChanged(v)),
+                    onCompanyChanged: (v) => bloc.add(AddReferralCompanyChanged(v)),
                   ),
                   const SizedBox(height: 16),
                   ReferralContactInputs(

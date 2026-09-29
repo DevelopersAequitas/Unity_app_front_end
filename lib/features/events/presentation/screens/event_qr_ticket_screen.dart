@@ -92,41 +92,56 @@ class _EventQrTicketScreenState extends State<EventQrTicketScreen> {
   Future<void> _handleShareTicket() async {
     if (_isSharing) return;
     setState(() => _isSharing = true);
+    final rawEventId = widget.ticket.eventId?.trim() ?? '';
+    final rawOccId = widget.ticket.occurrenceId?.trim() ?? '';
+    final effectiveEventId = rawEventId.isNotEmpty
+        ? rawEventId
+        : (rawOccId.isNotEmpty ? rawOccId : widget.ticket.registrationId.trim());
+    final effectiveOccId = (rawOccId.isNotEmpty && rawOccId != effectiveEventId)
+        ? rawOccId
+        : null;
+
+    final link = AppEnvironment.getEventDeepLink(
+      effectiveEventId,
+      occurrenceId: effectiveOccId,
+    );
+
+    final eventName = (widget.ticket.eventTitle != null && widget.ticket.eventTitle!.trim().isNotEmpty)
+        ? widget.ticket.eventTitle!.trim()
+        : 'Peers Event';
+    final ticketId = widget.ticket.registrationId.trim();
+
+    final buffer = StringBuffer();
+    buffer.writeln('🎟️ Event Pass: $eventName');
+    if (ticketId.isNotEmpty) {
+      buffer.writeln('Ticket ID: $ticketId');
+    }
+    buffer.writeln();
+    buffer.writeln('👉 Tap to view event details & register on ${AppEnvironment.appName}:');
+    buffer.writeln(link);
+    final shareText = buffer.toString().trim();
+
     try {
       final bytes = await _captureTicketPng();
       if (bytes != null && bytes.isNotEmpty) {
         final tempDir = await getTemporaryDirectory();
         final fileName =
-            'Ticket_${widget.ticket.registrationId.isNotEmpty ? widget.ticket.registrationId : "Pass"}';
+            'Ticket_${ticketId.isNotEmpty ? ticketId : "Pass"}';
         final file = File('${tempDir.path}/$fileName.png');
         await file.writeAsBytes(bytes);
-
-        final link = AppEnvironment.getEventDeepLink(
-          widget.ticket.eventId ?? '',
-          occurrenceId: widget.ticket.occurrenceId,
-        );
-        final shareText =
-            '🎟️ My Event Pass for ${widget.ticket.eventTitle ?? "Peers Event"}\nTicket ID: ${widget.ticket.registrationId}\n\nView Event on ${AppEnvironment.appName}: $link';
 
         await SharePlus.instance.share(
           ShareParams(
             text: shareText,
             files: [XFile(file.path)],
-            subject: 'Event Pass - ${AppEnvironment.appName}',
+            subject: 'Event Pass - $eventName',
           ),
         );
       } else {
-        final link = AppEnvironment.getEventDeepLink(
-          widget.ticket.eventId ?? '',
-          occurrenceId: widget.ticket.occurrenceId,
-        );
-        final shareText =
-            '🎟️ My Event Pass for ${widget.ticket.eventTitle ?? "Peers Event"}\nTicket ID: ${widget.ticket.registrationId}\n\nView Event on ${AppEnvironment.appName}: $link';
-
         await SharePlus.instance.share(
           ShareParams(
             text: shareText,
-            subject: 'Event Pass - ${AppEnvironment.appName}',
+            subject: 'Event Pass - $eventName',
           ),
         );
       }

@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/post_share_helper.dart';
 import '../../../../core/widgets/app_error_view.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../home/presentation/bloc/home_bloc.dart';
 import '../../../home/presentation/bloc/home_event.dart';
 import '../../../home/presentation/widgets/post_comments_bottom_sheet.dart';
+import '../../../home/presentation/widgets/post_likes_bottom_sheet.dart';
 import '../../../home/presentation/widgets/timeline_card.dart';
 import '../bloc/profile_posts_bloc.dart';
 import '../bloc/profile_posts_event.dart';
@@ -13,10 +17,75 @@ import '../bloc/profile_saved_posts_bloc.dart';
 import '../bloc/profile_saved_posts_event.dart';
 import '../bloc/profile_saved_posts_state.dart';
 
-class ProfileSavedPostsTab extends StatelessWidget {
+class ProfileSavedPostsTab extends StatefulWidget {
   final ScrollController? scrollController;
 
   const ProfileSavedPostsTab({super.key, this.scrollController});
+
+  @override
+  State<ProfileSavedPostsTab> createState() => _ProfileSavedPostsTabState();
+}
+
+class _ProfileSavedPostsTabState extends State<ProfileSavedPostsTab> {
+  @override
+  void initState() {
+    super.initState();
+    widget.scrollController?.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final bloc = context.read<ProfileSavedPostsBloc>();
+      if (bloc.state.status == ProfileSavedPostsStatus.initial || bloc.state.posts.isEmpty) {
+        bloc.add(const ProfileSavedPostsFetchRequested());
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileSavedPostsTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollController != widget.scrollController) {
+      oldWidget.scrollController?.removeListener(_onScroll);
+      widget.scrollController?.addListener(_onScroll);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.scrollController?.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  void _onScroll() {
+    final sc = widget.scrollController;
+    if (sc == null || !sc.hasClients) return;
+    if (sc.position.pixels >= sc.position.maxScrollExtent - 250) {
+      final bloc = context.read<ProfileSavedPostsBloc>();
+      if (!bloc.state.isLoadingMore && bloc.state.hasMore) {
+        bloc.add(const ProfileSavedPostsLoadMoreRequested());
+      }
+    }
+  }
+
+  void _onAuthorTap(BuildContext context, dynamic author) {
+    final authorId = author?.id ?? '';
+    if (authorId.isEmpty) return;
+    final isSystemAccount =
+        (author?.companyName == null || author!.companyName!.isEmpty) &&
+        (author!.designation == null || author.designation!.isEmpty) &&
+        (author.level4Category == null || author.level4Category!.isEmpty);
+    if (isSystemAccount) return;
+
+    final authUser = context.read<AuthBloc>().state.user;
+    final myId = authUser?.id ?? '';
+    if (myId.isNotEmpty && authorId == myId) {
+      Navigator.of(context).pushNamed(AppRoutes.profile);
+    } else {
+      Navigator.of(context).pushNamed(
+        AppRoutes.peerProfile,
+        arguments: authorId,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +143,18 @@ class ProfileSavedPostsTab extends StatelessWidget {
           separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             if (index == state.posts.length) {
+              if (state.isLoadingMore) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColor.primaryBlue),
+                    ),
+                  ),
+                );
+              }
               return Center(
                 child: TextButton(
                   onPressed: () => context
@@ -83,10 +164,20 @@ class ProfileSavedPostsTab extends StatelessWidget {
                 ),
               );
             }
+
             final post = state.posts[index];
             return TimelineCard(
               item: post,
               autoPlay: false,
+              onAuthorTap: () => _onAuthorTap(context, post.author),
+              onLikesCountTap: () {
+                PostLikesBottomSheet.show(
+                  context,
+                  postId: post.id,
+                  totalLikes: post.likesCount,
+                );
+              },
+              onShareTap: () => PostShareHelper.sharePost(post),
               onLikeTap: () {
                 final currentLiked = post.isLikedByMe;
                 final newLiked = !currentLiked;
@@ -143,6 +234,11 @@ class ProfileSavedPostsTab extends StatelessWidget {
                       context
                           .read<ProfilePostsBloc>()
                           .add(ProfilePostCommentCountIncremented(post.id));
+                    } catch (_) {}
+                    try {
+                      context
+                          .read<HomeBloc>()
+                          .add(HomePostCommentCountIncremented(post.id));
                     } catch (_) {}
                   },
                 );

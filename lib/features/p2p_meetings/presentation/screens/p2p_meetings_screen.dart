@@ -23,7 +23,7 @@ class P2pMeetingsScreen extends StatelessWidget {
 
   const P2pMeetingsScreen({
     super.key,
-    this.initialTabIndex = 0,
+    this.initialTabIndex = 1,
     this.initialSubTabIndex = 0,
   });
 
@@ -158,7 +158,7 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
   }
 
   void _onFabPressed() async {
-    if (_mainTabIndex == 1) {
+    if (_mainTabIndex == 0 || _mainTabIndex == 1) {
       if (!OfflineGuard.check(context, actionName: 'log 1-to-1 meetings')) {
         return;
       }
@@ -228,6 +228,14 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
               }
             },
             builder: (context, state) {
+              final activeScheduleCount = state.receivedRequests.where((r) {
+                final status = r.status.toLowerCase().trim();
+                final isLogged = r.isLogged == true || r.isCompleted || status == 'completed';
+                final isAccepted = status == 'accepted';
+                final isCancelled = status == 'cancelled' || status == 'rejected';
+                return status == 'pending' && !isLogged && !isAccepted && !isCancelled;
+              }).length;
+
               return Stack(
                 children: [
                   Column(
@@ -241,10 +249,12 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
                           selectedIndex: _mainTabIndex == 1
                               ? _completedSubIndex
                               : _scheduledSubIndex,
-                          badges:
-                              _mainTabIndex == 2 &&
-                                  state.rescheduleRequests.isNotEmpty
-                              ? {2: state.rescheduleRequests.length}
+                          badges: _mainTabIndex == 2
+                              ? {
+                                  if (activeScheduleCount > 0) 0: activeScheduleCount,
+                                  if (state.rescheduleRequests.isNotEmpty)
+                                    2: state.rescheduleRequests.length,
+                                }
                               : null,
                           onSelected: _onSubTabChanged,
                         ),
@@ -257,24 +267,15 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
                     bottom: 0,
                     child: P2pMeetingsBottomNav(
                       activeTab: _mainTabIndex,
-                      completedCount:
-                          state.iInitiatedMeetings.length +
-                          state.peerInitiatedMeetings.length,
-                      scheduledCount:
-                          state.receivedRequests.where((r) {
-                            final s = r.status.toLowerCase();
-                            return s != 'completed' && s != 'done' && s != 'rejected' && s != 'cancelled';
-                          }).length +
-                          state.rescheduleRequests.length,
+                      scheduledCount: activeScheduleCount > 0 ? activeScheduleCount : null,
                       onTabChanged: _onMainTabChanged,
                     ),
                   ),
-                  if (_mainTabIndex > 0)
-                    Positioned(
-                      right: 16,
-                      bottom: 76,
-                      child: AddP2pMeetingFab(onTap: _onFabPressed),
-                    ),
+                  Positioned(
+                    right: 16,
+                    bottom: 76,
+                    child: AddP2pMeetingFab(onTap: _onFabPressed),
+                  ),
                 ],
               );
             },

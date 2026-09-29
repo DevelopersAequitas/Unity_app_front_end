@@ -7,10 +7,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:unity_app/features/profile/presentation/bloc/profile_bloc.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/constants/app_environment.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/app_gradient_text.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
@@ -83,18 +85,22 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
     if (p.referralCode != null && p.referralCode!.trim().isNotEmpty) {
       return p.referralCode!.trim();
     }
+    if (widget.isOwnProfile && mounted) {
+      final currentProfile = context.read<ProfileBloc>().state.profile;
+      if (currentProfile?.referralCode != null &&
+          currentProfile!.referralCode!.trim().isNotEmpty) {
+        return currentProfile.referralCode!.trim();
+      }
+    }
     return '';
   }
 
   String get _shareUrl {
+    final code = _effectiveReferralCode;
+    if (code.isNotEmpty) {
+      return InviteShareHelper.getReferralUrl(code);
+    }
     if (widget.isOwnProfile) {
-      final code = _effectiveReferralCode;
-      if (code.isNotEmpty) {
-        return AppEnvironment.getRegisterDeepLink(
-          code,
-          peerId: widget.profile.id,
-        );
-      }
       if (_loadedReferralLink != null &&
           _loadedReferralLink!.trim().isNotEmpty) {
         return _loadedReferralLink!.trim();
@@ -104,7 +110,7 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
         return widget.profile.referralLink!.trim();
       }
     }
-    return AppEnvironment.getPeerProfileDeepLink(widget.profile.id);
+    return InviteShareHelper.getReferralUrl('', fallbackId: widget.profile.id);
   }
 
   String? get _effectiveCategory {
@@ -154,69 +160,106 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
     AppSnackBar.showSuccess(context, msg);
   }
 
+  Future<Uint8List?> _captureCardPngBytes() async {
+    try {
+      // Allow frame to render and layout cleanly
+      await WidgetsBinding.instance.endOfFrame;
+      await Future.delayed(const Duration(milliseconds: 100));
+
+      RenderRepaintBoundary? boundary =
+          _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+
+      int attempts = 0;
+      while ((boundary == null || boundary.debugNeedsPaint) && attempts < 10) {
+        await Future.delayed(const Duration(milliseconds: 80));
+        boundary = _cardKey.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
+        attempts++;
+      }
+
+      if (boundary == null || boundary.debugNeedsPaint) {
+        debugPrint(
+            '[ProfileShareCardSheet] Repaint boundary unavailable or dirty after retries');
+        return null;
+      }
+
+      ui.Image image;
+      try {
+        image = await boundary.toImage(pixelRatio: 2.5);
+      } catch (e) {
+        debugPrint(
+            '[ProfileShareCardSheet] Failed to capture at 2.5x ($e), trying 2.0x');
+        image = await boundary.toImage(pixelRatio: 2.0);
+      }
+
+      final byteData =
+          await image.toByteData(format: ui.ImageByteFormat.png);
+      return byteData?.buffer.asUint8List();
+    } catch (e) {
+      debugPrint('[ProfileShareCardSheet] Error capturing card image: $e');
+      return null;
+    }
+  }
+
   Future<void> _onShare() async {
     if (_isSharing) return;
     setState(() => _isSharing = true);
 
     try {
-      final boundary =
-          _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary != null) {
-        final image = await boundary.toImage(pixelRatio: 3.0);
-        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-        if (byteData != null) {
-          final pngBytes = byteData.buffer.asUint8List();
-          final tempDir = await getTemporaryDirectory();
-          final cleanId = widget.profile.id.replaceAll(
-            RegExp(r'[^a-zA-Z0-9]'),
-            '_',
-          );
-          final filePath = '${tempDir.path}/peers_card_$cleanId.png';
-          final file = File(filePath);
-          await file.writeAsBytes(pngBytes);
+      final pngBytes = await _captureCardPngBytes();
+      if (pngBytes != null && pngBytes.isNotEmpty) {
+        final tempDir = await getTemporaryDirectory();
+        final cleanId = widget.profile.id.replaceAll(
+          RegExp(r'[^a-zA-Z0-9]'),
+          '_',
+        );
+        final fileName =
+            'peers_card_${cleanId.isNotEmpty ? cleanId : 'profile'}_${DateTime.now().millisecondsSinceEpoch}.png';
+        final filePath = '${tempDir.path}/$fileName';
+        final file = File(filePath);
+        await file.writeAsBytes(pngBytes, flush: true);
 
-          final title = widget.isOwnProfile
-              ? 'Join me on Peers Global'
-              : 'Connect with ${widget.profile.displayName} on Peers Global';
-          final text = widget.isOwnProfile
-              ? 'Join me on Peers Global - World\'s first community of collaborations! 🚀\n\nJoin using my code to get 7 days full access of Peers Global:\n👉 Invite Code: $_effectiveReferralCode\n\nRegister directly with my invite link:\n🔗 $_shareUrl'
-              : '$title:\n🔗 $_shareUrl';
-
-          await SharePlus.instance.share(
-            ShareParams(
-              files: [XFile(filePath)],
-              text: text,
-              subject: widget.isOwnProfile
-                  ? 'Join ${widget.profile.displayName} on Peers Global'
-                  : '${widget.profile.displayName} - Peers Profile Card',
-            ),
+        if (await file.exists() && await file.length() > 0) {
+          if (mounted) {
+            setState(() => _isSharing = false);
+          }
+          await InviteShareHelper.shareInvite(
+            code: _effectiveReferralCode,
+            referralUrl: _shareUrl,
+            displayName: widget.profile.displayName,
+            isOwn: widget.isOwnProfile,
+            files: [
+              XFile(
+                filePath,
+                mimeType: 'image/png',
+                name: 'peers_profile_card.png',
+              ),
+            ],
           );
           return;
         }
       }
-    } catch (e) {
-      debugPrint('[ProfileShareCardSheet] Error capturing card image: $e');
-    } finally {
+
+      // Fallback if image capture is completely unavailable
       if (mounted) {
         setState(() => _isSharing = false);
       }
+      await InviteShareHelper.shareInvite(
+        code: _effectiveReferralCode,
+        referralUrl: _shareUrl,
+        displayName: widget.profile.displayName,
+        isOwn: widget.isOwnProfile,
+      );
+    } catch (e) {
+      debugPrint('[ProfileShareCardSheet] Error sharing card: $e');
+      if (mounted) {
+        AppSnackBar.showError(context, 'Unable to share profile card: $e');
+      }
+    } finally {
+      if (mounted && _isSharing) {
+        setState(() => _isSharing = false);
+      }
     }
-
-    // Fallback if image capture is unavailable
-    final title = widget.isOwnProfile
-        ? 'Join me on Peers Global'
-        : 'Connect with ${widget.profile.displayName} on Peers Global';
-    final text = widget.isOwnProfile
-        ? 'Join me on Peers Global - World\'s first community of collaborations! 🚀\n\nJoin using my code to get 7 days full access of Peers Global:\n👉 Invite Code: $_effectiveReferralCode\n\nRegister directly with my invite link:\n🔗 $_shareUrl'
-        : '$title:\n🔗 $_shareUrl';
-    await SharePlus.instance.share(
-      ShareParams(
-        text: text,
-        subject: widget.isOwnProfile
-            ? 'Join ${widget.profile.displayName} on Peers Global'
-            : '${widget.profile.displayName} - Peers Profile',
-      ),
-    );
   }
 
   @override
@@ -512,7 +555,7 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
             children: [
               Expanded(
                 child: _buildMetricItem(
-                  'Impact',
+                  'Lives Impacted',
                   profile.lifeImpactedCount.toString(),
                   const Color(0xFF10B981),
                 ),
@@ -644,8 +687,7 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
                     color: AppColor.lightTextTertiary,
                   ),
                 ),
-                if (widget.isOwnProfile &&
-                    _effectiveReferralCode.isNotEmpty) ...[
+                if (_effectiveReferralCode.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -686,22 +728,26 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
         Text(
           value,
           style: TextStyle(
-            fontSize: 12.5,
+            fontSize: 12,
             fontWeight: FontWeight.w500,
             color: color,
           ),
+          textAlign: TextAlign.center,
         ),
         const SizedBox(height: 1.5),
-        Text(
-          label.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 8,
-            fontWeight: FontWeight.w500,
-            color: AppColor.lightTextSecondary,
-            letterSpacing: 0.2,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w500,
+              color: AppColor.lightTextSecondary,
+              letterSpacing: 0,
+            ),
+            textAlign: TextAlign.center,
+            maxLines: 1,
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
         ),
       ],
     );
@@ -711,7 +757,7 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
     return Container(
       width: 1,
       height: 20,
-      margin: const EdgeInsets.symmetric(horizontal: 2),
+      margin: const EdgeInsets.symmetric(horizontal: 0),
       color: AppColor.lightBorder,
     );
   }

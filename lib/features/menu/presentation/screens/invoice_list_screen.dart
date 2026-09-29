@@ -1,8 +1,12 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:unity_app/core/widgets/app_snack_bar.dart';
 import '../../../../core/constants/api_endpoints.dart';
-import '../../../../core/constants/app_environment.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -23,6 +27,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   List<Map<String, dynamic>> _invoices = [];
+  String? _downloadingInvoiceId;
 
   @override
   void initState() {
@@ -75,24 +80,153 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
     }
   }
 
-  Future<void> _downloadPdf(String invoiceId, String? directUrl) async {
+  Future<void> _downloadPdf({
+    required String invoiceId,
+    required String invoiceNumber,
+    String? directUrl,
+  }) async {
+    if (_downloadingInvoiceId != null) return;
+
+    setState(() {
+      _downloadingInvoiceId = invoiceId.isNotEmpty ? invoiceId : invoiceNumber;
+    });
+
     try {
-      String url = '';
-      if (directUrl != null && directUrl.trim().isNotEmpty && directUrl.startsWith('http')) {
-        url = directUrl.trim();
-      } else if (invoiceId.isNotEmpty) {
-        final downloadPath = ApiEndpoints.downloadInvoice(invoiceId);
-        url = downloadPath.startsWith('http')
-            ? downloadPath
-            : '${AppEnvironment.baseUrl}$downloadPath';
+      if (mounted) {
+        AppSnackBar.showInfo(context, 'Downloading invoice $invoiceNumber...');
       }
-      if (url.isNotEmpty) {
-        final uri = Uri.parse(url);
-        if (await canLaunchUrl(uri)) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
+
+      List<int>? fileBytes;
+
+      // 1. Build possible download path
+      String downloadPath = '';
+      if (invoiceId.isNotEmpty) {
+        downloadPath = ApiEndpoints.billingInvoicePdf(invoiceId);
+      } else if (directUrl != null && directUrl.trim().isNotEmpty) {
+        downloadPath = directUrl.trim();
+      }
+
+      if (downloadPath.isEmpty) {
+        throw Exception('Invoice document ID is missing.');
+      }
+
+      // 2. Fetch via DioClient (which includes Bearer token automatically)
+      try {
+        final response = await _dio.dio.get<List<int>>(
+          downloadPath,
+          options: Options(
+            responseType: ResponseType.bytes,
+            headers: {
+              'Accept': 'application/pdf, application/json, */*',
+            },
+            followRedirects: true,
+          ),
+        );
+
+        if (response.data != null && response.data!.isNotEmpty) {
+          final rawBytes = response.data!;
+          // If response is JSON containing a redirect or CDN URL
+          if (rawBytes.length > 4 && rawBytes[0] != 0x25) {
+            // Not '%PDF' magic header
+            try {
+              final jsonStr = utf8.decode(rawBytes);
+              final decoded = jsonDecode(jsonStr);
+              if (decoded is Map<String, dynamic>) {
+                final cdnUrl = decoded['url'] ??
+                    decoded['pdf_url'] ??
+                    decoded['download_url'] ??
+                    decoded['data']?['url'] ??
+                    decoded['data']?['pdf_url'];
+                if (cdnUrl != null && cdnUrl.toString().isNotEmpty) {
+                  final cdnRes = await _dio.dio.get<List<int>>(
+                    cdnUrl.toString(),
+                    options: Options(
+                      responseType: ResponseType.bytes,
+                      followRedirects: true,
+                    ),
+                  );
+                  fileBytes = cdnRes.data;
+                }
+              }
+            } catch (_) {}
+          }
+          fileBytes ??= rawBytes;
+        }
+      } catch (dioErr) {
+        debugPrint('[InvoiceDownload] Primary Dio download failed: $dioErr');
+        if (directUrl != null &&
+            directUrl.isNotEmpty &&
+            directUrl != downloadPath) {
+          final res2 = await _dio.dio.get<List<int>>(
+            directUrl,
+            options: Options(
+              responseType: ResponseType.bytes,
+              followRedirects: true,
+            ),
+          );
+          fileBytes = res2.data;
+        } else {
+          rethrow;
         }
       }
-    } catch (_) {}
+
+      if (fileBytes == null || fileBytes.isEmpty) {
+        throw Exception('Empty invoice file received.');
+      }
+
+      // 3. Save to temporary directory
+      final cleanNumber = invoiceNumber.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+      final fileName = 'invoice_$cleanNumber.pdf';
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/$fileName');
+      await tempFile.writeAsBytes(fileBytes);
+
+      // Attempt to copy to device Downloads directory as well
+      try {
+        Directory? downloadsDir;
+        if (Platform.isAndroid) {
+          final dir = Directory('/storage/emulated/0/Download');
+          if (await dir.exists()) {
+            downloadsDir = dir;
+          }
+        }
+        downloadsDir ??= await getDownloadsDirectory();
+        if (downloadsDir != null && await downloadsDir.exists()) {
+          final publicFile = File('${downloadsDir.path}/$fileName');
+          await publicFile.writeAsBytes(fileBytes);
+        }
+      } catch (_) {}
+
+      if (mounted) {
+        AppSnackBar.showSuccess(
+          context,
+          'Invoice $invoiceNumber downloaded successfully!',
+        );
+      }
+
+      // 4. In-app share & preview sheet
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(tempFile.path, mimeType: 'application/pdf', name: fileName)],
+          text: 'Invoice $invoiceNumber from Peers Global',
+          subject: 'Invoice $invoiceNumber',
+        ),
+      );
+    } catch (e) {
+      debugPrint('[InvoiceDownload] Error downloading invoice: $e');
+      if (mounted) {
+        AppSnackBar.showError(
+          context,
+          'Failed to download invoice. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _downloadingInvoiceId = null;
+        });
+      }
+    }
   }
 
   @override
@@ -205,17 +339,34 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final item = _invoices[index];
-        final id = item['invoice_id']?.toString() ?? item['id']?.toString() ?? '';
-        final number = item['invoice_number']?.toString() ?? item['number']?.toString() ?? 'INV-#${index + 1}';
-        final rawDate = item['due_date']?.toString() ?? item['date']?.toString() ?? item['created_time']?.toString();
-        final date = rawDate != null && rawDate.isNotEmpty ? AppDateFormatter.format(rawDate) : '';
+        final id = item['invoice_id']?.toString() ??
+            item['invoiceId']?.toString() ??
+            item['zoho_invoice_id']?.toString() ??
+            item['id']?.toString() ??
+            '';
+        final number = item['invoice_number']?.toString() ??
+            item['invoiceNumber']?.toString() ??
+            item['number']?.toString() ??
+            'INV-#${index + 1}';
+        final rawDate = item['due_date']?.toString() ??
+            item['date']?.toString() ??
+            item['created_time']?.toString();
+        final date = rawDate != null && rawDate.isNotEmpty
+            ? AppDateFormatter.format(rawDate)
+            : '';
         final currency = item['currency_code']?.toString() ?? 'INR';
         final symbol = currency == 'INR' ? '₹' : '$currency ';
-        final total = item['total']?.toString() ?? item['amount']?.toString() ?? '0';
+        final total = item['total']?.toString() ??
+            item['amount']?.toString() ??
+            '0';
         final amount = '$symbol$total';
         final status = item['status']?.toString().toLowerCase() ?? 'paid';
-        final pdfUrl = item['pdf_url']?.toString() ?? item['invoice_url']?.toString();
+        final pdfUrl = item['pdf_url']?.toString() ??
+            item['invoice_url']?.toString() ??
+            item['download_url']?.toString();
         final hasDownload = (pdfUrl != null && pdfUrl.isNotEmpty) || id.isNotEmpty;
+        final isDownloading = _downloadingInvoiceId != null &&
+            (_downloadingInvoiceId == id || _downloadingInvoiceId == number);
 
         return InvoiceItemCard(
           id: id,
@@ -223,7 +374,14 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
           date: date,
           amount: amount,
           status: status,
-          onDownload: hasDownload ? () => _downloadPdf(id, pdfUrl) : null,
+          isDownloading: isDownloading,
+          onDownload: hasDownload
+              ? () => _downloadPdf(
+                    invoiceId: id,
+                    invoiceNumber: number,
+                    directUrl: pdfUrl,
+                  )
+              : null,
         );
       },
     );

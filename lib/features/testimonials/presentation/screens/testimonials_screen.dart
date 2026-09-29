@@ -41,10 +41,9 @@ class TestimonialsScreen extends StatelessWidget {
           getGivenTestimonialsUseCase: ctx.read<GetGivenTestimonialsUseCase>(),
           getUserTestimonialsUseCase: ctx.read<GetUserTestimonialsUseCase>(),
           getTestimonialsLeaderboardUseCase: ctx.read<GetTestimonialsLeaderboardUseCase>(),
-        )..add(const TestimonialsFetchLeaderboardRequested());
-        if (initialTab != TestimonialTab.received) {
-          bloc.add(TestimonialsTabChanged(initialTab));
-        }
+        )
+          ..add(const TestimonialsFetchLeaderboardRequested())
+          ..add(TestimonialsTabChanged(initialTab));
         return bloc;
       },
       child: _TestimonialsView(isModal: isModal),
@@ -170,12 +169,11 @@ class _TestimonialsViewState extends State<_TestimonialsView> {
                       onTabChanged: (tab) => context.read<TestimonialsBloc>().add(TestimonialsTabChanged(tab)),
                     ),
                   ),
-                  if (activeTab != TestimonialTab.leaderboard)
-                    Positioned(
-                      right: 16,
-                      bottom: 76,
-                      child: AddTestimonialFab(onTap: _openAddTestimonial),
-                    ),
+                  Positioned(
+                    right: 16,
+                    bottom: 76,
+                    child: AddTestimonialFab(onTap: _openAddTestimonial),
+                  ),
                 ],
               );
             },

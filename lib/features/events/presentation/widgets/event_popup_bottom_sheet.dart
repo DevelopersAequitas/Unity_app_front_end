@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../../../core/utils/app_date_formatter.dart';
 import '../../../menu/presentation/screens/circular_detail_screen.dart';
 import '../../../menu/presentation/screens/circulars_screen.dart';
 import '../../data/models/event_popup_model.dart';
@@ -81,45 +82,7 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
 
   String _formatEventDateTime(String? startStr) {
     if (startStr == null || startStr.trim().isEmpty) return '';
-    try {
-      final parts = startStr.trim().split(' ');
-      if (parts.length < 2) return startStr;
-
-      final dateParts = parts[0].split('-');
-      final timeParts = parts[1].split(':');
-
-      final year = int.parse(dateParts[0]);
-      final month = int.parse(dateParts[1]);
-      final day = int.parse(dateParts[2]);
-
-      final hour = int.parse(timeParts[0]);
-      final minute = int.parse(timeParts[1]);
-
-      const months = [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'May',
-        'Jun',
-        'Jul',
-        'Aug',
-        'Sep',
-        'Oct',
-        'Nov',
-        'Dec',
-      ];
-      final monthName = months[month - 1];
-
-      final isAm = hour < 12;
-      final displayHour = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour);
-      final displayMinute = minute.toString().padLeft(2, '0');
-      final period = isAm ? 'AM' : 'PM';
-
-      return '$day $monthName $year  ·  $displayHour:$displayMinute $period';
-    } catch (_) {
-      return startStr;
-    }
+    return AppDateFormatter.formatDateTime(startStr);
   }
 
   @override

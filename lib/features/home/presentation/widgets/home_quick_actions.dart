@@ -95,7 +95,7 @@ class _HomeQuickActionsState extends State<HomeQuickActions> {
       if (widget.onActionSelected != null) {
         widget.onActionSelected!(item.route!);
       } else {
-        Navigator.of(context).pushNamed(item.route!);
+        Navigator.of(context).pushNamed(item.route!, arguments: item.arguments);
       }
       return;
     }

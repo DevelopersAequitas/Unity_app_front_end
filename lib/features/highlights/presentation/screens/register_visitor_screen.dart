@@ -48,7 +48,7 @@ class _RegisterVisitorScreenState extends State<RegisterVisitorScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() {
-      if (_tabController.indexIsChanging && mounted) {
+      if (mounted && _currentIndex != _tabController.index) {
         setState(() => _currentIndex = _tabController.index);
       }
     });
@@ -247,6 +247,7 @@ class _RegisterVisitorScreenState extends State<RegisterVisitorScreen>
           builder: (context, state) {
             return TabBarView(
               controller: _tabController,
+              physics: const NeverScrollableScrollPhysics(),
               children: [
                 RegisterVisitorFormTab(
                   formKey: _formKey,

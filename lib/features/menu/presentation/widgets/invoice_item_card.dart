@@ -9,6 +9,7 @@ class InvoiceItemCard extends StatelessWidget {
   final String amount;
   final String status;
   final VoidCallback? onDownload;
+  final bool isDownloading;
 
   const InvoiceItemCard({
     super.key,
@@ -18,6 +19,7 @@ class InvoiceItemCard extends StatelessWidget {
     required this.amount,
     required this.status,
     this.onDownload,
+    this.isDownloading = false,
   });
 
   @override
@@ -32,124 +34,148 @@ class InvoiceItemCard extends StatelessWidget {
         ? 'Paid'
         : '${status[0].toUpperCase()}${status.substring(1)}';
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColor.lightSurface,
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onDownload,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColor.lightBorder),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: statusBg,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              Icons.receipt_long_outlined,
-              color: statusColor,
-              size: 20,
-            ),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColor.lightSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColor.lightBorder),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        number,
-                        style: AppTypography.bodyLarge.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: AppColor.lightTextPrimary,
-                          fontSize: 14,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: statusBg,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        statusLabel,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          color: statusColor,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (date.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    'Due: $date',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColor.lightTextTertiary,
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
+          child: Row(
             children: [
-              Text(
-                amount,
-                style: AppTypography.titleSmall.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: AppColor.lightTextPrimary,
-                  fontSize: 14.5,
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: statusBg,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.receipt_long_outlined,
+                  color: statusColor,
+                  size: 20,
                 ),
               ),
-              if (onDownload != null) ...[
-                const SizedBox(height: 3),
-                InkWell(
-                  onTap: onDownload,
-                  borderRadius: BorderRadius.circular(4),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
                       children: [
-                        const Icon(
-                          Icons.download_rounded,
-                          size: 13,
-                          color: AppColor.primaryBlue,
+                        Flexible(
+                          child: Text(
+                            number,
+                            style: AppTypography.bodyLarge.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: AppColor.lightTextPrimary,
+                              fontSize: 14,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        const SizedBox(width: 2),
-                        Text(
-                          'PDF',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: AppColor.primaryBlue,
-                            fontWeight: FontWeight.w500,
-                            fontSize: 10.5,
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusBg,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            statusLabel,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                              color: statusColor,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  ),
+                    if (date.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        'Due: $date',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColor.lightTextTertiary,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    amount,
+                    style: AppTypography.titleSmall.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: AppColor.lightTextPrimary,
+                      fontSize: 14.5,
+                    ),
+                  ),
+                  if (isDownloading) ...[
+                    const SizedBox(height: 5),
+                    const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColor.primaryBlue,
+                      ),
+                    ),
+                  ] else if (onDownload != null) ...[
+                    const SizedBox(height: 3),
+                    InkWell(
+                      onTap: onDownload,
+                      borderRadius: BorderRadius.circular(4),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.download_rounded,
+                              size: 13,
+                              color: AppColor.primaryBlue,
+                            ),
+                            const SizedBox(width: 2),
+                            Text(
+                              'PDF',
+                              style: AppTypography.labelSmall.copyWith(
+                                color: AppColor.primaryBlue,
+                                fontWeight: FontWeight.w500,
+                                fontSize: 10.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

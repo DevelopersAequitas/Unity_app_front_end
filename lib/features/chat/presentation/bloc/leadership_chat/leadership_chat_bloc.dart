@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity_app/features/chat/domain/entities/chat_message_entity.dart';
 import '../../../domain/usecases/delete_leadership_message_usecase.dart';
 import '../../../domain/usecases/get_leadership_messages_usecase.dart';
 import '../../../domain/usecases/get_leadership_roster_usecase.dart';
@@ -37,35 +38,46 @@ class LeadershipChatBloc
     InitLeadershipChatEvent event,
     Emitter<LeadershipChatState> emit,
   ) async {
-    emit(state.copyWith(
-      status: LeadershipChatStatus.loading,
-      circleId: event.circleId,
-      circleName: event.circleName,
-    ));
+    emit(
+      state.copyWith(
+        status: LeadershipChatStatus.loading,
+        circleId: event.circleId,
+        circleName: event.circleName,
+      ),
+    );
     try {
       final roster = await getLeadershipRosterUseCase(event.circleId);
-      final messages = await getLeadershipMessagesUseCase(event.circleId,
-          page: 1, perPage: 20);
+      final messages = await getLeadershipMessagesUseCase(
+        event.circleId,
+        page: 1,
+        perPage: 20,
+      );
 
-      emit(state.copyWith(
-        status: LeadershipChatStatus.success,
-        roster: roster,
-        messages: messages,
-        currentPage: 1,
-        hasReachedEnd: messages.length < 20,
-      ));
+      emit(
+        state.copyWith(
+          status: LeadershipChatStatus.success,
+          roster: roster,
+          messages: messages,
+          currentPage: 1,
+          hasReachedEnd: messages.length < 20,
+        ),
+      );
 
-      final unreadIds =
-          messages.where((m) => !m.isRead).map((m) => m.id).toList();
+      final unreadIds = messages
+          .where((m) => !m.isRead)
+          .map((m) => m.id)
+          .toList();
       if (unreadIds.isNotEmpty) {
         markLeadershipMessagesReadUseCase(event.circleId, unreadIds);
       }
       _startSyncTimer();
     } catch (e) {
-      emit(state.copyWith(
-        status: LeadershipChatStatus.error,
-        errorMessage: e.toString(),
-      ));
+      emit(
+        state.copyWith(
+          status: LeadershipChatStatus.error,
+          errorMessage: e.toString(),
+        ),
+      );
     }
   }
 
@@ -85,38 +97,84 @@ class LeadershipChatBloc
     if (state.circleId.isEmpty || state.isSending) return;
 
     try {
-      final latestMessages = await getLeadershipMessagesUseCase(state.circleId,
-          page: 1, perPage: 20);
-      if (latestMessages.isEmpty) return;
+      final latestMessages = await getLeadershipMessagesUseCase(
+        state.circleId,
+        page: 1,
+        perPage: 20,
+      );
+      if (latestMessages.isEmpty) {
+        if (state.messages.isNotEmpty) {
+          emit(state.copyWith(messages: const []));
+        }
+        return;
+      }
 
-      final existingIds = state.messages.map((m) => m.id).toSet();
-      final newItems =
-          latestMessages.where((m) => !existingIds.contains(m.id)).toList();
+      final existingIds = state.messages
+          .map((m) => m.id)
+          .where((id) => id.isNotEmpty)
+          .toSet();
+      final newItems = latestMessages
+          .where((m) => !existingIds.contains(m.id))
+          .toList();
 
-      final latestMap = {for (var m in latestMessages) m.id: m};
+      final latestMap = {
+        for (var m in latestMessages)
+          if (m.id.isNotEmpty) m.id: m,
+      };
+
+      DateTime? oldestPage1Time;
+      for (final m in latestMessages) {
+        if (oldestPage1Time == null || m.createdAt.isBefore(oldestPage1Time)) {
+          oldestPage1Time = m.createdAt;
+        }
+      }
+
       bool hasReadStatusChange = false;
-      final updatedExisting = state.messages.map((m) {
+      bool hasDeletedMessages = false;
+      final updatedExisting = <ChatMessageEntity>[];
+
+      for (final m in state.messages) {
+        if (m.id.isEmpty || m.id.startsWith('temp_')) {
+          updatedExisting.add(m);
+          continue;
+        }
+
         if (latestMap.containsKey(m.id)) {
           final refreshed = latestMap[m.id]!;
           if (refreshed.isRead != m.isRead ||
               refreshed.readCount != m.readCount ||
               refreshed.isReadByMe != m.isReadByMe) {
             hasReadStatusChange = true;
-            return m.copyWith(
-              isRead: refreshed.isRead,
-              readCount: refreshed.readCount,
-              isReadByMe: refreshed.isReadByMe,
+            updatedExisting.add(
+              m.copyWith(
+                isRead: refreshed.isRead,
+                readCount: refreshed.readCount,
+                isReadByMe: refreshed.isReadByMe,
+              ),
             );
+          } else {
+            updatedExisting.add(m);
+          }
+        } else {
+          final wasCoveredByPage1 =
+              latestMessages.length < 20 ||
+              (oldestPage1Time != null &&
+                  !m.createdAt.isBefore(oldestPage1Time));
+          if (wasCoveredByPage1) {
+            hasDeletedMessages = true;
+          } else {
+            updatedExisting.add(m);
           }
         }
-        return m;
-      }).toList();
+      }
 
-      if (newItems.isNotEmpty || hasReadStatusChange) {
+      if (newItems.isNotEmpty || hasDeletedMessages || hasReadStatusChange) {
         final merged = [...newItems, ...updatedExisting];
         emit(state.copyWith(messages: merged));
-        final unreadIds =
-            newItems.where((m) => !m.isRead).map((m) => m.id).toList();
+        final unreadIds = newItems
+            .where((m) => !m.isRead)
+            .map((m) => m.id)
+            .toList();
         if (unreadIds.isNotEmpty) {
           markLeadershipMessagesReadUseCase(state.circleId, unreadIds);
         }
@@ -138,12 +196,14 @@ class LeadershipChatBloc
         perPage: 20,
       );
       final all = event.isInitial ? newMsgs : [...state.messages, ...newMsgs];
-      emit(state.copyWith(
-        messages: all,
-        currentPage: nextPage,
-        hasReachedEnd: newMsgs.length < 20,
-        isLoadingMore: false,
-      ));
+      emit(
+        state.copyWith(
+          messages: all,
+          currentPage: nextPage,
+          hasReachedEnd: newMsgs.length < 20,
+          isLoadingMore: false,
+        ),
+      );
     } catch (_) {
       emit(state.copyWith(isLoadingMore: false));
     }
@@ -163,11 +223,13 @@ class LeadershipChatBloc
         replyToMessageId: event.replyToMessageId ?? state.quotedReply?.id,
         filePath: event.filePath,
       );
-      emit(state.copyWith(
-        isSending: false,
-        clearQuotedReply: true,
-        messages: [msg, ...state.messages],
-      ));
+      emit(
+        state.copyWith(
+          isSending: false,
+          clearQuotedReply: true,
+          messages: [msg, ...state.messages],
+        ),
+      );
     } catch (e) {
       emit(state.copyWith(isSending: false, errorMessage: e.toString()));
     }
@@ -177,10 +239,12 @@ class LeadershipChatBloc
     SetLeadershipQuotedReplyEvent event,
     Emitter<LeadershipChatState> emit,
   ) {
-    emit(state.copyWith(
-      quotedReply: event.quotedMessage,
-      clearQuotedReply: event.quotedMessage == null,
-    ));
+    emit(
+      state.copyWith(
+        quotedReply: event.quotedMessage,
+        clearQuotedReply: event.quotedMessage == null,
+      ),
+    );
   }
 
   Future<void> _onDeleteLeadershipMessage(
@@ -194,8 +258,9 @@ class LeadershipChatBloc
         forEveryone: event.forEveryone,
       );
       if (ok) {
-        final updated =
-            state.messages.where((m) => m.id != event.messageId).toList();
+        final updated = state.messages
+            .where((m) => m.id != event.messageId)
+            .toList();
         emit(state.copyWith(messages: updated));
       }
     } catch (e) {

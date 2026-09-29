@@ -39,7 +39,7 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _initUserId());
   }
 
@@ -83,7 +83,6 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView>
               final latest = state.latestMilestone;
               final lifeCount = latest?.lifeImpactBadges.length ?? 0;
               final introCount = latest?.memberIntroBadges.length ?? 0;
-              final coinsCount = latest?.coinsBadges.length ?? 0;
 
               return Container(
                 color: isDark ? AppColor.darkBackground : AppColor.lightBackground,
@@ -100,7 +99,6 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView>
                   tabs: [
                     Tab(text: 'Lives Impacted ($lifeCount)'),
                     Tab(text: 'Peers Introduced ($introCount)'),
-                    Tab(text: 'Coins Earned ($coinsCount)'),
                   ],
                 ),
               );
@@ -135,7 +133,6 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView>
           final latest = state.latestMilestone;
           final lifeBadges = latest?.lifeImpactBadges ?? [];
           final introBadges = latest?.memberIntroBadges ?? [];
-          final coinsBadges = latest?.coinsBadges ?? [];
 
           return RefreshIndicator(
             color: AppColor.primaryBlue,
@@ -153,7 +150,6 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView>
               children: [
                 _buildBadgeList(lifeBadges, 'No Lives Impacted badges earned yet.'),
                 _buildBadgeList(introBadges, 'No Peers Introduced badges earned yet.'),
-                _buildBadgeList(coinsBadges, 'No Coins Earned badges earned yet.'),
               ],
             ),
           );

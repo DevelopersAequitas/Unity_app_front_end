@@ -17,11 +17,17 @@ class FeaturedEventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final timeStr = (event.displayTime != null && event.displayTime!.isNotEmpty)
-        ? event.displayTime!
-        : (event.startAt != null
-              ? AppDateFormatter.formatDateTime(event.startAt)
-              : '');
+    final dt = event.startAt;
+    final formattedStr = AppDateFormatter.formatEventDateTime(dt, event.endAt);
+    final timeStr = formattedStr.isNotEmpty && formattedStr != '—'
+        ? formattedStr
+        : [
+            if (event.displayDate?.trim().isNotEmpty == true) event.displayDate!.trim(),
+            if (event.displayTime?.trim().isNotEmpty == true)
+              event.displayTime!.trim()
+            else if (event.formattedStartAt?.trim().isNotEmpty == true)
+              event.formattedStartAt!.trim(),
+          ].join(' · ');
 
     return InkWell(
       onTap: onTap,

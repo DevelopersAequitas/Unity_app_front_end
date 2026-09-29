@@ -1,6 +1,7 @@
 import '../../../highlights/domain/entities/introduced_peer_entity.dart';
 import '../../../home/domain/entities/timeline_item_entity.dart';
 import '../../../profile/domain/entities/profile_entity.dart';
+import '../../domain/entities/bookmarked_peers_result.dart';
 import '../../domain/entities/geo_peer_entity.dart';
 import '../../domain/entities/match_peer_entity.dart';
 import '../../domain/entities/peer_entity.dart';
@@ -318,24 +319,31 @@ class PeersRepositoryImpl implements PeersRepository {
   }
 
   @override
-  Future<List<PeerEntity>> getBookmarkedPeers({
+  Future<BookmarkedPeersResult> getBookmarkedPeers({
     int page = 1,
-    int limit = 20,
+    int limit = 15,
   }) async {
     try {
-      final models = await remoteDataSource.getBookmarkedPeers(
+      final modelResult = await remoteDataSource.getBookmarkedPeers(
         page: page,
         limit: limit,
       );
-      if (page == 1 && localDataSource != null && models.isNotEmpty) {
-        await localDataSource!.cacheBookmarkedPeers(models.map((m) => m.toJson()).toList());
+      if (page == 1 && localDataSource != null && modelResult.peers.isNotEmpty) {
+        await localDataSource!.cacheBookmarkedPeers(
+          modelResult.peers.map((m) => m.toJson()).toList(),
+        );
       }
-      return models.map((m) => m.toEntity()).toList();
+      return modelResult.toEntity();
     } catch (_) {
       if (page == 1 && localDataSource != null) {
         final cached = await localDataSource!.getCachedBookmarkedPeers();
         if (cached.isNotEmpty) {
-          return cached.map((m) => m.toEntity()).toList();
+          return BookmarkedPeersResult(
+            peers: cached.map((m) => m.toEntity()).toList(),
+            total: cached.length,
+            currentPage: 1,
+            lastPage: 1,
+          );
         }
       }
       rethrow;

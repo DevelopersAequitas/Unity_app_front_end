@@ -55,6 +55,62 @@ class EventRegistrationEntity extends Equatable {
     this.invoicePdfUrl,
   });
 
+  EventRegistrationEntity copyWith({
+    String? registrationId,
+    String? eventId,
+    String? occurrenceId,
+    String? eventTitle,
+    DateTime? startAt,
+    DateTime? endAt,
+    String? location,
+    String? status,
+    bool? paymentRequired,
+    String? paymentStatus,
+    String? paymentGateway,
+    String? paymentUrl,
+    String? checkoutUrl,
+    String? razorpayOrderId,
+    String? qrCodeUrl,
+    String? qrToken,
+    String? attendeeName,
+    String? attendeeEmail,
+    String? attendeePhone,
+    String? attendeeCompany,
+    String? attendeeDesignation,
+    String? ticketPrice,
+    String? currency,
+    String? zohoInvoiceNumber,
+    String? invoicePdfUrl,
+  }) {
+    return EventRegistrationEntity(
+      registrationId: registrationId ?? this.registrationId,
+      eventId: eventId ?? this.eventId,
+      occurrenceId: occurrenceId ?? this.occurrenceId,
+      eventTitle: eventTitle ?? this.eventTitle,
+      startAt: startAt ?? this.startAt,
+      endAt: endAt ?? this.endAt,
+      location: location ?? this.location,
+      status: status ?? this.status,
+      paymentRequired: paymentRequired ?? this.paymentRequired,
+      paymentStatus: paymentStatus ?? this.paymentStatus,
+      paymentGateway: paymentGateway ?? this.paymentGateway,
+      paymentUrl: paymentUrl ?? this.paymentUrl,
+      checkoutUrl: checkoutUrl ?? this.checkoutUrl,
+      razorpayOrderId: razorpayOrderId ?? this.razorpayOrderId,
+      qrCodeUrl: qrCodeUrl ?? this.qrCodeUrl,
+      qrToken: qrToken ?? this.qrToken,
+      attendeeName: attendeeName ?? this.attendeeName,
+      attendeeEmail: attendeeEmail ?? this.attendeeEmail,
+      attendeePhone: attendeePhone ?? this.attendeePhone,
+      attendeeCompany: attendeeCompany ?? this.attendeeCompany,
+      attendeeDesignation: attendeeDesignation ?? this.attendeeDesignation,
+      ticketPrice: ticketPrice ?? this.ticketPrice,
+      currency: currency ?? this.currency,
+      zohoInvoiceNumber: zohoInvoiceNumber ?? this.zohoInvoiceNumber,
+      invoicePdfUrl: invoicePdfUrl ?? this.invoicePdfUrl,
+    );
+  }
+
   bool get isConfirmed =>
       paymentStatus?.toLowerCase() == 'paid' ||
       paymentStatus?.toLowerCase() == 'success' ||

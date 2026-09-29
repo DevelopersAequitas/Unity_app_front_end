@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_error_view.dart';
+import '../../../../core/widgets/app_highlight_wrapper.dart';
 import '../../../home/domain/entities/timeline_author_entity.dart';
 import '../../../home/presentation/bloc/home_bloc.dart';
 import '../../../home/presentation/bloc/home_event.dart';
@@ -15,10 +16,85 @@ import '../bloc/profile_posts_state.dart';
 import '../bloc/profile_saved_posts_bloc.dart';
 import '../bloc/profile_saved_posts_event.dart';
 
-class ProfilePostsTab extends StatelessWidget {
+class ProfilePostsTab extends StatefulWidget {
   final ScrollController? scrollController;
+  final String? highlightPostId;
+  final bool openComments;
 
-  const ProfilePostsTab({super.key, this.scrollController});
+  const ProfilePostsTab({
+    super.key,
+    this.scrollController,
+    this.highlightPostId,
+    this.openComments = false,
+  });
+
+  @override
+  State<ProfilePostsTab> createState() => _ProfilePostsTabState();
+}
+
+class _ProfilePostsTabState extends State<ProfilePostsTab> {
+  final Map<String, GlobalKey> _postKeys = {};
+  bool _hasScrolledToTarget = false;
+
+  void _checkAndScrollToHighlightPost(List<dynamic> posts) {
+    if (_hasScrolledToTarget ||
+        widget.highlightPostId == null ||
+        widget.highlightPostId!.isEmpty) {
+      return;
+    }
+
+    final targetIndex = posts.indexWhere(
+      (p) => p.id.toString() == widget.highlightPostId,
+    );
+    if (targetIndex == -1) return;
+
+    final key = _postKeys[widget.highlightPostId];
+    if (key == null || key.currentContext == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _checkAndScrollToHighlightPost(posts);
+      });
+      return;
+    }
+
+    _hasScrolledToTarget = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
+
+      final currentCtx = key.currentContext;
+      if (currentCtx != null && currentCtx.mounted) {
+        Scrollable.ensureVisible(
+          currentCtx,
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeInOutCubic,
+          alignment: 0.15,
+        );
+
+        if (widget.openComments) {
+          await Future.delayed(const Duration(milliseconds: 350));
+          if (!mounted) return;
+          final targetPost = posts.firstWhere(
+            (p) => p.id.toString() == widget.highlightPostId,
+          );
+          PostCommentsBottomSheet.show(
+            context,
+            postId: targetPost.id,
+            totalComments: targetPost.commentsCount,
+            onCommentAdded: () {
+              context
+                  .read<ProfilePostsBloc>()
+                  .add(ProfilePostCommentCountIncremented(targetPost.id));
+              try {
+                context
+                    .read<ProfileSavedPostsBloc>()
+                    .add(ProfileSavedPostCommentCountIncremented(targetPost.id));
+              } catch (_) {}
+            },
+          );
+        }
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +145,10 @@ class ProfilePostsTab extends StatelessWidget {
           );
         }
 
+        if (widget.highlightPostId != null) {
+          _checkAndScrollToHighlightPost(state.posts);
+        }
+
         return ListView.separated(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -106,71 +186,92 @@ class ProfilePostsTab extends StatelessWidget {
                     ),
                   )
                 : rawPost;
-            return TimelineCard(
-              item: post,
-              autoPlay: false,
-              onLikeTap: () {
-                final currentLiked = post.isLikedByMe;
-                final newLiked = !currentLiked;
-                final newCount = (post.likesCount + (newLiked ? 1 : -1)).clamp(0, 9999999);
-                context.read<ProfilePostsBloc>().add(ProfilePostLikeToggled(post.id));
-                try {
-                  context.read<HomeBloc>().add(
-                    HomePostLikeSyncRequested(
-                      postId: post.id,
-                      isLiked: newLiked,
-                      likesCount: newCount,
-                    ),
-                  );
-                } catch (_) {}
-                try {
-                  context.read<ProfileSavedPostsBloc>().add(
-                    ProfileSavedPostLikeSyncRequested(
-                      postId: post.id,
-                      isLiked: newLiked,
-                      likesCount: newCount,
-                    ),
-                  );
-                } catch (_) {}
-              },
-              onSaveTap: () {
-                final newSaved = !post.isSaved;
-                context.read<ProfilePostsBloc>().add(ProfilePostSaveToggled(post.id));
-                try {
-                  context.read<HomeBloc>().add(
-                    HomePostSaveSyncRequested(
-                      postId: post.id,
-                      isSaved: newSaved,
-                    ),
-                  );
-                } catch (_) {}
-                try {
-                  context.read<ProfileSavedPostsBloc>().add(
-                    ProfileSavedPostSaveSyncRequested(
-                      postId: post.id,
-                      isSaved: newSaved,
-                    ),
-                  );
-                } catch (_) {}
-              },
-              onCommentTap: () {
-                PostCommentsBottomSheet.show(
-                  context,
-                  postId: post.id,
-                  totalComments: post.commentsCount,
-                  onCommentAdded: () {
-                    context
-                        .read<ProfilePostsBloc>()
-                        .add(ProfilePostCommentCountIncremented(post.id));
-                    try {
-                      context
-                          .read<ProfileSavedPostsBloc>()
-                          .add(ProfileSavedPostCommentCountIncremented(post.id));
-                    } catch (_) {}
-                  },
-                );
-              },
+
+            final isTargetPost = widget.highlightPostId != null &&
+                post.id.toString() == widget.highlightPostId;
+            final itemKey = _postKeys.putIfAbsent(
+              post.id.toString(),
+              () => GlobalKey(),
             );
+
+            Widget card = Container(
+              key: itemKey,
+              child: TimelineCard(
+                item: post,
+                autoPlay: false,
+                onLikeTap: () {
+                  final currentLiked = post.isLikedByMe;
+                  final newLiked = !currentLiked;
+                  final newCount = (post.likesCount + (newLiked ? 1 : -1)).clamp(0, 9999999);
+                  context.read<ProfilePostsBloc>().add(ProfilePostLikeToggled(post.id));
+                  try {
+                    context.read<HomeBloc>().add(
+                      HomePostLikeSyncRequested(
+                        postId: post.id,
+                        isLiked: newLiked,
+                        likesCount: newCount,
+                      ),
+                    );
+                  } catch (_) {}
+                  try {
+                    context.read<ProfileSavedPostsBloc>().add(
+                      ProfileSavedPostLikeSyncRequested(
+                        postId: post.id,
+                        isLiked: newLiked,
+                        likesCount: newCount,
+                      ),
+                    );
+                  } catch (_) {}
+                },
+                onSaveTap: () {
+                  final newSaved = !post.isSaved;
+                  context.read<ProfilePostsBloc>().add(ProfilePostSaveToggled(post.id));
+                  try {
+                    context.read<HomeBloc>().add(
+                      HomePostSaveSyncRequested(
+                        postId: post.id,
+                        isSaved: newSaved,
+                      ),
+                    );
+                  } catch (_) {}
+                  try {
+                    context.read<ProfileSavedPostsBloc>().add(
+                      ProfileSavedPostSaveSyncRequested(
+                        postId: post.id,
+                        isSaved: newSaved,
+                      ),
+                    );
+                  } catch (_) {}
+                },
+                onCommentTap: () {
+                  PostCommentsBottomSheet.show(
+                    context,
+                    postId: post.id,
+                    totalComments: post.commentsCount,
+                    onCommentAdded: () {
+                      context
+                          .read<ProfilePostsBloc>()
+                          .add(ProfilePostCommentCountIncremented(post.id));
+                      try {
+                        context
+                            .read<ProfileSavedPostsBloc>()
+                            .add(ProfileSavedPostCommentCountIncremented(post.id));
+                      } catch (_) {}
+                    },
+                  );
+                },
+              ),
+            );
+
+            if (isTargetPost) {
+              card = AppHighlightWrapper(
+                isHighlighted: true,
+                borderRadius: BorderRadius.circular(10),
+                child: card,
+              );
+            }
+
+            return card;
           },
         );
       },

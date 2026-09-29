@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -45,8 +47,24 @@ class TestimonialOptionsSheet extends StatelessWidget {
 
   void _onViewProfile(BuildContext context) {
     Navigator.pop(context);
-    final peerId = testimonial.fromUserId ?? testimonial.toUserId;
-    if (peerId != null && peerId.isNotEmpty) {
+    String? currentUserId;
+    try {
+      currentUserId = context.read<ProfileBloc>().state.profile?.id;
+    } catch (_) {}
+
+    final isGiven = tabType.toLowerCase().contains('given');
+    String? peerId;
+    if (isGiven) {
+      peerId = (testimonial.toUserId != null && testimonial.toUserId != currentUserId)
+          ? testimonial.toUserId
+          : (testimonial.fromUserId != currentUserId ? testimonial.fromUserId : null);
+    } else {
+      peerId = (testimonial.fromUserId != null && testimonial.fromUserId != currentUserId)
+          ? testimonial.fromUserId
+          : (testimonial.toUserId != currentUserId ? testimonial.toUserId : null);
+    }
+
+    if (peerId != null && peerId.isNotEmpty && peerId != currentUserId) {
       Navigator.pushNamed(context, AppRoutes.peerProfile, arguments: peerId);
     }
   }

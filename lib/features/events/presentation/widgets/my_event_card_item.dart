@@ -91,7 +91,7 @@ class MyEventCardItem extends StatelessWidget {
                         const SizedBox(height: 4),
                         if (item.startAt != null)
                           Text(
-                            AppDateFormatter.formatDateTime(item.startAt),
+                            AppDateFormatter.formatEventDateTime(item.startAt, item.endAt),
                             style: AppTypography.bodySmall.copyWith(
                               color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
                             ),

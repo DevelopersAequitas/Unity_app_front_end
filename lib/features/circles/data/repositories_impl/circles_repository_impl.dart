@@ -88,7 +88,6 @@ class CirclesRepositoryImpl implements CirclesRepository {
 
   @override
   Future<CircleJoinRequestEntity> submitJoinRequest({
-    required String circleId,
     required String reason,
     dynamic categoryId,
     dynamic level4CategoryId,
@@ -96,7 +95,6 @@ class CirclesRepositoryImpl implements CirclesRepository {
     String? customCategoryName,
   }) async {
     return await remoteDataSource.submitJoinRequest(
-      circleId: circleId,
       reason: reason,
       categoryId: categoryId,
       level4CategoryId: level4CategoryId,

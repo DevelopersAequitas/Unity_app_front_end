@@ -29,6 +29,10 @@ class AddReferralBloc extends Bloc<AddReferralEvent, AddReferralState> {
       emit(state.copyWith(referralOf: event.referralOf));
     });
 
+    on<AddReferralCompanyChanged>((event, emit) {
+      emit(state.copyWith(companyName: event.company));
+    });
+
     on<AddReferralPhoneChanged>((event, emit) {
       emit(state.copyWith(phone: event.phone));
     });
@@ -69,12 +73,13 @@ class AddReferralBloc extends Bloc<AddReferralEvent, AddReferralState> {
         toUserId: state.selectedPeer!.id,
         referralType: state.referralType,
         referralDate: state.referralDate,
-        referralOf: state.referralOf,
-        phone: state.phone,
-        email: state.email,
-        address: state.address,
+        referralOf: state.referralOf.trim(),
+        companyName: state.companyName.trim().isNotEmpty ? state.companyName.trim() : null,
+        phone: state.phone.trim().isNotEmpty ? state.phone.trim() : null,
+        email: state.email.trim().isNotEmpty ? state.email.trim() : null,
+        address: state.address.trim().isNotEmpty ? state.address.trim() : null,
         hotValue: state.hotValue,
-        remarks: state.remarks,
+        remarks: state.remarks.trim().isNotEmpty ? state.remarks.trim() : null,
       );
 
       final result = await createReferralUseCase(params);

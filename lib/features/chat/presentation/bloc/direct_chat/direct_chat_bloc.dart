@@ -171,7 +171,12 @@ class DirectChatBloc extends Bloc<DirectChatEvent, DirectChatState> {
       } catch (_) {}
 
       if (latestMessages.isEmpty) {
-        if (isPeerTyping != state.isPeerTyping) {
+        if (state.messages.isNotEmpty) {
+          emit(state.copyWith(
+            messages: const [],
+            isPeerTyping: isPeerTyping,
+          ));
+        } else if (isPeerTyping != state.isPeerTyping) {
           emit(state.copyWith(isPeerTyping: isPeerTyping));
         }
         return;
@@ -188,25 +193,51 @@ class DirectChatBloc extends Bloc<DirectChatEvent, DirectChatState> {
         for (var m in latestMessages)
           if (m.id.isNotEmpty) m.id: m
       };
+
+      DateTime? oldestPage1Time;
+      for (final m in latestMessages) {
+        if (oldestPage1Time == null || m.createdAt.isBefore(oldestPage1Time)) {
+          oldestPage1Time = m.createdAt;
+        }
+      }
+
       bool hasReadStatusChange = false;
-      final updatedExisting = state.messages.map((m) {
+      bool hasDeletedMessages = false;
+      final updatedExisting = <ChatMessageEntity>[];
+
+      for (final m in state.messages) {
+        if (m.id.isEmpty || m.id.startsWith('temp_')) {
+          updatedExisting.add(m);
+          continue;
+        }
+
         if (latestMap.containsKey(m.id)) {
           final refreshed = latestMap[m.id]!;
           if (refreshed.isRead != m.isRead ||
               refreshed.readCount != m.readCount ||
               refreshed.isReadByMe != m.isReadByMe) {
             hasReadStatusChange = true;
-            return m.copyWith(
+            updatedExisting.add(m.copyWith(
               isRead: refreshed.isRead,
               readCount: refreshed.readCount,
               isReadByMe: refreshed.isReadByMe,
-            );
+            ));
+          } else {
+            updatedExisting.add(m);
+          }
+        } else {
+          final wasCoveredByPage1 = latestMessages.length < 50 ||
+              (oldestPage1Time != null && !m.createdAt.isBefore(oldestPage1Time));
+          if (wasCoveredByPage1) {
+            hasDeletedMessages = true;
+          } else {
+            updatedExisting.add(m);
           }
         }
-        return m;
-      }).toList();
+      }
 
       if (newItems.isNotEmpty ||
+          hasDeletedMessages ||
           hasReadStatusChange ||
           isPeerTyping != state.isPeerTyping) {
         final merged = _sortMessages([...newItems, ...updatedExisting]);

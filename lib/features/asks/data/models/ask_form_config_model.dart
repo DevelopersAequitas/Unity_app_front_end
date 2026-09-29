@@ -103,7 +103,11 @@ class AskFormConfigModel extends AskFormConfigEntity {
     super.groups,
   });
 
-  factory AskFormConfigModel.fromJson(Map<String, dynamic> json) {
+  factory AskFormConfigModel.fromJson(Map<String, dynamic> rawJson) {
+    final json = (rawJson['data'] is Map<String, dynamic>)
+        ? rawJson['data'] as Map<String, dynamic>
+        : rawJson;
+
     AskFlowModel? flowModel;
     if (json['flow'] is Map<String, dynamic>) {
       flowModel = AskFlowModel.fromJson(json['flow'] as Map<String, dynamic>);

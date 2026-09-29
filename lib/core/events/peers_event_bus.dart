@@ -44,6 +44,12 @@ class PeerBookmarkToggledEvent extends PeerBusEvent {
   const PeerBookmarkToggledEvent({required this.peerId, required this.isBookmarked});
 }
 
+class PeerBookmarkCountSyncedEvent extends PeerBusEvent {
+  final int totalCount;
+
+  const PeerBookmarkCountSyncedEvent({required this.totalCount});
+}
+
 class PeerBlockedEvent extends PeerBusEvent {
   final String peerId;
   const PeerBlockedEvent({required this.peerId});

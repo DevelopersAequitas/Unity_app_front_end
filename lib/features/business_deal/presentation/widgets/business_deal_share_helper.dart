@@ -21,14 +21,15 @@ class BusinessDealShareHelper {
     String? currentUserName,
     String tabType = 'received',
   }) async {
-    final peerId = deal.fromUserId ?? deal.toUserId;
+    final isReceived = tabType.toLowerCase() == 'received';
+    final peerId = isReceived
+        ? (deal.fromUserId ?? deal.toUserId)
+        : (deal.toUserId ?? deal.fromUserId);
     final link = AppEnvironment.getBusinessDealDeepLink(
       dealId: deal.id,
       peerId: peerId,
       tab: tabType,
     );
-
-    final isReceived = tabType.toLowerCase() == 'received';
     final typeLabel = isReceived ? 'Received from' : 'Given to';
     final peerName = deal.peerName;
     final subtitle = deal.subtitle;

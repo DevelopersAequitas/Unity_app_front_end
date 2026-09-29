@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity_app/features/asks/domain/entities/ask_item_entity.dart';
+import 'package:unity_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:unity_app/features/home/presentation/screens/brand_partner_details_screen.dart';
 import 'package:unity_app/features/peers/domain/entities/peer_entity.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
@@ -52,10 +53,13 @@ import '../../features/circles/presentation/screens/join_request_status_screen.d
 import '../../features/membership/presentation/screens/membership_paywall_screen.dart';
 import '../../features/testimonials/presentation/screens/add_testimonial_screen.dart';
 import '../../features/testimonials/presentation/screens/peer_testimonials_screen.dart';
+import '../../features/testimonials/presentation/bloc/testimonials_event.dart';
 import '../../features/testimonials/presentation/screens/testimonials_screen.dart';
+import '../../features/business_deal/presentation/bloc/business_deals_event.dart';
 import '../../features/business_deal/presentation/screens/add_business_deal_screen.dart';
 import '../../features/business_deal/presentation/screens/business_deals_screen.dart';
 import '../../features/business_deal/presentation/screens/peer_business_deals_screen.dart';
+import '../../features/referrals/presentation/bloc/referrals_event.dart';
 import '../../features/referrals/presentation/screens/add_referral_screen.dart';
 import '../../features/referrals/presentation/screens/contact_invitations_history_screen.dart';
 import '../../features/referrals/presentation/screens/invite_contacts_screen.dart';
@@ -376,36 +380,80 @@ class AppRouter {
           peerId = settings.arguments.toString();
         }
         return MaterialPageRoute(
-          builder: (context) => BlocProvider(
-            create: (ctx) => PeerProfileBloc(
-              getMemberProfileUseCase: ctx.read<GetMemberProfileUseCase>(),
-              getMemberPostsUseCase: ctx.read<GetMemberPostsUseCase>(),
-              getMemberIntroducedPeersUseCase: ctx
-                  .read<GetMemberIntroducedPeersUseCase>(),
-              followUserUseCase: ctx.read<FollowUserUseCase>(),
-              unfollowUserUseCase: ctx.read<UnfollowUserUseCase>(),
-              sendConnectionRequestUseCase: ctx
-                  .read<SendConnectionRequestUseCase>(),
-              cancelSentConnectionRequestUseCase: ctx
-                  .read<CancelSentConnectionRequestUseCase>(),
-              togglePeerBookmarkUseCase: ctx.read<TogglePeerBookmarkUseCase>(),
-              removeConnectionUseCase: ctx.read<RemoveConnectionUseCase>(),
-              togglePostLikeUseCase: ctx.read<TogglePostLikeUseCase>(),
-              togglePostSaveUseCase: ctx.read<TogglePostSaveUseCase>(),
-              blockPeerUseCase: ctx.read<BlockPeerUseCase>(),
-              unblockPeerUseCase: ctx.read<UnblockPeerUseCase>(),
-              getPeerBlockStatusUseCase: ctx.read<GetPeerBlockStatusUseCase>(),
-            ),
-            child: PeerProfileScreen(
-              peerId: peerId,
-              initialHighlightPostId: highlightPostId,
-            ),
-          ),
+          builder: (context) {
+            final profile = context.read<ProfileBloc>().state.profile;
+            final currentUserId =
+                profile?.id ?? context.read<AuthBloc>().state.user?.id;
+            final currentRefCode = profile?.referralCode?.trim();
+            final trimmedPeerId = peerId.trim();
+
+            final isSelf = trimmedPeerId.isNotEmpty &&
+                (trimmedPeerId == currentUserId ||
+                    (currentRefCode != null &&
+                        currentRefCode.isNotEmpty &&
+                        trimmedPeerId.toLowerCase() ==
+                            currentRefCode.toLowerCase()));
+
+            if (isSelf) {
+              return ProfileScreen(
+                highlightPostId: highlightPostId,
+              );
+            }
+
+            return BlocProvider(
+              create: (ctx) => PeerProfileBloc(
+                getMemberProfileUseCase: ctx.read<GetMemberProfileUseCase>(),
+                getMemberPostsUseCase: ctx.read<GetMemberPostsUseCase>(),
+                getMemberIntroducedPeersUseCase: ctx
+                    .read<GetMemberIntroducedPeersUseCase>(),
+                followUserUseCase: ctx.read<FollowUserUseCase>(),
+                unfollowUserUseCase: ctx.read<UnfollowUserUseCase>(),
+                sendConnectionRequestUseCase: ctx
+                    .read<SendConnectionRequestUseCase>(),
+                cancelSentConnectionRequestUseCase: ctx
+                    .read<CancelSentConnectionRequestUseCase>(),
+                togglePeerBookmarkUseCase: ctx.read<TogglePeerBookmarkUseCase>(),
+                removeConnectionUseCase: ctx.read<RemoveConnectionUseCase>(),
+                togglePostLikeUseCase: ctx.read<TogglePostLikeUseCase>(),
+                togglePostSaveUseCase: ctx.read<TogglePostSaveUseCase>(),
+                blockPeerUseCase: ctx.read<BlockPeerUseCase>(),
+                unblockPeerUseCase: ctx.read<UnblockPeerUseCase>(),
+                getPeerBlockStatusUseCase: ctx.read<GetPeerBlockStatusUseCase>(),
+              ),
+              child: PeerProfileScreen(
+                peerId: peerId,
+                initialHighlightPostId: highlightPostId,
+              ),
+            );
+          },
           settings: settings,
         );
       case AppRoutes.profile:
+        bool highlightMembership = false;
+        String? highlightPostId;
+        bool openComments = false;
+        if (settings.arguments is Map) {
+          final map = settings.arguments as Map;
+          highlightMembership = map['highlightMembership'] == true ||
+              map['highlight_membership'] == true;
+          highlightPostId = (map['highlightPostId'] ??
+                  map['highlight_post_id'] ??
+                  map['postId'] ??
+                  map['post_id'])
+              ?.toString();
+          openComments = map['openComments'] == true ||
+              map['open_comments'] == true;
+        } else if (settings.arguments is bool) {
+          highlightMembership = settings.arguments as bool;
+        } else if (settings.arguments is String) {
+          highlightPostId = settings.arguments as String;
+        }
         return MaterialPageRoute(
-          builder: (_) => const ProfileScreen(),
+          builder: (_) => ProfileScreen(
+            highlightMembership: highlightMembership,
+            highlightPostId: highlightPostId,
+            openComments: openComments,
+          ),
           settings: settings,
         );
       case AppRoutes.followers:
@@ -413,18 +461,25 @@ class AppRouter {
       case '/follow-requested':
         String? userId;
         String? userName;
+        String? highlightPeerId;
         if (settings.arguments is String) {
           userId = settings.arguments as String;
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
-          userId =
-              (map['userId'] ?? map['memberId'] ?? map['peerId'] ?? map['id'])
-                  ?.toString();
+          highlightPeerId = (map['highlightPeerId'] ??
+                  map['highlight_peer_id'] ??
+                  map['targetPeerId'])
+              ?.toString();
+          userId = (map['userId'] ?? map['memberId'] ?? map['id'])?.toString();
           userName = (map['userName'] ?? map['name'] ?? map['displayName'])
               ?.toString();
         }
         return MaterialPageRoute(
-          builder: (_) => FollowersScreen(userId: userId, userName: userName),
+          builder: (_) => FollowersScreen(
+            userId: userId,
+            userName: userName,
+            highlightPeerId: highlightPeerId,
+          ),
           settings: settings,
         );
       case AppRoutes.postDetails:
@@ -612,8 +667,36 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.testimonials:
+        TestimonialTab initialTestimonialTab = TestimonialTab.received;
+        if (settings.arguments is TestimonialTab) {
+          initialTestimonialTab = settings.arguments as TestimonialTab;
+        } else if (settings.arguments is String) {
+          final s = (settings.arguments as String).toLowerCase();
+          if (s.contains('given') || s.contains('sent')) {
+            initialTestimonialTab = TestimonialTab.given;
+          } else if (s.contains('leaderboard')) {
+            initialTestimonialTab = TestimonialTab.leaderboard;
+          } else {
+            initialTestimonialTab = TestimonialTab.received;
+          }
+        } else if (settings.arguments is Map) {
+          final map = settings.arguments as Map;
+          final tabVal = map['tab'] ?? map['initialTab'];
+          if (tabVal is TestimonialTab) {
+            initialTestimonialTab = tabVal;
+          } else if (tabVal is String) {
+            final s = tabVal.toLowerCase();
+            if (s.contains('given') || s.contains('sent')) {
+              initialTestimonialTab = TestimonialTab.given;
+            } else if (s.contains('leaderboard')) {
+              initialTestimonialTab = TestimonialTab.leaderboard;
+            } else {
+              initialTestimonialTab = TestimonialTab.received;
+            }
+          }
+        }
         return MaterialPageRoute(
-          builder: (_) => const TestimonialsScreen(),
+          builder: (_) => TestimonialsScreen(initialTab: initialTestimonialTab),
           settings: settings,
         );
       case AppRoutes.peerTestimonials:
@@ -637,8 +720,36 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.businessDeals:
+        BusinessDealTab initialDealTab = BusinessDealTab.received;
+        if (settings.arguments is BusinessDealTab) {
+          initialDealTab = settings.arguments as BusinessDealTab;
+        } else if (settings.arguments is String) {
+          final s = (settings.arguments as String).toLowerCase();
+          if (s.contains('given') || s.contains('sent')) {
+            initialDealTab = BusinessDealTab.given;
+          } else if (s.contains('leaderboard')) {
+            initialDealTab = BusinessDealTab.leaderboard;
+          } else {
+            initialDealTab = BusinessDealTab.received;
+          }
+        } else if (settings.arguments is Map) {
+          final map = settings.arguments as Map;
+          final tabVal = map['tab'] ?? map['initialTab'];
+          if (tabVal is BusinessDealTab) {
+            initialDealTab = tabVal;
+          } else if (tabVal is String) {
+            final s = tabVal.toLowerCase();
+            if (s.contains('given') || s.contains('sent')) {
+              initialDealTab = BusinessDealTab.given;
+            } else if (s.contains('leaderboard')) {
+              initialDealTab = BusinessDealTab.leaderboard;
+            } else {
+              initialDealTab = BusinessDealTab.received;
+            }
+          }
+        }
         return MaterialPageRoute(
-          builder: (_) => const BusinessDealsScreen(),
+          builder: (_) => BusinessDealsScreen(initialTab: initialDealTab),
           settings: settings,
         );
       case AppRoutes.peerBusinessDeals:
@@ -662,8 +773,36 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.referrals:
+        ReferralTab initialRefTab = ReferralTab.received;
+        if (settings.arguments is ReferralTab) {
+          initialRefTab = settings.arguments as ReferralTab;
+        } else if (settings.arguments is String) {
+          final s = (settings.arguments as String).toLowerCase();
+          if (s.contains('given') || s.contains('sent')) {
+            initialRefTab = ReferralTab.given;
+          } else if (s.contains('leaderboard')) {
+            initialRefTab = ReferralTab.leaderboard;
+          } else {
+            initialRefTab = ReferralTab.received;
+          }
+        } else if (settings.arguments is Map) {
+          final map = settings.arguments as Map;
+          final tabVal = map['tab'] ?? map['initialTab'];
+          if (tabVal is ReferralTab) {
+            initialRefTab = tabVal;
+          } else if (tabVal is String) {
+            final s = tabVal.toLowerCase();
+            if (s.contains('given') || s.contains('sent')) {
+              initialRefTab = ReferralTab.given;
+            } else if (s.contains('leaderboard')) {
+              initialRefTab = ReferralTab.leaderboard;
+            } else {
+              initialRefTab = ReferralTab.received;
+            }
+          }
+        }
         return MaterialPageRoute(
-          builder: (_) => const ReferralsScreen(),
+          builder: (_) => ReferralsScreen(initialTab: initialRefTab),
           settings: settings,
         );
       case AppRoutes.addReferral:
@@ -688,14 +827,14 @@ class AppRouter {
       case '/p2p_meetings':
       case '/activity_p2p_meeting':
       case '/p2p_meeting_request':
-        int initialTab = 0;
+        int initialTab = 1;
         int initialSubTab = 0;
         if (settings.arguments is int) {
           initialTab = settings.arguments as int;
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
           initialTab =
-              (map['initialTabIndex'] ?? map['tabIndex'] ?? map['tab'] ?? 0)
+              (map['initialTabIndex'] ?? map['tabIndex'] ?? map['tab'] ?? 1)
                   as int;
           initialSubTab =
               (map['initialSubTabIndex'] ??
@@ -764,13 +903,36 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.leadershipCertificate:
+      case '/leadership-certification':
+      case '/leadership_certification':
+      case '/leadership_certificate':
         return MaterialPageRoute(
           builder: (_) => const LeadershipCertificationScreen(),
           settings: settings,
         );
       case AppRoutes.entrepreneurCertificate:
+      case '/entrepreneur-certification':
+      case '/entrepreneur_certification':
+      case '/entrepreneur_certificate':
         return MaterialPageRoute(
           builder: (_) => const EntrepreneurCertificationScreen(),
+          settings: settings,
+        );
+      case '/certification':
+      case '/certifications':
+      case '/certificate':
+      case '/certificates':
+      case '/certification_approved':
+      case '/certification-approved':
+        final dynamic rawArgs = settings.arguments;
+        final bool isLead = (rawArgs is Map &&
+                ((rawArgs['type']?.toString().toLowerCase().contains('leader') ?? false) ||
+                    (rawArgs['certification_type']?.toString().toLowerCase().contains('leader') ?? false))) ||
+            (rawArgs is String && rawArgs.toLowerCase().contains('leader'));
+        return MaterialPageRoute(
+          builder: (_) => isLead
+              ? const LeadershipCertificationScreen()
+              : const EntrepreneurCertificationScreen(),
           settings: settings,
         );
       case AppRoutes.askTypes:
@@ -1345,9 +1507,16 @@ class AppRouter {
           );
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
+          String occId = (map['occurrence_id'] ?? map['occurrenceId'] ?? '').toString();
+          if (occId.isEmpty && map['occurrences'] is List && (map['occurrences'] as List).isNotEmpty) {
+            final first = (map['occurrences'] as List).first;
+            if (first is Map) {
+              occId = (first['occurrence_id'] ?? first['id'] ?? '').toString();
+            }
+          }
           event = EventEntity(
             eventId: (map['event_id'] ?? map['id'] ?? '').toString(),
-            occurrenceId: (map['occurrence_id'] ?? '').toString(),
+            occurrenceId: occId,
             title: (map['event_title'] ?? map['title'] ?? '').toString(),
             startAt: DateTime.now(),
           );
@@ -1375,7 +1544,7 @@ class AppRouter {
           final u = settings.arguments as UserRegistrationInfo;
           ticket = EventRegistrationEntity(
             registrationId: u.registrationId ?? '',
-            eventId: u.eventId,
+            eventId: (u.eventId != null && u.eventId!.isNotEmpty) ? u.eventId : u.occurrenceId,
             occurrenceId: u.occurrenceId,
             qrToken: u.qrToken,
             qrCodeUrl: u.qrCodeUrl,
@@ -1389,19 +1558,26 @@ class AppRouter {
           final e = settings.arguments as EventEntity;
           final u = e.userRegistration;
           ticket = EventRegistrationEntity(
-            registrationId: u?.registrationId ?? '',
-            eventId: e.eventId,
-            occurrenceId: e.occurrenceId,
+            registrationId: (u?.registrationId?.isNotEmpty == true)
+                ? u!.registrationId!
+                : (e.occurrenceId.isNotEmpty ? e.occurrenceId : e.eventId),
+            eventId: e.eventId.isNotEmpty ? e.eventId : (u?.eventId ?? e.occurrenceId),
+            occurrenceId: e.occurrenceId.isNotEmpty ? e.occurrenceId : u?.occurrenceId,
             qrToken: u?.qrToken,
             qrCodeUrl: u?.qrCodeUrl,
             status: u?.status ?? 'confirmed',
             attendeeName: u?.attendeeName,
-            startAt: e.startAt,
-            location: e.location,
-            eventTitle: e.title,
+            startAt: e.startAt ?? u?.startAt,
+            location: (e.location?.isNotEmpty == true) ? e.location : u?.location,
+            eventTitle: e.title.isNotEmpty ? e.title : u?.eventTitle,
           );
         }
         if (ticket != null) {
+          if ((ticket.eventId == null || ticket.eventId!.isEmpty) &&
+              ticket.occurrenceId != null &&
+              ticket.occurrenceId!.isNotEmpty) {
+            ticket = ticket.copyWith(eventId: ticket.occurrenceId);
+          }
           return MaterialPageRoute(
             builder: (_) => EventQrTicketScreen(ticket: ticket!),
             settings: settings,

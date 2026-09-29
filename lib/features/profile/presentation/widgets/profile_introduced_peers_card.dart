@@ -19,8 +19,8 @@ class ProfileIntroducedPeersCard extends StatelessWidget {
     );
   }
 
-  void _navigateToAddReferral(BuildContext context) {
-    Navigator.pushNamed(context, AppRoutes.addReferral);
+  void _navigateToInviteFriends(BuildContext context) {
+    Navigator.pushNamed(context, AppRoutes.myNetwork);
   }
 
   @override
@@ -111,7 +111,7 @@ class ProfileIntroducedPeersCard extends StatelessWidget {
         ],
         const Spacer(),
         GestureDetector(
-          onTap: () => _navigateToAddReferral(context),
+          onTap: () => _navigateToInviteFriends(context),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
@@ -196,7 +196,7 @@ class ProfileIntroducedPeersCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           GestureDetector(
-            onTap: () => _navigateToAddReferral(context),
+            onTap: () => _navigateToInviteFriends(context),
             child: Text(
               '+ Introduce / Invite a Peer',
               style: AppTypography.labelSmall.copyWith(

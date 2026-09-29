@@ -27,12 +27,24 @@ class _AskStep2FiltersScreenState extends State<AskStep2FiltersScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.submission.industry != null) {
-      _selectedFilterOptions['industry'] = {widget.submission.industry!};
+    final ind = widget.submission.industry ??
+        (widget.submission.customAnswers['referral_industry'] is List
+            ? (widget.submission.customAnswers['referral_industry'] as List).firstOrNull?.toString()
+            : widget.submission.customAnswers['referral_industry']?.toString());
+    if (ind != null && ind.isNotEmpty) {
+      _selectedFilterOptions['industry'] = {ind};
+      _selectedFilterOptions['referral_industry'] = {ind};
     }
-    if (widget.submission.geography != null) {
-      _selectedFilterOptions['geography'] = {widget.submission.geography!};
+
+    final geo = widget.submission.geography ??
+        (widget.submission.customAnswers['referral_geography'] is List
+            ? (widget.submission.customAnswers['referral_geography'] as List).firstOrNull?.toString()
+            : widget.submission.customAnswers['referral_geography']?.toString());
+    if (geo != null && geo.isNotEmpty) {
+      _selectedFilterOptions['geography'] = {geo};
+      _selectedFilterOptions['referral_geography'] = {geo};
     }
+
     if (widget.submission.businessStage != null) {
       _selectedFilterOptions['business_stage'] = {widget.submission.businessStage!};
     }
@@ -70,6 +82,17 @@ class _AskStep2FiltersScreenState extends State<AskStep2FiltersScreen> {
         current.add(optionCode);
       }
       _selectedFilterOptions[group.code] = current;
+
+      // Sync between aliases so checking either key works uniformly
+      if (group.code == 'referral_industry') {
+        _selectedFilterOptions['industry'] = Set.from(current);
+      } else if (group.code == 'industry') {
+        _selectedFilterOptions['referral_industry'] = Set.from(current);
+      } else if (group.code == 'referral_geography') {
+        _selectedFilterOptions['geography'] = Set.from(current);
+      } else if (group.code == 'geography') {
+        _selectedFilterOptions['referral_geography'] = Set.from(current);
+      }
     });
   }
 
@@ -97,7 +120,7 @@ class _AskStep2FiltersScreenState extends State<AskStep2FiltersScreen> {
     }
   }
 
-  bool _canContinue(AskFormConfigEntity config) {
+  List<String> _getEffectiveFilterKeys(AskFormConfigEntity config) {
     final isReferral = widget.submission.flow.code.toLowerCase() == 'referral';
     List<String> filterKeys = config.filterSectionKeys;
     if (filterKeys.isEmpty) {
@@ -107,29 +130,147 @@ class _AskStep2FiltersScreenState extends State<AskStep2FiltersScreen> {
           .map((g) => g.code)
           .toList();
     }
-    if (isReferral && filterKeys.isEmpty) {
-      filterKeys = ['referral_industry', 'referral_geography'];
+
+    if (filterKeys.isEmpty) {
+      if (isReferral) {
+        filterKeys = ['referral_industry', 'referral_geography'];
+      } else {
+        // Collaboration and all other general flows
+        filterKeys = [
+          'industry',
+          'geography',
+          'business_stage',
+          'timeline',
+          'expected_outcome',
+        ];
+      }
+    }
+    return filterKeys;
+  }
+
+  AskOptionGroupEntity? _resolveGroup(AskFormConfigEntity config, String key) {
+    var group = config.getGroupByCode(key);
+    if (group != null && group.isActive && group.options.isNotEmpty) {
+      return group;
     }
 
+    final lowerKey = key.toLowerCase();
+    if (lowerKey.contains('industry')) {
+      return AskOptionGroupEntity(
+        id: 'fallback_$key',
+        code: key,
+        name: 'Industry',
+        description: 'Select industry',
+        inputType: 'single_select',
+        isMultiSelect: false,
+        isRequired: true,
+        options: const [
+          AskOptionEntity(id: '1', code: 'tech', label: 'Tech & Software'),
+          AskOptionEntity(id: '2', code: 'manufacturing', label: 'Manufacturing'),
+          AskOptionEntity(id: '3', code: 'retail', label: 'Retail & E-commerce'),
+          AskOptionEntity(id: '4', code: 'food', label: 'Food & Beverage'),
+          AskOptionEntity(id: '5', code: 'healthcare', label: 'Healthcare'),
+          AskOptionEntity(id: '6', code: 'finance', label: 'Finance & Fintech'),
+          AskOptionEntity(id: '7', code: 'real_estate', label: 'Real Estate'),
+          AskOptionEntity(id: '8', code: 'auto_components', label: 'Auto components'),
+          AskOptionEntity(id: '9', code: 'services', label: 'Professional Services'),
+          AskOptionEntity(id: '10', code: 'other', label: 'Other'),
+        ],
+      );
+    }
+
+    if (lowerKey.contains('geography')) {
+      return AskOptionGroupEntity(
+        id: 'fallback_$key',
+        code: key,
+        name: 'Geography',
+        description: 'Select geography',
+        inputType: 'single_select',
+        isMultiSelect: false,
+        isRequired: true,
+        options: const [
+          AskOptionEntity(id: '1', code: 'my_city', label: 'My city'),
+          AskOptionEntity(id: '2', code: 'pan_india', label: 'Pan-India'),
+          AskOptionEntity(id: '3', code: 'international', label: 'International'),
+        ],
+      );
+    }
+
+    if (lowerKey.contains('business_stage') || lowerKey.contains('stage')) {
+      return AskOptionGroupEntity(
+        id: 'fallback_$key',
+        code: key,
+        name: 'Business stage',
+        description: 'Select business stage',
+        inputType: 'single_select',
+        isMultiSelect: false,
+        isRequired: false,
+        options: const [
+          AskOptionEntity(id: '1', code: 'idea_prototype', label: 'Idea / Prototype'),
+          AskOptionEntity(id: '2', code: 'early_stage', label: 'Early stage'),
+          AskOptionEntity(id: '3', code: 'growth_stage', label: 'Growth stage'),
+          AskOptionEntity(id: '4', code: 'established', label: 'Established'),
+          AskOptionEntity(id: '5', code: 'any_stage', label: 'Any stage'),
+        ],
+      );
+    }
+
+    if (lowerKey.contains('timeline') || lowerKey.contains('timing')) {
+      return AskOptionGroupEntity(
+        id: 'fallback_$key',
+        code: key,
+        name: 'Timeline',
+        description: 'Select timeline',
+        inputType: 'single_select',
+        isMultiSelect: false,
+        isRequired: false,
+        options: const [
+          AskOptionEntity(id: '1', code: 'immediate', label: 'Immediate (< 1 mo)'),
+          AskOptionEntity(id: '2', code: '1_3_months', label: '1 - 3 months'),
+          AskOptionEntity(id: '3', code: '3_6_months', label: '3 - 6 months'),
+          AskOptionEntity(id: '4', code: 'flexible', label: 'Flexible'),
+        ],
+      );
+    }
+
+    return group;
+  }
+
+  bool _canContinue(AskFormConfigEntity config) {
+    final filterKeys = _getEffectiveFilterKeys(config);
     final rendered = <String>{};
+
     for (final key in filterKeys) {
       if (rendered.contains(key.toLowerCase())) continue;
       rendered.add(key.toLowerCase());
 
-      var group = config.getGroupByCode(key);
-      if (group != null && group.isActive && group.options.isNotEmpty) {
-        if ((_selectedFilterOptions[group.code] ?? {}).isEmpty) {
-          return false;
+      final group = _resolveGroup(config, key);
+
+      // Expected outcome is optional and does not block continuing
+      if (key == 'expected_outcome') {
+        continue;
+      }
+
+      if (group != null && group.options.isNotEmpty) {
+        final isMandatory = key.contains('industry') ||
+            key.contains('geography') ||
+            group.isRequired;
+
+        if (isMandatory) {
+          final selected = _selectedFilterOptions[group.code] ??
+              _selectedFilterOptions[key] ??
+              _selectedFilterOptions[key.replaceAll('referral_', '')] ??
+              {};
+          if (selected.isEmpty) {
+            return false;
+          }
         }
-      } else if (isReferral && (key.contains('industry') || key.contains('geography'))) {
-        final selected = _selectedFilterOptions[key] ??
-            _selectedFilterOptions[key.replaceAll('referral_', '')] ??
-            {};
-        if (selected.isEmpty) return false;
       } else {
-        final ctrl = _filterTextControllers[key];
-        if (ctrl == null || ctrl.text.trim().isEmpty) {
-          return false;
+        if (group?.isRequired == true) {
+          final ctrl = _filterTextControllers[key];
+          if (ctrl == null || ctrl.text.trim().isEmpty) {
+            return false;
+          }
         }
       }
     }
@@ -149,14 +290,34 @@ class _AskStep2FiltersScreenState extends State<AskStep2FiltersScreen> {
       }
     }
 
+    final selectedIndustry = _selectedFilterOptions['industry']?.firstOrNull ??
+        _selectedFilterOptions['referral_industry']?.firstOrNull;
+    final selectedGeography = _selectedFilterOptions['geography']?.firstOrNull ??
+        _selectedFilterOptions['referral_geography']?.firstOrNull;
+    final selectedStage = _selectedFilterOptions['business_stage']?.firstOrNull;
+    final selectedTimeline = _selectedFilterOptions['timeline']?.firstOrNull ??
+        _selectedFilterOptions['help_timing']?.firstOrNull;
+
+    if (selectedIndustry != null) {
+      customAnswers['industry'] = [selectedIndustry];
+      customAnswers['referral_industry'] = [selectedIndustry];
+    }
+    if (selectedGeography != null) {
+      customAnswers['geography'] = [selectedGeography];
+      customAnswers['referral_geography'] = [selectedGeography];
+    }
+    if (selectedStage != null) {
+      customAnswers['business_stage'] = [selectedStage];
+    }
+    if (selectedTimeline != null) {
+      customAnswers['timeline'] = [selectedTimeline];
+    }
+
     final updatedSubmission = widget.submission.copyWith(
-      industry: _selectedFilterOptions['industry']?.firstOrNull ??
-          _selectedFilterOptions['referral_industry']?.firstOrNull,
-      geography: _selectedFilterOptions['geography']?.firstOrNull ??
-          _selectedFilterOptions['referral_geography']?.firstOrNull,
-      businessStage: _selectedFilterOptions['business_stage']?.firstOrNull,
-      timeline: _selectedFilterOptions['timeline']?.firstOrNull ??
-          _selectedFilterOptions['help_timing']?.firstOrNull,
+      industry: selectedIndustry,
+      geography: selectedGeography,
+      businessStage: selectedStage,
+      timeline: selectedTimeline,
       expectedOutcome: _filterTextControllers['expected_outcome']?.text.trim() ?? '',
       customAnswers: customAnswers,
     );
@@ -178,73 +339,26 @@ class _AskStep2FiltersScreenState extends State<AskStep2FiltersScreen> {
 
   List<Widget> _buildFilterSections(AskFormConfigEntity config) {
     final widgets = <Widget>[];
-    final isReferral = widget.submission.flow.code.toLowerCase() == 'referral';
-
-    List<String> filterKeys = config.filterSectionKeys;
-    if (filterKeys.isEmpty) {
-      final detailKeySet = config.detailSectionKeys.toSet();
-      filterKeys = config.groups
-          .where((g) => !detailKeySet.contains(g.code))
-          .map((g) => g.code)
-          .toList();
-    }
-
-    if (isReferral && filterKeys.isEmpty) {
-      filterKeys = ['referral_industry', 'referral_geography'];
-    }
-
+    final filterKeys = _getEffectiveFilterKeys(config);
     final rendered = <String>{};
 
     for (final key in filterKeys) {
       if (rendered.contains(key.toLowerCase())) continue;
       rendered.add(key.toLowerCase());
 
-      var group = config.getGroupByCode(key);
+      final group = _resolveGroup(config, key);
 
-      // Fallback options for Referral flow if backend config is empty or missing options
-      if ((group == null || group.options.isEmpty) && isReferral) {
-        if (key.contains('industry')) {
-          group = const AskOptionGroupEntity(
-            id: 'fallback_industry',
-            code: 'referral_industry',
-            name: 'Industry',
-            description: 'Select industry',
-            inputType: 'single_select',
-            isMultiSelect: false,
-            options: [
-              AskOptionEntity(id: '1', code: 'auto_components', label: 'Auto components'),
-              AskOptionEntity(id: '2', code: 'food', label: 'Food'),
-              AskOptionEntity(id: '3', code: 'retail', label: 'Retail'),
-              AskOptionEntity(id: '4', code: 'tech', label: 'Tech'),
-              AskOptionEntity(id: '5', code: 'other', label: 'Other'),
-            ],
-          );
-        } else if (key.contains('geography')) {
-          group = const AskOptionGroupEntity(
-            id: 'fallback_geography',
-            code: 'referral_geography',
-            name: 'Geography',
-            description: 'Select geography',
-            inputType: 'single_select',
-            isMultiSelect: false,
-            options: [
-              AskOptionEntity(id: '1', code: 'my_city', label: 'My city'),
-              AskOptionEntity(id: '2', code: 'india', label: 'India'),
-              AskOptionEntity(id: '3', code: 'international', label: 'International'),
-            ],
-          );
-        }
-      }
-
-      if (group != null && group.isActive && group.options.isNotEmpty) {
-        final selected = _selectedFilterOptions[group.code] ?? <String>{};
+      if (group != null && group.options.isNotEmpty) {
+        final selected = _selectedFilterOptions[group.code] ??
+            _selectedFilterOptions[key] ??
+            <String>{};
         widgets.add(
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 12),
             child: AskChoiceChipsGroup(
               group: group,
               selectedCodes: selected,
-              onOptionToggled: (code) => _onOptionToggled(group!, code),
+              onOptionToggled: (code) => _onOptionToggled(group, code),
             ),
           ),
         );
@@ -256,12 +370,12 @@ class _AskStep2FiltersScreenState extends State<AskStep2FiltersScreen> {
         final hint = group != null && group.description.isNotEmpty
             ? group.description
             : (key == 'expected_outcome'
-                ? 'One line: what success looks like'
+                ? 'One line: what success looks like (optional)'
                 : 'Enter ${label.toLowerCase()}');
 
         widgets.add(
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 12),
             child: AskTextInputGroup(
               label: label,
               hintText: hint,

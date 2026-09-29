@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../domain/entities/peer_entity.dart';
@@ -32,6 +33,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     on<PeersRefreshRequested>(_onRefresh);
     on<BookmarkedPeersFetchRequested>(_onFetchBookmarkedPeers);
     on<BookmarkedPeersRefreshRequested>(_onRefreshBookmarkedPeers);
+    on<BookmarkedPeersLoadMoreRequested>(_onLoadMoreBookmarkedPeers);
     on<PeersLoadMoreRequested>(_onLoadMore);
     on<PeersSearchChanged>(_onSearchChanged);
     on<PeersSortChanged>(_onSortChanged);
@@ -83,7 +85,15 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
           }
         }
       }
-      emit(state.copyWith(allPeers: updated, bookmarkedPeersList: updatedBookmarks));
+      final nextTotal = event.isBookmarked
+          ? (state.totalBookmarks > 0 ? state.totalBookmarks + 1 : updatedBookmarks.length)
+          : math.max(0, state.totalBookmarks > 0 ? state.totalBookmarks - 1 : updatedBookmarks.length);
+
+      emit(state.copyWith(
+        allPeers: updated,
+        bookmarkedPeersList: updatedBookmarks,
+        totalBookmarks: nextTotal,
+      ));
     });
     on<PeerBlockedSynced>((event, emit) {
       final updatedAll = state.allPeers.where((p) => p.id != event.peerId).toList();
@@ -223,7 +233,6 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       final peers = await getAllPeersUseCase(
         page: 1,
         search: state.searchQuery,
-        sort: state.selectedSort,
       );
       final validPeers = peers.where((p) => _isRealPeer(p)).toList();
       final sortedPeers = _applySort(validPeers, state.selectedSort);
@@ -256,7 +265,6 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       final peers = await getAllPeersUseCase(
         page: 1,
         search: state.searchQuery,
-        sort: state.selectedSort,
       );
       final validPeers2 = peers.where((p) => _isRealPeer(p)).toList();
       final sortedPeers = _applySort(validPeers2, state.selectedSort);
@@ -282,7 +290,6 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       final newPeers = await getAllPeersUseCase(
         page: nextPage,
         search: state.searchQuery,
-        sort: state.selectedSort,
       );
       if (newPeers.isEmpty) {
         emit(state.copyWith(hasMore: false, isLoadingMore: false));
@@ -398,27 +405,36 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     Emitter<PeersState> emit,
   ) async {
     if (getBookmarkedPeersUseCase == null) return;
-    
+
     // Instant cache-first load if empty
     if (state.bookmarkedPeersList.isEmpty) {
       final cached = await getBookmarkedPeersUseCase!.getCached();
       if (cached.isNotEmpty) {
         emit(state.copyWith(
           bookmarkedPeersList: cached,
+          totalBookmarks: cached.length,
           isLoadingBookmarks: false,
+          bookmarksPage: 1,
         ));
       } else {
-        emit(state.copyWith(isLoadingBookmarks: true));
+        emit(state.copyWith(isLoadingBookmarks: true, bookmarksPage: 1));
       }
     }
 
     try {
-      final list = await getBookmarkedPeersUseCase!();
+      final result = await getBookmarkedPeersUseCase!(page: 1, limit: 15);
+      final hasMore = result.currentPage < result.lastPage || result.peers.length >= 15;
       emit(state.copyWith(
-        bookmarkedPeersList: list,
+        bookmarkedPeersList: result.peers,
+        totalBookmarks: result.total,
         isLoadingBookmarks: false,
+        bookmarksPage: 1,
+        hasMoreBookmarks: hasMore,
         errorMessage: null,
       ));
+      PeersEventBus.instance.emit(
+        PeerBookmarkCountSyncedEvent(totalCount: result.total),
+      );
     } catch (e) {
       if (state.bookmarkedPeersList.isEmpty) {
         emit(state.copyWith(
@@ -437,12 +453,57 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
   ) async {
     if (getBookmarkedPeersUseCase == null) return;
     try {
-      final list = await getBookmarkedPeersUseCase!();
+      final result = await getBookmarkedPeersUseCase!(page: 1, limit: 15);
+      final hasMore = result.currentPage < result.lastPage || result.peers.length >= 15;
       emit(state.copyWith(
-        bookmarkedPeersList: list,
+        bookmarkedPeersList: result.peers,
+        totalBookmarks: result.total,
         isLoadingBookmarks: false,
+        bookmarksPage: 1,
+        hasMoreBookmarks: hasMore,
       ));
+      PeersEventBus.instance.emit(
+        PeerBookmarkCountSyncedEvent(totalCount: result.total),
+      );
     } catch (_) {}
+  }
+
+  Future<void> _onLoadMoreBookmarkedPeers(
+    BookmarkedPeersLoadMoreRequested event,
+    Emitter<PeersState> emit,
+  ) async {
+    if (getBookmarkedPeersUseCase == null) return;
+    if (state.isLoadingBookmarks || state.isLoadingMoreBookmarks || !state.hasMoreBookmarks) {
+      return;
+    }
+    emit(state.copyWith(isLoadingMoreBookmarks: true));
+    try {
+      final nextPage = state.bookmarksPage + 1;
+      final result = await getBookmarkedPeersUseCase!(page: nextPage, limit: 15);
+      if (result.peers.isEmpty) {
+        emit(state.copyWith(hasMoreBookmarks: false, isLoadingMoreBookmarks: false));
+        return;
+      }
+      final existingIds = state.bookmarkedPeersList.map((p) => p.id).toSet();
+      final uniqueNewPeers = result.peers.where((p) => !existingIds.contains(p.id)).toList();
+      final combined = [...state.bookmarkedPeersList, ...uniqueNewPeers];
+      final hasMore = result.currentPage < result.lastPage && uniqueNewPeers.isNotEmpty;
+      final total = result.total > combined.length ? result.total : combined.length;
+      emit(
+        state.copyWith(
+          bookmarkedPeersList: combined,
+          totalBookmarks: total,
+          bookmarksPage: nextPage,
+          hasMoreBookmarks: hasMore,
+          isLoadingMoreBookmarks: false,
+        ),
+      );
+      PeersEventBus.instance.emit(
+        PeerBookmarkCountSyncedEvent(totalCount: total),
+      );
+    } catch (_) {
+      emit(state.copyWith(isLoadingMoreBookmarks: false));
+    }
   }
 
   Future<void> _onBookmark(
@@ -457,23 +518,51 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       return p;
     }).toList();
 
-    final updatedBookmarks = state.bookmarkedPeersList.map((p) {
-      if (p.id == event.peerId) {
-        return p.copyWith(isBookmarked: nextBookmark);
+    List<PeerEntity> updatedBookmarks;
+    if (!nextBookmark) {
+      updatedBookmarks = state.bookmarkedPeersList
+          .where((p) => p.id != event.peerId)
+          .toList();
+    } else {
+      final exists = state.bookmarkedPeersList.any((p) => p.id == event.peerId);
+      if (exists) {
+        updatedBookmarks = state.bookmarkedPeersList
+            .map((p) => p.id == event.peerId ? p.copyWith(isBookmarked: true) : p)
+            .toList();
+      } else {
+        final peerInAll =
+            state.allPeers.where((p) => p.id == event.peerId).firstOrNull;
+        if (peerInAll != null) {
+          updatedBookmarks = [
+            ...state.bookmarkedPeersList,
+            peerInAll.copyWith(isBookmarked: true),
+          ];
+        } else {
+          updatedBookmarks = state.bookmarkedPeersList;
+        }
       }
-      return p;
-    }).where((p) => p.isBookmarked).toList();
+    }
+
+    final nextTotal = nextBookmark
+        ? (state.totalBookmarks > 0 ? state.totalBookmarks + 1 : updatedBookmarks.length)
+        : math.max(0, state.totalBookmarks > 0 ? state.totalBookmarks - 1 : updatedBookmarks.length);
 
     emit(state.copyWith(
       allPeers: updated,
       bookmarkedPeersList: updatedBookmarks,
+      totalBookmarks: nextTotal,
     ));
+
     PeersEventBus.instance.emit(
       PeerBookmarkToggledEvent(
         peerId: event.peerId,
         isBookmarked: nextBookmark,
       ),
     );
+    PeersEventBus.instance.emit(
+      PeerBookmarkCountSyncedEvent(totalCount: nextTotal),
+    );
+
     try {
       await togglePeerBookmarkUseCase(
         event.peerId,
@@ -482,3 +571,4 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     } catch (_) {}
   }
 }
+

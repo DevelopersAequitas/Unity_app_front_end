@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../menu/presentation/bloc/menu_bloc.dart';
+import '../../../menu/presentation/bloc/menu_state.dart';
 import '../../domain/entities/highlight_section.dart';
 
 class HighlightsGridCard extends StatelessWidget {
@@ -141,6 +144,50 @@ class HighlightsGridCard extends StatelessWidget {
                 color: Colors.white,
               ),
             ),
+          ),
+        if (item.id == 'meeting_schedule' ||
+            item.id == 'p2p_meeting' ||
+            item.id == 'p2p_meetings' ||
+            item.id == 'p2p')
+          BlocBuilder<MenuBloc, MenuState>(
+            builder: (context, menuState) {
+              final count = menuState.summary.meetingRequestsCount;
+              if (count <= 0) return const SizedBox.shrink();
+
+              return Positioned(
+                top: -3,
+                right: -3,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: AppColor.error,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isDark ? AppColor.darkSurface : Colors.white,
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.2),
+                        blurRadius: 3,
+                      ),
+                    ],
+                  ),
+                  constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                  child: Center(
+                    child: Text(
+                      count > 99 ? '99+' : '$count',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.bold,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
       ],
     );

@@ -22,8 +22,14 @@ import '../widgets/followers_empty_view.dart';
 class FollowersScreen extends StatefulWidget {
   final String? userId;
   final String? userName;
+  final String? highlightPeerId;
 
-  const FollowersScreen({super.key, this.userId, this.userName});
+  const FollowersScreen({
+    super.key,
+    this.userId,
+    this.userName,
+    this.highlightPeerId,
+  });
 
   @override
   State<FollowersScreen> createState() => _FollowersScreenState();
@@ -33,6 +39,7 @@ class _FollowersScreenState extends State<FollowersScreen> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
+  bool _hasScrolledToHighlight = false;
 
   @override
   void initState() {
@@ -80,12 +87,41 @@ class _FollowersScreenState extends State<FollowersScreen> {
         builder: (blocContext) {
           return BlocListener<FollowersBloc, FollowersState>(
             listenWhen: (prev, curr) =>
-                curr.errorMessage != null &&
-                curr.status != FollowersStatus.failure &&
-                prev.errorMessage != curr.errorMessage,
+                (curr.errorMessage != null &&
+                    curr.status != FollowersStatus.failure &&
+                    prev.errorMessage != curr.errorMessage) ||
+                (widget.highlightPeerId != null &&
+                    !_hasScrolledToHighlight &&
+                    curr.status == FollowersStatus.success &&
+                    curr.followers.isNotEmpty),
             listener: (context, state) {
               if (state.errorMessage != null) {
                 AppSnackBar.showError(context, state.errorMessage!);
+              }
+              if (widget.highlightPeerId != null &&
+                  !_hasScrolledToHighlight &&
+                  state.status == FollowersStatus.success &&
+                  state.followers.isNotEmpty) {
+                final targetIndex = state.filteredFollowers.indexWhere(
+                  (f) => f.id == widget.highlightPeerId,
+                );
+                if (targetIndex != -1) {
+                  _hasScrolledToHighlight = true;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    Future.delayed(const Duration(milliseconds: 250), () {
+                      if (!_scrollController.hasClients || !mounted) return;
+                      final targetOffset = (targetIndex * 148.0).clamp(
+                        0.0,
+                        _scrollController.position.maxScrollExtent,
+                      );
+                      _scrollController.animateTo(
+                        targetOffset,
+                        duration: const Duration(milliseconds: 500),
+                        curve: Curves.easeInOut,
+                      );
+                    });
+                  });
+                }
               }
             },
             child: Scaffold(
@@ -192,13 +228,17 @@ class _FollowersScreenState extends State<FollowersScreen> {
 
                             final follower = followers[index];
                             final peer = follower.toPeerEntity();
+                            final isHighlighted = widget.highlightPeerId != null &&
+                                (follower.id == widget.highlightPeerId ||
+                                    peer.id == widget.highlightPeerId);
 
                             return RepaintBoundary(
                               child: PeerCard(
                                 key: ValueKey(
-                                  '${peer.id}_${peer.isFollowing}_${peer.isBookmarked}_${peer.connectionStatus}',
+                                  '${peer.id}_${peer.isFollowing}_${peer.isBookmarked}_${peer.connectionStatus}_$isHighlighted',
                                 ),
                                 peer: peer,
+                                isHighlighted: isHighlighted,
                                 onConnect: () {
                                   context.read<FollowersBloc>().add(
                                         FollowersSendConnectionRequested(

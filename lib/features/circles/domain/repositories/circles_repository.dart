@@ -17,7 +17,6 @@ abstract class CirclesRepository {
   Future<List<CircleOpenCategoryEntity>> getCircleOpenCategories(String circleId);
   Future<List<CircleClosedCategoryEntity>> getCircleClosedCategories(String circleId);
   Future<CircleJoinRequestEntity> submitJoinRequest({
-    required String circleId,
     required String reason,
     dynamic categoryId,
     dynamic level4CategoryId,

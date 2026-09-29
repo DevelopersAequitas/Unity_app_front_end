@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:unity_app/features/events/domain/entities/user_registration_info.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/utils/app_date_formatter.dart';
 import '../models/event_model.dart';
 import '../models/event_registration_model.dart';
 
@@ -163,16 +164,19 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
     required String eventId,
     required String occurrenceId,
   }) async {
+    final occTrimmed = occurrenceId.trim();
     // PRIMARY: private /events/{id} — full rich data (speakers, agenda, etc.)
-    // FALLBACK: public occurrence endpoint — for unauthenticated/non-member users
+    // FALLBACK: public occurrence endpoint — only when occurrenceId is not empty
     final futureEventDetail = dioClient.dio
         .get(ApiEndpoints.privateEventDetail(eventId))
         .then((r) => r as Response?)
         .catchError((_) => null as Response?);
-    final futureOccurrence = dioClient.dio
-        .get(ApiEndpoints.publicEventOccurrence(eventId, occurrenceId))
-        .then((r) => r as Response?)
-        .catchError((_) => null as Response?);
+    final futureOccurrence = occTrimmed.isNotEmpty
+        ? dioClient.dio
+            .get(ApiEndpoints.publicEventOccurrence(eventId, occTrimmed))
+            .then((r) => r as Response?)
+            .catchError((_) => null as Response?)
+        : Future<Response?>.value(null);
     final futureMyRegs = fetchMyRegistrations();
     final futureMyRequests = fetchMyRegistrationRequests();
 
@@ -191,7 +195,7 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
     // Match registration by occurrenceId or eventId
     UserRegistrationInfo? matchedReg;
     for (final reg in [...myRegs, ...myRequests]) {
-      if (reg.occurrenceId == occurrenceId || reg.eventId == eventId) {
+      if ((occTrimmed.isNotEmpty && reg.occurrenceId == occTrimmed) || reg.eventId == eventId) {
         matchedReg = reg;
         break;
       }
@@ -205,6 +209,8 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
         final rich = detailData['data'] as Map<String, dynamic>;
         var model = EventModel.fromJson(rich);
 
+        String resolvedOccurrenceId = occTrimmed;
+
         // Find display_date / display_time for this specific occurrence
         String? displayDate;
         String? displayTime;
@@ -214,9 +220,29 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
               if (occ is Map<String, dynamic>) {
                 final oid = occ['occurrence_id']?.toString() ??
                     occ['id']?.toString();
-                if (oid == occurrenceId) {
-                  displayDate = occ['display_date']?.toString();
-                  displayTime = occ['display_time']?.toString();
+                final matches = oid != null &&
+                    oid.isNotEmpty &&
+                    (oid == resolvedOccurrenceId || resolvedOccurrenceId.isEmpty || resolvedOccurrenceId == eventId);
+                if (matches) {
+                  if (resolvedOccurrenceId.isEmpty || resolvedOccurrenceId == eventId) {
+                    resolvedOccurrenceId = oid;
+                  }
+                  final occStart = AppDateFormatter.parseEventDateTime(occ['start_at'] ?? occ['start_date']);
+                  final occEnd = AppDateFormatter.parseEventDateTime(occ['end_at'] ?? occ['end_date']);
+                  if (occStart != null) {
+                    model = model.copyWith(
+                      startAt: occStart,
+                      endAt: occEnd ?? model.endAt,
+                    );
+                    displayDate = AppDateFormatter.format(occStart);
+                  } else {
+                    displayDate = occ['display_date']?.toString();
+                  }
+                  final formattedTime = AppDateFormatter.formatTimeRange(occStart ?? model.startAt, occEnd ?? model.endAt);
+                  displayTime = formattedTime.isNotEmpty
+                      ? formattedTime
+                      : occ['display_time']?.toString();
+
                   // Also pick up user_registration from the occurrence
                   if (matchedReg == null &&
                       occ['user_registration'] is Map<String, dynamic>) {
@@ -231,19 +257,47 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
           }
         }
         // Fallback to first occurrence display values if no match
-        if (displayDate == null && rich['occurrences'] is List) {
-          final occs = rich['occurrences'] as List<dynamic>;
-          if (occs.isNotEmpty && occs.first is Map<String, dynamic>) {
-            final first = occs.first as Map<String, dynamic>;
-            displayDate = first['display_date']?.toString();
-            displayTime = first['display_time']?.toString();
+        if (displayDate == null) {
+          for (final listKey in ['occurrences', 'upcoming_occurrences']) {
+            if (rich[listKey] is List) {
+              final occs = rich[listKey] as List<dynamic>;
+              if (occs.isNotEmpty && occs.first is Map<String, dynamic>) {
+                final first = occs.first as Map<String, dynamic>;
+                final oid = first['occurrence_id']?.toString() ?? first['id']?.toString();
+                if (oid != null && oid.isNotEmpty && (resolvedOccurrenceId.isEmpty || resolvedOccurrenceId == eventId)) {
+                  resolvedOccurrenceId = oid;
+                }
+                final occStart = AppDateFormatter.parseEventDateTime(first['start_at'] ?? first['start_date']);
+                final occEnd = AppDateFormatter.parseEventDateTime(first['end_at'] ?? first['end_date']);
+                if (occStart != null) {
+                  model = model.copyWith(
+                    startAt: occStart,
+                    endAt: occEnd ?? model.endAt,
+                  );
+                  displayDate = AppDateFormatter.format(occStart);
+                } else {
+                  displayDate = first['display_date']?.toString();
+                }
+                final formattedTime = AppDateFormatter.formatTimeRange(occStart ?? model.startAt, occEnd ?? model.endAt);
+                displayTime = formattedTime.isNotEmpty
+                    ? formattedTime
+                    : first['display_time']?.toString();
+                break;
+              }
+            }
           }
         }
 
+        if ((resolvedOccurrenceId.isEmpty || resolvedOccurrenceId == eventId) &&
+            model.occurrenceId.isNotEmpty &&
+            model.occurrenceId != eventId) {
+          resolvedOccurrenceId = model.occurrenceId;
+        }
+
         return model.copyWith(
-          occurrenceId: occurrenceId,
-          displayDate: displayDate,
-          displayTime: displayTime,
+          occurrenceId: resolvedOccurrenceId.isNotEmpty ? resolvedOccurrenceId : model.occurrenceId,
+          displayDate: displayDate ?? model.displayDate,
+          displayTime: displayTime ?? model.displayTime,
           userRegistration: matchedReg ?? model.userRegistration,
         );
       }
@@ -255,10 +309,20 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
       if (data is Map<String, dynamic> &&
           data['data'] is Map<String, dynamic>) {
         final occData = data['data'] as Map<String, dynamic>;
-        final model = EventModel.fromJson(occData);
+        var model = EventModel.fromJson(occData);
+        final occStart = AppDateFormatter.parseEventDateTime(occData['start_at'] ?? occData['start_date']);
+        final occEnd = AppDateFormatter.parseEventDateTime(occData['end_at'] ?? occData['end_date']);
+        final displayDate = occStart != null
+            ? AppDateFormatter.format(occStart)
+            : (occData['display_date']?.toString() ?? model.displayDate);
+        final formattedTime = AppDateFormatter.formatTimeRange(occStart ?? model.startAt, occEnd ?? model.endAt);
+        final displayTime = formattedTime.isNotEmpty
+            ? formattedTime
+            : (occData['display_time']?.toString() ?? model.displayTime);
         return model.copyWith(
-          displayDate: occData['display_date']?.toString(),
-          displayTime: occData['display_time']?.toString(),
+          occurrenceId: occTrimmed.isNotEmpty ? occTrimmed : model.occurrenceId,
+          displayDate: displayDate,
+          displayTime: displayTime,
           userRegistration: matchedReg ?? model.userRegistration,
         );
       }
@@ -271,6 +335,34 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
     );
   }
 
+  Future<String> _resolveOccurrenceId(String eventId, String occurrenceId) async {
+    final trimmed = occurrenceId.trim();
+    if (trimmed.isNotEmpty && trimmed != eventId) {
+      return trimmed;
+    }
+    try {
+      final res = await dioClient.dio.get(ApiEndpoints.privateEventDetail(eventId));
+      final resData = res.data;
+      if (resData is Map<String, dynamic> && resData['data'] is Map<String, dynamic>) {
+        final rich = resData['data'] as Map<String, dynamic>;
+        for (final listKey in ['upcoming_occurrences', 'occurrences']) {
+          if (rich[listKey] is List) {
+            final occs = rich[listKey] as List<dynamic>;
+            for (final occ in occs) {
+              if (occ is Map<String, dynamic>) {
+                final oid = occ['occurrence_id']?.toString() ?? occ['id']?.toString();
+                if (oid != null && oid.trim().isNotEmpty && oid.trim() != eventId) {
+                  return oid.trim();
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch (_) {}
+    return trimmed;
+  }
+
   @override
   Future<EventRegistrationModel> registerEvent({
     required String eventId,
@@ -279,6 +371,7 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
     String? reason,
     String? categoryId,
   }) async {
+    final effectiveOccurrenceId = await _resolveOccurrenceId(eventId, occurrenceId);
     final payload = <String, dynamic>{
       'source': 'app',
     };
@@ -296,7 +389,7 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
 
     try {
       final response = await dioClient.dio.post(
-        ApiEndpoints.eventRegister(eventId, occurrenceId),
+        ApiEndpoints.eventRegister(eventId, effectiveOccurrenceId),
         data: payload,
       );
 
@@ -304,12 +397,12 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
       if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
         final regData = Map<String, dynamic>.from(data['data'] as Map<String, dynamic>);
         regData['event_id'] ??= eventId;
-        regData['occurrence_id'] ??= occurrenceId;
+        regData['occurrence_id'] ??= effectiveOccurrenceId;
         return EventRegistrationModel.fromJson(regData);
       }
       final map = data is Map<String, dynamic> ? Map<String, dynamic>.from(data) : <String, dynamic>{};
       map['event_id'] ??= eventId;
-      map['occurrence_id'] ??= occurrenceId;
+      map['occurrence_id'] ??= effectiveOccurrenceId;
       return EventRegistrationModel.fromJson(map);
     } on DioException catch (e) {
       final resData = e.response?.data;
@@ -333,21 +426,21 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
           }
 
           final reqResponse = await dioClient.dio.post(
-            ApiEndpoints.eventRegistrationRequest(eventId, occurrenceId),
+            ApiEndpoints.eventRegistrationRequest(eventId, effectiveOccurrenceId),
             data: reqPayload,
           );
           final reqData = reqResponse.data;
           if (reqData is Map<String, dynamic> && reqData['data'] is Map<String, dynamic>) {
             final inner = Map<String, dynamic>.from(reqData['data'] as Map<String, dynamic>);
             inner['event_id'] ??= eventId;
-            inner['occurrence_id'] ??= occurrenceId;
+            inner['occurrence_id'] ??= effectiveOccurrenceId;
             inner['status'] ??= 'pending_approval';
             return EventRegistrationModel.fromJson(inner);
           }
           return EventRegistrationModel(
             registrationId: reqData?['data']?['request_id']?.toString() ?? '',
             eventId: eventId,
-            occurrenceId: occurrenceId,
+            occurrenceId: effectiveOccurrenceId,
             status: 'pending_approval',
             eventTitle: reqData?['message']?.toString() ?? 'Registration request submitted for admin approval.',
           );
@@ -371,7 +464,7 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
             return EventRegistrationModel(
               registrationId: reqId,
               eventId: eventId,
-              occurrenceId: occurrenceId,
+              occurrenceId: effectiveOccurrenceId,
               status: 'pending_approval',
               eventTitle: msg,
             );
@@ -389,6 +482,7 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
     required Map<String, dynamic> visitorData,
     String? couponCode,
   }) async {
+    final effectiveOccurrenceId = await _resolveOccurrenceId(eventId, occurrenceId);
     final payload = Map<String, dynamic>.from(visitorData);
     payload['source'] = 'app';
     if (couponCode != null && couponCode.trim().isNotEmpty) {
@@ -397,7 +491,7 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
 
     try {
       final response = await dioClient.dio.post(
-        ApiEndpoints.eventVisitorRegister(eventId, occurrenceId),
+        ApiEndpoints.eventVisitorRegister(eventId, effectiveOccurrenceId),
         data: payload,
       );
 
@@ -419,7 +513,7 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
           return EventRegistrationModel(
             registrationId: reqId,
             eventId: eventId,
-            occurrenceId: occurrenceId,
+            occurrenceId: effectiveOccurrenceId,
             status: 'pending_approval',
             eventTitle: msg,
           );

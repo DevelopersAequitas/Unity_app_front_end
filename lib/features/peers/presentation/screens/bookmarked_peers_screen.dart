@@ -27,6 +27,7 @@ class _BookmarkedPeersScreenState extends State<BookmarkedPeersScreen> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     final bloc = context.read<PeersBloc>();
     bloc.add(const BookmarkedPeersFetchRequested());
     if (bloc.state.status == PeersStatus.initial) {
@@ -34,8 +35,16 @@ class _BookmarkedPeersScreenState extends State<BookmarkedPeersScreen> {
     }
   }
 
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      context.read<PeersBloc>().add(const BookmarkedPeersLoadMoreRequested());
+    }
+  }
+
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
@@ -82,7 +91,12 @@ class _BookmarkedPeersScreenState extends State<BookmarkedPeersScreen> {
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                           child: Text(
-                            '${bookmarks.length} Bookmarked ${bookmarks.length == 1 ? 'Peer' : 'Peers'}',
+                            () {
+                              final count = state.totalBookmarks > bookmarks.length
+                                  ? state.totalBookmarks
+                                  : bookmarks.length;
+                              return '$count Bookmarked ${count == 1 ? 'Peer' : 'Peers'}';
+                            }(),
                             style: AppTypography.labelMedium.copyWith(
                               color: isDark
                                   ? AppColor.darkTextSecondary
@@ -109,9 +123,9 @@ class _BookmarkedPeersScreenState extends State<BookmarkedPeersScreen> {
                         hasScrollBody: false,
                         child: BookmarkedPeersEmptyView(),
                       )
-                    else
+                    else ...[
                       SliverPadding(
-                        padding: const EdgeInsets.only(top: 8, bottom: 24),
+                        padding: const EdgeInsets.only(top: 8, bottom: 8),
                         sliver: SliverList.separated(
                           itemCount: bookmarks.length,
                           separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -155,6 +169,27 @@ class _BookmarkedPeersScreenState extends State<BookmarkedPeersScreen> {
                           },
                         ),
                       ),
+                      if (state.isLoadingMoreBookmarks)
+                        const SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Center(
+                              child: SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColor.primaryBlue,
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        const SliverToBoxAdapter(
+                          child: SizedBox(height: 16),
+                        ),
+                    ],
                   ],
                 ),
               );

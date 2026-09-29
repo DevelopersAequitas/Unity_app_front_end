@@ -10,7 +10,6 @@ import '../bloc/coins/coins_state.dart';
 import '../widgets/claim_request_status_tile.dart';
 import '../widgets/coin_transaction_tile.dart';
 import '../widgets/coins_balance_card.dart';
-import '../widgets/milestone_badges_view.dart';
 import 'claim_coins_form_screen.dart';
 
 class CoinsScreen extends StatelessWidget {
@@ -23,19 +22,50 @@ class CoinsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: isDark ? AppColor.darkBackground : AppColor.lightBackground,
       appBar: const AppCommonBar(
-        title: 'My Coins & Badges',
+        title: 'My Coins',
         showBack: true,
         showSearch: false,
         showNotifications: false,
         showProfile: false,
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openClaimForm(context),
-        backgroundColor: AppColor.primaryBlue,
-        icon: const Icon(Icons.add_task_rounded, color: Colors.white, size: 20),
-        label: const Text(
-          'Claim Coins',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+      floatingActionButton: Container(
+        height: 42,
+        decoration: BoxDecoration(
+          gradient: AppColor.brandGradient,
+          borderRadius: BorderRadius.circular(21),
+          boxShadow: [
+            BoxShadow(
+              color: AppColor.primaryBlue.withValues(alpha: 0.35),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => _openClaimForm(context),
+            borderRadius: BorderRadius.circular(21),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  Icon(Icons.add_task_rounded, color: Colors.white, size: 17),
+                  SizedBox(width: 6),
+                  Text(
+                    'Claim Coins',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12.5,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
       body: BlocBuilder<CoinsBloc, CoinsState>(
@@ -60,43 +90,54 @@ class CoinsScreen extends StatelessWidget {
               context.read<CoinsBloc>().add(const FetchCoinsWalletEvent(isRefresh: true));
             },
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 76),
               children: [
                 CoinsBalanceCard(balance: state.wallet.balance),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 _buildClaimCtaCard(context),
                 if (state.claims.isNotEmpty) ...[
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('My Claims', style: AppTypography.titleMedium),
+                      Text(
+                        'My Claims',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                        ),
+                      ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
                         decoration: BoxDecoration(
                           color: AppColor.primaryBlue.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           '${state.claims.length}',
-                          style: AppTypography.labelSmall.copyWith(
+                          style: const TextStyle(
                             color: AppColor.primaryBlue,
-                            fontWeight: FontWeight.w500,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   ...state.claims.map((c) => ClaimRequestStatusTile(claim: c)),
                 ],
-                const SizedBox(height: 24),
-                Text('Milestone Badges', style: AppTypography.titleMedium),
-                const SizedBox(height: 12),
-                MilestoneBadgesView(badges: state.wallet.badges),
-                const SizedBox(height: 24),
-                Text('Transaction History', style: AppTypography.titleMedium),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
+                Text(
+                  'Transaction History',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
                 if (state.wallet.transactions.isEmpty)
                   _buildEmpty()
                 else
@@ -123,46 +164,63 @@ class CoinsScreen extends StatelessWidget {
       onTap: () => _openClaimForm(context),
       borderRadius: BorderRadius.circular(12),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: AppColor.primaryBlue.withValues(alpha: 0.3),
-            width: 1,
+            color: AppColor.primaryBlue.withValues(alpha: 0.25),
+            width: 0.9,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
                 color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: Image.asset('assets/images/coin.png', width: 20, height: 20),
+              child: Image.asset('assets/images/coin.png', width: 18, height: 18),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Did an offline activity?',
-                    style: AppTypography.titleMedium.copyWith(fontSize: 14, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                    ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 1.5),
                   Text(
                     'Submit a claim to earn coins for your contributions',
-                    style: AppTypography.bodySmall.copyWith(
+                    style: TextStyle(
+                      fontSize: 11,
                       color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+                      height: 1.2,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColor.primaryBlue),
+            const SizedBox(width: 6),
+            const Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 13,
+              color: AppColor.primaryBlue,
+            ),
           ],
         ),
       ),
@@ -171,15 +229,18 @@ class CoinsScreen extends StatelessWidget {
 
   Widget _buildEmpty() {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 24),
+      padding: const EdgeInsets.symmetric(vertical: 20),
       alignment: Alignment.center,
       child: Column(
         children: [
-          Icon(Icons.history_rounded, size: 36, color: AppColor.lightTextSecondary),
-          const SizedBox(height: 6),
+          Icon(Icons.history_rounded, size: 32, color: AppColor.lightTextSecondary),
+          const SizedBox(height: 5),
           Text(
             'No coin transactions yet',
-            style: AppTypography.bodyMedium.copyWith(color: AppColor.lightTextSecondary),
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColor.lightTextSecondary,
+              fontSize: 12,
+            ),
           ),
         ],
       ),
@@ -192,7 +253,7 @@ class CoinsScreen extends StatelessWidget {
       message: message,
       onRetry: () =>
           context.read<CoinsBloc>().add(const FetchCoinsWalletEvent()),
-      screenName: 'Coins & Badges',
+      screenName: 'My Coins',
     );
   }
 }

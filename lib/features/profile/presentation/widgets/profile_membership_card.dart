@@ -3,14 +3,17 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
+import '../../../../core/widgets/app_highlight_wrapper.dart';
 import '../../domain/entities/profile_entity.dart';
 
 class ProfileMembershipCard extends StatelessWidget {
   final ProfileEntity profile;
+  final bool highlightMembership;
 
   const ProfileMembershipCard({
     super.key,
     required this.profile,
+    this.highlightMembership = false,
   });
 
   @override
@@ -26,11 +29,11 @@ class ProfileMembershipCard extends StatelessWidget {
       defaultValue: 'Active',
     );
 
-    return Container(
+    final cardContent = Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColor.lightSurface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColor.lightBorder),
       ),
       child: Column(
@@ -53,7 +56,7 @@ class ProfileMembershipCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: AppColor.primaryBlue.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   statusLabel,
@@ -122,6 +125,13 @@ class ProfileMembershipCard extends StatelessWidget {
         ],
       ),
     );
+
+    if (!highlightMembership) return cardContent;
+
+    return AppHighlightWrapper(
+      isHighlighted: true,
+      borderRadius: BorderRadius.circular(10),
+      child: cardContent,
+    );
   }
 }
-

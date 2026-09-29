@@ -1,10 +1,16 @@
 import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../cache/app_cache_keys.dart';
 import '../cache/hive_cache_store.dart';
+import '../constants/api_endpoints.dart';
+import '../network/dio_client.dart';
 import '../router/app_router.dart';
+import '../../features/auth/data/models/referral_validation_model.dart';
+import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/events/domain/entities/event_entity.dart';
+import '../../features/profile/presentation/bloc/profile_bloc.dart';
 
 class DeepLinkService {
   DeepLinkService._();
@@ -144,19 +150,34 @@ class DeepLinkService {
       }
     }
 
+    String? getFirstNonEmptyParam(List<String> keys) {
+      for (final key in keys) {
+        final val = uri.queryParameters[key]?.trim();
+        if (val != null && val.isNotEmpty) return val;
+      }
+      return null;
+    }
+
     if (id == null || id.isEmpty) {
-      id = uri.queryParameters['id'] ??
-          uri.queryParameters['profile_id'] ??
-          uri.queryParameters['peer_id'] ??
-          uri.queryParameters['member_id'] ??
-          uri.queryParameters['user_id'] ??
-          uri.queryParameters['peerId'] ??
-          uri.queryParameters['profileId'] ??
-          uri.queryParameters['memberId'] ??
-          uri.queryParameters['userId'] ??
-          uri.queryParameters['post_id'] ??
-          uri.queryParameters['circle_id'] ??
-          uri.queryParameters['event_id'];
+      id = getFirstNonEmptyParam([
+        'id',
+        'event_id',
+        'eventId',
+        'occurrence_id',
+        'occurrenceId',
+        'profile_id',
+        'peer_id',
+        'member_id',
+        'user_id',
+        'peerId',
+        'profileId',
+        'memberId',
+        'userId',
+        'post_id',
+        'postId',
+        'circle_id',
+        'circleId',
+      ]);
     }
 
     final cleanId = id?.replaceAll('/', '').trim();
@@ -195,7 +216,18 @@ class DeepLinkService {
       case 'user':
       case 'user_profile':
         if (cleanId != null && cleanId.isNotEmpty) {
-          safePush(AppRoutes.peerProfile, arguments: cleanId);
+          final currentProfile = context.read<ProfileBloc>().state.profile;
+          final currentUserId =
+              currentProfile?.id ?? context.read<AuthBloc>().state.user?.id;
+          final currentRefCode = currentProfile?.referralCode?.trim();
+          if (cleanId == currentUserId ||
+              (currentRefCode != null &&
+                  currentRefCode.isNotEmpty &&
+                  cleanId.toLowerCase() == currentRefCode.toLowerCase())) {
+            safePush(AppRoutes.profile);
+          } else {
+            safePush(AppRoutes.peerProfile, arguments: cleanId);
+          }
         } else {
           safePush(AppRoutes.peers);
         }
@@ -204,7 +236,18 @@ class DeepLinkService {
       case 'profile':
       case 'my_profile':
         if (cleanId != null && cleanId.isNotEmpty) {
-          safePush(AppRoutes.peerProfile, arguments: cleanId);
+          final currentProfile = context.read<ProfileBloc>().state.profile;
+          final currentUserId =
+              currentProfile?.id ?? context.read<AuthBloc>().state.user?.id;
+          final currentRefCode = currentProfile?.referralCode?.trim();
+          if (cleanId == currentUserId ||
+              (currentRefCode != null &&
+                  currentRefCode.isNotEmpty &&
+                  cleanId.toLowerCase() == currentRefCode.toLowerCase())) {
+            safePush(AppRoutes.profile);
+          } else {
+            safePush(AppRoutes.peerProfile, arguments: cleanId);
+          }
         } else {
           safePush(AppRoutes.profile);
         }
@@ -305,6 +348,23 @@ class DeepLinkService {
         safePush(AppRoutes.entrepreneurCertificate);
         break;
 
+      case 'certification':
+      case 'certificate':
+      case 'certificates':
+      case 'certifications':
+      case 'certification_approved':
+        final certType = (uri.queryParameters['certification_type'] ??
+                uri.queryParameters['cert_type'] ??
+                uri.queryParameters['type'] ??
+                '')
+            .toLowerCase();
+        if (certType.contains('leader')) {
+          safePush(AppRoutes.leadershipCertificate);
+        } else {
+          safePush(AppRoutes.entrepreneurCertificate);
+        }
+        break;
+
       // 6. Post Ask / Requirements / Give First
       case 'collaboration_ask':
       case 'ask_form':
@@ -366,8 +426,12 @@ class DeepLinkService {
       // 8. Events
       case 'event':
       case 'event_detail':
+      case 'event_qr':
+      case 'event_pass':
         if (cleanId != null && cleanId.isNotEmpty) {
-          final occId = uri.queryParameters['occurrence_id'] ?? '';
+          final occId = uri.queryParameters['occurrence_id']?.trim() ??
+              uri.queryParameters['occurrenceId']?.trim() ??
+              '';
           safePush(
             AppRoutes.eventDetail,
             arguments: EventEntity(
@@ -395,11 +459,6 @@ class DeepLinkService {
       case 'event_videos':
       case 'videos':
         safePush(AppRoutes.eventVideos);
-        break;
-
-      case 'event_qr':
-      case 'event_pass':
-        safePush(AppRoutes.events);
         break;
 
       // 9. Tutorials / Resources / Circulars
@@ -554,13 +613,63 @@ class DeepLinkService {
             AppCacheBoxes.authBox,
             AppCacheKeys.authToken,
           );
+          if (!context.mounted) return;
           if (token != null && token.trim().isNotEmpty) {
-            final targetPeerId =
+            final target =
                 (cleanId != null && cleanId.isNotEmpty) ? cleanId : ref;
-            if (targetPeerId != null && targetPeerId.trim().isNotEmpty) {
+            if (target != null && target.trim().isNotEmpty) {
+              final trimmedTarget = target.trim();
+              final currentProfile = context.read<ProfileBloc>().state.profile;
+              final currentUserId =
+                  currentProfile?.id ?? context.read<AuthBloc>().state.user?.id;
+              final currentRefCode = currentProfile?.referralCode?.trim();
+              final dioClient = context.read<DioClient>();
+
+              // 1. Direct check: If referral code or id belongs to the current user, open own profile
+              if (trimmedTarget == currentUserId ||
+                  (currentRefCode != null &&
+                      currentRefCode.isNotEmpty &&
+                      trimmedTarget.toLowerCase() ==
+                          currentRefCode.toLowerCase())) {
+                debugPrint(
+                    '[DeepLinkService] Current user opened own referral link -> opening ProfileScreen');
+                safePush(AppRoutes.profile);
+                return;
+              }
+
+              // 2. Validate referral code to resolve to peer ID and verify ownership
+              String resolvedPeerId = trimmedTarget;
+              try {
+                final res = await dioClient.dio.get(
+                  ApiEndpoints.validateReferralCode(trimmedTarget),
+                );
+                final resData = res.data;
+                final map = resData is Map<String, dynamic>
+                    ? (resData['data'] is Map<String, dynamic>
+                        ? resData['data'] as Map<String, dynamic>
+                        : resData)
+                    : null;
+                if (map != null) {
+                  final refModel = ReferralValidationModel.fromJson(map);
+                  final referrerId = refModel.referrer?.id;
+                  if (referrerId != null && referrerId.isNotEmpty) {
+                    if (referrerId == currentUserId) {
+                      debugPrint(
+                          '[DeepLinkService] Validated referral belongs to current user -> opening ProfileScreen');
+                      safePush(AppRoutes.profile);
+                      return;
+                    }
+                    resolvedPeerId = referrerId;
+                  }
+                }
+              } catch (e) {
+                debugPrint(
+                    '[DeepLinkService] Referral code validation check error: $e');
+              }
+
               debugPrint(
-                  '[DeepLinkService] User is already signed in; navigating to inviter peer profile: $targetPeerId');
-              safePush(AppRoutes.peerProfile, arguments: targetPeerId.trim());
+                  '[DeepLinkService] Navigating to peer profile: $resolvedPeerId');
+              safePush(AppRoutes.peerProfile, arguments: resolvedPeerId);
               return;
             }
             debugPrint(
@@ -592,6 +701,18 @@ class DeepLinkService {
 
     // Direct peer ID or referral code fallback
     try {
+      final currentProfile = context.read<ProfileBloc>().state.profile;
+      final currentUserId =
+          currentProfile?.id ?? context.read<AuthBloc>().state.user?.id;
+      final currentRefCode = currentProfile?.referralCode?.trim();
+
+      if (trimmed == currentUserId ||
+          (currentRefCode != null &&
+              currentRefCode.isNotEmpty &&
+              trimmed.toLowerCase() == currentRefCode.toLowerCase())) {
+        Navigator.pushNamed(context, AppRoutes.profile);
+        return;
+      }
       Navigator.pushNamed(context, AppRoutes.peerProfile, arguments: trimmed);
     } catch (e) {
       debugPrint('[DeepLinkService] Scanned content navigation error: $e');

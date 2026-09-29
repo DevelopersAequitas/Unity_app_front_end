@@ -6,6 +6,7 @@ import '../../domain/entities/profile_entity.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../datasources/profile_local_datasource.dart';
 import '../datasources/profile_remote_datasource.dart';
+import '../models/profile_model.dart';
 
 class ProfileRepositoryImpl implements ProfileRepository {
   final ProfileRemoteDataSource remoteDataSource;
@@ -18,23 +19,54 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<ProfileEntity> getProfile({bool forceRefresh = false}) async {
+    ProfileModel? cached;
     if (!forceRefresh) {
-      final cached = await localDataSource.getCachedProfile();
+      cached = await localDataSource.getCachedProfile();
       if (cached != null) {
-        _refreshInBackground();
+        _refreshInBackground(cachedBookmarkCount: cached.bookmarkCount);
         return cached;
       }
     }
 
-    final remoteProfile = await remoteDataSource.getProfile();
-    await localDataSource.cacheProfile(remoteProfile);
-    return remoteProfile;
-  }
-
-  void _refreshInBackground() async {
     try {
       final remoteProfile = await remoteDataSource.getProfile();
-      await localDataSource.cacheProfile(remoteProfile);
+      ProfileModel finalProfile = remoteProfile;
+      if (finalProfile.bookmarkCount == 0) {
+        cached ??= await localDataSource.getCachedProfile();
+        if (cached != null && cached.bookmarkCount > 0) {
+          finalProfile = ProfileModel.fromEntity(
+            finalProfile.copyWith(bookmarkCount: cached.bookmarkCount),
+          );
+        }
+      }
+      await localDataSource.cacheProfile(finalProfile);
+      return finalProfile;
+    } catch (_) {
+      if (cached != null) return cached;
+      rethrow;
+    }
+  }
+
+  void _refreshInBackground({int? cachedBookmarkCount}) async {
+    try {
+      final remoteProfile = await remoteDataSource.getProfile();
+      ProfileModel finalProfile = remoteProfile;
+      if (finalProfile.bookmarkCount == 0 &&
+          cachedBookmarkCount != null &&
+          cachedBookmarkCount > 0) {
+        finalProfile = ProfileModel.fromEntity(
+          finalProfile.copyWith(bookmarkCount: cachedBookmarkCount),
+        );
+      }
+      await localDataSource.cacheProfile(finalProfile);
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> saveProfileLocally(ProfileEntity profile) async {
+    try {
+      final model = ProfileModel.fromEntity(profile);
+      await localDataSource.cacheProfile(model);
     } catch (_) {}
   }
 
@@ -47,54 +79,44 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<List<TimelineItemEntity>> getUserPosts({int page = 1}) async {
-    if (page == 1) {
-      final cached = await localDataSource.getCachedUserPosts();
-      if (cached.isNotEmpty) {
-        _refreshUserPostsInBackground();
-        return cached;
-      }
-    }
-
-    final raw = await remoteDataSource.getUserPostsRaw(page: page);
-    if (page == 1 && raw.isNotEmpty) {
-      await localDataSource.cacheUserPosts(raw);
-    }
-    return raw.map((json) => TimelineItemModel.fromJson(json).toEntity()).toList();
-  }
-
-  void _refreshUserPostsInBackground() async {
     try {
-      final raw = await remoteDataSource.getUserPostsRaw(page: 1);
-      if (raw.isNotEmpty) {
+      final raw = await remoteDataSource.getUserPostsRaw(page: page);
+      if (page == 1 && raw.isNotEmpty) {
         await localDataSource.cacheUserPosts(raw);
       }
-    } catch (_) {}
+      return raw.map((json) => TimelineItemModel.fromJson(json).toEntity()).toList();
+    } catch (e) {
+      if (page == 1) {
+        final cached = await localDataSource.getCachedUserPosts();
+        if (cached.isNotEmpty) {
+          return cached;
+        }
+      }
+      rethrow;
+    }
   }
 
   @override
   Future<List<TimelineItemEntity>> getSavedPosts({int page = 1}) async {
-    if (page == 1) {
-      final cached = await localDataSource.getCachedSavedPosts();
-      if (cached.isNotEmpty) {
-        _refreshSavedPostsInBackground();
-        return cached;
-      }
-    }
-
-    final raw = await remoteDataSource.getSavedPostsRaw(page: page);
-    if (page == 1 && raw.isNotEmpty) {
-      await localDataSource.cacheSavedPosts(raw);
-    }
-    return raw.map((json) => TimelineItemModel.fromJson(json).toEntity()).toList();
-  }
-
-  void _refreshSavedPostsInBackground() async {
     try {
-      final raw = await remoteDataSource.getSavedPostsRaw(page: 1);
-      if (raw.isNotEmpty) {
+      final raw = await remoteDataSource.getSavedPostsRaw(page: page);
+      if (page == 1 && raw.isNotEmpty) {
         await localDataSource.cacheSavedPosts(raw);
       }
-    } catch (_) {}
+      return raw.map((json) {
+        final map = Map<String, dynamic>.from(json);
+        map.putIfAbsent('is_saved', () => true);
+        return TimelineItemModel.fromJson(map).toEntity();
+      }).toList();
+    } catch (e) {
+      if (page == 1) {
+        final cached = await localDataSource.getCachedSavedPosts();
+        if (cached.isNotEmpty) {
+          return cached;
+        }
+      }
+      rethrow;
+    }
   }
 
   @override

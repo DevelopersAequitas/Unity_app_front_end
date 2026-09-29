@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../menu/presentation/bloc/menu_bloc.dart';
+import '../../../menu/presentation/bloc/menu_state.dart';
 import '../models/home_quick_tab_config.dart';
 
 class HomeDomeSubPillsBar extends StatelessWidget {
@@ -135,7 +138,7 @@ class HomeDomeSubPillsBar extends StatelessWidget {
       );
     }
 
-    return Container(
+    final badgeContainer = Container(
       width: 44,
       height: 44,
       padding: const EdgeInsets.all(1.4),
@@ -158,5 +161,56 @@ class HomeDomeSubPillsBar extends StatelessWidget {
         child: Center(child: iconContent),
       ),
     );
+
+    if (item.id == 'meeting_schedule' || item.id == 'p2p_meeting') {
+      return BlocBuilder<MenuBloc, MenuState>(
+        builder: (context, menuState) {
+          final count = menuState.summary.meetingRequestsCount;
+          if (count <= 0) return badgeContainer;
+
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              badgeContainer,
+              Positioned(
+                top: -3,
+                right: -3,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: AppColor.error,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isDark ? AppColor.darkSurface : Colors.white,
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.2),
+                        blurRadius: 3,
+                      ),
+                    ],
+                  ),
+                  constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                  child: Center(
+                    child: Text(
+                      count > 99 ? '99+' : '$count',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.bold,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+    }
+
+    return badgeContainer;
   }
 }

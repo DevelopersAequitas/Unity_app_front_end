@@ -1,6 +1,7 @@
 import '../../../highlights/domain/entities/introduced_peer_entity.dart';
 import '../../../home/domain/entities/timeline_item_entity.dart';
 import '../../../profile/domain/entities/profile_entity.dart';
+import '../entities/bookmarked_peers_result.dart';
 import '../entities/geo_peer_entity.dart';
 import '../entities/match_peer_entity.dart';
 import '../entities/peer_entity.dart';
@@ -72,7 +73,7 @@ abstract class PeersRepository {
 
   Future<void> togglePeerBookmark(String memberId, bool isCurrentlyBookmarked);
 
-  Future<List<PeerEntity>> getBookmarkedPeers({int page = 1, int limit = 20});
+  Future<BookmarkedPeersResult> getBookmarkedPeers({int page = 1, int limit = 15});
 
   Future<List<PeerEntity>> getCachedBookmarkedPeers();
 

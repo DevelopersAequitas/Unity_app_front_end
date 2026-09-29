@@ -5,6 +5,7 @@ class CreateReferralParams extends Equatable {
   final String referralType;
   final String referralDate;
   final String referralOf;
+  final String? companyName;
   final String? phone;
   final String? email;
   final String? address;
@@ -16,6 +17,7 @@ class CreateReferralParams extends Equatable {
     this.referralType = 'b2b_referral',
     required this.referralDate,
     required this.referralOf,
+    this.companyName,
     this.phone,
     this.email,
     this.address,
@@ -29,6 +31,8 @@ class CreateReferralParams extends Equatable {
       'referral_type': referralType,
       'referral_date': referralDate,
       'referral_of': referralOf,
+      if (companyName != null && companyName!.trim().isNotEmpty)
+        'company_name': companyName!.trim(),
       if (phone != null && phone!.trim().isNotEmpty) 'phone': phone!.trim(),
       if (email != null && email!.trim().isNotEmpty) 'email': email!.trim(),
       if (address != null && address!.trim().isNotEmpty) 'address': address!.trim(),
@@ -43,6 +47,7 @@ class CreateReferralParams extends Equatable {
         referralType,
         referralDate,
         referralOf,
+        companyName,
         phone,
         email,
         address,

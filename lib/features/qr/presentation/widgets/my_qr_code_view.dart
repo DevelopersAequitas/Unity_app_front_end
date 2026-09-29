@@ -7,9 +7,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../../../core/constants/app_environment.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/app_gradient_text.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
@@ -29,23 +29,11 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
   bool _isSharing = false;
 
   String _resolveReferralCode(ProfileEntity? profile) {
-    if (profile?.referralCode != null &&
-        profile!.referralCode!.trim().isNotEmpty) {
-      return profile.referralCode!.trim();
-    }
-    return '';
+    return InviteShareHelper.resolveReferralCode(profile: profile);
   }
 
   String _resolveShareUrl(ProfileEntity? profile, String code) {
-    final peerId = profile?.id ?? '';
-    if (code.isNotEmpty) {
-      return AppEnvironment.getRegisterDeepLink(code, peerId: peerId);
-    }
-    if (profile?.referralLink != null &&
-        profile!.referralLink!.trim().isNotEmpty) {
-      return profile.referralLink!.trim();
-    }
-    return AppEnvironment.getPeerProfileDeepLink(peerId);
+    return InviteShareHelper.getReferralUrl(code, fallbackId: profile?.id);
   }
 
   String? _effectiveCategory(ProfileEntity? p) {
@@ -76,52 +64,103 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
     AppSnackBar.showSuccess(context, 'Invite link copied to clipboard!');
   }
 
+  Future<Uint8List?> _captureCardPngBytes() async {
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      await Future.delayed(const Duration(milliseconds: 100));
+
+      RenderRepaintBoundary? boundary =
+          _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+
+      int attempts = 0;
+      while ((boundary == null || boundary.debugNeedsPaint) && attempts < 10) {
+        await Future.delayed(const Duration(milliseconds: 80));
+        boundary = _cardKey.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
+        attempts++;
+      }
+
+      if (boundary == null || boundary.debugNeedsPaint) {
+        debugPrint(
+            '[MyQrCodeView] Repaint boundary unavailable or dirty after retries');
+        return null;
+      }
+
+      ui.Image image;
+      try {
+        image = await boundary.toImage(pixelRatio: 2.5);
+      } catch (e) {
+        debugPrint('[MyQrCodeView] 2.5x capture failed ($e), trying 2.0x');
+        image = await boundary.toImage(pixelRatio: 2.0);
+      }
+
+      final byteData =
+          await image.toByteData(format: ui.ImageByteFormat.png);
+      return byteData?.buffer.asUint8List();
+    } catch (e) {
+      debugPrint('[MyQrCodeView] Error capturing QR card image: $e');
+      return null;
+    }
+  }
+
   Future<void> _shareCard(
       ProfileEntity? profile, String code, String shareUrl) async {
     if (_isSharing) return;
     setState(() => _isSharing = true);
 
-    final shareText =
-        'Join me on Peers Global - World\'s first community of collaborations! 🚀\n\nJoin using my code to get 7 days full access of Peers Global:\n👉 Invite Code: $code\n\nRegister directly with my invite link:\n🔗 $shareUrl';
-
     try {
-      final boundary =
-          _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary != null) {
-        final image = await boundary.toImage(pixelRatio: 3.0);
-        final byteData =
-            await image.toByteData(format: ui.ImageByteFormat.png);
-        if (byteData != null) {
-          final pngBytes = byteData.buffer.asUint8List();
-          final tempDir = await getTemporaryDirectory();
-          final cleanId = (profile?.id ?? 'me')
-              .replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
-          final filePath = '${tempDir.path}/peers_qr_$cleanId.png';
-          final file = File(filePath);
-          await file.writeAsBytes(pngBytes);
+      final pngBytes = await _captureCardPngBytes();
+      if (pngBytes != null && pngBytes.isNotEmpty) {
+        final tempDir = await getTemporaryDirectory();
+        final cleanId = (profile?.id ?? 'me')
+            .replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
+        final fileName =
+            'peers_qr_${cleanId.isNotEmpty ? cleanId : 'me'}_${DateTime.now().millisecondsSinceEpoch}.png';
+        final filePath = '${tempDir.path}/$fileName';
+        final file = File(filePath);
+        await file.writeAsBytes(pngBytes, flush: true);
 
-          await SharePlus.instance.share(
-            ShareParams(
-              files: [XFile(filePath)],
-              text: shareText,
-              subject: 'Join me on Peers Global - 7 Days Full Access',
-            ),
+        if (await file.exists() && await file.length() > 0) {
+          if (mounted) {
+            setState(() => _isSharing = false);
+          }
+          await InviteShareHelper.shareInvite(
+            code: code,
+            referralUrl: shareUrl,
+            displayName: profile?.displayName,
+            isOwn: true,
+            files: [
+              XFile(
+                filePath,
+                mimeType: 'image/png',
+                name: 'peers_qr_card.png',
+              ),
+            ],
           );
           return;
         }
       }
-    } catch (e) {
-      debugPrint('[MyQrCodeView] Error sharing QR card image: $e');
-    } finally {
-      if (mounted) setState(() => _isSharing = false);
-    }
 
-    await SharePlus.instance.share(
-      ShareParams(
-        text: shareText,
-        subject: 'Join me on Peers Global - 7 Days Full Access',
-      ),
-    );
+      // Fallback if image capture is completely unavailable
+      if (mounted) {
+        setState(() => _isSharing = false);
+      }
+      await InviteShareHelper.shareInvite(
+        code: code,
+        referralUrl: shareUrl,
+        displayName: profile?.displayName,
+        isOwn: true,
+      );
+    } catch (e) {
+      debugPrint('[MyQrCodeView] Error sharing QR card: $e');
+      if (mounted) {
+        AppSnackBar.showError(context, 'Unable to share QR card: $e');
+      }
+    } finally {
+      if (mounted && _isSharing) {
+        setState(() => _isSharing = false);
+      }
+    }
   }
 
   @override

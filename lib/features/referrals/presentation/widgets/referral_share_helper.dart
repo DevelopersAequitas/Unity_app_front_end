@@ -10,14 +10,15 @@ class ReferralShareHelper {
     String? currentUserName,
     String tabType = 'received',
   }) async {
-    final peerId = referral.fromUserId ?? referral.toUserId;
+    final isReceived = tabType.toLowerCase() == 'received';
+    final peerId = isReceived
+        ? (referral.fromUserId ?? referral.toUserId)
+        : (referral.toUserId ?? referral.fromUserId);
     final link = AppEnvironment.getReferralDeepLink(
       referralId: referral.id,
       peerId: peerId,
       tab: tabType,
     );
-
-    final isReceived = tabType.toLowerCase() == 'received';
     final typeLabel = isReceived ? 'Received from' : 'Given to';
     final peerName = referral.peerName;
     final subtitle = referral.subtitle;

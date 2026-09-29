@@ -14,14 +14,15 @@ class TestimonialShareHelper {
     String? currentUserName,
     String tabType = 'received',
   }) async {
-    final peerId = testimonial.fromUserId ?? testimonial.toUserId;
+    final isReceived = tabType.toLowerCase() == 'received';
+    final peerId = isReceived
+        ? (testimonial.fromUserId ?? testimonial.toUserId)
+        : (testimonial.toUserId ?? testimonial.fromUserId);
     final link = AppEnvironment.getTestimonialDeepLink(
       testimonialId: testimonial.id,
       peerId: peerId,
       tab: tabType,
     );
-
-    final isReceived = tabType.toLowerCase() == 'received';
     final typeLabel =
         isReceived ? 'Received from' : 'Given to';
     final peerName = testimonial.peerName;

@@ -57,8 +57,6 @@ class ProfileCompletenessCalculator {
 
     // 1. Personal Information (key fields)
     final personalFields = [
-      _hasValue(profile.profilePhotoUrl),
-      _hasValue(profile.coverPhotoUrl),
       _hasValue(profile.firstName),
       _hasValue(profile.lastName),
       _hasValue(profile.displayName),
@@ -67,7 +65,6 @@ class ProfileCompletenessCalculator {
       _hasValue(profile.dob),
       _hasValue(profile.gender),
       _hasValue(profile.city?.name) || _hasValue(profile.state),
-      _hasValue(profile.bio),
       _hasValue(profile.superpower),
     ];
     final personalPercent = _calcPercent(personalFields);
@@ -96,7 +93,6 @@ class ProfileCompletenessCalculator {
       profile.experienceYears != null && profile.experienceYears! > 0,
       _hasValue(profile.experienceSummary),
       profile.skills.isNotEmpty,
-      profile.industriesOfInterest.isNotEmpty,
       profile.specialRecognitions.isNotEmpty,
       profile.leadershipRoles.isNotEmpty,
     ];
@@ -108,14 +104,17 @@ class ProfileCompletenessCalculator {
       profile.iCanHelpWith.isNotEmpty,
       profile.iAmLookingFor.isNotEmpty,
       profile.collaborationGoals.isNotEmpty,
-      _hasValue(profile.preferredMeetingFormat),
-      profile.willingToMentor || profile.openToCrossCityCollaboration || profile.openToSpeakingAtEvents,
+      profile.willingToMentor ||
+          profile.openToCrossCityCollaboration ||
+          profile.openToSpeakingAtEvents ||
+          profile.sustainabilityAreas.isNotEmpty,
     ];
     final interestsPercent = _calcPercent(interestsFields);
 
     // 5. Social & Links (key fields)
     final socialFields = [
-      _hasValue(profile.socialLinks?.website),
+      _hasValue(profile.socialLinks?.website) ||
+          _hasValue(profile.socialLinks?.otherWebsite),
       _hasValue(profile.socialLinks?.linkedin),
       _hasValue(profile.socialLinks?.instagram),
       _hasValue(profile.socialLinks?.facebook),
@@ -126,9 +125,11 @@ class ProfileCompletenessCalculator {
 
     // 6. Media & Portfolio (key fields)
     final mediaFields = [
-      _hasValue(profile.profileVideoUrl),
-      profile.media.isNotEmpty,
-      _hasValue(profile.welcomeCreativeUrl),
+      _hasValue(profile.profilePhotoUrl),
+      _hasValue(profile.coverPhotoUrl),
+      _hasValue(profile.profileVideoUrl) ||
+          profile.media.isNotEmpty ||
+          _hasValue(profile.welcomeCreativeUrl),
     ];
     final mediaPercent = _calcPercent(mediaFields);
 

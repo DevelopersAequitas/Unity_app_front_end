@@ -15,6 +15,7 @@ class AddReferralState extends Equatable {
   final String referralType;
   final String referralDate;
   final String referralOf;
+  final String companyName;
   final String phone;
   final String email;
   final String address;
@@ -29,6 +30,7 @@ class AddReferralState extends Equatable {
     this.referralType = 'b2b_referral',
     String? referralDate,
     this.referralOf = '',
+    this.companyName = '',
     this.phone = '',
     this.email = '',
     this.address = '',
@@ -42,6 +44,7 @@ class AddReferralState extends Equatable {
   bool get isValid =>
       selectedPeer != null &&
       referralOf.trim().isNotEmpty &&
+      phone.trim().isNotEmpty &&
       referralDate.trim().isNotEmpty &&
       referralType.trim().isNotEmpty;
 
@@ -52,6 +55,7 @@ class AddReferralState extends Equatable {
     String? referralType,
     String? referralDate,
     String? referralOf,
+    String? companyName,
     String? phone,
     String? email,
     String? address,
@@ -66,6 +70,7 @@ class AddReferralState extends Equatable {
       referralType: referralType ?? this.referralType,
       referralDate: referralDate ?? this.referralDate,
       referralOf: referralOf ?? this.referralOf,
+      companyName: companyName ?? this.companyName,
       phone: phone ?? this.phone,
       email: email ?? this.email,
       address: address ?? this.address,
@@ -83,6 +88,7 @@ class AddReferralState extends Equatable {
         referralType,
         referralDate,
         referralOf,
+        companyName,
         phone,
         email,
         address,

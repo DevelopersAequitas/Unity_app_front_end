@@ -237,12 +237,27 @@ class ApiEndpoints {
     String eventId,
     String occurrenceId,
   ) => '/public/events/$eventId/occurrences/$occurrenceId/registration-form';
-  static String eventRegister(String eventId, String occurrenceId) =>
-      '/events/$eventId/occurrences/$occurrenceId/register';
-  static String eventRegistrationRequest(String eventId, String occurrenceId) =>
-      '/events/$eventId/occurrences/$occurrenceId/registration-request';
-  static String eventVisitorRegister(String eventId, String occurrenceId) =>
-      '/events/$eventId/occurrences/$occurrenceId/visitor-register';
+  static String eventRegister(String eventId, String occurrenceId) {
+    final occ = occurrenceId.trim();
+    if (occ.isNotEmpty) {
+      return '/events/$eventId/occurrences/$occ/register';
+    }
+    return '/events/$eventId/register';
+  }
+  static String eventRegistrationRequest(String eventId, String occurrenceId) {
+    final occ = occurrenceId.trim();
+    if (occ.isNotEmpty) {
+      return '/events/$eventId/occurrences/$occ/registration-request';
+    }
+    return '/events/$eventId/registration-request';
+  }
+  static String eventVisitorRegister(String eventId, String occurrenceId) {
+    final occ = occurrenceId.trim();
+    if (occ.isNotEmpty) {
+      return '/events/$eventId/occurrences/$occ/visitor-register';
+    }
+    return '/events/$eventId/visitor-register';
+  }
   static String eventPaymentStatus(String registrationId) =>
       '/events/registrations/$registrationId/payment-status';
   static String eventRazorpayVerify(String registrationId) =>

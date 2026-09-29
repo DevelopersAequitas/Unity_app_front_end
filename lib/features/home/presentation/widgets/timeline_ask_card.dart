@@ -47,11 +47,11 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
 
     try {
       context.read<PeersFeedBloc>().add(
-            PeersFeedCongratulateRequested(
-              askId: askId,
-              comment: 'Congratulations! 🎉',
-            ),
-          );
+        PeersFeedCongratulateRequested(
+          askId: askId,
+          comment: 'Congratulations! 🎉',
+        ),
+      );
     } catch (_) {}
 
     AppSnackBar.showSuccess(context, 'Congratulated! Added your reaction 🎉');
@@ -60,11 +60,16 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryTextColor = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final secondaryTextColor = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final primaryTextColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final secondaryTextColor = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
     final ask = widget.item.askData ?? {};
     final status = (ask['status'] ?? '').toString().toLowerCase();
-    final isFulfilled = status == 'fulfilled' ||
+    final isFulfilled =
+        status == 'fulfilled' ||
         status == 'completed' ||
         widget.item.tags.contains('fulfilled') ||
         widget.item.tags.contains('ask_fulfilled') ||
@@ -78,7 +83,8 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
     final creator = ask['creator'] is Map ? ask['creator'] as Map : {};
     final askUserId = (ask['user_id'] ?? creator['id'] ?? '').toString();
     final authorId = widget.item.author?.id ?? '';
-    final isMyPost = (currentUserId.isNotEmpty &&
+    final isMyPost =
+        (currentUserId.isNotEmpty &&
             ((authorId.isNotEmpty && currentUserId == authorId) ||
                 (askUserId.isNotEmpty && currentUserId == askUserId))) ||
         (profile != null &&
@@ -92,17 +98,39 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
     final flowMap = ask['flow'] is Map ? ask['flow'] as Map : {};
     final typeMap = ask['type'] is Map ? ask['type'] as Map : {};
     final flowName = (flowMap['name'] ?? '').toString().trim();
-    final typeName = (typeMap['name'] ?? typeMap['label'] ?? (flowName.isNotEmpty ? flowName : 'Collaboration')).toString().trim();
+    final typeName =
+        (typeMap['name'] ??
+                typeMap['label'] ??
+                (flowName.isNotEmpty ? flowName : 'Collaboration'))
+            .toString()
+            .trim();
     final title = (ask['title'] ?? widget.item.contentText).toString().trim();
 
-    final answers = ask['answers_by_key'] is Map ? ask['answers_by_key'] as Map : {};
-    final rawTiming = (answers['help_timing'] ?? answers['timeline'] ?? ask['timeline'] ?? '').toString();
+    final answers = ask['answers_by_key'] is Map
+        ? ask['answers_by_key'] as Map
+        : {};
+    final rawTiming =
+        (answers['help_timing'] ?? answers['timeline'] ?? ask['timeline'] ?? '')
+            .toString();
     final timingLabel = TimelineAskHelper.formatTiming(rawTiming);
 
-    final designation = (creator['designation'] ?? creator['company_name'] ?? widget.item.author?.designation ?? widget.item.author?.companyName ?? '').toString().trim();
-    final city = (creator['city'] ?? creator['location'] ?? '').toString().split(',').first.trim();
+    final designation =
+        (creator['designation'] ??
+                creator['company_name'] ??
+                widget.item.author?.designation ??
+                widget.item.author?.companyName ??
+                '')
+            .toString()
+            .trim();
+    final city = (creator['city'] ?? creator['location'] ?? '')
+        .toString()
+        .split(',')
+        .first
+        .trim();
     final responseCount = ask['response_count'] as num?;
-    final responseStatus = responseCount != null && responseCount > 0 ? '$responseCount response${responseCount > 1 ? 's' : ''}' : 'No response yet';
+    final responseStatus = responseCount != null && responseCount > 0
+        ? '$responseCount response${responseCount > 1 ? 's' : ''}'
+        : 'No response yet';
 
     final metaSegments = [
       if (designation.isNotEmpty) designation,
@@ -110,7 +138,9 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
       responseStatus,
     ];
 
-    final isAmberTiming = timingLabel.toLowerCase().contains('week') || timingLabel.toLowerCase().contains('today');
+    final isAmberTiming =
+        timingLabel.toLowerCase().contains('week') ||
+        timingLabel.toLowerCase().contains('today');
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -129,7 +159,8 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
           TimelineAuthorRow(
             author: widget.item.author,
             createdAt: widget.item.createdAt,
-            onMoreTap: () => PostOptionsBottomSheet.show(context, item: widget.item),
+            onMoreTap: () =>
+                PostOptionsBottomSheet.show(context, item: widget.item),
             onAuthorTap: widget.onAuthorTap,
           ),
           const SizedBox(height: 12),
@@ -138,15 +169,30 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
             runSpacing: 6,
             children: [
               if (isFulfilled)
-                _buildTag('Ask Fulfilled', AppColor.primaryBlue, AppColor.badgeBlueBg)
+                _buildTag(
+                  'Ask Fulfilled',
+                  AppColor.primaryBlue,
+                  AppColor.badgeBlueBg,
+                )
               else ...[
-                if (flowName.isNotEmpty && flowName.toLowerCase() != typeName.toLowerCase())
-                  _buildTag(flowName, isDark ? AppColor.primaryBlue : const Color(0xFF1E3A8A), isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFDBEAFE)),
+                if (flowName.isNotEmpty &&
+                    flowName.toLowerCase() != typeName.toLowerCase())
+                  _buildTag(
+                    flowName,
+                    isDark ? AppColor.primaryBlue : const Color(0xFF1E3A8A),
+                    isDark
+                        ? AppColor.darkSurfaceSubtle
+                        : const Color(0xFFDBEAFE),
+                  ),
                 _buildTag(typeName, AppColor.primaryBlue, AppColor.badgeBlueBg),
                 _buildTag(
                   timingLabel,
-                  isAmberTiming ? const Color(0xFFB45309) : AppColor.primaryBlue,
-                  isAmberTiming ? const Color(0xFFFEF3C7) : AppColor.badgeBlueBg,
+                  isAmberTiming
+                      ? const Color(0xFFB45309)
+                      : AppColor.primaryBlue,
+                  isAmberTiming
+                      ? const Color(0xFFFEF3C7)
+                      : AppColor.badgeBlueBg,
                 ),
               ],
             ],
@@ -155,7 +201,7 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
           Text(
             title.isNotEmpty ? title : 'Collaboration Ask',
             style: TextStyle(
-              fontSize: 15.5,
+              fontSize: 12,
               fontWeight: FontWeight.w500,
               color: primaryTextColor,
               height: 1.35,
@@ -165,10 +211,7 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
             const SizedBox(height: 4),
             Text(
               metaSegments.join(' · '),
-              style: TextStyle(
-                fontSize: 12.5,
-                color: secondaryTextColor,
-              ),
+              style: TextStyle(fontSize: 12.5, color: secondaryTextColor),
             ),
           ] else if (isFulfilled) ...[
             const SizedBox(height: 6),
@@ -176,28 +219,43 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
               final helpedBy = ask['helped_by'] is Map
                   ? ask['helped_by'] as Map
                   : (widget.item.acceptedBy != null
-                      ? {
-                          'name': widget.item.acceptedBy!.name,
-                          'company': widget.item.acceptedBy!.companyName,
-                        }
-                      : null);
-              final helperName = (helpedBy?['name'] ?? helpedBy?['display_name'] ?? '').toString();
-              final helperCompany = (helpedBy?['company_name'] ?? helpedBy?['company'] ?? '').toString();
+                        ? {
+                            'name': widget.item.acceptedBy!.name,
+                            'company': widget.item.acceptedBy!.companyName,
+                          }
+                        : null);
+              final helperName =
+                  (helpedBy?['name'] ?? helpedBy?['display_name'] ?? '')
+                      .toString();
+              final helperCompany =
+                  (helpedBy?['company_name'] ?? helpedBy?['company'] ?? '')
+                      .toString();
               if (helperName.isNotEmpty) {
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   margin: const EdgeInsets.only(bottom: 4),
                   decoration: BoxDecoration(
-                    color: isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+                    color: isDark
+                        ? AppColor.darkSurfaceSubtle
+                        : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                      color: isDark
+                          ? const Color(0xFF334155)
+                          : const Color(0xFFE2E8F0),
                       width: 0.8,
                     ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.handshake_rounded, size: 16, color: AppColor.primaryBlue),
+                      const Icon(
+                        Icons.handshake_rounded,
+                        size: 16,
+                        color: AppColor.primaryBlue,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -225,15 +283,16 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
                 children: [
                   _buildActionPill(
                     _isCongratulated ? 'Congratulated 🎉' : 'Congratulate',
-                    _isCongratulated ? Icons.celebration : Icons.celebration_outlined,
+                    _isCongratulated
+                        ? Icons.celebration
+                        : Icons.celebration_outlined,
                     _handleCongratulate,
                     isDark,
                     isHighlighted: _isCongratulated,
                   ),
                 ],
               ),
-          ]
-          else if (!isMyPost)
+          ] else if (!isMyPost)
             SizedBox(
               height: 38,
               child: Container(
@@ -242,11 +301,20 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: ElevatedButton.icon(
-                  onPressed: () => TimelineAskHelper.handleICanHelp(context, widget.item),
-                  icon: const Icon(Icons.handshake_outlined, size: 16, color: Colors.white),
+                  onPressed: () =>
+                      TimelineAskHelper.handleICanHelp(context, widget.item),
+                  icon: const Icon(
+                    Icons.handshake_outlined,
+                    size: 16,
+                    color: Colors.white,
+                  ),
                   label: const Text(
                     'I Can Help',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: Colors.white),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white,
+                    ),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.transparent,
@@ -254,7 +322,9 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 18),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
               ),
@@ -263,7 +333,8 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
             SizedBox(
               height: 38,
               child: OutlinedButton.icon(
-                onPressed: () => TimelineAskHelper.handleViewMyAsk(context, widget.item),
+                onPressed: () =>
+                    TimelineAskHelper.handleViewMyAsk(context, widget.item),
                 icon: const Icon(Icons.remove_red_eye_outlined, size: 16),
                 label: const Text(
                   'View My Ask & Responses',
@@ -307,7 +378,11 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
       ),
       child: Text(
         text,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: textColor),
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: textColor,
+        ),
       ),
     );
   }

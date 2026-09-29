@@ -3,9 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../../core/constants/app_environment.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_state.dart';
@@ -16,12 +16,7 @@ class PeersInviteHeaderCard extends StatelessWidget {
   const PeersInviteHeaderCard({super.key});
 
   String _resolveReferralCode(BuildContext context, ProfileState profileState) {
-    final profile = profileState.profile;
-    if (profile?.referralCode != null &&
-        profile!.referralCode!.trim().isNotEmpty) {
-      return profile.referralCode!.trim();
-    }
-    return '';
+    return InviteShareHelper.resolveReferralCode(profile: profileState.profile);
   }
 
   String _getShareMessage({
@@ -29,12 +24,12 @@ class PeersInviteHeaderCard extends StatelessWidget {
     required String link,
     required String displayName,
   }) {
-    final nameStr = displayName.isNotEmpty ? displayName : 'me';
-    return 'Join $nameStr on Peers Global - World\'s first community of collaborations! 🚀\n\n'
-        'Invite & Earn 1,000 Coins:\n'
-        'Use Invite Code: $code\n\n'
-        'Register directly with my invite link:\n'
-        '🔗 $link';
+    return InviteShareHelper.getShareMessage(
+      code: code,
+      referralUrl: link,
+      displayName: displayName,
+      isOwn: true,
+    );
   }
 
   void _copyCode(BuildContext context, String code) {
@@ -50,10 +45,7 @@ class PeersInviteHeaderCard extends StatelessWidget {
     AppSnackBar.showSuccess(context, 'Invite link copied to clipboard!');
   }
 
-  Future<void> _shareOnWhatsApp(
-    BuildContext context,
-    String message,
-  ) async {
+  Future<void> _shareOnWhatsApp(BuildContext context, String message) async {
     final encoded = Uri.encodeComponent(message);
     final uris = [
       Uri.parse('whatsapp://send?text=$encoded'),
@@ -116,9 +108,9 @@ class PeersInviteHeaderCard extends StatelessWidget {
         final profile = profileState.profile;
         final code = _resolveReferralCode(context, profileState);
         final displayName = profile?.displayName ?? '';
-        final link = AppEnvironment.getRegisterDeepLink(
+        final link = InviteShareHelper.getReferralUrl(
           code,
-          peerId: profile?.id,
+          fallbackId: profile?.id,
         );
         final shareMessage = _getShareMessage(
           code: code.isNotEmpty ? code : 'PEERS',
@@ -301,21 +293,11 @@ class PeersInviteHeaderCard extends StatelessWidget {
                                 children: [
                                   Icon(
                                     Icons.copy_rounded,
-                                    size: 11.5,
+                                    size: 14,
                                     color: isDark
                                         ? Colors.white70
                                         : Colors.black87,
-                                  ),
-                                  const SizedBox(width: 2.5),
-                                  Text(
-                                    'Copy',
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark
-                                          ? Colors.white70
-                                          : Colors.black87,
-                                    ),
+                                    
                                   ),
                                 ],
                               ),

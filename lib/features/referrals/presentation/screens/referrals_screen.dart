@@ -48,10 +48,8 @@ class ReferralsScreen extends StatelessWidget {
         )
           ..add(const ReferralsFetchLeaderboardRequested())
           ..add(const ReferralsFetchStatsRequested())
-          ..add(const ReferralsStatusesFetchRequested());
-        if (initialTab != ReferralTab.received) {
-          bloc.add(ReferralsTabChanged(initialTab));
-        }
+          ..add(const ReferralsStatusesFetchRequested())
+          ..add(ReferralsTabChanged(initialTab));
         return bloc;
       },
       child: _ReferralsView(isModal: isModal),
@@ -233,12 +231,11 @@ class _ReferralsViewState extends State<_ReferralsView> {
                       onTabChanged: (tab) => context.read<ReferralsBloc>().add(ReferralsTabChanged(tab)),
                     ),
                   ),
-                  if (activeTab != ReferralTab.leaderboard)
-                    Positioned(
-                      right: 16,
-                      bottom: 76,
-                      child: AddReferralFab(onTap: _openAddReferral),
-                    ),
+                  Positioned(
+                    right: 16,
+                    bottom: 76,
+                    child: AddReferralFab(onTap: _openAddReferral),
+                  ),
                 ],
               );
             },

@@ -22,13 +22,25 @@ class MenuRemoteDataSourceImpl implements MenuRemoteDataSource {
       if (response.data is Map<String, dynamic>) {
         final map = response.data as Map<String, dynamic>;
         final inner = map['data'];
+        List? rawList;
         if (inner is List) {
-          meetingRequests = inner.length;
+          rawList = inner;
         } else if (inner is Map<String, dynamic>) {
-          final items = inner['items'] as List? ?? inner['data'] as List? ?? [];
-          meetingRequests = items.length;
+          rawList = inner['items'] as List? ?? inner['data'] as List?;
         } else if (map['items'] is List) {
-          meetingRequests = (map['items'] as List).length;
+          rawList = map['items'] as List;
+        }
+        if (rawList != null) {
+          meetingRequests = rawList.whereType<Map<String, dynamic>>().where((j) {
+            final status = (j['status'] ?? '').toString().toLowerCase().trim();
+            final isLogged = j['is_logged'] == true ||
+                j['isLogged'] == true ||
+                j['is_completed'] == true ||
+                status == 'completed';
+            final isAccepted = status == 'accepted';
+            final isCancelled = status == 'cancelled' || status == 'rejected';
+            return status == 'pending' && !isLogged && !isAccepted && !isCancelled;
+          }).length;
         }
       }
       return MenuSummaryModel(meetingRequestsCount: meetingRequests);

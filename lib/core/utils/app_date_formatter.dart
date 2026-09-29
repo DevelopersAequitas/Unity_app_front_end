@@ -55,6 +55,72 @@ class AppDateFormatter {
     }
   }
 
+  /// Parses event datetime strings (e.g. "2026-10-01T09:05:00", "2026-10-01 09:05:00", or ISO strings).
+  /// The backend events API operates in UTC ("app_timezone": "UTC").
+  /// Always converts UTC event timestamps to the device's local timezone.
+  static DateTime? parseEventDateTime(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is DateTime) return raw.isUtc ? raw.toLocal() : raw;
+    final rawStr = raw.toString().trim();
+    if (rawStr.isEmpty) return null;
+
+    final epochNum = int.tryParse(rawStr);
+    if (epochNum != null) {
+      final ms = epochNum < 10000000000 ? epochNum * 1000 : epochNum;
+      return DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).toLocal();
+    }
+
+    try {
+      final hasTz = rawStr.endsWith('Z') ||
+          rawStr.endsWith('z') ||
+          RegExp(r'[+-]\d{2}(:?\d{2})?$').hasMatch(rawStr);
+
+      if (hasTz) {
+        return DateTime.tryParse(rawStr)?.toLocal();
+      }
+
+      // Formatted date string with month name, e.g. "01 Oct 2026 09:05 AM" or "01 Oct 2026"
+      final textDateMatch = RegExp(
+        r'^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM|am|pm))?)?',
+      ).firstMatch(rawStr);
+      if (textDateMatch != null) {
+        final d = int.tryParse(textDateMatch.group(1)!);
+        final monthName = textDateMatch.group(2)!.toLowerCase();
+        final y = int.tryParse(textDateMatch.group(3)!);
+        var m = _months.indexWhere((mon) => monthName.startsWith(mon.toLowerCase())) + 1;
+        if (m == 0) m = 1;
+        var h = int.tryParse(textDateMatch.group(4) ?? '0') ?? 0;
+        final min = int.tryParse(textDateMatch.group(5) ?? '0') ?? 0;
+        final sec = int.tryParse(textDateMatch.group(6) ?? '0') ?? 0;
+        final ampm = textDateMatch.group(7)?.toUpperCase();
+        if (ampm == 'PM' && h < 12) h += 12;
+        if (ampm == 'AM' && h == 12) h = 0;
+        if (d != null && y != null) {
+          return DateTime(y, m, d, h, min, sec);
+        }
+      }
+
+      // If it's a date-only string like "YYYY-MM-DD", preserve calendar day
+      if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(rawStr)) {
+        return DateTime.tryParse(rawStr);
+      }
+
+      // Standard ISO / datetime format without timezone suffix (e.g. "2026-10-01T09:05:00")
+      // Backend events API operates in UTC ("app_timezone": "UTC").
+      // Always treat as UTC and convert to the device's local timezone.
+      final isoWithZ = '${rawStr.replaceAll(' ', 'T')}Z';
+      final parsedUtc = DateTime.tryParse(isoWithZ);
+      if (parsedUtc != null) {
+        return parsedUtc.toLocal();
+      }
+
+      // Fallback
+      return DateTime.tryParse(rawStr)?.toLocal();
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Parses various date formats (UTC ISO strings, DD-MM-YYYY, DD/MM/YYYY, YYYY-MM-DD, etc.)
   static DateTime? parseFlexible(dynamic raw) {
     if (raw == null) return null;
@@ -114,32 +180,70 @@ class AppDateFormatter {
     return '$y-$m-$d';
   }
 
-  /// Format local Date (e.g. "21 Sep 2026")
-  static String format(dynamic dateStr, {String defaultValue = '—'}) {
-    final parsed = parseUtc(dateStr);
+  /// Format local Date (e.g. "01 Oct 2026")
+  static String format(dynamic dateStr, {String defaultValue = '—', bool padDay = true}) {
+    final parsed = parseEventDateTime(dateStr) ?? parseUtc(dateStr);
     if (parsed == null) return dateStr?.toString() ?? defaultValue;
-    return '${parsed.day} ${_months[parsed.month - 1]} ${parsed.year}';
+    final dayStr = padDay ? parsed.day.toString().padLeft(2, '0') : parsed.day.toString();
+    return '$dayStr ${_months[parsed.month - 1]} ${parsed.year}';
   }
 
-  /// Format local Date and Time (e.g. "21 Sep 2026 · 11:30 AM" or "21 Sep 2026, 11:30 AM")
+  /// Alias for format
+  static String formatDate(dynamic dateStr, {String defaultValue = '—', bool padDay = true}) {
+    return format(dateStr, defaultValue: defaultValue, padDay: padDay);
+  }
+
+  /// Format local Date and Time (e.g. "01 Oct 2026 · 09:05 AM")
   static String formatDateTime(dynamic dateStr,
-      {String defaultValue = '—', String separator = ' · '}) {
-    final dt = parseUtc(dateStr);
+      {String defaultValue = '—', String separator = ' · ', bool padHour = true, bool padDay = true}) {
+    final dt = parseEventDateTime(dateStr) ?? parseUtc(dateStr);
     if (dt == null) return dateStr?.toString() ?? defaultValue;
+    final dayStr = padDay ? dt.day.toString().padLeft(2, '0') : dt.day.toString();
     final hour = dt.hour == 0 ? 12 : (dt.hour > 12 ? dt.hour - 12 : dt.hour);
+    final hourStr = padHour ? hour.toString().padLeft(2, '0') : hour.toString();
     final ampm = dt.hour >= 12 ? 'PM' : 'AM';
     final minute = dt.minute.toString().padLeft(2, '0');
-    return '${dt.day} ${_months[dt.month - 1]} ${dt.year}$separator$hour:$minute $ampm';
+    return '$dayStr ${_months[dt.month - 1]} ${dt.year}$separator$hourStr:$minute $ampm';
   }
 
-  /// Format local Time only (e.g. "11:30 AM")
-  static String formatTime(dynamic dateStr, {String defaultValue = '—'}) {
-    final dt = parseUtc(dateStr);
+  /// Formats date and time range for an event (e.g. "01 Oct 2026 · 09:05 AM - 10:05 AM")
+  static String formatEventDateTime(dynamic start, dynamic end, {String separator = ' · '}) {
+    final dateStr = format(start);
+    final timeRangeStr = formatTimeRange(start, end);
+    if (dateStr.isNotEmpty && timeRangeStr.isNotEmpty && dateStr != '—') {
+      return '$dateStr$separator$timeRangeStr';
+    }
+    if (timeRangeStr.isNotEmpty) return timeRangeStr;
+    return dateStr;
+  }
+
+  /// Format local Time only (e.g. "09:05 AM")
+  static String formatTime(dynamic dateStr,
+      {String defaultValue = '—', bool padHour = true}) {
+    final dt = parseEventDateTime(dateStr) ?? parseUtc(dateStr);
     if (dt == null) return dateStr?.toString() ?? defaultValue;
     final hour = dt.hour == 0 ? 12 : (dt.hour > 12 ? dt.hour - 12 : dt.hour);
+    final hourStr =
+        padHour ? hour.toString().padLeft(2, '0') : hour.toString();
     final ampm = dt.hour >= 12 ? 'PM' : 'AM';
     final minute = dt.minute.toString().padLeft(2, '0');
-    return '$hour:$minute $ampm';
+    return '$hourStr:$minute $ampm';
+  }
+
+  /// Format start and end time range (e.g. "09:05 AM - 10:05 AM")
+  static String formatTimeRange(dynamic start, dynamic end,
+      {String defaultValue = ''}) {
+    if (start == null && end == null) return defaultValue;
+    if (start != null && end != null) {
+      final s = formatTime(start);
+      final e = formatTime(end);
+      if (s.isEmpty && e.isEmpty) return defaultValue;
+      if (s.isEmpty) return e;
+      if (e.isEmpty) return s;
+      return '$s - $e';
+    }
+    if (start != null) return formatTime(start);
+    return formatTime(end);
   }
 
   /// Format relative time (e.g. "Just now", "5m ago", "2h ago", "3d ago", "21 Sep 2026")

@@ -5,6 +5,7 @@ import '../../../home/data/models/timeline_item_model.dart';
 import '../../../home/domain/entities/timeline_item_entity.dart';
 import '../../../profile/data/models/profile_model.dart';
 import '../../../../core/network/dio_client.dart';
+import '../models/bookmarked_peers_model_result.dart';
 import '../models/geo_peer_model.dart';
 import '../models/match_peer_model.dart';
 import '../models/peer_model.dart';
@@ -67,7 +68,7 @@ abstract class PeersRemoteDataSource {
 
   Future<void> togglePeerBookmark(String memberId, bool isCurrentlyBookmarked);
 
-  Future<List<PeerModel>> getBookmarkedPeers({int page = 1, int limit = 20});
+  Future<BookmarkedPeersModelResult> getBookmarkedPeers({int page = 1, int limit = 15});
 
   Future<List<IntroducedPeerModel>> getMemberIntroducedPeers(String memberId);
 
@@ -97,9 +98,6 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
     final queryParams = <String, dynamic>{'page': page, 'per_page': limit};
     if (search != null && search.trim().isNotEmpty) {
       queryParams['search'] = search.trim();
-    }
-    if (sort != null && sort.isNotEmpty) {
-      queryParams['sort'] = sort;
     }
 
     final response = await _dio.get(
@@ -246,16 +244,46 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
 
   @override
   Future<ProfileModel> getMemberProfile(String memberId) async {
-    final response = await _dio.get(ApiEndpoints.member(memberId));
-    final data = response.data;
-    if (data is Map<String, dynamic> && data['data'] != null) {
-      final inner = data['data'];
-      if (inner is Map<String, dynamic>) {
-        return ProfileModel.fromJson(inner);
+    try {
+      final response = await _dio.get(ApiEndpoints.member(memberId));
+      final data = response.data;
+      if (data is Map<String, dynamic> && data['data'] != null) {
+        final inner = data['data'];
+        if (inner is Map<String, dynamic>) {
+          return ProfileModel.fromJson(inner);
+        }
       }
-    }
-    if (data is Map<String, dynamic>) {
-      return ProfileModel.fromJson(data);
+      if (data is Map<String, dynamic>) {
+        return ProfileModel.fromJson(data);
+      }
+    } catch (e) {
+      // Fallback: If memberId is a referral code (e.g. from deep link https://peersunity.com/register?ref=CODE)
+      try {
+        final refRes =
+            await _dio.get(ApiEndpoints.validateReferralCode(memberId));
+        final refData = refRes.data is Map<String, dynamic>
+            ? (refRes.data['data'] is Map<String, dynamic>
+                ? refRes.data['data']
+                : refRes.data)
+            : null;
+        if (refData != null && refData['referrer'] is Map<String, dynamic>) {
+          final realId = refData['referrer']['id']?.toString();
+          if (realId != null && realId.isNotEmpty && realId != memberId) {
+            final realRes = await _dio.get(ApiEndpoints.member(realId));
+            final data = realRes.data;
+            if (data is Map<String, dynamic> && data['data'] != null) {
+              final inner = data['data'];
+              if (inner is Map<String, dynamic>) {
+                return ProfileModel.fromJson(inner);
+              }
+            }
+            if (data is Map<String, dynamic>) {
+              return ProfileModel.fromJson(data);
+            }
+          }
+        }
+      } catch (_) {}
+      rethrow;
     }
     throw Exception('Failed to load member profile');
   }
@@ -406,9 +434,9 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
   }
 
   @override
-  Future<List<PeerModel>> getBookmarkedPeers({
+  Future<BookmarkedPeersModelResult> getBookmarkedPeers({
     int page = 1,
-    int limit = 20,
+    int limit = 15,
   }) async {
     try {
       final response = await _dio.get(
@@ -416,9 +444,47 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
         queryParameters: {'page': page, 'per_page': limit},
       );
       final list = _extractPeerList(response.data);
-      return list.map((p) => p.copyWith(isBookmarked: true)).toList();
+      int total = list.length;
+      int currentPage = page;
+      int lastPage = 1;
+
+      if (response.data is Map<String, dynamic>) {
+        final d = response.data as Map<String, dynamic>;
+        final tot = d['total'] ??
+            d['total_users'] ??
+            d['total_user'] ??
+            d['meta']?['total'] ??
+            d['pagination']?['total'];
+        if (tot != null) {
+          total = int.tryParse(tot.toString()) ?? list.length;
+        }
+        final lp = d['last_page'] ??
+            d['meta']?['last_page'] ??
+            d['pagination']?['last_page'];
+        if (lp != null) {
+          lastPage = int.tryParse(lp.toString()) ?? 1;
+        }
+        final cp = d['current_page'] ??
+            d['meta']?['current_page'] ??
+            d['pagination']?['current_page'];
+        if (cp != null) {
+          currentPage = int.tryParse(cp.toString()) ?? page;
+        }
+      }
+
+      return BookmarkedPeersModelResult(
+        peers: list.map((p) => p.copyWith(isBookmarked: true)).toList(),
+        total: total,
+        currentPage: currentPage,
+        lastPage: lastPage,
+      );
     } catch (_) {
-      return [];
+      return BookmarkedPeersModelResult(
+        peers: [],
+        total: 0,
+        currentPage: page,
+        lastPage: 1,
+      );
     }
   }
 

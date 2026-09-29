@@ -181,8 +181,8 @@ class RequestPeerCard extends StatelessWidget {
                   blendMode: BlendMode.srcIn,
                   shaderCallback: (bounds) =>
                       AppColor.brandGradient.createShader(
-                    Rect.fromLTWH(0, 0, bounds.width, bounds.height),
-                  ),
+                        Rect.fromLTWH(0, 0, bounds.width, bounds.height),
+                      ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -226,7 +226,9 @@ class RequestPeerCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColor.lightSurface,
                 borderRadius: BorderRadius.circular(7),
-                border: Border.all(color: AppColor.error.withValues(alpha: 0.5)),
+                border: Border.all(
+                  color: AppColor.error.withValues(alpha: 0.5),
+                ),
               ),
               child: Material(
                 color: AppColor.transparent,
@@ -284,8 +286,11 @@ class RequestPeerCard extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.check_circle_outline_rounded,
-                          color: Colors.white, size: 13),
+                      Icon(
+                        Icons.check_circle_outline_rounded,
+                        color: Colors.white,
+                        size: 13,
+                      ),
                       SizedBox(width: 3),
                       Text(
                         'ACCEPT',
@@ -344,8 +349,8 @@ class RequestPeerCard extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 5),
-        _buildBookmarkButton(),
+        // const SizedBox(width: 5),
+        // _buildBookmarkButton(),
       ],
     );
   }

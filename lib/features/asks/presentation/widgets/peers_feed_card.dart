@@ -75,20 +75,24 @@ class PeersFeedCard extends StatelessWidget {
             authorName.toLowerCase().trim() ==
                 profile.displayName.toLowerCase().trim());
 
-    return AskCardHighlightWrapper(
-      isHighlighted: isHighlighted,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: borderColor, width: 0.9),
-        ),
-        child: isStory
-            ? _buildStoryLayout(isDark, titleColor, isSpotlight, isMyAsk)
-            : _buildAskLayout(context, isDark, titleColor, isMyAsk),
+    final cardContent = Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: borderColor, width: 0.9),
+      ),
+      child: isStory
+          ? _buildStoryLayout(isDark, titleColor, isSpotlight, isMyAsk)
+          : _buildAskLayout(context, isDark, titleColor, isMyAsk),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+      child: AskCardHighlightWrapper(
+        isHighlighted: isHighlighted,
+        borderRadius: BorderRadius.circular(10),
+        child: cardContent,
       ),
     );
   }

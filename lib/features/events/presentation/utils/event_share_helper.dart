@@ -20,12 +20,13 @@ class EventShareHelper {
     final circleName = event.circle?.name ?? event.organizerName;
 
     // Date & Time
-    final dateStr = (event.displayDate != null && event.displayDate!.isNotEmpty)
-        ? event.displayDate!
-        : (event.startAt != null ? AppDateFormatter.format(event.startAt) : '');
-    final timeStr = (event.displayTime != null && event.displayTime!.isNotEmpty)
-        ? event.displayTime!
-        : (event.startAt != null ? AppDateFormatter.formatTime(event.startAt) : '');
+    final dateStr = (event.startAt != null)
+        ? AppDateFormatter.format(event.startAt)
+        : (event.displayDate ?? '');
+    final formattedTime = AppDateFormatter.formatTimeRange(event.startAt, event.endAt);
+    final timeStr = formattedTime.isNotEmpty
+        ? formattedTime
+        : (event.displayTime ?? (event.formattedStartAt ?? ''));
 
     final buffer = StringBuffer();
     buffer.writeln('📅 $title');

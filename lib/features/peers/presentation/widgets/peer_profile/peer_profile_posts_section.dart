@@ -93,7 +93,7 @@ class PeerProfilePostsSection extends StatelessWidget {
                 duration: const Duration(milliseconds: 350),
                 curve: Curves.easeInOut,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(10),
                   border: isTargetPost && isHighlightPulseActive
                       ? Border.all(
                           color: AppColor.primaryBlue,

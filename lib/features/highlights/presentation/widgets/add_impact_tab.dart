@@ -14,11 +14,7 @@ class AddImpactTab extends StatefulWidget {
   final LifeImpactState state;
   final ValueChanged<SubmitLifeImpactParams> onSubmit;
 
-  const AddImpactTab({
-    super.key,
-    required this.state,
-    required this.onSubmit,
-  });
+  const AddImpactTab({super.key, required this.state, required this.onSubmit});
 
   @override
   State<AddImpactTab> createState() => _AddImpactTabState();
@@ -111,8 +107,8 @@ class _AddImpactTabState extends State<AddImpactTab> {
             const SizedBox(height: 10),
             _buildActionDropdown(isDark),
             const SizedBox(height: 10),
-            _buildPointsSelector(isDark),
-            const SizedBox(height: 10),
+            // _buildPointsSelector(isDark),
+            // const SizedBox(height: 10),
             HighlightTextField(
               controller: _storyController,
               label: 'Story to Share',
@@ -141,7 +137,9 @@ class _AddImpactTabState extends State<AddImpactTab> {
         Text(
           'Impacted Peer *',
           style: AppTypography.labelSmall.copyWith(
-            color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+            color: isDark
+                ? AppColor.darkTextSecondary
+                : AppColor.lightTextSecondary,
             fontSize: 11,
           ),
         ),
@@ -175,7 +173,9 @@ class _AddImpactTabState extends State<AddImpactTab> {
                         Text(
                           _selectedPeer!.displayName,
                           style: AppTypography.bodyMedium.copyWith(
-                            color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                            color: isDark
+                                ? AppColor.darkTextPrimary
+                                : AppColor.lightTextPrimary,
                             fontWeight: FontWeight.w500,
                             fontSize: 13,
                           ),
@@ -186,7 +186,9 @@ class _AddImpactTabState extends State<AddImpactTab> {
                           Text(
                             _selectedPeer!.companyName!,
                             style: AppTypography.bodySmall.copyWith(
-                              color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+                              color: isDark
+                                  ? AppColor.darkTextSecondary
+                                  : AppColor.lightTextSecondary,
                               fontSize: 11,
                             ),
                             maxLines: 1,
@@ -196,19 +198,29 @@ class _AddImpactTabState extends State<AddImpactTab> {
                     ),
                   ),
                 ] else ...[
-                  const Icon(Icons.person_search_rounded, size: 20, color: AppColor.primaryBlue),
+                  const Icon(
+                    Icons.person_search_rounded,
+                    size: 20,
+                    color: AppColor.primaryBlue,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'Tap to choose peer to impact',
                       style: AppTypography.bodyMedium.copyWith(
-                        color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+                        color: isDark
+                            ? AppColor.darkTextSecondary
+                            : AppColor.lightTextSecondary,
                         fontSize: 13,
                       ),
                     ),
                   ),
                 ],
-                const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: AppColor.primaryBlue),
+                const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 20,
+                  color: AppColor.primaryBlue,
+                ),
               ],
             ),
           ),
@@ -224,7 +236,9 @@ class _AddImpactTabState extends State<AddImpactTab> {
         Text(
           'Date *',
           style: AppTypography.labelSmall.copyWith(
-            color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+            color: isDark
+                ? AppColor.darkTextSecondary
+                : AppColor.lightTextSecondary,
             fontSize: 11,
           ),
         ),
@@ -248,14 +262,18 @@ class _AddImpactTabState extends State<AddImpactTab> {
                 Text(
                   dateStr,
                   style: AppTypography.bodyMedium.copyWith(
-                    color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                    color: isDark
+                        ? AppColor.darkTextPrimary
+                        : AppColor.lightTextPrimary,
                     fontSize: 13,
                   ),
                 ),
                 Icon(
                   Icons.calendar_today_rounded,
                   size: 16,
-                  color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+                  color: isDark
+                      ? AppColor.darkTextSecondary
+                      : AppColor.lightTextSecondary,
                 ),
               ],
             ),
@@ -278,7 +296,9 @@ class _AddImpactTabState extends State<AddImpactTab> {
         Text(
           'Life Impact Action *',
           style: AppTypography.labelSmall.copyWith(
-            color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+            color: isDark
+                ? AppColor.darkTextSecondary
+                : AppColor.lightTextSecondary,
             fontSize: 11,
           ),
         ),
@@ -301,12 +321,19 @@ class _AddImpactTabState extends State<AddImpactTab> {
               hint: Text(
                 'Select Impact Action',
                 style: AppTypography.bodyMedium.copyWith(
-                  color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+                  color: isDark
+                      ? AppColor.darkTextSecondary
+                      : AppColor.lightTextSecondary,
                   fontSize: 13,
                 ),
               ),
-              icon: const Icon(Icons.arrow_drop_down_rounded, color: AppColor.primaryBlue),
-              dropdownColor: isDark ? AppColor.darkSurface : AppColor.lightSurface,
+              icon: const Icon(
+                Icons.arrow_drop_down_rounded,
+                color: AppColor.primaryBlue,
+              ),
+              dropdownColor: isDark
+                  ? AppColor.darkSurface
+                  : AppColor.lightSurface,
               items: actions.map((entry) {
                 return DropdownMenuItem<String>(
                   value: entry,
@@ -314,7 +341,9 @@ class _AddImpactTabState extends State<AddImpactTab> {
                     // Show the human-readable label part
                     labelOf(entry),
                     style: AppTypography.bodyMedium.copyWith(
-                      color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                      color: isDark
+                          ? AppColor.darkTextPrimary
+                          : AppColor.lightTextPrimary,
                       fontSize: 13,
                     ),
                   ),
@@ -322,68 +351,6 @@ class _AddImpactTabState extends State<AddImpactTab> {
               }).toList(),
               onChanged: (val) => setState(() => _selectedAction = val),
             ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPointsSelector(bool isDark) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Life Impacted Score *',
-          style: AppTypography.labelSmall.copyWith(
-            color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
-            fontSize: 11,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
-              width: 0.5,
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '$_lifeImpacted ${_lifeImpacted == 1 ? "Life" : "Lives"} Transformed',
-                style: AppTypography.bodyMedium.copyWith(
-                  color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 13,
-                ),
-              ),
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.remove_circle_outline_rounded, size: 20),
-                    color: _lifeImpacted > 1 ? AppColor.primaryBlue : AppColor.lightTextDisabled,
-                    onPressed: _lifeImpacted > 1
-                        ? () => setState(() => _lifeImpacted--)
-                        : null,
-                  ),
-                  Text(
-                    '$_lifeImpacted',
-                    style: AppTypography.titleSmall.copyWith(
-                      fontWeight: FontWeight.w500,
-                      fontSize: 14,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.add_circle_outline_rounded, size: 20, color: AppColor.primaryBlue),
-                    onPressed: () => setState(() => _lifeImpacted++),
-                  ),
-                ],
-              ),
-            ],
           ),
         ),
       ],
@@ -411,13 +378,18 @@ class _AddImpactTabState extends State<AddImpactTab> {
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.transparent,
             shadowColor: Colors.transparent,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
           child: widget.state.isSubmitting
               ? const SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : Text(
                   'Record Life Impact',

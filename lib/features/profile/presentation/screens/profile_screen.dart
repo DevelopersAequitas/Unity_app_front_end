@@ -26,6 +26,7 @@ import '../widgets/profile_introduced_peers_card.dart';
 import '../widgets/profile_content_tabs.dart';
 import '../widgets/profile_posts_tab.dart';
 import '../widgets/profile_saved_posts_tab.dart';
+import '../widgets/profile_media_tab.dart';
 import '../widgets/profile_about_tab.dart';
 import '../widgets/profile_skeleton_loader.dart';
 import '../widgets/profile_share_card_sheet.dart';
@@ -43,7 +44,16 @@ import '../../../menu/presentation/bloc/menu_state.dart';
 import '../../../menu/presentation/screens/menu_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  final bool highlightMembership;
+  final String? highlightPostId;
+  final bool openComments;
+
+  const ProfileScreen({
+    super.key,
+    this.highlightMembership = false,
+    this.highlightPostId,
+    this.openComments = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -53,13 +63,25 @@ class ProfileScreen extends StatelessWidget {
         getGivenTestimonialsUseCase: ctx.read<GetGivenTestimonialsUseCase>(),
         getUserTestimonialsUseCase: ctx.read<GetUserTestimonialsUseCase>(),
       )..add(const TestimonialsFetchReceivedRequested()),
-      child: const _ProfileView(),
+      child: _ProfileView(
+        highlightMembership: highlightMembership,
+        highlightPostId: highlightPostId,
+        openComments: openComments,
+      ),
     );
   }
 }
 
 class _ProfileView extends StatefulWidget {
-  const _ProfileView();
+  final bool highlightMembership;
+  final String? highlightPostId;
+  final bool openComments;
+
+  const _ProfileView({
+    this.highlightMembership = false,
+    this.highlightPostId,
+    this.openComments = false,
+  });
 
   @override
   State<_ProfileView> createState() => _ProfileViewState();
@@ -68,6 +90,8 @@ class _ProfileView extends StatefulWidget {
 class _ProfileViewState extends State<_ProfileView> {
   ProfileTab _selectedTab = ProfileTab.posts;
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey _membershipCardKey = GlobalKey();
+  bool _hasScrolledToMembership = false;
 
   @override
   void initState() {
@@ -76,6 +100,26 @@ class _ProfileViewState extends State<_ProfileView> {
     context.read<ProfilePostsBloc>().add(const ProfilePostsFetchRequested());
     context.read<ProfileSavedPostsBloc>().add(const ProfileSavedPostsFetchRequested());
     context.read<TopBuildersBloc>().add(const FetchTopBuildersDataEvent());
+  }
+
+  void _scrollToMembershipIfNeeded() {
+    if (widget.highlightMembership && !_hasScrolledToMembership) {
+      _hasScrolledToMembership = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (!mounted) return;
+          final ctx = _membershipCardKey.currentContext;
+          if (ctx != null && ctx.mounted) {
+            Scrollable.ensureVisible(
+              ctx,
+              duration: const Duration(milliseconds: 500),
+              curve: Curves.easeInOut,
+              alignment: 0.2,
+            );
+          }
+        });
+      });
+    }
   }
 
   @override
@@ -226,6 +270,7 @@ class _ProfileViewState extends State<_ProfileView> {
 
             final profile = state.profile;
             if (profile == null) return const SizedBox.shrink();
+            _scrollToMembershipIfNeeded();
 
             return RefreshIndicator(
               onRefresh: _handleRefresh,
@@ -247,7 +292,11 @@ class _ProfileViewState extends State<_ProfileView> {
                     const SizedBox(height: 12),
                     ProfileStatsRow(profile: profile),
                     const SizedBox(height: 12),
-                    ProfileMembershipCard(profile: profile),
+                    ProfileMembershipCard(
+                      key: _membershipCardKey,
+                      profile: profile,
+                      highlightMembership: widget.highlightMembership,
+                    ),
                     const SizedBox(height: 12),
                     ProfileCirclesCard(profile: profile),
                     const SizedBox(height: 12),
@@ -266,7 +315,13 @@ class _ProfileViewState extends State<_ProfileView> {
                     ),
                     const SizedBox(height: 12),
                     if (_selectedTab == ProfileTab.posts)
-                      ProfilePostsTab(scrollController: _scrollController)
+                      ProfilePostsTab(
+                        scrollController: _scrollController,
+                        highlightPostId: widget.highlightPostId,
+                        openComments: widget.openComments,
+                      )
+                    else if (_selectedTab == ProfileTab.media)
+                      ProfileMediaTab(profile: profile)
                     else if (_selectedTab == ProfileTab.saved)
                       ProfileSavedPostsTab(scrollController: _scrollController)
                     else

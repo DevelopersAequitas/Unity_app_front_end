@@ -149,7 +149,24 @@ class EventModel extends EventEntity {
             : null);
 
     final eventId = (json['event_id'] ?? json['id'] ?? eventObj?['id'] ?? eventObj?['event_id'] ?? '').toString();
-    final occurrenceId = (json['occurrence_id'] ?? json['id'] ?? eventId).toString();
+    String occurrenceId = (json['occurrence_id'] ?? '').toString();
+    if (occurrenceId.isEmpty) {
+      for (final key in ['occurrences', 'upcoming_occurrences']) {
+        if (json[key] is List && (json[key] as List).isNotEmpty) {
+          final first = (json[key] as List).first;
+          if (first is Map<String, dynamic>) {
+            final oid = (first['occurrence_id'] ?? first['id'])?.toString();
+            if (oid != null && oid.trim().isNotEmpty) {
+              occurrenceId = oid.trim();
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (occurrenceId.isEmpty) {
+      occurrenceId = (json['id'] ?? eventId).toString();
+    }
     final title = (json['title'] ?? json['name'] ?? eventObj?['title'] ?? eventObj?['name'] ?? '').toString();
     final description = (json['description'] ?? json['about'] ?? eventObj?['description'] ?? eventObj?['about'] ?? '').toString();
     final eventType = (json['event_type'] ?? eventObj?['event_type'] ?? 'chapter_event').toString();
@@ -157,10 +174,10 @@ class EventModel extends EventEntity {
     // mode can be 'one_time', 'online', 'in_person', or null; map delivery_mode as fallback
     final mode = (json['mode'] ?? json['delivery_mode'] ?? eventObj?['mode'] ?? eventObj?['delivery_mode'] ?? '').toString();
 
-    final startAt = AppDateFormatter.parseUtc(
+    final startAt = AppDateFormatter.parseEventDateTime(
       json['start_at'] ?? json['start_date'] ?? eventObj?['start_at'] ?? eventObj?['start_date'],
     );
-    final endAt = AppDateFormatter.parseUtc(
+    final endAt = AppDateFormatter.parseEventDateTime(
       json['end_at'] ?? json['end_date'] ?? eventObj?['end_at'] ?? eventObj?['end_date'],
     );
     final formattedStartAt = json['formatted_start_at']?.toString() ?? eventObj?['formatted_start_at']?.toString();
@@ -259,11 +276,21 @@ class EventModel extends EventEntity {
         ? UserRegistrationInfo.fromJson(userRegistrationJson)
         : null;
 
-    // --- Display date/time (server-formatted, correct timezone) ---
-    final displayDate = json['display_date']?.toString() ??
-        eventObj?['display_date']?.toString();
-    final displayTime = json['display_time']?.toString() ??
-        eventObj?['display_time']?.toString();
+    // --- Display date/time formatted consistently with AppDateFormatter everywhere ---
+    final formattedTime = AppDateFormatter.formatTimeRange(startAt, endAt);
+    final formattedDate = startAt != null ? AppDateFormatter.format(startAt) : null;
+
+    final displayTime = formattedTime.isNotEmpty
+        ? formattedTime
+        : (json['display_time']?.toString() ??
+            eventObj?['display_time']?.toString() ??
+            (formattedStartAt != null && formattedStartAt.isNotEmpty
+                ? formattedStartAt
+                : null));
+
+    final displayDate = formattedDate ??
+        (json['display_date']?.toString() ??
+            eventObj?['display_date']?.toString());
 
     // --- What you'll gain ---
     final whatYoullGainRaw = (json['what_youll_gain'] as List<dynamic>?) ??

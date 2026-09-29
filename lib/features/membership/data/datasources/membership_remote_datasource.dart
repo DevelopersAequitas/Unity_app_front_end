@@ -80,10 +80,28 @@ class MembershipRemoteDataSourceImpl implements MembershipRemoteDataSource {
 
   @override
   Future<SubscriptionStatusModel> verifyCheckoutStatus(String hostedPageId) async {
-    // 1. First trigger the hosted page membership sync endpoint which updates the database
+    // 1. Try GET /billing/hostedpages/$hostedPageId/sync
     try {
       final syncResponse = await dioClient.dio.get(
         ApiEndpoints.billingHostedPageSync(hostedPageId),
+      );
+      final syncData = syncResponse.data;
+      if (syncData is Map<String, dynamic>) {
+        final payload = (syncData['data'] is Map<String, dynamic>)
+            ? syncData['data'] as Map<String, dynamic>
+            : syncData;
+        final model = SubscriptionStatusModel.fromJson(payload);
+        if (model.isSuccessful) {
+          return model;
+        }
+      }
+    } catch (_) {}
+
+    // 1b. Try POST /billing/hostedpages/$hostedPageId/sync (in case backend expects POST)
+    try {
+      final syncResponse = await dioClient.dio.post(
+        ApiEndpoints.billingHostedPageSync(hostedPageId),
+        data: {'hostedpage_id': hostedPageId},
       );
       final syncData = syncResponse.data;
       if (syncData is Map<String, dynamic>) {
@@ -107,22 +125,53 @@ class MembershipRemoteDataSourceImpl implements MembershipRemoteDataSource {
         final payload = (data['data'] is Map<String, dynamic>)
             ? data['data'] as Map<String, dynamic>
             : data;
-        return SubscriptionStatusModel.fromJson(payload);
+        final model = SubscriptionStatusModel.fromJson(payload);
+        if (model.isSuccessful) {
+          return model;
+        }
       }
     } catch (_) {}
 
-    // 3. Fallback to status path if needed
-    final response = await dioClient.dio.get(
-      ApiEndpoints.billingCheckoutStatus(hostedPageId),
-    );
-    final data = response.data;
-    if (data is Map<String, dynamic>) {
-      if (data['data'] is Map<String, dynamic>) {
-        return SubscriptionStatusModel.fromJson(data['data'] as Map<String, dynamic>);
+    // 3. Try /billing/hostedpages/$hostedPageId
+    try {
+      final response = await dioClient.dio.get(
+        '/billing/hostedpages/$hostedPageId',
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic>) {
+        final payload = (data['data'] is Map<String, dynamic>)
+            ? data['data'] as Map<String, dynamic>
+            : data;
+        final model = SubscriptionStatusModel.fromJson(payload);
+        if (model.isSuccessful) {
+          return model;
+        }
       }
-      return SubscriptionStatusModel.fromJson(data);
-    }
-    throw Exception('Failed to verify checkout status');
+    } catch (_) {}
+
+    // 4. Fallback: check subscription history for active subscription
+    try {
+      final history = await getSubscriptionHistory();
+      final hasActive = history.any((h) => h.status.toLowerCase() == 'active');
+      if (hasActive) {
+        final latest = history.firstWhere((h) => h.status.toLowerCase() == 'active');
+        return SubscriptionStatusModel(
+          isPro: true,
+          membershipStatus: 'Only Unity Peer',
+          hostedPageStatus: 'paid',
+          zohoPlanCode: latest.planId,
+          membershipStartsAt: latest.startsAt,
+          membershipEndsAt: latest.endsAt,
+        );
+      }
+    } catch (_) {}
+
+    // 5. Graceful fallback when gateway is still processing or backend throws 500
+    return const SubscriptionStatusModel(
+      isPro: false,
+      membershipStatus: 'free',
+      hostedPageStatus: 'pending',
+    );
   }
 
   @override

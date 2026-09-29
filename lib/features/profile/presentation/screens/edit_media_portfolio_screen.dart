@@ -2,15 +2,20 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/screens/media_preview_screen.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/image_source_picker_sheet.dart';
 import '../../../../core/widgets/video_source_picker_sheet.dart';
+import '../../../home/domain/entities/timeline_media_entity.dart';
 import '../../domain/entities/profile_entity.dart';
+import '../bloc/profile_bloc.dart';
 import '../bloc/profile_edit_bloc.dart';
 import '../bloc/profile_edit_event.dart';
 import '../bloc/profile_edit_state.dart';
+import '../bloc/profile_event.dart';
+import '../widgets/intro_video_player_dialog.dart';
 
 class EditMediaPortfolioScreen extends StatefulWidget {
   final ProfileEntity profile;
@@ -22,6 +27,14 @@ class EditMediaPortfolioScreen extends StatefulWidget {
 }
 
 class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
+  late ProfileEntity _currentProfile;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentProfile = widget.profile;
+  }
+
   @override
   void dispose() {
     context.read<ProfileEditBloc>().add(const ProfileEditResetRequested());
@@ -91,19 +104,24 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
                 current.status == ProfileEditStatus.failure),
         listener: (context, state) {
           if (state.status == ProfileEditStatus.uploaded) {
+            if (state.updatedProfile != null) {
+              setState(() {
+                _currentProfile = state.updatedProfile!;
+              });
+            }
             AppSnackBar.showSuccess(
               context,
               state.successMessage ?? 'Media updated successfully!',
             );
-            context.read<ProfileEditBloc>().add(const ProfileEditResetRequested());
+            // Trigger refresh in ProfileBloc so all profile listeners update immediately
+            context.read<ProfileBloc>().add(const ProfileFetchRequested(forceRefresh: true));
           } else if (state.status == ProfileEditStatus.failure && state.errorMessage != null) {
             AppSnackBar.showError(context, state.errorMessage!);
-            context.read<ProfileEditBloc>().add(const ProfileEditResetRequested());
           }
         },
         builder: (context, state) {
           final isUploading = state.status == ProfileEditStatus.uploading;
-          final currentProfile = state.updatedProfile ?? widget.profile;
+          final currentProfile = state.updatedProfile ?? _currentProfile;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -248,21 +266,77 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
           ),
           const SizedBox(height: 10),
           if (hasImage)
-            isAvatar
-                ? Center(
-                    child: CircleAvatar(
-                      radius: 36,
-                      backgroundImage: CachedNetworkImageProvider(imageUrl),
+            GestureDetector(
+              onTap: () {
+                MediaPreviewScreen.show(
+                  context,
+                  media: TimelineMediaEntity(
+                    url: imageUrl,
+                  ),
+                );
+              },
+              child: isAvatar
+                  ? Center(
+                      child: Stack(
+                        alignment: Alignment.bottomRight,
+                        children: [
+                          CircleAvatar(
+                            radius: 38,
+                            backgroundColor: AppColor.lightSurfaceSubtle,
+                            child: CircleAvatar(
+                              radius: 36,
+                              key: ValueKey(imageUrl),
+                              backgroundImage: CachedNetworkImageProvider(imageUrl),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: const BoxDecoration(
+                              color: AppColor.primaryBlue,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.fullscreen_rounded, size: 14, color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Stack(
+                        alignment: Alignment.bottomRight,
+                        children: [
+                          SizedBox(
+                            height: 110,
+                            width: double.infinity,
+                            child: CachedNetworkImage(
+                              key: ValueKey(imageUrl),
+                              imageUrl: imageUrl,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          Container(
+                            margin: const EdgeInsets.all(6),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.6),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.fullscreen_rounded, size: 13, color: Colors.white),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Preview',
+                                  style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w500),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  )
-                : ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: SizedBox(
-                      height: 110,
-                      width: double.infinity,
-                      child: CachedNetworkImage(imageUrl: imageUrl, fit: BoxFit.cover),
-                    ),
-                  )
+            )
           else
             Container(
               height: isAvatar ? 72 : 90,
@@ -334,31 +408,75 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          Container(
-            height: 90,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: hasVideo ? Colors.black : AppColor.lightSurfaceSubtle,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Center(
-              child: hasVideo
-                  ? Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.play_circle_fill, color: Colors.white, size: 24),
-                        const SizedBox(width: 8),
-                        Text('Intro Video Attached', style: AppTypography.bodySmall.copyWith(color: Colors.white, fontWeight: FontWeight.w500)),
-                      ],
-                    )
-                  : Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.videocam_outlined, size: 24, color: AppColor.lightTextTertiary),
-                        const SizedBox(height: 2),
-                        Text('No intro video attached', style: AppTypography.bodySmall.copyWith(fontSize: 11, color: AppColor.lightTextTertiary)),
-                      ],
-                    ),
+          GestureDetector(
+            onTap: hasVideo
+                ? () {
+                    IntroVideoPlayerDialog.show(
+                      context,
+                      videoUrl: videoUrl,
+                      title: 'Profile Intro Video',
+                    );
+                  }
+                : null,
+            child: Container(
+              height: 90,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: hasVideo ? const Color(0xFF0F172A) : AppColor.lightSurfaceSubtle,
+                borderRadius: BorderRadius.circular(8),
+                border: hasVideo ? Border.all(color: AppColor.primaryBlue.withValues(alpha: 0.3)) : null,
+              ),
+              child: Center(
+                child: hasVideo
+                    ? Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: const BoxDecoration(
+                                  gradient: AppColor.brandGradient,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Intro Video Attached',
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Tap to play preview',
+                            style: AppTypography.bodySmall.copyWith(
+                              fontSize: 10.5,
+                              color: Colors.white70,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.videocam_outlined, size: 24, color: AppColor.lightTextTertiary),
+                          const SizedBox(height: 2),
+                          Text(
+                            'No intro video attached',
+                            style: AppTypography.bodySmall.copyWith(
+                              fontSize: 11,
+                              color: AppColor.lightTextTertiary,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
             ),
           ),
         ],

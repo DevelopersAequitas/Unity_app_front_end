@@ -23,6 +23,10 @@ class BookmarkedPeersRefreshRequested extends PeersEvent {
   const BookmarkedPeersRefreshRequested();
 }
 
+class BookmarkedPeersLoadMoreRequested extends PeersEvent {
+  const BookmarkedPeersLoadMoreRequested();
+}
+
 class PeersLoadMoreRequested extends PeersEvent {
   const PeersLoadMoreRequested();
 }

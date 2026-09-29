@@ -1,10 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_environment.dart';
+import '../../../../core/screens/media_preview_screen.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/app_gradient_text.dart';
+import '../../../home/domain/entities/timeline_media_entity.dart';
 import '../../domain/entities/profile_entity.dart';
 import 'intro_video_player_dialog.dart';
 
@@ -96,21 +98,34 @@ class ProfileHeaderCard extends StatelessWidget {
                   left: 0,
                   right: 0,
                   height: 110,
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(15),
+                  child: GestureDetector(
+                    onTap: () {
+                      if (profile.coverPhotoUrl != null &&
+                          profile.coverPhotoUrl!.isNotEmpty) {
+                        MediaPreviewScreen.show(
+                          context,
+                          media: TimelineMediaEntity(
+                            url: profile.coverPhotoUrl!,
+                          ),
+                        );
+                      }
+                    },
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(15),
+                      ),
+                      child:
+                          profile.coverPhotoUrl != null &&
+                              profile.coverPhotoUrl!.isNotEmpty
+                          ? CachedNetworkImage(
+                              imageUrl: profile.coverPhotoUrl!,
+                              fit: BoxFit.cover,
+                              placeholder: (_, _) =>
+                                  Container(color: AppColor.lightSurfaceSubtle),
+                              errorWidget: (_, _, _) => _buildDefaultCover(),
+                            )
+                          : _buildDefaultCover(),
                     ),
-                    child:
-                        profile.coverPhotoUrl != null &&
-                            profile.coverPhotoUrl!.isNotEmpty
-                        ? CachedNetworkImage(
-                            imageUrl: profile.coverPhotoUrl!,
-                            fit: BoxFit.cover,
-                            placeholder: (_, _) =>
-                                Container(color: AppColor.lightSurfaceSubtle),
-                            errorWidget: (_, _, _) => _buildDefaultCover(),
-                          )
-                        : _buildDefaultCover(),
                   ),
                 ),
                 Positioned(
@@ -143,17 +158,30 @@ class ProfileHeaderCard extends StatelessWidget {
                   top: 72,
                   child: Stack(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        child: AppAvatar(
-                          imageUrl: profile.profilePhotoUrl,
-                          name: profile.displayName,
-                          size: 68,
-                          showOnlineBadge: false,
+                      GestureDetector(
+                        onTap: () {
+                          if (profile.profilePhotoUrl != null &&
+                              profile.profilePhotoUrl!.isNotEmpty) {
+                            MediaPreviewScreen.show(
+                              context,
+                              media: TimelineMediaEntity(
+                                url: profile.profilePhotoUrl!,
+                              ),
+                            );
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          child: AppAvatar(
+                            imageUrl: profile.profilePhotoUrl,
+                            name: profile.displayName,
+                            size: 68,
+                            showOnlineBadge: false,
+                          ),
                         ),
                       ),
                       Positioned(

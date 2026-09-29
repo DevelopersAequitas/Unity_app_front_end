@@ -69,6 +69,22 @@ class UserRegistrationInfo extends Equatable {
             status == 'confirmed' ||
             paymentStatus == 'paid');
 
+    Map<String, dynamic>? eventMap;
+    if (json['event'] is Map<String, dynamic>) {
+      eventMap = json['event'] as Map<String, dynamic>;
+    }
+    Map<String, dynamic>? occurrenceMap;
+    if (json['occurrence'] is Map<String, dynamic>) {
+      occurrenceMap = json['occurrence'] as Map<String, dynamic>;
+    }
+
+    final rawStartAt = json['start_at'] ??
+        json['start_date'] ??
+        occurrenceMap?['start_at'] ??
+        occurrenceMap?['start_date'] ??
+        eventMap?['start_at'] ??
+        eventMap?['start_date'];
+
     return UserRegistrationInfo(
       isRegistered: isConfirmed,
       registrationId: (json['registration_id'] ?? json['request_id'] ?? json['id'])?.toString(),
@@ -79,16 +95,38 @@ class UserRegistrationInfo extends Equatable {
       qrCodeUrl: json['qr_code_url']?.toString(),
       qrCodeSvg: json['qr_code_svg']?.toString(),
       qrToken: json['qr_token']?.toString(),
-      eventId: json['event_id']?.toString(),
-      occurrenceId: json['occurrence_id']?.toString(),
+      eventId: (json['event_id'] ??
+              json['eventId'] ??
+              eventMap?['id'] ??
+              eventMap?['event_id'] ??
+              occurrenceMap?['event_id'] ??
+              occurrenceMap?['eventId'])
+          ?.toString(),
+      occurrenceId: (json['occurrence_id'] ??
+              json['occurrenceId'] ??
+              json['event_occurrence_id'] ??
+              occurrenceMap?['id'] ??
+              occurrenceMap?['occurrence_id'])
+          ?.toString(),
       attendeeName: (json['attendee_name'] ?? json['visitor_name'] ?? json['user_name'])?.toString(),
       attendeeEmail: (json['email'] ?? json['visitor_email'])?.toString(),
       attendeePhone: (json['phone'] ?? json['visitor_phone'])?.toString(),
       ticketPrice: (json['amount'] ?? json['ticket_price'])?.toString(),
       currency: json['currency']?.toString() ?? 'INR',
-      location: (json['location'] ?? json['location_text'])?.toString(),
-      eventTitle: (json['event_title'] ?? json['title'])?.toString(),
-      startAt: json['start_at'] != null ? AppDateFormatter.parseUtc(json['start_at']) : null,
+      location: (json['location'] ??
+              json['location_text'] ??
+              occurrenceMap?['location'] ??
+              occurrenceMap?['location_text'] ??
+              eventMap?['location'] ??
+              eventMap?['location_text'])
+          ?.toString(),
+      eventTitle: (json['event_title'] ??
+              json['title'] ??
+              eventMap?['title'] ??
+              eventMap?['name'] ??
+              occurrenceMap?['title'])
+          ?.toString(),
+      startAt: rawStartAt != null ? AppDateFormatter.parseEventDateTime(rawStartAt) : null,
     );
   }
 

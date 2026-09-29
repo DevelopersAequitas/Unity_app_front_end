@@ -32,11 +32,17 @@ class _ChatHubScreenState extends State<ChatHubScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
+  int _currentTabIndex = 0;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging) {
+        setState(() => _currentTabIndex = _tabController.index);
+      }
+    });
     context.read<ChatListBloc>().add(const LoadChatListEvent());
     context.read<CirclesBloc>().add(const CirclesFetchRequested());
   }
@@ -49,7 +55,10 @@ class _ChatHubScreenState extends State<ChatHubScreen>
   }
 
   Future<void> _startNewChat() async {
-    if (!PaywallGateHelper.checkPro(context, message: 'Upgrade to Pro to start direct messages.')) {
+    if (!PaywallGateHelper.checkPro(
+      context,
+      message: 'Upgrade to Pro to start direct messages.',
+    )) {
       return;
     }
     final peer = await CommonPeerSelectorSheet.show(
@@ -99,19 +108,21 @@ class _ChatHubScreenState extends State<ChatHubScreen>
           _buildLeadersTab(context),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _startNewChat,
-        backgroundColor: AppColor.primaryBlue,
-        icon: const Icon(Icons.edit_square, color: Colors.white, size: 18),
-        label: const Text(
-          'New Chat',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w500,
-            fontSize: 13,
-          ),
-        ),
-      ),
+      floatingActionButton: _currentTabIndex == 0
+          ? FloatingActionButton.extended(
+              onPressed: _startNewChat,
+              backgroundColor: AppColor.primaryBlue,
+              icon: const Icon(Icons.edit_square, color: Colors.white, size: 18),
+              label: const Text(
+                'New Chat',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 13,
+                ),
+              ),
+            )
+          : null,
     );
   }
 
@@ -121,11 +132,13 @@ class _ChatHubScreenState extends State<ChatHubScreen>
         if (state.status == ChatListStatus.loading) {
           return const ChatShimmerLoading();
         }
-        if (state.status == ChatListStatus.error && state.filteredDirectChats.isEmpty) {
+        if (state.status == ChatListStatus.error &&
+            state.filteredDirectChats.isEmpty) {
           return AppErrorView(
             title: 'Unable to Load Messages',
             message: state.errorMessage,
-            onRetry: () => context.read<ChatListBloc>().add(const LoadChatListEvent()),
+            onRetry: () =>
+                context.read<ChatListBloc>().add(const LoadChatListEvent()),
             screenName: 'Messages',
           );
         }
@@ -185,7 +198,10 @@ class _ChatHubScreenState extends State<ChatHubScreen>
               return ChatHubConversationTile(
                 conversation: conv,
                 onTap: () async {
-                  if (!PaywallGateHelper.checkPro(context, message: 'Upgrade to Pro to chat with peers.')) {
+                  if (!PaywallGateHelper.checkPro(
+                    context,
+                    message: 'Upgrade to Pro to chat with peers.',
+                  )) {
                     return;
                   }
                   await Navigator.pushNamed(
@@ -199,9 +215,9 @@ class _ChatHubScreenState extends State<ChatHubScreen>
                     },
                   );
                   if (context.mounted) {
-                    context
-                        .read<ChatListBloc>()
-                        .add(const RefreshChatListEvent());
+                    context.read<ChatListBloc>().add(
+                      const RefreshChatListEvent(),
+                    );
                   }
                 },
               );

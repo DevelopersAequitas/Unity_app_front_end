@@ -35,6 +35,7 @@ class TimelineStandardCard extends StatefulWidget {
 
 class _TimelineStandardCardState extends State<TimelineStandardCard> {
   bool _showHeartAnimation = false;
+  int _currentMediaIndex = 0;
 
   void _handleDoubleTapLike() {
     setState(() => _showHeartAnimation = true);
@@ -100,11 +101,73 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                     ],
                     if (hasMedia) ...[
                       const SizedBox(height: 8),
-                      TimelineMediaViewer(
-                        media: item.media.first,
-                        autoPlay: widget.autoPlay,
-                        onDoubleTap: _handleDoubleTapLike,
-                      ),
+                      if (item.media.length == 1)
+                        TimelineMediaViewer(
+                          media: item.media.first,
+                          autoPlay: widget.autoPlay,
+                          onDoubleTap: _handleDoubleTapLike,
+                        )
+                      else
+                        Stack(
+                          alignment: Alignment.bottomCenter,
+                          children: [
+                            AspectRatio(
+                              aspectRatio: 4 / 5,
+                              child: PageView.builder(
+                                itemCount: item.media.length,
+                                onPageChanged: (idx) {
+                                  setState(() => _currentMediaIndex = idx);
+                                },
+                                itemBuilder: (context, index) {
+                                  return TimelineMediaViewer(
+                                    media: item.media[index],
+                                    autoPlay: widget.autoPlay && index == _currentMediaIndex,
+                                    onDoubleTap: _handleDoubleTapLike,
+                                  );
+                                },
+                              ),
+                            ),
+                            Positioned(
+                              top: 10,
+                              right: 14,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.65),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  '${_currentMediaIndex + 1}/${item.media.length}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              bottom: 8,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: List.generate(
+                                  item.media.length,
+                                  (i) => Container(
+                                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                                    width: _currentMediaIndex == i ? 7 : 5,
+                                    height: _currentMediaIndex == i ? 7 : 5,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: _currentMediaIndex == i
+                                          ? Colors.white
+                                          : Colors.white.withValues(alpha: 0.4),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                     ],
                   ],
                 ),

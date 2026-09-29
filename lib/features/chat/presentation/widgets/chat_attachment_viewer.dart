@@ -1,8 +1,6 @@
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:gal/gal.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import '../../../../core/theme/app_color.dart';
@@ -53,50 +51,6 @@ class ChatAttachmentViewer extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.share_rounded, color: Colors.white),
-            tooltip: 'Share',
-            onPressed: () {
-              if (attachment.url.isNotEmpty) {
-                SharePlus.instance.share(
-                  ShareParams(
-                    text: attachment.url,
-                    subject: attachment.fileName ?? 'PeersUnity Attachment',
-                  ),
-                );
-              }
-            },
-          ),
-          if (attachment.isImage)
-            IconButton(
-              icon: const Icon(Icons.download_rounded, color: Colors.white),
-              tooltip: 'Save to Gallery',
-              onPressed: () async {
-                try {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Downloading image...'),
-                      duration: Duration(seconds: 1),
-                    ),
-                  );
-                  if (attachment.url.startsWith('http')) {
-                    final uri = Uri.parse(attachment.url);
-                    if (await canLaunchUrl(uri)) {
-                      await launchUrl(uri, mode: LaunchMode.externalApplication);
-                    }
-                  } else if (File(attachment.url).existsSync()) {
-                    await Gal.putImage(attachment.url);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Saved to Gallery!')),
-                      );
-                    }
-                  }
-                } catch (_) {}
-              },
-            ),
-        ],
       ),
       body: Center(
         child: _buildBody(context),

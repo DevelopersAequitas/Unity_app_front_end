@@ -1,8 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_environment.dart';
+import '../../../../core/screens/media_preview_screen.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../home/domain/entities/timeline_media_entity.dart';
 import '../../domain/entities/profile_entity.dart';
 import 'intro_video_player_dialog.dart';
 
@@ -137,15 +139,55 @@ class ProfileMediaTab extends StatelessWidget {
             ),
             itemCount: mediaList.length,
             itemBuilder: (_, index) {
-              return ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: CachedNetworkImage(
-                  imageUrl: mediaList[index].url,
-                  fit: BoxFit.cover,
-                  placeholder: (_, _) => Container(color: AppColor.lightSurfaceSubtle),
-                  errorWidget: (_, _, _) => Container(
-                    color: AppColor.lightSurfaceSubtle,
-                    child: const Icon(Icons.broken_image_outlined, size: 20, color: AppColor.lightTextTertiary),
+              final item = mediaList[index];
+              final isVideo = item.type.toLowerCase() == 'video' ||
+                  item.url.toLowerCase().endsWith('.mp4') ||
+                  item.url.toLowerCase().endsWith('.mov') ||
+                  item.url.toLowerCase().endsWith('.webm');
+
+              return GestureDetector(
+                onTap: () {
+                  if (isVideo) {
+                    IntroVideoPlayerDialog.show(
+                      context,
+                      videoUrl: item.url,
+                      title: profile.displayName,
+                    );
+                  } else {
+                    MediaPreviewScreen.show(
+                      context,
+                      media: TimelineMediaEntity(
+                        url: item.url,
+                      ),
+                    );
+                  }
+                },
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CachedNetworkImage(
+                        imageUrl: item.url,
+                        fit: BoxFit.cover,
+                        placeholder: (_, _) => Container(color: AppColor.lightSurfaceSubtle),
+                        errorWidget: (_, _, _) => Container(
+                          color: AppColor.lightSurfaceSubtle,
+                          child: const Icon(Icons.broken_image_outlined, size: 20, color: AppColor.lightTextTertiary),
+                        ),
+                      ),
+                      if (isVideo)
+                        Center(
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.55),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               );

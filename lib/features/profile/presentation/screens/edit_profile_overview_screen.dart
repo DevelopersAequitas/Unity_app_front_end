@@ -101,7 +101,7 @@ class EditProfileOverviewScreen extends StatelessWidget {
                   ProfileSectionTile(
                     icon: Icons.person_outline_rounded,
                     title: 'Personal Information',
-                    subtitle: 'Name, contact, location & bio',
+                    subtitle: 'Name, contact, location & superpower',
                     completionPercentage: c.personalPercentage,
                     accentColor: AppColor.primaryBlue,
                     onTap: () {

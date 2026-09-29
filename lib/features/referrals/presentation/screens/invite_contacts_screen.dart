@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/responsive_container.dart';
@@ -61,10 +62,14 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
 
   void _initDefaultMessage() {
     final profile = context.read<ProfileBloc>().state.profile;
-    final referralLink = profile?.referralLink ??
-        'https://unityapp.in/ref/${profile?.referralCode ?? profile?.peerId ?? "PEER"}';
-    _messageController.text =
-        'Hey! Check out Unity App. Connect with peers and grow together. Download using my link: $referralLink';
+    final code = InviteShareHelper.resolveReferralCode(profile: profile);
+    final link = InviteShareHelper.getReferralUrl(code, fallbackId: profile?.id);
+    _messageController.text = InviteShareHelper.getShareMessage(
+      code: code,
+      referralUrl: link,
+      displayName: profile?.displayName,
+      isOwn: true,
+    );
   }
 
   void _onSearchChanged() {
@@ -92,13 +97,20 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
 
     final profile = context.read<ProfileBloc>().state.profile;
     final userId = profile?.userId ?? profile?.id;
+    final code = InviteShareHelper.resolveReferralCode(profile: profile);
+    final link = InviteShareHelper.getReferralUrl(code, fallbackId: profile?.id);
 
     context.read<ContactInvitationsBloc>().add(
           SendContactInvitationsEvent(
             userId: userId,
             invitationMessage: _messageController.text.trim().isNotEmpty
                 ? _messageController.text.trim()
-                : 'Hey! Check out Unity App. Download using my link: ${profile?.referralLink ?? ""}',
+                : InviteShareHelper.getShareMessage(
+                    code: code,
+                    referralUrl: link,
+                    displayName: profile?.displayName,
+                    isOwn: true,
+                  ),
           ),
         );
   }

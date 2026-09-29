@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 
-enum ProfileTab { posts, saved, about }
+enum ProfileTab { posts, media, saved, about }
 
 class ProfileContentTabs extends StatelessWidget {
   final ProfileTab selectedTab;
@@ -32,6 +32,11 @@ class ProfileContentTabs extends StatelessWidget {
             'Posts',
             Icons.grid_on_outlined,
             postCount > 0 ? '$postCount' : null,
+          ),
+          _buildTab(
+            ProfileTab.media,
+            'Media',
+            Icons.perm_media_outlined,
           ),
           _buildTab(
             ProfileTab.saved,

@@ -117,16 +117,18 @@ class ChatHubConversationTile extends StatelessWidget {
                       ),
                       Text(
                         _formatTime(
-                            lastMsg?.createdAt ?? conversation.lastMessageAt),
+                          lastMsg?.createdAt ?? conversation.lastMessageAt,
+                        ),
                         style: AppTypography.bodySmall.copyWith(
                           fontSize: 11,
                           color: unread > 0
                               ? AppColor.primaryBlue
                               : (isDark
-                                  ? AppColor.darkTextSecondary
-                                  : AppColor.lightTextSecondary),
-                          fontWeight:
-                              unread > 0 ? FontWeight.w500 : FontWeight.w400,
+                                    ? AppColor.darkTextSecondary
+                                    : AppColor.lightTextSecondary),
+                          fontWeight: unread > 0
+                              ? FontWeight.w500
+                              : FontWeight.w400,
                         ),
                       ),
                     ],
@@ -136,19 +138,27 @@ class ChatHubConversationTile extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          lastMsg?.content.isNotEmpty == true
-                              ? lastMsg!.content
-                              : 'Tap to open chat',
+                          (lastMsg?.preview != null &&
+                                  lastMsg!.preview!.trim().isNotEmpty)
+                              ? lastMsg.preview!.trim()
+                              : (lastMsg != null &&
+                                        lastMsg.content.trim().isNotEmpty
+                                    ? lastMsg.content.trim()
+                                    : (lastMsg != null &&
+                                              lastMsg.attachments.isNotEmpty
+                                          ? '📎 Attachment'
+                                          : 'Tap to open chat')),
                           style: AppTypography.bodySmall.copyWith(
                             color: unread > 0
                                 ? (isDark
-                                    ? AppColor.darkTextPrimary
-                                    : AppColor.lightTextPrimary)
+                                      ? AppColor.darkTextPrimary
+                                      : AppColor.lightTextPrimary)
                                 : (isDark
-                                    ? AppColor.darkTextSecondary
-                                    : AppColor.lightTextSecondary),
-                            fontWeight:
-                                unread > 0 ? FontWeight.w500 : FontWeight.w400,
+                                      ? AppColor.darkTextSecondary
+                                      : AppColor.lightTextSecondary),
+                            fontWeight: unread > 0
+                                ? FontWeight.w500
+                                : FontWeight.w400,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -158,7 +168,9 @@ class ChatHubConversationTile extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(left: 6),
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColor.primaryBlue,
                             borderRadius: BorderRadius.circular(10),

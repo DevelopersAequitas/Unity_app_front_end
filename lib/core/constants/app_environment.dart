@@ -8,7 +8,7 @@ enum Product { peers }
 class AppEnvironment {
   static Product get product => Product.peers;
 
-  static Flavor flavor = kDebugMode ? Flavor.dev : Flavor.prod;
+  static Flavor flavor = Flavor.prod;
 
   static const List<String> devEmails = [
     'usera125@gmail.com',
@@ -22,15 +22,11 @@ class AppEnvironment {
     'rahul@gmail.com',
     'vinit@gmail.com',
     'vinitchavda222@gmail.com',
-    'malichirag1369@gmail.com',
-    'krushali@gmail.com',
-    'dev1@gmail.com',
-    'dev2@gmail.com',
-    'dev3@gmail.com',
-    'test@gmail.com',
-    'test1@gmail.com',
-    'tester@gmail.com',
-    'tester1@gmail.com',
+    'malichirag136@gmail.com',
+    'malichirag@gmail.com',
+    'dipak.aequitas@gmail.com',
+    'harshchauhanwork26@gmail.com',
+    'worktrushalijambukiya@gmail.com',
   ];
 
   static const List<String> devPasswordEmails = [
@@ -59,48 +55,70 @@ class AppEnvironment {
     '6353025164',
     '919904978744',
     '9904978744',
-    '9537639248',
+    '9724636800',
+    '919724636800',
+    '9824811401',
+    '919824811401',
     '919537639248',
   ];
 
   static bool isDevEmail(String? email) {
     if (email == null) return false;
     final normalized = email.trim().toLowerCase();
+    if (normalized.isEmpty) return false;
     return devEmails.any((e) => e.trim().toLowerCase() == normalized);
   }
 
   static bool isDevPasswordEmail(String? email) {
     if (email == null) return false;
     final normalized = email.trim().toLowerCase();
+    if (normalized.isEmpty) return false;
     return devPasswordEmails.any((e) => e.trim().toLowerCase() == normalized);
   }
 
   static bool isDevPhone(String? phone) {
     if (phone == null) return false;
     final digits = phone.replaceAll(RegExp(r'[^\d]'), '');
-    if (digits.isEmpty) return false;
+    if (digits.isEmpty || digits.length < 10) return false;
+    final phoneLast10 = digits.substring(digits.length - 10);
     return devPhones.any((p) {
       final pDigits = p.replaceAll(RegExp(r'[^\d]'), '');
-      return digits == pDigits ||
-          digits.endsWith(pDigits) ||
-          pDigits.endsWith(digits);
+      if (pDigits.isEmpty) return false;
+      final pLast10 = pDigits.length >= 10
+          ? pDigits.substring(pDigits.length - 10)
+          : pDigits;
+      return digits == pDigits || phoneLast10 == pLast10;
     });
   }
 
-  /// Automatically adjusts AppEnvironment flavor based on user identifier (email or phone)
+  /// Strictly adjusts AppEnvironment flavor based ONLY on user identifier (email or phone).
+  /// Dev base URL is ONLY called for verified dev accounts.
+  /// All other accounts (or when in debug/release) strictly use Production base URL.
   static void adjustEnvironmentForIdentifier(String? identifier) {
-    if (identifier == null || identifier.trim().isEmpty) return;
-    if (isDevEmail(identifier) || isDevPhone(identifier)) {
+    if (identifier == null || identifier.trim().isEmpty) {
+      flavor = Flavor.prod;
+      return;
+    }
+    final cleanIdentifier = identifier.trim();
+    if (isDevEmail(cleanIdentifier) || isDevPhone(cleanIdentifier)) {
       flavor = Flavor.dev;
       debugPrint(
-        '[AppEnvironment] ⚡ Dev account detected ($identifier) -> Switched to DEV base URL: $baseUrl',
+        '[AppEnvironment] ⚡ Dev account detected ($cleanIdentifier) -> Switched to DEV base URL: $baseUrl',
       );
     } else {
-      flavor = kDebugMode ? Flavor.dev : Flavor.prod;
+      flavor = Flavor.prod;
       debugPrint(
-        '[AppEnvironment] 🌐 Standard account ($identifier) -> Using base URL: $baseUrl',
+        '[AppEnvironment] 🌐 Production account ($cleanIdentifier) -> Using PROD base URL: $baseUrl',
       );
     }
+  }
+
+  /// Resets environment back to Production base URL
+  static void resetToDefault() {
+    flavor = Flavor.prod;
+    debugPrint(
+      '[AppEnvironment] 🔄 Environment reset to PROD default base URL: $baseUrl',
+    );
   }
 
   static String get baseUrl {
@@ -175,11 +193,14 @@ class AppEnvironment {
 
   /// 7. Referral / Register Deep Link
   static String getRegisterDeepLink(String refCode, {String? peerId}) {
-    final queryParams = <String, String>{'ref': refCode};
-    if (peerId != null && peerId.trim().isNotEmpty) {
-      queryParams['id'] = peerId.trim();
+    final cleanCode = refCode.trim();
+    if (cleanCode.isNotEmpty) {
+      return 'https://peersunity.com/register?ref=$cleanCode';
     }
-    return Uri.https(appDomain, '/register', queryParams).toString();
+    if (peerId != null && peerId.trim().isNotEmpty) {
+      return 'https://peersunity.com/register?ref=${peerId.trim()}';
+    }
+    return 'https://peersunity.com/register';
   }
 
   /// 8. Unified Invite Deep Link
@@ -282,11 +303,17 @@ class AppEnvironment {
 
   /// 14. Event Deep Link
   static String getEventDeepLink(String eventId, {String? occurrenceId}) {
+    final cleanEventId = eventId.trim();
+    final cleanOccId = occurrenceId?.trim();
+    final effectiveId = cleanEventId.isNotEmpty
+        ? cleanEventId
+        : (cleanOccId != null && cleanOccId.isNotEmpty ? cleanOccId : '');
+
     final queryParams = <String, String>{
       'type': 'event',
-      'id': eventId,
-      if (occurrenceId != null && occurrenceId.isNotEmpty)
-        'occurrence_id': occurrenceId,
+      if (effectiveId.isNotEmpty) 'id': effectiveId,
+      if (cleanOccId != null && cleanOccId.isNotEmpty && cleanOccId != effectiveId)
+        'occurrence_id': cleanOccId,
     };
     return Uri.https(appDomain, '/share', queryParams).toString();
   }

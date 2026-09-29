@@ -76,30 +76,26 @@ class RegisterVisitorFormFields extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        InkWell(
-          onTap: onPickDate,
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: isDark ? AppColor.darkBorder : AppColor.lightBorder, width: 0.5),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  dateStr,
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: eventDate != null
-                        ? (isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary)
-                        : (isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary),
-                  ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: isDark ? AppColor.darkBorder : AppColor.lightBorder, width: 0.5),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                dateStr,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: eventDate != null
+                      ? (isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary)
+                      : (isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary),
                 ),
-                Icon(Icons.calendar_today_rounded, size: 16, color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary),
-              ],
-            ),
+              ),
+              Icon(Icons.calendar_today_rounded, size: 16, color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary),
+            ],
           ),
         ),
         const SizedBox(height: 10),

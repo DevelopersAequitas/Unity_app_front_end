@@ -41,10 +41,9 @@ class BusinessDealsScreen extends StatelessWidget {
           getGivenBusinessDealsUseCase: ctx.read<GetGivenBusinessDealsUseCase>(),
           getUserBusinessDealsUseCase: ctx.read<GetUserBusinessDealsUseCase>(),
           getBusinessDealsLeaderboardUseCase: ctx.read<GetBusinessDealsLeaderboardUseCase>(),
-        )..add(const BusinessDealsFetchLeaderboardRequested());
-        if (initialTab != BusinessDealTab.received) {
-          bloc.add(BusinessDealsTabChanged(initialTab));
-        }
+        )
+          ..add(const BusinessDealsFetchLeaderboardRequested())
+          ..add(BusinessDealsTabChanged(initialTab));
         return bloc;
       },
       child: _BusinessDealsView(isModal: isModal),

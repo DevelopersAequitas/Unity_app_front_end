@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
@@ -57,8 +58,24 @@ class ReferralDetailSheet extends StatelessWidget {
 
   void _onPeerTap(BuildContext context) {
     Navigator.pop(context);
-    final peerId = referral.fromUserId ?? referral.toUserId;
-    if (peerId != null && peerId.isNotEmpty) {
+    String? currentUserId;
+    try {
+      currentUserId = context.read<ProfileBloc>().state.profile?.id;
+    } catch (_) {}
+
+    final isGiven = tabType.toLowerCase().contains('given');
+    String? peerId;
+    if (isGiven) {
+      peerId = (referral.toUserId != null && referral.toUserId != currentUserId)
+          ? referral.toUserId
+          : (referral.fromUserId != currentUserId ? referral.fromUserId : null);
+    } else {
+      peerId = (referral.fromUserId != null && referral.fromUserId != currentUserId)
+          ? referral.fromUserId
+          : (referral.toUserId != currentUserId ? referral.toUserId : null);
+    }
+
+    if (peerId != null && peerId.isNotEmpty && peerId != currentUserId) {
       Navigator.pushNamed(context, AppRoutes.peerProfile, arguments: peerId);
     }
   }
@@ -108,34 +125,50 @@ class ReferralDetailSheet extends StatelessWidget {
     );
   }
 
-  Color _getStatusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'pending':
-        return const Color(0xFFD97706);
-      case 'contacted':
-        return const Color(0xFF2563EB);
-      case 'got business':
-        return const Color(0xFF059669);
-      case 'not qualified':
-        return const Color(0xFFDC2626);
-      default:
-        return const Color(0xFF4F46E5);
+  Color _getStatusColor(int? statusId, [String? statusName]) {
+    if (statusId != null) {
+      switch (statusId) {
+        case 1:
+          return const Color(0xFF757575); // Not Contacted Yet (grey 600)
+        case 2:
+          return const Color(0xFFFFA000); // Contacted (amber 700)
+        case 3:
+          return const Color(0xFF1E88E5); // No Response (blue 600)
+        case 4:
+          return const Color(0xFF43A047); // Got The Business (green 600)
+        case 5:
+          return const Color(0xFF00897B); // Got things done (teal 600)
+        case 6:
+          return const Color(0xFFE53935); // Did Not Get The Business (red 600)
+        case 7:
+          return const Color(0xFFF57C00); // Not a Good Fit (orange 700)
+        case 8:
+          return const Color(0xFF37474F); // Confidential (blueGrey 800)
+      }
     }
+    final s = (statusName ?? '').toLowerCase();
+    if (s.contains('not contacted') || s.contains('pending')) {
+      return const Color(0xFF757575);
+    } else if (s.contains('no response')) {
+      return const Color(0xFF1E88E5);
+    } else if (s.contains('contacted')) {
+      return const Color(0xFFFFA000);
+    } else if (s.contains('got the business') || s.contains('got business')) {
+      return const Color(0xFF43A047);
+    } else if (s.contains('got things done') || s.contains('testimonial') || s.contains('done')) {
+      return const Color(0xFF00897B);
+    } else if (s.contains('did not get') || s.contains('lost') || s.contains('rejected')) {
+      return const Color(0xFFE53935);
+    } else if (s.contains('not a good fit') || s.contains('not qualified') || s.contains('not fit')) {
+      return const Color(0xFFF57C00);
+    } else if (s.contains('confidential')) {
+      return const Color(0xFF37474F);
+    }
+    return const Color(0xFF1E88E5);
   }
 
-  Color _getStatusBgColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'pending':
-        return const Color(0xFFFEF3C7);
-      case 'contacted':
-        return const Color(0xFFDBEAFE);
-      case 'got business':
-        return const Color(0xFFD1FAE5);
-      case 'not qualified':
-        return const Color(0xFFFEE2E2);
-      default:
-        return const Color(0xFFEEF2FF);
-    }
+  Color _getStatusBgColor(Color statusColor) {
+    return statusColor.withValues(alpha: 0.10);
   }
 
   @override
@@ -145,8 +178,9 @@ class ReferralDetailSheet extends StatelessWidget {
     final city = (referral.city ?? referral.peerLocation)?.trim() ?? '';
     final category = referral.category?.trim() ?? '';
     final remarks = referral.remarks?.trim() ?? '';
-    final statusColor = _getStatusColor(referral.statusName);
-    final statusBgColor = _getStatusBgColor(referral.statusName);
+    final statusColor = _getStatusColor(referral.statusId, referral.statusName);
+    final statusBgColor = _getStatusBgColor(statusColor);
+    final canUpdateStatus = tabType.toLowerCase() == 'received';
 
     final subLine = [
       if (designation.isNotEmpty) designation,
@@ -366,7 +400,9 @@ class ReferralDetailSheet extends StatelessWidget {
                                 ),
                               ),
                               GestureDetector(
-                                onTap: () => _openStatusUpdateSheet(context),
+                                onTap: canUpdateStatus
+                                    ? () => _openStatusUpdateSheet(context)
+                                    : null,
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
@@ -400,12 +436,14 @@ class ReferralDetailSheet extends StatelessWidget {
                                           color: statusColor,
                                         ),
                                       ),
-                                      const SizedBox(width: 2),
-                                      Icon(
-                                        Icons.keyboard_arrow_down_rounded,
-                                        size: 13,
-                                        color: statusColor,
-                                      ),
+                                      if (canUpdateStatus) ...[
+                                        const SizedBox(width: 2),
+                                        Icon(
+                                          Icons.keyboard_arrow_down_rounded,
+                                          size: 13,
+                                          color: statusColor,
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),

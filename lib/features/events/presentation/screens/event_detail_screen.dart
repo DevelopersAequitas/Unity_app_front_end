@@ -75,9 +75,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         bloc.add(PollPaymentStatusEvent(regId));
       }
 
+      final currentOccId = (state.event?.occurrenceId.trim().isNotEmpty ?? false) &&
+              state.event!.occurrenceId.trim() != widget.event.eventId
+          ? state.event!.occurrenceId.trim()
+          : widget.event.occurrenceId;
       bloc.add(LoadEventDetailEvent(
-        eventId: widget.event.eventId,
-        occurrenceId: widget.event.occurrenceId,
+        eventId: state.event?.eventId ?? widget.event.eventId,
+        occurrenceId: currentOccId,
         isRefresh: true,
       ));
     });
@@ -307,9 +311,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   void _handleAttend(EventEntity event) {
+    final occId = (event.occurrenceId.trim().isNotEmpty && event.occurrenceId.trim() != event.eventId)
+        ? event.occurrenceId.trim()
+        : (context.read<EventDetailBloc>().state.event?.occurrenceId.trim() ?? '');
     context.read<EventDetailBloc>().add(AttendEventEvent(
           eventId: event.eventId,
-          occurrenceId: event.occurrenceId,
+          occurrenceId: occId,
         ));
   }
 
@@ -351,9 +358,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   }
                 : null,
             onSubmit: (reason, coupon) {
+              final occId = (event.occurrenceId.trim().isNotEmpty && event.occurrenceId.trim() != event.eventId)
+                  ? event.occurrenceId.trim()
+                  : (context.read<EventDetailBloc>().state.event?.occurrenceId.trim() ?? '');
               context.read<EventDetailBloc>().add(AttendEventEvent(
                     eventId: event.eventId,
-                    occurrenceId: event.occurrenceId,
+                    occurrenceId: occId,
                     couponCode: coupon.isNotEmpty ? coupon : null,
                     reason: reason.isNotEmpty ? reason : null,
                     categoryId: !isInEventCircle ? _selectedCategory?.id : null,
@@ -400,33 +410,96 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
   void _navigateToQr(EventDetailState state, EventEntity currentEvent) {
     final userReg = currentEvent.userRegistration;
-    final ticket = state.registration ??
-        (userReg != null
-            ? EventRegistrationEntity(
-                registrationId: userReg.registrationId ?? '',
-                eventId: currentEvent.eventId,
-                occurrenceId: currentEvent.occurrenceId,
-                status: userReg.status ?? 'confirmed',
-                qrToken: userReg.qrToken,
-                qrCodeUrl: userReg.qrCodeUrl,
-                paymentUrl: userReg.checkoutUrl,
-                attendeeName: userReg.attendeeName,
-                ticketPrice: currentEvent.ticketPrice,
-                location: currentEvent.location,
-                eventTitle: currentEvent.title,
-                startAt: currentEvent.startAt ?? userReg.startAt,
-                endAt: currentEvent.endAt,
-              )
-            : EventRegistrationEntity(
-                registrationId: currentEvent.occurrenceId,
-                eventId: currentEvent.eventId,
-                occurrenceId: currentEvent.occurrenceId,
-                status: 'confirmed',
-                location: currentEvent.location,
-                eventTitle: currentEvent.title,
-                startAt: currentEvent.startAt,
-                endAt: currentEvent.endAt,
-              ));
+    final reg = state.registration;
+
+    final String effectiveRegId;
+    if (reg != null && reg.registrationId.isNotEmpty) {
+      effectiveRegId = reg.registrationId;
+    } else if (userReg != null && userReg.registrationId != null && userReg.registrationId!.isNotEmpty) {
+      effectiveRegId = userReg.registrationId!;
+    } else if (currentEvent.occurrenceId.isNotEmpty) {
+      effectiveRegId = currentEvent.occurrenceId;
+    } else {
+      effectiveRegId = currentEvent.eventId;
+    }
+
+    final String? effectiveEventId;
+    if (reg != null && reg.eventId != null && reg.eventId!.isNotEmpty) {
+      effectiveEventId = reg.eventId;
+    } else if (currentEvent.eventId.isNotEmpty) {
+      effectiveEventId = currentEvent.eventId;
+    } else if (userReg != null && userReg.eventId != null && userReg.eventId!.isNotEmpty) {
+      effectiveEventId = userReg.eventId;
+    } else {
+      effectiveEventId = null;
+    }
+
+    final String? effectiveOccId;
+    if (reg != null && reg.occurrenceId != null && reg.occurrenceId!.isNotEmpty) {
+      effectiveOccId = reg.occurrenceId;
+    } else if (currentEvent.occurrenceId.isNotEmpty) {
+      effectiveOccId = currentEvent.occurrenceId;
+    } else if (userReg != null && userReg.occurrenceId != null && userReg.occurrenceId!.isNotEmpty) {
+      effectiveOccId = userReg.occurrenceId;
+    } else {
+      effectiveOccId = null;
+    }
+
+    final String effectiveStatus;
+    if (reg != null && reg.status.isNotEmpty) {
+      effectiveStatus = reg.status;
+    } else if (userReg != null && userReg.status != null && userReg.status!.isNotEmpty) {
+      effectiveStatus = userReg.status!;
+    } else {
+      effectiveStatus = 'confirmed';
+    }
+
+    final String? effectiveLocation;
+    if (reg != null && reg.location != null && reg.location!.isNotEmpty) {
+      effectiveLocation = reg.location;
+    } else if (currentEvent.location != null && currentEvent.location!.isNotEmpty) {
+      effectiveLocation = currentEvent.location;
+    } else if (userReg != null && userReg.location != null && userReg.location!.isNotEmpty) {
+      effectiveLocation = userReg.location;
+    } else {
+      effectiveLocation = null;
+    }
+
+    final String effectiveTitle;
+    if (reg != null && reg.eventTitle != null && reg.eventTitle!.isNotEmpty) {
+      effectiveTitle = reg.eventTitle!;
+    } else if (currentEvent.title.isNotEmpty) {
+      effectiveTitle = currentEvent.title;
+    } else if (userReg != null && userReg.eventTitle != null && userReg.eventTitle!.isNotEmpty) {
+      effectiveTitle = userReg.eventTitle!;
+    } else {
+      effectiveTitle = 'Peers Event';
+    }
+
+    final String? effectiveTicketPrice;
+    if (reg != null && reg.ticketPrice != null && reg.ticketPrice!.isNotEmpty) {
+      effectiveTicketPrice = reg.ticketPrice;
+    } else {
+      effectiveTicketPrice = currentEvent.ticketPrice;
+    }
+
+    final ticket = EventRegistrationEntity(
+      registrationId: effectiveRegId,
+      eventId: effectiveEventId,
+      occurrenceId: effectiveOccId,
+      status: effectiveStatus,
+      qrToken: reg?.qrToken ?? userReg?.qrToken,
+      qrCodeUrl: reg?.qrCodeUrl ?? userReg?.qrCodeUrl,
+      paymentUrl: reg?.paymentUrl ?? userReg?.checkoutUrl,
+      attendeeName: reg?.attendeeName ?? userReg?.attendeeName,
+      ticketPrice: effectiveTicketPrice,
+      location: effectiveLocation,
+      eventTitle: effectiveTitle,
+      startAt: reg?.startAt ?? currentEvent.startAt ?? userReg?.startAt,
+      endAt: reg?.endAt ?? currentEvent.endAt,
+      invoicePdfUrl: reg?.invoicePdfUrl,
+      zohoInvoiceNumber: reg?.zohoInvoiceNumber,
+    );
 
     Navigator.pushNamed(
       context,

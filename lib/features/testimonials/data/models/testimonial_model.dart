@@ -85,6 +85,20 @@ class TestimonialModel extends TestimonialEntity {
       toUserId ??= userMap['id']?.toString();
     }
 
+    final otherUserId = (json['other_user'] is Map)
+        ? (json['other_user']['id']?.toString())
+        : (json['other_user_id']?.toString() ?? json['peer_id']?.toString() ?? (userMap != null ? userMap['id']?.toString() : null));
+
+    if (otherUserId != null && otherUserId.isNotEmpty) {
+      if (fromUserId != null && fromUserId != otherUserId) {
+        toUserId ??= otherUserId;
+      } else if (toUserId != null && toUserId != otherUserId) {
+        fromUserId ??= otherUserId;
+      } else if (toUserId == null) {
+        toUserId = otherUserId;
+      }
+    }
+
     if (userMap != null) {
       peerName = (userMap['name'] ??
               userMap['display_name'] ??

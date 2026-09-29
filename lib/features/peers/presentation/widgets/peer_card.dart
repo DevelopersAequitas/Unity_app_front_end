@@ -3,12 +3,14 @@ import 'package:unity_app/core/router/app_router.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/utils/paywall_gate_helper.dart';
 import 'package:unity_app/core/widgets/app_avatar.dart';
+import 'package:unity_app/core/widgets/app_highlight_wrapper.dart';
 import 'package:unity_app/core/widgets/offline_prompt_dialog.dart';
 import 'package:unity_app/features/peers/domain/entities/peer_entity.dart';
 
 class PeerCard extends StatelessWidget {
   final PeerEntity peer;
   final bool isCurrentUser;
+  final bool isHighlighted;
   final VoidCallback? onConnect;
   final VoidCallback? onFollow;
   final VoidCallback? onMessage;
@@ -24,6 +26,7 @@ class PeerCard extends StatelessWidget {
     super.key,
     required this.peer,
     this.isCurrentUser = false,
+    this.isHighlighted = false,
     this.onConnect,
     this.onFollow,
     this.onMessage,
@@ -38,12 +41,10 @@ class PeerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin:
-          margin ?? const EdgeInsets.symmetric(horizontal: 14, vertical: 4.5),
+    Widget card = Container(
       decoration: BoxDecoration(
         color: showBorder ? AppColor.lightSurface : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: showBorder ? Border.all(color: AppColor.lightBorder) : null,
         boxShadow: showBorder
             ? [
@@ -57,7 +58,7 @@ class PeerCard extends StatelessWidget {
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: onTap != null
               ? () {
@@ -70,7 +71,7 @@ class PeerCard extends StatelessWidget {
                   onTap!();
                 }
               : null,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           child: Padding(
             padding:
                 padding ??
@@ -88,6 +89,20 @@ class PeerCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+
+    if (isHighlighted) {
+      card = AppHighlightWrapper(
+        isHighlighted: true,
+        borderRadius: BorderRadius.circular(10),
+        child: card,
+      );
+    }
+
+    return Padding(
+      padding:
+          margin ?? const EdgeInsets.symmetric(horizontal: 14, vertical: 4.5),
+      child: card,
     );
   }
 

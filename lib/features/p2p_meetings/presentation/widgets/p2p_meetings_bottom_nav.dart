@@ -61,7 +61,7 @@ class P2pMeetingsBottomNav extends StatelessWidget {
               ),
               Expanded(
                 child: _buildNavItem(
-                  label: 'Schedule Invites',
+                  label: 'Schedule P2P',
                   icon: Icons.calendar_month_outlined,
                   isSelected: activeTab == 2,
                   count: scheduledCount,
@@ -95,12 +95,16 @@ class P2pMeetingsBottomNav extends StatelessWidget {
               children: [
                 ShaderMask(
                   blendMode: BlendMode.srcIn,
-                  shaderCallback: (bounds) => (isSelected
-                          ? AppColor.brandGradient
-                          : LinearGradient(
-                              colors: [AppColor.lightTextTertiary, AppColor.lightTextTertiary],
-                            ))
-                      .createShader(bounds),
+                  shaderCallback: (bounds) =>
+                      (isSelected
+                              ? AppColor.brandGradient
+                              : LinearGradient(
+                                  colors: [
+                                    AppColor.lightTextTertiary,
+                                    AppColor.lightTextTertiary,
+                                  ],
+                                ))
+                          .createShader(bounds),
                   child: Icon(icon, size: 22),
                 ),
                 if (count != null && count > 0)
@@ -108,12 +112,20 @@ class P2pMeetingsBottomNav extends StatelessWidget {
                     top: -4,
                     right: -10,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 1,
+                      ),
                       decoration: BoxDecoration(
-                        color: isSelected ? AppColor.primaryBlue : AppColor.lightTextTertiary,
+                        color: isSelected
+                            ? AppColor.primaryBlue
+                            : AppColor.lightTextTertiary,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
+                      constraints: const BoxConstraints(
+                        minWidth: 14,
+                        minHeight: 14,
+                      ),
                       child: Text(
                         count > 99 ? '99+' : count.toString(),
                         style: const TextStyle(

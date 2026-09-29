@@ -55,22 +55,19 @@ class MyAskDashboardCard extends StatelessWidget {
                         ? 'Tap to review $responseCount responder${responseCount > 1 ? 's' : ''}'
                         : 'Boosted to matching Givers in your network'))));
 
-    return AskCardHighlightWrapper(
-      isHighlighted: isHighlighted,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: borderColor, width: 0.9),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onCardTap ?? onReviewTap,
-            borderRadius: BorderRadius.circular(14),
-            child: Padding(
+    final cardContent = Container(
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: borderColor, width: 0.9),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          onTap: onCardTap ?? onReviewTap,
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,8 +252,16 @@ class MyAskDashboardCard extends StatelessWidget {
           ),
         ),
       ),
-    ),
-  );
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      child: AskCardHighlightWrapper(
+        isHighlighted: isHighlighted,
+        borderRadius: BorderRadius.circular(10),
+        child: cardContent,
+      ),
+    );
   }
 
   Widget _buildChip({

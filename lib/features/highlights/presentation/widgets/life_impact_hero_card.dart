@@ -130,7 +130,7 @@ class LifeImpactHeroCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Lives transformed',
+                        'Lives Impacted',
                         style: AppTypography.bodySmall.copyWith(
                           color: Colors.white.withValues(alpha: 0.7),
                           fontSize: 10,

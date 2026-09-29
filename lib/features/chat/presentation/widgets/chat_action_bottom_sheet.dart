@@ -25,15 +25,15 @@ class ChatActionBottomSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: BoxDecoration(
-        color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-      ),
+    return Material(
+      color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      clipBehavior: Clip.antiAlias,
       child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               width: 36,
@@ -44,14 +44,7 @@ class ChatActionBottomSheet extends StatelessWidget {
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            _ActionTile(
-              icon: Icons.reply_rounded,
-              title: 'Reply',
-              onTap: () {
-                Navigator.pop(context);
-                onReply();
-              },
-            ),
+
             if (message.content.isNotEmpty)
               _ActionTile(
                 icon: Icons.copy_rounded,
@@ -91,6 +84,7 @@ class ChatActionBottomSheet extends StatelessWidget {
                 },
               ),
           ],
+          ),
         ),
       ),
     );
@@ -119,13 +113,15 @@ class _ActionTile extends StatelessWidget {
       leading: Icon(
         icon,
         size: 20,
-        color: iconColor ??
+        color:
+            iconColor ??
             (isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary),
       ),
       title: Text(
         title,
         style: AppTypography.bodyLarge.copyWith(
-          color: textColor ??
+          color:
+              textColor ??
               (isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary),
           fontWeight: FontWeight.w500,
         ),

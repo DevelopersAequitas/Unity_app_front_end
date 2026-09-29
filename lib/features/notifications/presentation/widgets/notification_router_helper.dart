@@ -5,7 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/deep_link_service.dart';
+import '../../../business_deal/presentation/bloc/business_deals_event.dart';
 import '../../domain/entities/notification_entity.dart';
+import '../../../referrals/presentation/bloc/referrals_event.dart';
+import '../../../testimonials/presentation/bloc/testimonials_event.dart';
 
 /// Central router helper to navigate to proper screens, bottom nav bars, and sub-tabs
 /// on notification item tap.
@@ -73,6 +76,8 @@ class NotificationRouterHelper {
         return fromUser['id'].toString().trim();
       }
       final candidates = [
+        meta['follower_id'],
+        meta['followerId'],
         meta['actor_id'],
         meta['author_id'],
         meta['from_user_id'],
@@ -241,19 +246,68 @@ class NotificationRouterHelper {
       }
     }
 
+    void routeToCertification() {
+      final certType = (meta['certification_type'] ??
+              meta['certificate_type'] ??
+              meta['cert_type'] ??
+              meta['type'] ??
+              '')
+          .toString()
+          .toLowerCase();
+
+      final combined = [
+        certType,
+        rawDest,
+        rawCategory,
+        rawType,
+        notification.title,
+        notification.body,
+        notification.message,
+        meta['title'],
+        meta['body'],
+        meta['notification_type'],
+        meta['category'],
+        meta['screen'],
+        meta['tap_destination'],
+      ].where((e) => e != null).join(' ').toLowerCase();
+
+      if (combined.contains('leader')) {
+        safePush(AppRoutes.leadershipCertificate);
+      } else {
+        safePush(AppRoutes.entrepreneurCertificate);
+      }
+    }
+
     // ═════════════════════════════════════════════════════════════════════════
     // Priority 1: Destination Screen Path Routing
     // ═════════════════════════════════════════════════════════════════════════
     if (rawDest.isNotEmpty && rawDest != 'FLUTTER_NOTIFICATION_CLICK') {
-      if (normalizedDest == '/follow-requested' ||
+      if (normalizedDest == '/certification' ||
+          normalizedDest == '/certifications' ||
+          normalizedDest == '/certificate' ||
+          normalizedDest == '/certificates' ||
+          normalizedDest == '/certification-approved' ||
+          normalizedDest == '/certification-rejected' ||
+          normalizedDest == '/certification-under-review' ||
+          normalizedDest == '/certification-submitted' ||
+          normalizedDest == '/leadership-certificate' ||
+          normalizedDest == '/leadership-certification' ||
+          normalizedDest == '/entrepreneur-certificate' ||
+          normalizedDest == '/entrepreneur-certification' ||
+          rawDest.toLowerCase().contains('certification') ||
+          rawDest.toLowerCase().contains('certificate')) {
+        routeToCertification();
+        return;
+      } else if (normalizedDest == '/follow-requested' ||
           normalizedDest == '/followers' ||
           normalizedDest == '/my-followers') {
         final peerId = extractPeerId();
-        if (peerId.isNotEmpty) {
-          safePush(AppRoutes.peerProfile, arguments: peerId);
-        } else {
-          safePush(AppRoutes.followers);
-        }
+        safePush(
+          AppRoutes.followers,
+          arguments: {
+            if (peerId.isNotEmpty) 'highlightPeerId': peerId,
+          },
+        );
         return;
       } else if (normalizedDest == '/connection-requests' ||
           normalizedDest == '/peer-requests' ||
@@ -275,6 +329,52 @@ class NotificationRouterHelper {
       } else if (normalizedDest == '/profile' ||
           normalizedDest == '/my-profile') {
         safePush(AppRoutes.profile);
+        return;
+      } else if (normalizedDest == '/post-detail' ||
+          normalizedDest == '/post-details' ||
+          normalizedDest == '/post') {
+        final postId = extractPostId();
+        final isOpenComments = rawType == 'post_comment' ||
+            rawCategory == 'post_comment' ||
+            meta['comment_id'] != null;
+
+        // If it's a like or comment notification on my post, navigate to current user's profile
+        if (rawType == 'post_like' ||
+            rawType == 'post_comment' ||
+            rawCategory == 'post_like' ||
+            rawCategory == 'post_comment' ||
+            meta['type'] == 'post_like' ||
+            meta['type'] == 'post_comment' ||
+            meta['activity_type'] == 'post_like' ||
+            meta['activity_type'] == 'post_comment') {
+          safePush(
+            AppRoutes.profile,
+            arguments: {
+              if (postId.isNotEmpty) 'highlightPostId': postId,
+              'openComments': isOpenComments,
+            },
+          );
+          return;
+        }
+
+        final peerId = extractPeerId();
+        if (peerId.isNotEmpty) {
+          safePush(
+            AppRoutes.peerProfile,
+            arguments: {
+              'peerId': peerId,
+              if (postId.isNotEmpty) 'postId': postId,
+            },
+          );
+        } else {
+          safePush(
+            AppRoutes.profile,
+            arguments: {
+              if (postId.isNotEmpty) 'highlightPostId': postId,
+              'openComments': isOpenComments,
+            },
+          );
+        }
         return;
       } else if (normalizedDest == '/peer-profile' ||
           normalizedDest == '/member-profile' ||
@@ -405,22 +505,44 @@ class NotificationRouterHelper {
           normalizedDest == '/paywall' ||
           normalizedDest == '/renew' ||
           normalizedDest == '/membership') {
-        safePush(AppRoutes.membershipPaywall);
+        safePush(AppRoutes.profile, arguments: {'highlightMembership': true});
         return;
       } else if (normalizedDest == '/business-deals' ||
           normalizedDest == '/deals' ||
           normalizedDest == '/activity-business-deal') {
-        safePush(AppRoutes.businessDeals);
+        safePush(AppRoutes.businessDeals, arguments: BusinessDealTab.received);
         return;
       } else if (normalizedDest == '/referrals' ||
           normalizedDest == '/my-referrals') {
-        safePush(AppRoutes.referrals);
+        safePush(AppRoutes.referrals, arguments: ReferralTab.received);
+        return;
+      } else if (normalizedDest == '/testimonials' ||
+          normalizedDest == '/my-testimonials') {
+        safePush(AppRoutes.testimonials, arguments: TestimonialTab.received);
         return;
       } else if (normalizedDest == '/p2p-meetings' ||
           normalizedDest == '/activity-p2p-meeting' ||
           normalizedDest == '/meetings' ||
           normalizedDest == '/1-on-1') {
-        safePush(AppRoutes.p2pMeetings);
+        // Route to the correct P2P tab based on notification type
+        if (rawType.contains('reschedule') || rawCategory.contains('reschedule')) {
+          safePush(
+            AppRoutes.p2pMeetings,
+            arguments: {'initialTabIndex': 2, 'initialSubTabIndex': 2},
+          );
+        } else if (rawType.contains('request') || rawCategory.contains('request') ||
+            rawType == 'p2p_meeting_accepted' || rawType == 'p2p_meeting_rejected' ||
+            rawType == 'p2p_meeting_cancelled') {
+          safePush(
+            AppRoutes.p2pMeetings,
+            arguments: {'initialTabIndex': 2, 'initialSubTabIndex': 0},
+          );
+        } else {
+          safePush(
+            AppRoutes.p2pMeetings,
+            arguments: {'initialTabIndex': 1, 'initialSubTabIndex': 0},
+          );
+        }
         return;
       } else if (normalizedDest == '/leaderboard' ||
           normalizedDest == '/leaderboards') {
@@ -462,6 +584,7 @@ class NotificationRouterHelper {
             AppRoutes.eventDetail,
             arguments: {
               'event_id': eventId,
+              'occurrence_id': (meta['occurrence_id'] ?? meta['occurrenceId'] ?? '').toString(),
               'event_title': (meta['event_title'] ?? meta['title'] ?? '')
                   .toString(),
             },
@@ -591,16 +714,68 @@ class NotificationRouterHelper {
     // ═════════════════════════════════════════════════════════════════════════
     // Priority 2: Category / Type Based Matching
     // ═════════════════════════════════════════════════════════════════════════
+    // Check if certification notification
+    if (rawCategory.contains('certification') ||
+        rawCategory.contains('certificate') ||
+        rawType.contains('certification') ||
+        rawType.contains('certificate') ||
+        (meta['notification_type']?.toString().toLowerCase().contains('certification') ?? false) ||
+        (meta['notification_type']?.toString().toLowerCase().contains('certificate') ?? false) ||
+        (meta['category']?.toString().toLowerCase().contains('certification') ?? false) ||
+        (meta['category']?.toString().toLowerCase().contains('certificate') ?? false) ||
+        (meta['screen']?.toString().toLowerCase().contains('certification') ?? false) ||
+        (meta['screen']?.toString().toLowerCase().contains('certificate') ?? false) ||
+        notification.title.toLowerCase().contains('certification') ||
+        notification.title.toLowerCase().contains('certificate') ||
+        notification.body.toLowerCase().contains('certification') ||
+        notification.body.toLowerCase().contains('certificate')) {
+      routeToCertification();
+      return;
+    }
+
     // Check if category gives a clear target
     if (rawCategory == 'follow_requested' ||
         rawType == 'follow_requested' ||
         rawType == 'follow_request') {
       final peerId = extractPeerId();
-      if (peerId.isNotEmpty) {
-        safePush(AppRoutes.peerProfile, arguments: peerId);
-      } else {
-        safePush(AppRoutes.followers);
-      }
+      safePush(
+        AppRoutes.followers,
+        arguments: {
+          if (peerId.isNotEmpty) 'highlightPeerId': peerId,
+        },
+      );
+      return;
+    }
+
+    if (rawCategory == 'membership' ||
+        rawType == 'membership_upgraded' ||
+        rawType == 'membership_updated' ||
+        rawType == 'membership_activated' ||
+        rawType == 'upcoming_membership_expiry_reminder' ||
+        rawType == 'membership_expiry_reminder' ||
+        rawType == 'membership_expiry' ||
+        rawType == 'circle_membership_expiry_reminder') {
+      safePush(AppRoutes.profile, arguments: {'highlightMembership': true});
+      return;
+    }
+
+    if (rawCategory == 'post_like' ||
+        rawCategory == 'post_comment' ||
+        rawType == 'post_like' ||
+        rawType == 'post_comment' ||
+        rawType == 'like_post' ||
+        rawType == 'comment_post') {
+      final postId = extractPostId();
+      final isOpenComments = rawType == 'post_comment' ||
+          rawCategory == 'post_comment' ||
+          meta['comment_id'] != null;
+      safePush(
+        AppRoutes.profile,
+        arguments: {
+          if (postId.isNotEmpty) 'highlightPostId': postId,
+          'openComments': isOpenComments,
+        },
+      );
       return;
     }
 
@@ -679,7 +854,7 @@ class NotificationRouterHelper {
     if (rawCategory == 'activity_business_deal' ||
         rawType == 'activity_business_deal' ||
         rawType == 'business_deal') {
-      safePush(AppRoutes.businessDeals);
+      safePush(AppRoutes.businessDeals, arguments: BusinessDealTab.received);
       return;
     }
 
@@ -713,6 +888,7 @@ class NotificationRouterHelper {
           AppRoutes.eventDetail,
           arguments: {
             'event_id': eventId,
+            'occurrence_id': (meta['occurrence_id'] ?? meta['occurrenceId'] ?? '').toString(),
             'event_title': (meta['event_title'] ?? meta['title'] ?? '')
                 .toString(),
           },
@@ -793,11 +969,21 @@ class NotificationRouterHelper {
         // ═════════════════════════════════════════════════════════════════════════
         // Group 1: Feed, Posts & Social Interactions
         // ═════════════════════════════════════════════════════════════════════════
+        case 'post_like':
+        case 'post_comment':
+          final postId = extractPostId();
+          safePush(
+            AppRoutes.profile,
+            arguments: {
+              if (postId.isNotEmpty) 'highlightPostId': postId,
+              'openComments': rawType == 'post_comment' || meta['comment_id'] != null,
+            },
+          );
+          break;
+
         case 'new_post':
         case 'member_introduced':
         case 'post':
-        case 'post_like':
-        case 'post_comment':
         case 'post_mention':
         case 'user_mention':
         case 'share_post':
@@ -942,24 +1128,46 @@ class NotificationRouterHelper {
           break;
 
         // ═════════════════════════════════════════════════════════════════════════
-        // Group 6: Referrals & Testimonials
+        // Group 6: Referrals & Testimonials & Business Deals
         // ═════════════════════════════════════════════════════════════════════════
         case 'activity_referral':
-        case 'activity_referral_status_updated':
+        case 'referral_received':
         case 'referral_joined':
         case 'referral_signup':
         case 'referral':
-          safePush(AppRoutes.referrals);
+          safePush(AppRoutes.referrals, arguments: ReferralTab.received);
+          break;
+
+        case 'activity_referral_status_updated':
+        case 'referral_given':
+        case 'referral_status_updated':
+          safePush(AppRoutes.referrals, arguments: ReferralTab.given);
           break;
 
         case 'activity_testimonial':
         case 'testimonial_received':
-          safePush(AppRoutes.testimonials);
+        case 'testimonial':
+          safePush(AppRoutes.testimonials, arguments: TestimonialTab.received);
+          break;
+
+        case 'testimonial_given':
+        case 'testimonial_status_updated':
+          safePush(AppRoutes.testimonials, arguments: TestimonialTab.given);
           break;
 
         case 'testimonial_request_after_deal':
         case 'testimonial_request':
           safePush(AppRoutes.addTestimonial);
+          break;
+
+        case 'activity_business_deal':
+        case 'business_deal_received':
+        case 'business_deal':
+          safePush(AppRoutes.businessDeals, arguments: BusinessDealTab.received);
+          break;
+
+        case 'business_deal_given':
+          safePush(AppRoutes.businessDeals, arguments: BusinessDealTab.given);
           break;
 
         // ═════════════════════════════════════════════════════════════════════════
@@ -1141,16 +1349,20 @@ class NotificationRouterHelper {
         // ═════════════════════════════════════════════════════════════════════════
         case 'welcome':
         case 'welcome_notification':
-        case 'membership_activated':
           safePush(AppRoutes.home);
           break;
 
+        case 'membership_activated':
         case 'membership_updated':
         case 'membership_upgraded':
         case 'upcoming_membership_expiry_reminder':
         case 'membership_expiry_reminder':
         case 'membership_expiry':
         case 'circle_membership_expiry_reminder':
+        case 'membership':
+          safePush(AppRoutes.profile, arguments: {'highlightMembership': true});
+          break;
+
         case 'renew':
         case 'upgrade':
           safePush(AppRoutes.membershipPaywall);

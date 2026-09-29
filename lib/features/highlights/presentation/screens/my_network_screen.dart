@@ -11,7 +11,6 @@ import '../bloc/my_network/my_network_event.dart';
 import '../bloc/my_network/my_network_state.dart';
 import '../widgets/invite_code_card.dart';
 import '../widgets/network_member_tile.dart';
-import '../widgets/network_stats_grid.dart';
 
 class MyNetworkScreen extends StatelessWidget {
   const MyNetworkScreen({super.key});
@@ -23,30 +22,39 @@ class MyNetworkScreen extends StatelessWidget {
       appBar: AppCommonBar(
         title: 'Invite Friends',
         showBack: Navigator.canPop(context),
-        onBackTap: Navigator.canPop(context) ? () => Navigator.pop(context) : null,
+        onBackTap: Navigator.canPop(context)
+            ? () => Navigator.pop(context)
+            : null,
       ),
       body: AppGradientBackground(
         child: ResponsiveContainer(
           child: BlocBuilder<MyNetworkBloc, MyNetworkState>(
             builder: (context, state) {
-              if (state.status == MyNetworkStatus.loading && state.members.isEmpty) {
+              if (state.status == MyNetworkStatus.loading &&
+                  state.members.isEmpty) {
                 return const Center(
                   child: SizedBox(
                     width: 24,
                     height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColor.primaryBlue),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColor.primaryBlue,
+                    ),
                   ),
                 );
               }
 
-              if (state.status == MyNetworkStatus.failure && state.members.isEmpty) {
+              if (state.status == MyNetworkStatus.failure &&
+                  state.members.isEmpty) {
                 return _buildErrorState(context, state.errorMessage);
               }
 
               return RefreshIndicator(
                 color: AppColor.primaryBlue,
                 onRefresh: () async {
-                  context.read<MyNetworkBloc>().add(const FetchMyNetworkDataEvent(isRefresh: true));
+                  context.read<MyNetworkBloc>().add(
+                    const FetchMyNetworkDataEvent(isRefresh: true),
+                  );
                 },
                 child: ListView(
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -58,18 +66,21 @@ class MyNetworkScreen extends StatelessWidget {
                         referralLink: state.stats.referralLink,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: NetworkStatsGrid(stats: state.stats),
-                    ),
+                    // const SizedBox(height: 12),
+                    // Padding(
+                    //   padding: const EdgeInsets.symmetric(horizontal: 14),
+                    //   child: NetworkStatsGrid(stats: state.stats),
+                    // ),
                     const SizedBox(height: 20),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Peers Joined via Referral', style: AppTypography.titleSmall),
+                          Text(
+                            'Peers Joined via Invite Code',
+                            style: AppTypography.titleSmall,
+                          ),
                           Text(
                             '${state.stats.totalInvited} Joined',
                             style: AppTypography.labelSmall.copyWith(
@@ -102,11 +113,17 @@ class MyNetworkScreen extends StatelessWidget {
       alignment: Alignment.center,
       child: Column(
         children: [
-          const Icon(Icons.people_outline_rounded, size: 40, color: AppColor.lightTextSecondary),
+          const Icon(
+            Icons.people_outline_rounded,
+            size: 40,
+            color: AppColor.lightTextSecondary,
+          ),
           const SizedBox(height: 8),
           Text(
             'No invited members yet',
-            style: AppTypography.bodyMedium.copyWith(color: AppColor.lightTextSecondary),
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColor.lightTextSecondary,
+            ),
           ),
         ],
       ),

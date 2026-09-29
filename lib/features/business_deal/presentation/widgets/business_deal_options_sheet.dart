@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -45,8 +47,24 @@ class BusinessDealOptionsSheet extends StatelessWidget {
 
   void _onViewProfile(BuildContext context) {
     Navigator.pop(context);
-    final peerId = deal.fromUserId ?? deal.toUserId;
-    if (peerId != null && peerId.isNotEmpty) {
+    String? currentUserId;
+    try {
+      currentUserId = context.read<ProfileBloc>().state.profile?.id;
+    } catch (_) {}
+
+    final isGiven = tabType.toLowerCase().contains('given');
+    String? peerId;
+    if (isGiven) {
+      peerId = (deal.toUserId != null && deal.toUserId != currentUserId)
+          ? deal.toUserId
+          : (deal.fromUserId != currentUserId ? deal.fromUserId : null);
+    } else {
+      peerId = (deal.fromUserId != null && deal.fromUserId != currentUserId)
+          ? deal.fromUserId
+          : (deal.toUserId != currentUserId ? deal.toUserId : null);
+    }
+
+    if (peerId != null && peerId.isNotEmpty && peerId != currentUserId) {
       Navigator.pushNamed(context, AppRoutes.peerProfile, arguments: peerId);
     }
   }

@@ -69,15 +69,17 @@ class AskPreviewCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Tags
-          Wrap(
-            spacing: 8,
-            children: [
-              _buildTag(typeTag),
-              if (isHelp && timingTag.isNotEmpty) _buildAmberTag(timingTag),
-              if (isReferral && geoTag.isNotEmpty) _buildTag(geoTag),
-              if (!isReferral && !isHelp && stageTag.isNotEmpty) _buildTag(stageTag),
-            ],
-          ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                _buildTag(typeTag),
+                if (isHelp && timingTag.isNotEmpty) _buildAmberTag(timingTag),
+                if (geoTag.isNotEmpty) _buildTag(geoTag),
+                if (stageTag.isNotEmpty) _buildTag(stageTag),
+                if (!isHelp && timingTag.isNotEmpty) _buildTag(timingTag),
+              ],
+            ),
           const SizedBox(height: 14),
           // Heading / Goal
           Text(
@@ -169,6 +171,12 @@ class AskPreviewCard extends StatelessWidget {
                     e.key != 'who_to_meet' &&
                     e.key != 'referral_geography' &&
                     e.key != 'referral_industry' &&
+                    e.key != 'industry' &&
+                    e.key != 'geography' &&
+                    e.key != 'business_stage' &&
+                    e.key != 'timeline' &&
+                    e.key != 'help_timing' &&
+                    e.key != 'help_duration' &&
                     e.value != null &&
                     e.value.toString().trim().isNotEmpty)
                 .map((e) {

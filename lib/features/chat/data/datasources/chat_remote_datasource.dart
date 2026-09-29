@@ -123,9 +123,7 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
         .whereType<Map<String, dynamic>>()
         .map((e) =>
             ChatConversationModel.fromJson(e, currentUserId: currentUserId))
-        .where((c) =>
-            c.otherUser != null &&
-            (c.lastMessage != null || c.unreadCount > 0))
+        .where((c) => c.otherUser != null)
         .toList();
   }
 

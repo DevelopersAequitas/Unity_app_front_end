@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/events/peers_event_bus.dart';
 import '../../domain/entities/intro_video_entity.dart';
 import '../../domain/repositories/shorts_repository.dart';
 import '../../domain/usecases/get_intro_videos_usecase.dart';
@@ -176,12 +177,24 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
     final updated = List.of(state.videos);
     updated[index] = current.copyWith(isBookmarked: newStatus);
     emit(state.copyWith(videos: updated));
+    PeersEventBus.instance.emit(
+      PeerBookmarkToggledEvent(
+        peerId: event.memberId,
+        isBookmarked: newStatus,
+      ),
+    );
 
     try {
       await repository.toggleBookmark(event.memberId, current.isBookmarked);
     } catch (_) {
       updated[index] = current;
       emit(state.copyWith(videos: updated));
+      PeersEventBus.instance.emit(
+        PeerBookmarkToggledEvent(
+          peerId: event.memberId,
+          isBookmarked: current.isBookmarked,
+        ),
+      );
     }
   }
 

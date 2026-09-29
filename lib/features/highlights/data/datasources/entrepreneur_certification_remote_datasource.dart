@@ -125,7 +125,7 @@ class EntrepreneurCertificationRemoteDataSourceImpl
   }) async {
     try {
       final response = await dioClient.dio.get(
-        ApiEndpoints.entrepreneurCertification,
+        ApiEndpoints.entrepreneurCertificationMy,
         queryParameters: {'page': page},
       );
       final body = response.data;

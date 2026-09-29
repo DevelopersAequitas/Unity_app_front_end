@@ -271,6 +271,7 @@ class ReferralsBloc extends Bloc<ReferralsEvent, ReferralsState> {
         statusId: event.statusId,
       );
       emit(state.copyWith(isUpdatingStatus: false));
+      add(const ReferralsFetchStatsRequested());
     } catch (e) {
       emit(state.copyWith(
         isUpdatingStatus: false,

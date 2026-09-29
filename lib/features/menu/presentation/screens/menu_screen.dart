@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
@@ -51,20 +51,24 @@ class _MenuScreenState extends State<MenuScreen> {
     final confirmed = await MenuLogoutDialog.show(context);
     if (confirmed == true && mounted) {
       context.read<AuthBloc>().add(const AuthLogoutRequested());
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        AppRoutes.welcome,
-        (route) => false,
-      );
+      Navigator.of(
+        context,
+      ).pushNamedAndRemoveUntil(AppRoutes.welcome, (route) => false);
     }
   }
 
   void _shareApp() {
-    SharePlus.instance.share(
-      ShareParams(
-        text:
-            'Join Peers Global — World\'s first community of collaborations! https://peersglobal.com',
-        subject: 'Peers Global',
-      ),
+    final profile = context.read<ProfileBloc>().state.profile;
+    final code = InviteShareHelper.resolveReferralCode(profile: profile);
+    final link = InviteShareHelper.getReferralUrl(
+      code,
+      fallbackId: profile?.id,
+    );
+    InviteShareHelper.shareInvite(
+      code: code,
+      referralUrl: link,
+      displayName: profile?.displayName,
+      isOwn: true,
     );
   }
 
@@ -73,11 +77,21 @@ class _MenuScreenState extends State<MenuScreen> {
     return Scaffold(
       backgroundColor: AppColor.lightScaffoldBg,
       appBar: AppBar(
-        title: Text('Menu', style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w500, color: AppColor.lightTextPrimary)),
+        title: Text(
+          'Menu',
+          style: AppTypography.titleMedium.copyWith(
+            fontWeight: FontWeight.w500,
+            color: AppColor.lightTextPrimary,
+          ),
+        ),
         backgroundColor: AppColor.lightSurface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColor.lightTextPrimary),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 18,
+            color: AppColor.lightTextPrimary,
+          ),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
       ),
@@ -85,43 +99,117 @@ class _MenuScreenState extends State<MenuScreen> {
         builder: (context, menuState) {
           final s = menuState.summary;
           return RefreshIndicator(
-            onRefresh: () async => context.read<MenuBloc>().add(const MenuRefreshSummaryRequested()),
+            onRefresh: () async => context.read<MenuBloc>().add(
+              const MenuRefreshSummaryRequested(),
+            ),
             color: AppColor.primaryBlue,
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 BlocBuilder<ProfileBloc, ProfileState>(
-                  builder: (context, profileState) => MenuHeaderCard(profile: profileState.profile),
+                  builder: (context, profileState) =>
+                      MenuHeaderCard(profile: profileState.profile),
                 ),
                 const SizedBox(height: 24),
                 MenuSectionCard(
                   title: 'COMMUNITY & EVENTS',
                   children: [
-                    MenuItemTile(icon: Icons.palette_outlined, title: 'Welcome Creative', iconColor: AppColor.primaryBlue, onTap: () => _navigateTo(const WelcomeCreativeTemplateScreen())),
-                    MenuItemTile(icon: Icons.campaign_outlined, title: 'Circulars & Notices', iconColor: AppColor.primaryBlue, badgeCount: s.unreadCircularsCount, onTap: () => _navigateTo(const CircularsScreen())),
-                    MenuItemTile(icon: Icons.photo_library_outlined, title: 'Event Gallery', iconColor: AppColor.primaryPink, onTap: () => _navigateTo(const EventGalleryScreen())),
-                    MenuItemTile(icon: Icons.school_outlined, title: 'Tutorials & Guides', iconColor: AppColor.primaryPink, onTap: () => _navigateTo(const TutorialsScreen())),
+                    MenuItemTile(
+                      icon: Icons.palette_outlined,
+                      title: 'Welcome Creative',
+                      iconColor: AppColor.primaryBlue,
+                      onTap: () =>
+                          _navigateTo(const WelcomeCreativeTemplateScreen()),
+                    ),
+                    MenuItemTile(
+                      icon: Icons.campaign_outlined,
+                      title: 'Circulars & Notices',
+                      iconColor: AppColor.primaryBlue,
+                      badgeCount: s.unreadCircularsCount,
+                      onTap: () => _navigateTo(const CircularsScreen()),
+                    ),
+                    MenuItemTile(
+                      icon: Icons.photo_library_outlined,
+                      title: 'Event Gallery',
+                      iconColor: AppColor.primaryPink,
+                      onTap: () => _navigateTo(const EventGalleryScreen()),
+                    ),
+                    MenuItemTile(
+                      icon: Icons.school_outlined,
+                      title: 'Tutorials & Guides',
+                      iconColor: AppColor.primaryPink,
+                      onTap: () => _navigateTo(const TutorialsScreen()),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 24),
                 MenuSectionCard(
                   title: 'ACTIVITIES & BILLING',
                   children: [
-                    MenuItemTile(icon: Icons.calendar_today_outlined, title: '1-to-1 Meeting Schedule', iconColor: AppColor.primaryBlue, badgeCount: s.meetingRequestsCount, onTap: () => _navigateTo(const P2pMeetingsScreen())),
-                    MenuItemTile(icon: Icons.analytics_outlined, title: 'Activity Summary', iconColor: AppColor.primaryPink, onTap: () => _navigateTo(const ActivitySummaryScreen())),
-                    MenuItemTile(icon: Icons.receipt_outlined, title: 'Invoices & Receipts', iconColor: AppColor.primaryBlue, onTap: () => _navigateTo(const InvoiceListScreen())),
-                    MenuItemTile(icon: Icons.person_off_outlined, title: 'Blocked Users', iconColor: AppColor.lightTextSecondary, onTap: () => _navigateTo(const BlockedUsersScreen())),
+                    MenuItemTile(
+                      icon: Icons.calendar_today_outlined,
+                      title: 'Schedule Meeting',
+                      iconColor: AppColor.primaryBlue,
+                      badgeCount: s.meetingRequestsCount,
+                      onTap: () => _navigateTo(
+                        const P2pMeetingsScreen(initialTabIndex: 2),
+                      ),
+                    ),
+                    MenuItemTile(
+                      icon: Icons.analytics_outlined,
+                      title: 'Activity Summary',
+                      iconColor: AppColor.primaryPink,
+                      onTap: () => _navigateTo(const ActivitySummaryScreen()),
+                    ),
+                    MenuItemTile(
+                      icon: Icons.receipt_outlined,
+                      title: 'Invoices & Receipts',
+                      iconColor: AppColor.primaryBlue,
+                      onTap: () => _navigateTo(const InvoiceListScreen()),
+                    ),
+                    MenuItemTile(
+                      icon: Icons.person_off_outlined,
+                      title: 'Blocked Users',
+                      iconColor: AppColor.lightTextSecondary,
+                      onTap: () => _navigateTo(const BlockedUsersScreen()),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 24),
                 MenuSectionCard(
                   title: 'APP & PREFERENCES',
                   children: [
-                    MenuItemTile(icon: Icons.share_outlined, title: 'Share App', iconColor: AppColor.primaryBlue, onTap: _shareApp),
-                    MenuItemTile(icon: Icons.settings_outlined, title: 'Settings', iconColor: AppColor.lightTextSecondary, onTap: () => _navigateTo(const SettingsScreen())),
-                    MenuItemTile(icon: Icons.rate_review_outlined, title: 'Submit Feedback', iconColor: AppColor.primaryPink, onTap: () => _navigateTo(const FeedbackScreen())),
-                    MenuItemTile(icon: Icons.help_outline_rounded, title: 'Help & Support', iconColor: AppColor.primaryBlue, onTap: () => _navigateTo(const SubmitTicketScreen())),
-                    MenuItemTile(icon: Icons.logout_rounded, title: 'Logout', iconColor: AppColor.error, textColor: AppColor.error, onTap: _handleLogout),
+                    MenuItemTile(
+                      icon: Icons.share_outlined,
+                      title: 'Share App',
+                      iconColor: AppColor.primaryBlue,
+                      onTap: _shareApp,
+                    ),
+                    MenuItemTile(
+                      icon: Icons.settings_outlined,
+                      title: 'Settings',
+                      iconColor: AppColor.lightTextSecondary,
+                      onTap: () => _navigateTo(const SettingsScreen()),
+                    ),
+                    MenuItemTile(
+                      icon: Icons.rate_review_outlined,
+                      title: 'Submit Feedback',
+                      iconColor: AppColor.primaryPink,
+                      onTap: () => _navigateTo(const FeedbackScreen()),
+                    ),
+                    MenuItemTile(
+                      icon: Icons.help_outline_rounded,
+                      title: 'Help & Support',
+                      iconColor: AppColor.primaryBlue,
+                      onTap: () => _navigateTo(const SubmitTicketScreen()),
+                    ),
+                    MenuItemTile(
+                      icon: Icons.logout_rounded,
+                      title: 'Logout',
+                      iconColor: AppColor.error,
+                      textColor: AppColor.error,
+                      onTap: _handleLogout,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -137,4 +225,3 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 }
-

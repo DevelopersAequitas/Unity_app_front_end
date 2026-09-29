@@ -65,10 +65,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         PushNotificationService.instance.updateFcmTokenOnRestartOrLogin();
         emit(AuthAuthenticated(user: cached.user!, token: cached.token!));
       } else {
+        AppEnvironment.resetToDefault();
         UserPresenceService.instance.markOfflineAndStop();
         emit(const AuthUnauthenticated());
       }
     } catch (_) {
+      AppEnvironment.resetToDefault();
       UserPresenceService.instance.markOfflineAndStop();
       emit(const AuthUnauthenticated());
     }
@@ -200,6 +202,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       await logoutUseCase();
     } catch (_) {}
+    AppEnvironment.resetToDefault();
     UserPresenceService.instance.markOfflineAndStop();
     emit(const AuthUnauthenticated());
   }

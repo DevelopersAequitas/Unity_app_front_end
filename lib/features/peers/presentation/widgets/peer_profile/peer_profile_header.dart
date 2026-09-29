@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:unity_app/core/constants/app_environment.dart';
+import 'package:unity_app/core/screens/media_preview_screen.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/widgets/app_avatar.dart';
 import 'package:unity_app/core/widgets/app_gradient_text.dart';
+import 'package:unity_app/features/home/domain/entities/timeline_media_entity.dart';
 import 'package:unity_app/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity_app/features/profile/presentation/widgets/intro_video_player_dialog.dart';
 
@@ -60,39 +62,52 @@ class PeerProfileHeader extends StatelessWidget {
                   left: 0,
                   right: 0,
                   height: 114,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          const Color(0xFF1D4ED8).withValues(alpha: 0.15),
-                          const Color(0xFFE11D48).withValues(alpha: 0.12),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                  child: GestureDetector(
+                    onTap: () {
+                      if (profile.coverPhotoUrl != null &&
+                          profile.coverPhotoUrl!.isNotEmpty) {
+                        MediaPreviewScreen.show(
+                          context,
+                          media: TimelineMediaEntity(
+                            url: profile.coverPhotoUrl!,
+                          ),
+                        );
+                      }
+                    },
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            const Color(0xFF1D4ED8).withValues(alpha: 0.15),
+                            const Color(0xFFE11D48).withValues(alpha: 0.12),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        image: (profile.coverPhotoUrl != null &&
+                                profile.coverPhotoUrl!.isNotEmpty)
+                            ? DecorationImage(
+                                image: NetworkImage(profile.coverPhotoUrl!),
+                                fit: BoxFit.cover,
+                              )
+                            : null,
                       ),
-                      borderRadius: BorderRadius.circular(16),
-                      image: (profile.coverPhotoUrl != null &&
-                              profile.coverPhotoUrl!.isNotEmpty)
-                          ? DecorationImage(
-                              image: NetworkImage(profile.coverPhotoUrl!),
-                              fit: BoxFit.cover,
+                      child: (profile.coverPhotoUrl == null ||
+                              profile.coverPhotoUrl!.isEmpty)
+                          ? Center(
+                              child: Opacity(
+                                opacity: 0.85,
+                                child: Image.asset(
+                                  'assets/images/icon-bg.png',
+                                  width: 54,
+                                  height: 54,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
                             )
                           : null,
                     ),
-                    child: (profile.coverPhotoUrl == null ||
-                            profile.coverPhotoUrl!.isEmpty)
-                        ? Center(
-                            child: Opacity(
-                              opacity: 0.85,
-                              child: Image.asset(
-                                'assets/images/icon-bg.png',
-                                width: 54,
-                                height: 54,
-                                fit: BoxFit.contain,
-                              ),
-                            ),
-                          )
-                        : null,
                   ),
                 ),
                 Positioned(
@@ -188,19 +203,32 @@ class PeerProfileHeader extends StatelessWidget {
                 Positioned(
                   left: 4,
                   bottom: 2,
-                  child: Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: AppAvatar(
-                      imageUrl: profile.profilePhotoUrl,
-                      name: profile.displayName,
-                      size: 68,
-                      showOnlineBadge: true,
-                      isOnline: profile.isOnline,
-                      isPro: profile.isPro,
+                  child: GestureDetector(
+                    onTap: () {
+                      if (profile.profilePhotoUrl != null &&
+                          profile.profilePhotoUrl!.isNotEmpty) {
+                        MediaPreviewScreen.show(
+                          context,
+                          media: TimelineMediaEntity(
+                            url: profile.profilePhotoUrl!,
+                          ),
+                        );
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: AppAvatar(
+                        imageUrl: profile.profilePhotoUrl,
+                        name: profile.displayName,
+                        size: 68,
+                        showOnlineBadge: true,
+                        isOnline: profile.isOnline,
+                        isPro: profile.isPro,
+                      ),
                     ),
                   ),
                 ),

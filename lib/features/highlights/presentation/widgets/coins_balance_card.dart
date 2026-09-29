@@ -11,37 +11,54 @@ class CoinsBalanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: AppColor.primaryBlue,
-        borderRadius: BorderRadius.circular(16),
+        gradient: AppColor.brandGradient,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.primaryBlue.withValues(alpha: 0.25),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Image.asset('assets/images/coin.png', width: 22, height: 22),
-              const SizedBox(width: 8),
+              Image.asset('assets/images/coin.png', width: 18, height: 18),
+              const SizedBox(width: 7),
               Text(
                 'AVAILABLE COINS WALLET',
                 style: AppTypography.labelSmall.copyWith(
-                  color: Colors.white.withValues(alpha: 0.8),
-                  letterSpacing: 0.5,
+                  color: Colors.white.withValues(alpha: 0.9),
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.6,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
           Text(
             '$balance',
-            style: AppTypography.displayLarge.copyWith(color: Colors.white),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
+              height: 1.15,
+              letterSpacing: -0.5,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             'Earn coins by collaborating, referring, and closing deals',
             style: AppTypography.bodySmall.copyWith(
-              color: Colors.white.withValues(alpha: 0.8),
+              color: Colors.white.withValues(alpha: 0.88),
+              fontSize: 11,
+              height: 1.25,
             ),
           ),
         ],

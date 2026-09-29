@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../../domain/entities/claim_coin_entity.dart';
 
@@ -15,14 +14,14 @@ class ClaimRequestStatusTile extends StatelessWidget {
     final statusConfig = _getStatusConfig(claim.status);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
-          width: 1,
+          width: 0.8,
         ),
       ),
       child: Column(
@@ -34,8 +33,10 @@ class ClaimRequestStatusTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   claim.activityLabel,
-                  style: AppTypography.titleMedium.copyWith(
-                    fontWeight: FontWeight.w500,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -43,7 +44,7 @@ class ClaimRequestStatusTile extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
                   color: statusConfig.backgroundColor,
                   borderRadius: BorderRadius.circular(999),
@@ -51,13 +52,14 @@ class ClaimRequestStatusTile extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(statusConfig.icon, size: 12, color: statusConfig.textColor),
-                    const SizedBox(width: 4),
+                    Icon(statusConfig.icon, size: 10.5, color: statusConfig.textColor),
+                    const SizedBox(width: 3.5),
                     Text(
                       statusConfig.label,
-                      style: AppTypography.labelSmall.copyWith(
+                      style: TextStyle(
                         color: statusConfig.textColor,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 9.5,
                       ),
                     ),
                   ],
@@ -65,48 +67,51 @@ class ClaimRequestStatusTile extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Row(
             children: [
-              Image.asset('assets/images/coin.png', width: 14, height: 14),
+              Image.asset('assets/images/coin.png', width: 13, height: 13),
               const SizedBox(width: 4),
               Text(
                 '+${claim.coinsAwarded > 0 ? claim.coinsAwarded : '—'} Coins',
-                style: AppTypography.bodySmall.copyWith(
-                  color: const Color(0xFFD97706),
-                  fontWeight: FontWeight.w500,
+                style: const TextStyle(
+                  color: Color(0xFFD97706),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 11.5,
                 ),
               ),
             ],
           ),
           if (claim.subtitle.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               claim.subtitle,
-              style: AppTypography.bodySmall.copyWith(
+              style: TextStyle(
                 color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+                fontSize: 11,
               ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ],
           if (claim.reviewNote != null && claim.reviewNote!.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               'Remarks: ${claim.reviewNote}',
-              style: AppTypography.labelSmall.copyWith(
+              style: TextStyle(
                 color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
                 fontStyle: FontStyle.italic,
+                fontSize: 10,
               ),
             ),
           ],
           if (claim.createdAt.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Text(
               AppDateFormatter.formatDateTime(claim.createdAt),
-              style: AppTypography.labelSmall.copyWith(
+              style: TextStyle(
                 color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
-                fontSize: 10,
+                fontSize: 9.5,
               ),
             ),
           ],

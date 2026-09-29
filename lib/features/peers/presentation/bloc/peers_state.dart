@@ -8,6 +8,10 @@ class PeersState extends Equatable {
   final List<PeerEntity> allPeers;
   final List<PeerEntity> bookmarkedPeersList;
   final bool isLoadingBookmarks;
+  final bool isLoadingMoreBookmarks;
+  final bool hasMoreBookmarks;
+  final int bookmarksPage;
+  final int totalBookmarks;
   final bool hasMore;
   final bool isLoadingMore;
   final int page;
@@ -20,6 +24,10 @@ class PeersState extends Equatable {
     this.allPeers = const [],
     this.bookmarkedPeersList = const [],
     this.isLoadingBookmarks = false,
+    this.isLoadingMoreBookmarks = false,
+    this.hasMoreBookmarks = true,
+    this.bookmarksPage = 1,
+    this.totalBookmarks = 0,
     this.hasMore = true,
     this.isLoadingMore = false,
     this.page = 1,
@@ -79,6 +87,10 @@ class PeersState extends Equatable {
     List<PeerEntity>? allPeers,
     List<PeerEntity>? bookmarkedPeersList,
     bool? isLoadingBookmarks,
+    bool? isLoadingMoreBookmarks,
+    bool? hasMoreBookmarks,
+    int? bookmarksPage,
+    int? totalBookmarks,
     bool? hasMore,
     bool? isLoadingMore,
     int? page,
@@ -91,6 +103,10 @@ class PeersState extends Equatable {
       allPeers: allPeers ?? this.allPeers,
       bookmarkedPeersList: bookmarkedPeersList ?? this.bookmarkedPeersList,
       isLoadingBookmarks: isLoadingBookmarks ?? this.isLoadingBookmarks,
+      isLoadingMoreBookmarks: isLoadingMoreBookmarks ?? this.isLoadingMoreBookmarks,
+      hasMoreBookmarks: hasMoreBookmarks ?? this.hasMoreBookmarks,
+      bookmarksPage: bookmarksPage ?? this.bookmarksPage,
+      totalBookmarks: totalBookmarks ?? this.totalBookmarks,
       hasMore: hasMore ?? this.hasMore,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       page: page ?? this.page,
@@ -106,6 +122,10 @@ class PeersState extends Equatable {
         allPeers,
         bookmarkedPeersList,
         isLoadingBookmarks,
+        isLoadingMoreBookmarks,
+        hasMoreBookmarks,
+        bookmarksPage,
+        totalBookmarks,
         hasMore,
         isLoadingMore,
         page,

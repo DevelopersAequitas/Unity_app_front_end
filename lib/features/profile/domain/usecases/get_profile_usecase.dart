@@ -9,4 +9,8 @@ class GetProfileUseCase {
   Future<ProfileEntity> call({bool forceRefresh = false}) {
     return repository.getProfile(forceRefresh: forceRefresh);
   }
+
+  Future<void> saveLocally(ProfileEntity profile) {
+    return repository.saveProfileLocally(profile);
+  }
 }

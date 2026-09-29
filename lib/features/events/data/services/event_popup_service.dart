@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/utils/app_date_formatter.dart';
 import '../models/ad_model.dart';
 import '../models/event_popup_model.dart';
 import '../../presentation/widgets/event_popup_bottom_sheet.dart';
@@ -110,8 +111,8 @@ class EventPopupService {
 
     if (dateStr != null && dateStr.isNotEmpty) {
       try {
-        final eventDate = DateTime.parse(dateStr);
-        if (eventDate.isBefore(DateTime.now())) {
+        final eventDate = AppDateFormatter.parseEventDateTime(dateStr);
+        if (eventDate != null && eventDate.isBefore(DateTime.now())) {
           return true;
         }
       } catch (_) {}

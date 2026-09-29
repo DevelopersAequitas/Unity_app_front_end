@@ -311,18 +311,10 @@ class EventQrCard extends StatelessWidget {
         ? AppDateFormatter.format(ticket.startAt)
         : '01 Oct 2026';
 
-    String timeStr;
-    if (ticket.startAt != null) {
-      final sTime = AppDateFormatter.formatTime(ticket.startAt);
-      if (ticket.endAt != null) {
-        final eTime = AppDateFormatter.formatTime(ticket.endAt);
-        timeStr = '$sTime - $eTime';
-      } else {
-        timeStr = sTime;
-      }
-    } else {
-      timeStr = '9:00 AM - 6:00 PM';
-    }
+    final formattedTime = AppDateFormatter.formatTimeRange(ticket.startAt, ticket.endAt);
+    final timeStr = formattedTime.isNotEmpty
+        ? formattedTime
+        : '09:00 AM - 06:00 PM';
 
     final venueStr =
         (ticket.location != null && ticket.location!.trim().isNotEmpty)

@@ -1,3 +1,4 @@
+import '../../../../core/utils/media_url_utils.dart';
 import '../../domain/entities/timeline_author_entity.dart';
 
 class TimelineAuthorModel {
@@ -39,19 +40,26 @@ class TimelineAuthorModel {
             ? '${first ?? ''} ${last ?? ''}'.trim()
             : 'Peers Member');
 
+    final rawPhoto = (json['profile_photo_url'] ??
+            json['profile_photo_image'] ??
+            json['profile_image'] ??
+            json['avatar_url'] ??
+            json['avatar'] ??
+            json['photo_url'] ??
+            json['user_avatar'] ??
+            json['profile_photo'] ??
+            json['photo'])
+        ?.toString();
+    final photoUrl = (rawPhoto != null && rawPhoto.trim().isNotEmpty)
+        ? MediaUrlUtils.resolve(rawPhoto.trim())
+        : null;
+
     return TimelineAuthorModel(
       id: (json['id'] ?? json['user_id'] ?? json['member_id'] ?? '').toString(),
       displayName: computedName,
       firstName: first,
       lastName: last,
-      profilePhotoUrl: (json['profile_photo_url'] ??
-              json['avatar_url'] ??
-              json['avatar'] ??
-              json['photo_url'] ??
-              json['user_avatar'] ??
-              json['profile_photo'] ??
-              json['photo'])
-          ?.toString(),
+      profilePhotoUrl: photoUrl,
       isVerified: json['is_verified'] as bool? ?? false,
       designation: (json['designation'] ?? json['headline'] ?? json['role'] ?? json['profession'])?.toString(),
       companyName: (json['company_name'] ?? json['company'] ?? json['business_name'])?.toString(),

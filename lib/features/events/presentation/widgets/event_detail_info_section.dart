@@ -6,10 +6,7 @@ import '../../domain/entities/event_entity.dart';
 class EventDetailInfoSection extends StatefulWidget {
   final EventEntity event;
 
-  const EventDetailInfoSection({
-    super.key,
-    required this.event,
-  });
+  const EventDetailInfoSection({super.key, required this.event});
 
   @override
   State<EventDetailInfoSection> createState() => _EventDetailInfoSectionState();
@@ -24,26 +21,26 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
     final event = widget.event;
 
     final primary = isDark ? AppColor.darkTextPrimary : const Color(0xFF1E293B);
-    final secondary = isDark ? AppColor.darkTextSecondary : const Color(0xFF64748B);
+    final secondary = isDark
+        ? AppColor.darkTextSecondary
+        : const Color(0xFF64748B);
     final cardBg = isDark ? AppColor.darkSurface : Colors.white;
     final dividerColor = isDark ? AppColor.darkBorder : const Color(0xFFE2E8F0);
 
-    // ── Date/time: prefer server-formatted display_time (correct tz) ──
-    final dateStr = event.displayDate?.isNotEmpty == true
-        ? event.displayDate
-        : (event.startAt != null ? AppDateFormatter.format(event.startAt) : null);
+    // ── Date/time: use AppDateFormatter everywhere to work the same across all screens ──
+    final dateStr = (event.startAt != null)
+        ? AppDateFormatter.format(event.startAt)
+        : (event.displayDate?.isNotEmpty == true ? event.displayDate : null);
 
-    final timeStr = event.displayTime?.isNotEmpty == true
-        ? event.displayTime
-        : (() {
-            if (event.startAt == null) return null;
-            final s = AppDateFormatter.formatTime(event.startAt);
-            final e = event.endAt != null ? ' - ${AppDateFormatter.formatTime(event.endAt)}' : '';
-            return '$s$e';
-          })();
+    final timeRange = AppDateFormatter.formatTimeRange(event.startAt, event.endAt);
+    final timeStr = timeRange.isNotEmpty
+        ? timeRange
+        : (event.displayTime?.isNotEmpty == true ? event.displayTime : null);
 
     // ── Venue ──
-    final venueStr = (event.location?.trim().isNotEmpty == true) ? event.location!.trim() : null;
+    final venueStr = (event.location?.trim().isNotEmpty == true)
+        ? event.location!.trim()
+        : null;
 
     // ── Attendees (only real data) ──
     final attendeeStr = event.registeredCount > 0
@@ -51,19 +48,28 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
         : null;
 
     // ── Description ──
-    final description = event.description.trim().isNotEmpty ? event.description.trim() : null;
+    final description = event.description.trim().isNotEmpty
+        ? event.description.trim()
+        : null;
 
     // ── Speakers ──
-    final speakers = event.speakers.where((s) => s['name']?.isNotEmpty == true).toList();
+    final speakers = event.speakers
+        .where((s) => s['name']?.isNotEmpty == true)
+        .toList();
 
     // ── Agenda ──
-    final agenda = event.agendaItems.where((a) => a['title']?.isNotEmpty == true).toList();
+    final agenda = event.agendaItems
+        .where((a) => a['title']?.isNotEmpty == true)
+        .toList();
 
     // ── What you'll gain ──
-    final gains = event.whatYoullGain.where((g) => g.trim().isNotEmpty).toList();
+    final gains = event.whatYoullGain
+        .where((g) => g.trim().isNotEmpty)
+        .toList();
 
     // ── Organizer ──
-    final organizerName = (event.organizerName?.trim().isNotEmpty == true &&
+    final organizerName =
+        (event.organizerName?.trim().isNotEmpty == true &&
             event.organizerName!.toLowerCase() != 'null')
         ? event.organizerName
         : null;
@@ -74,7 +80,12 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
         // ── Title ──
         Text(
           event.title,
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: primary, height: 1.2),
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: primary,
+            height: 1.2,
+          ),
         ),
 
         // ── Description ──
@@ -91,7 +102,9 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
               description,
               style: TextStyle(fontSize: 13, color: secondary, height: 1.5),
             ),
-            crossFadeState: _isExpanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            crossFadeState: _isExpanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
             duration: const Duration(milliseconds: 200),
           ),
           GestureDetector(
@@ -103,10 +116,16 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
                 children: [
                   Text(
                     _isExpanded ? 'Read Less' : 'Read More',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF2563EB),
+                    ),
                   ),
                   Icon(
-                    _isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                    _isExpanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
                     size: 16,
                     color: const Color(0xFF2563EB),
                   ),
@@ -127,7 +146,11 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: dividerColor),
               boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8, offset: const Offset(0, 3)),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
               ],
             ),
             child: Column(
@@ -143,7 +166,12 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
                     secondary: secondary,
                   ),
                 if (dateStr != null && venueStr != null)
-                  Divider(height: 1, indent: 16, endIndent: 16, color: dividerColor),
+                  Divider(
+                    height: 1,
+                    indent: 16,
+                    endIndent: 16,
+                    color: dividerColor,
+                  ),
                 if (venueStr != null)
                   _infoRow(
                     icon: Icons.location_on_outlined,
@@ -154,18 +182,18 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
                     primary: primary,
                     secondary: secondary,
                   ),
-                if (venueStr != null && attendeeStr != null)
-                  Divider(height: 1, indent: 16, endIndent: 16, color: dividerColor),
-                if (attendeeStr != null)
-                  _infoRow(
-                    icon: Icons.people_alt_outlined,
-                    iconColor: const Color(0xFF059669),
-                    iconBg: const Color(0xFFECFDF5),
-                    title: attendeeStr,
-                    subtitle: 'Registered Members',
-                    primary: primary,
-                    secondary: secondary,
-                  ),
+                // if (venueStr != null && attendeeStr != null)
+                //   Divider(height: 1, indent: 16, endIndent: 16, color: dividerColor),
+                // if (attendeeStr != null)
+                //   _infoRow(
+                //     icon: Icons.people_alt_outlined,
+                //     iconColor: const Color(0xFF059669),
+                //     iconBg: const Color(0xFFECFDF5),
+                //     title: attendeeStr,
+                //     subtitle: 'Registered Members',
+                //     primary: primary,
+                //     secondary: secondary,
+                //   ),
               ],
             ),
           ),
@@ -175,19 +203,32 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
           const SizedBox(height: 16),
           _sectionLabel('What You\'ll Gain', primary),
           const SizedBox(height: 8),
-          ...gains.map((g) => Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF059669)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(g, style: TextStyle(fontSize: 13, color: secondary, height: 1.4)),
+          ...gains.map(
+            (g) => Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    size: 16,
+                    color: Color(0xFF059669),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      g,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: secondary,
+                        height: 1.4,
+                      ),
                     ),
-                  ],
-                ),
-              )),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
 
         // ── Agenda ──
@@ -208,7 +249,10 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
                 return Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       child: Row(
                         children: [
                           Container(
@@ -224,18 +268,29 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          Container(width: 2, height: 32, color: const Color(0xFF2563EB).withValues(alpha: 0.2)),
+                          Container(
+                            width: 2,
+                            height: 32,
+                            color: const Color(
+                              0xFF2563EB,
+                            ).withValues(alpha: 0.2),
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               item['title'] ?? '',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: primary),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: primary,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    if (!isLast) Divider(height: 1, indent: 82, color: dividerColor),
+                    if (!isLast)
+                      Divider(height: 1, indent: 82, color: dividerColor),
                   ],
                 );
               }).toList(),
@@ -248,7 +303,10 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
           const SizedBox(height: 16),
           _sectionLabel('Speakers', primary),
           const SizedBox(height: 8),
-          ...speakers.map((s) => _buildSpeakerRow(s, primary, secondary, cardBg, dividerColor)),
+          ...speakers.map(
+            (s) =>
+                _buildSpeakerRow(s, primary, secondary, cardBg, dividerColor),
+          ),
         ],
 
         // ── Organizer (if different from circle name) ──
@@ -256,7 +314,14 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
           const SizedBox(height: 16),
           _sectionLabel('Organizer', primary),
           const SizedBox(height: 6),
-          Text(organizerName, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: primary)),
+          Text(
+            organizerName,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: primary,
+            ),
+          ),
         ],
       ],
     );
@@ -265,7 +330,11 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
   Widget _sectionLabel(String label, Color primary) {
     return Text(
       label,
-      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: primary),
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: primary,
+      ),
     );
   }
 
@@ -280,8 +349,12 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
     final designation = s['designation'] ?? '';
     final company = s['company'] ?? '';
     final photoUrl = s['photo_url'] ?? '';
-    final initials = s['initials'] ?? (name.isNotEmpty ? name[0].toUpperCase() : '?');
-    final subtitle = [designation, company].where((x) => x.isNotEmpty).join(' · ');
+    final initials =
+        s['initials'] ?? (name.isNotEmpty ? name[0].toUpperCase() : '?');
+    final subtitle = [
+      designation,
+      company,
+    ].where((x) => x.isNotEmpty).join(' · ');
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -298,9 +371,18 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
             CircleAvatar(
               radius: 20,
               backgroundColor: const Color(0xFF2563EB),
-              backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
+              backgroundImage: photoUrl.isNotEmpty
+                  ? NetworkImage(photoUrl)
+                  : null,
               child: photoUrl.isEmpty
-                  ? Text(initials, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))
+                  ? Text(
+                      initials,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    )
                   : null,
             ),
             const SizedBox(width: 12),
@@ -308,9 +390,21 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: primary)),
+                  Text(
+                    name,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: primary,
+                    ),
+                  ),
                   if (subtitle.isNotEmpty)
-                    Text(subtitle, style: TextStyle(fontSize: 11, color: secondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      subtitle,
+                      style: TextStyle(fontSize: 11, color: secondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                 ],
               ),
             ),
@@ -337,7 +431,10 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(
+              color: iconBg,
+              borderRadius: BorderRadius.circular(8),
+            ),
             child: Icon(icon, size: 18, color: iconColor),
           ),
           const SizedBox(width: 12),
@@ -345,10 +442,21 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: primary, height: 1.3)),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: primary,
+                    height: 1.3,
+                  ),
+                ),
                 if (subtitle != null && subtitle.isNotEmpty) ...[
                   const SizedBox(height: 1),
-                  Text(subtitle, style: TextStyle(fontSize: 11, color: secondary)),
+                  Text(
+                    subtitle,
+                    style: TextStyle(fontSize: 11, color: secondary),
+                  ),
                 ],
               ],
             ),

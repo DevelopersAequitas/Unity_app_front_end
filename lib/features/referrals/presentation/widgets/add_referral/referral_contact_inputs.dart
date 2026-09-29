@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_color.dart';
 import '../../../../../core/theme/app_typography.dart';
 import '../../../../../core/widgets/app_phone_field.dart';
+import '../../../../../core/widgets/location_picker_sheet.dart';
 
 class ReferralContactInputs extends StatelessWidget {
   final TextEditingController phoneController;
@@ -22,6 +23,19 @@ class ReferralContactInputs extends StatelessWidget {
     required this.onAddressChanged,
     this.onPickContact,
   });
+
+  Future<void> _openMapPicker(BuildContext context) async {
+    final result = await LocationPickerSheet.show(
+      context,
+      initialAddress: addressController.text.trim().isNotEmpty
+          ? addressController.text.trim()
+          : null,
+    );
+    if (result != null) {
+      addressController.text = result.address;
+      onAddressChanged(result.address);
+    }
+  }
 
   InputDecoration _buildDecoration({
     required String hintText,
@@ -105,13 +119,44 @@ class ReferralContactInputs extends StatelessWidget {
         const SizedBox(height: 16),
 
         // Address Field
-        Text(
-          'Address / Location',
-          style: AppTypography.titleSmall.copyWith(
-            fontWeight: FontWeight.w500,
-            fontSize: 13,
-            color: AppColor.lightTextPrimary,
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Address / Location',
+              style: AppTypography.titleSmall.copyWith(
+                fontWeight: FontWeight.w500,
+                fontSize: 13,
+                color: AppColor.lightTextPrimary,
+              ),
+            ),
+            InkWell(
+              onTap: () => _openMapPicker(context),
+              borderRadius: BorderRadius.circular(6),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.map_outlined,
+                      size: 14,
+                      color: AppColor.primaryBlue,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Pick on Map',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColor.primaryBlue,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         TextField(
@@ -121,6 +166,15 @@ class ReferralContactInputs extends StatelessWidget {
           decoration: _buildDecoration(
             hintText: 'e.g. 123 Business Park, Suite 400, Mumbai',
             prefixIcon: Icons.location_on_outlined,
+            suffixIcon: IconButton(
+              icon: const Icon(
+                Icons.map_outlined,
+                size: 20,
+                color: AppColor.primaryBlue,
+              ),
+              tooltip: 'Pick on Map',
+              onPressed: () => _openMapPicker(context),
+            ),
           ),
           style: AppTypography.bodyMedium.copyWith(
             fontSize: 13.5,

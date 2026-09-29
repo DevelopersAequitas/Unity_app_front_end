@@ -1,3 +1,5 @@
+import '../../../../core/utils/app_date_formatter.dart';
+
 /// Model representing the event popup configuration returned by
 /// `GET /events/all-with-live-status` or `/events/popups`.
 class EventPopupModel {
@@ -45,12 +47,8 @@ class EventPopupModel {
   factory EventPopupModel.fromJson(Map<String, dynamic> json) {
     DateTime parseDate(dynamic value) {
       if (value == null) return DateTime.now();
-      if (value is DateTime) return value;
-      try {
-        return DateTime.parse(value.toString());
-      } catch (_) {
-        return DateTime.now();
-      }
+      if (value is DateTime) return value.isUtc ? value.toLocal() : value;
+      return AppDateFormatter.parseEventDateTime(value) ?? DateTime.now();
     }
 
     return EventPopupModel(
@@ -113,7 +111,7 @@ class EventPopupModel {
       popupActionUrl: json['popup_action_url']?.toString(),
       popupVersion: 1,
       alreadySeen: false,
-      updatedAt: DateTime.tryParse(json['start_datetime']?.toString() ?? '') ??
+      updatedAt: AppDateFormatter.parseEventDateTime(json['start_datetime']) ??
           DateTime.now(),
       startDatetime: json['start_datetime']?.toString(),
       endDatetime: json['end_datetime']?.toString(),

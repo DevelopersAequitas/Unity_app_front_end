@@ -11,4 +11,5 @@ abstract class ProfileRepository {
   Future<String> uploadFile(File file, {void Function(double progress)? onProgress});
   Future<List<FollowerEntity>> getFollowers({String? userId, int page = 1, String? search});
   Future<void> toggleFollowUser(String userId, bool isCurrentlyFollowing);
+  Future<void> saveProfileLocally(ProfileEntity profile);
 }

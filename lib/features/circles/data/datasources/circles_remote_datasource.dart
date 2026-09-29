@@ -23,7 +23,6 @@ abstract class CirclesRemoteDataSource {
     String circleId,
   );
   Future<CircleJoinRequestModel> submitJoinRequest({
-    required String circleId,
     required String reason,
     dynamic categoryId,
     dynamic level4CategoryId,
@@ -281,18 +280,12 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
 
   @override
   Future<CircleJoinRequestModel> submitJoinRequest({
-    required String circleId,
     required String reason,
     dynamic categoryId,
     dynamic level4CategoryId,
     bool isOtherCategory = false,
     String? customCategoryName,
   }) async {
-    final cleanCircleId = circleId.trim();
-    final isCircleUuid = RegExp(
-      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-    ).hasMatch(cleanCircleId);
-
     dynamic parsedCatId = categoryId;
     if (parsedCatId is String && parsedCatId.isNotEmpty) {
       parsedCatId = int.tryParse(parsedCatId) ?? parsedCatId;
@@ -303,44 +296,23 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
       parsedL4 = int.tryParse(parsedL4) ?? parsedL4;
     }
 
-    dynamic effectiveCatId = parsedCatId ?? parsedL4;
-    if (effectiveCatId == null && !isCircleUuid && cleanCircleId.isNotEmpty) {
-      effectiveCatId = int.tryParse(cleanCircleId) ?? cleanCircleId;
-    }
-
     final body = <String, dynamic>{
       'reason_for_joining': reason,
-      'reason': reason,
-      'subject': reason.length > 50 ? '${reason.substring(0, 47)}...' : reason,
-      'description': reason,
     };
 
-    if (effectiveCatId != null) {
-      body['category_id'] = effectiveCatId;
-      body['level1_category_id'] = effectiveCatId;
+    if (parsedCatId != null) {
+      body['category_id'] = parsedCatId;
     }
 
-    if (parsedL4 != null) {
+    if (parsedL4 != null && !isOtherCategory) {
       body['level4_category_id'] = parsedL4;
-      body['category_id'] ??= parsedL4;
     }
 
     if (isOtherCategory) {
       body['is_other_category'] = true;
       if (customCategoryName != null && customCategoryName.trim().isNotEmpty) {
         body['other_category_name'] = customCategoryName.trim();
-        body['custom_category_name'] = customCategoryName.trim();
       }
-      if (body['category_id'] == null && cleanCircleId.isNotEmpty) {
-        body['category_id'] =
-            isCircleUuid ? cleanCircleId : (int.tryParse(cleanCircleId) ?? cleanCircleId);
-      }
-    }
-
-    if (isCircleUuid) {
-      body['circle_id'] = cleanCircleId;
-    } else if (cleanCircleId.isNotEmpty) {
-      body['circle_id'] = int.tryParse(cleanCircleId) ?? cleanCircleId;
     }
 
     final response = await dioClient.dio.post(

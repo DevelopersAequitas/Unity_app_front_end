@@ -4,6 +4,7 @@ import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import '../../../../core/screens/media_preview_screen.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../../../core/utils/media_url_utils.dart';
 import '../../domain/entities/timeline_media_entity.dart';
 
 /// In-feed media widget that renders a 4:5 image or an Instagram-style
@@ -73,11 +74,12 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
   }
 
   Future<void> _initVideo() async {
-    if (_isInitializing || _controller != null) return;
+    if (_isInitializing || _controller != null || widget.media.url.isEmpty) return;
     _isInitializing = true;
     try {
       final controller = VideoPlayerController.networkUrl(
         Uri.parse(widget.media.url),
+        httpHeaders: MediaUrlUtils.authHeaders ?? const {},
       );
       _controller = controller;
       await controller.initialize();
@@ -116,11 +118,12 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
   }
 
   void _openPreview() {
+    if (widget.media.url.isEmpty) return;
     _controller?.pause();
     MediaPreviewScreen.show(
       context,
       media: widget.media,
-      heroTag: widget.media.url,
+      heroTag: 'timeline_media_${widget.media.url}',
     ).then((_) {
       if (widget.media.isVideo && widget.autoPlay && _visibleFraction >= 0.6) {
         _controller?.play();
@@ -158,10 +161,12 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
   }
 
   Widget _buildImage() {
+    if (widget.media.url.isEmpty) return _errorBox();
     return Hero(
-      tag: widget.media.url,
+      tag: 'timeline_media_${widget.media.url}',
       child: CachedNetworkImage(
         imageUrl: widget.media.url,
+        httpHeaders: MediaUrlUtils.authHeaders,
         fit: BoxFit.cover,
         memCacheWidth: 720,
         placeholder: (_, _) => _loadingBox(),

@@ -25,6 +25,10 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
               : math.max(0, current.bookmarkCount - 1);
           add(ProfileLocallyUpdated(current.copyWith(bookmarkCount: nextCount)));
         }
+      } else if (event is PeerBookmarkCountSyncedEvent) {
+        if (state.profile != null && state.profile!.bookmarkCount != event.totalCount) {
+          add(ProfileLocallyUpdated(state.profile!.copyWith(bookmarkCount: event.totalCount)));
+        }
       } else if (event is PeerBlockedEvent) {
         add(const ProfileRefreshRequested());
       } else if (event is PeerConnectionAcceptedEvent) {
@@ -104,5 +108,6 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       completeness: completeness,
       errorMessage: null,
     ));
+    getProfileUseCase.saveLocally(event.updatedProfile);
   }
 }

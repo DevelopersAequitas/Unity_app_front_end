@@ -65,9 +65,14 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
   ) async {
     emit(state.copyWith(status: EventDetailStatus.registering));
     try {
+      final occId = (event.occurrenceId.trim().isNotEmpty && event.occurrenceId.trim() != event.eventId)
+          ? event.occurrenceId.trim()
+          : ((state.event?.occurrenceId.trim().isNotEmpty ?? false) && state.event!.occurrenceId.trim() != event.eventId
+              ? state.event!.occurrenceId.trim()
+              : event.occurrenceId.trim());
       final reg = await registerEventUseCase(
         eventId: event.eventId,
-        occurrenceId: event.occurrenceId,
+        occurrenceId: occId,
         couponCode: event.couponCode,
         reason: event.reason,
         categoryId: event.categoryId,
@@ -99,9 +104,14 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
   ) async {
     emit(state.copyWith(status: EventDetailStatus.registering));
     try {
+      final occId = (event.occurrenceId.trim().isNotEmpty && event.occurrenceId.trim() != event.eventId)
+          ? event.occurrenceId.trim()
+          : ((state.event?.occurrenceId.trim().isNotEmpty ?? false) && state.event!.occurrenceId.trim() != event.eventId
+              ? state.event!.occurrenceId.trim()
+              : event.occurrenceId.trim());
       final reg = await registerVisitorEventUseCase(
         eventId: event.eventId,
-        occurrenceId: event.occurrenceId,
+        occurrenceId: occId,
         visitorData: event.visitorData,
         couponCode: event.couponCode,
       );

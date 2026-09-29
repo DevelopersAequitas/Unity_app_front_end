@@ -1,3 +1,4 @@
+import '../../../../core/utils/app_date_formatter.dart';
 import '../../domain/entities/event_item_entity.dart';
 
 class EventItemModel extends EventItemEntity {
@@ -46,12 +47,16 @@ class EventItemModel extends EventItemEntity {
 
     final formattedStart = json['formatted_start_at']?.toString();
     final startAtStr = (json['start_at'] ?? '').toString();
-    final displayDate = (json['display_date'] != null && json['display_date'].toString().isNotEmpty)
-        ? json['display_date'].toString()
-        : (formattedStart ?? (startAtStr.isNotEmpty ? startAtStr.split('T').first : ''));
-    final displayTime = (json['display_time'] != null && json['display_time'].toString().isNotEmpty)
-        ? json['display_time'].toString()
-        : (startAtStr.contains('T') ? startAtStr.split('T').last : '');
+    final endAtStr = (json['end_at'] ?? '').toString();
+    final formattedTime = AppDateFormatter.formatTimeRange(startAtStr, endAtStr);
+    final displayDate = startAtStr.isNotEmpty
+        ? AppDateFormatter.format(startAtStr)
+        : (json['display_date'] != null && json['display_date'].toString().isNotEmpty
+            ? json['display_date'].toString()
+            : (formattedStart ?? ''));
+    final displayTime = formattedTime.isNotEmpty
+        ? formattedTime
+        : (json['display_time']?.toString() ?? '');
 
     final meetingLink = json['meeting_link']?.toString() ?? json['online_meeting_url']?.toString();
     final deliveryMode = json['mode']?.toString() ??

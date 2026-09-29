@@ -90,6 +90,7 @@ class ProfileLocalDataSourceImpl implements ProfileLocalDataSource {
       );
       if (cached != null) {
         return cached
+            .map((e) => e is Map ? Map<String, dynamic>.from(e) : null)
             .whereType<Map<String, dynamic>>()
             .map((e) => TimelineItemModel.fromJson(e).toEntity())
             .toList();
@@ -120,6 +121,7 @@ class ProfileLocalDataSourceImpl implements ProfileLocalDataSource {
       );
       if (cached != null) {
         return cached
+            .map((e) => e is Map ? Map<String, dynamic>.from(e) : null)
             .whereType<Map<String, dynamic>>()
             .map((e) => TimelineItemModel.fromJson(e).toEntity())
             .toList();

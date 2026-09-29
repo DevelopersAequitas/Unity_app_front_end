@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -45,8 +47,24 @@ class ReferralOptionsSheet extends StatelessWidget {
 
   void _onViewProfile(BuildContext context) {
     Navigator.pop(context);
-    final peerId = referral.fromUserId ?? referral.toUserId;
-    if (peerId != null && peerId.isNotEmpty) {
+    String? currentUserId;
+    try {
+      currentUserId = context.read<ProfileBloc>().state.profile?.id;
+    } catch (_) {}
+
+    final isGiven = tabType.toLowerCase().contains('given');
+    String? peerId;
+    if (isGiven) {
+      peerId = (referral.toUserId != null && referral.toUserId != currentUserId)
+          ? referral.toUserId
+          : (referral.fromUserId != currentUserId ? referral.fromUserId : null);
+    } else {
+      peerId = (referral.fromUserId != null && referral.fromUserId != currentUserId)
+          ? referral.fromUserId
+          : (referral.toUserId != currentUserId ? referral.toUserId : null);
+    }
+
+    if (peerId != null && peerId.isNotEmpty && peerId != currentUserId) {
       Navigator.pushNamed(context, AppRoutes.peerProfile, arguments: peerId);
     }
   }

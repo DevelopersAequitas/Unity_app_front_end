@@ -22,10 +22,7 @@ import '../bloc/profile_edit_state.dart';
 class EditPersonalInfoScreen extends StatefulWidget {
   final ProfileEntity profile;
 
-  const EditPersonalInfoScreen({
-    super.key,
-    required this.profile,
-  });
+  const EditPersonalInfoScreen({super.key, required this.profile});
 
   @override
   State<EditPersonalInfoScreen> createState() => _EditPersonalInfoScreenState();
@@ -46,9 +43,6 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
   late TextEditingController _cityNameController;
   late TextEditingController _stateController;
   late TextEditingController _countryController;
-  late TextEditingController _pincodeController;
-  late TextEditingController _addressController;
-  late TextEditingController _bioController;
   late TextEditingController _superpowerController;
   late TextEditingController _dobController;
   late TextEditingController _anniversaryController;
@@ -59,7 +53,13 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
   String? _preferredLanguage;
 
   final List<String> _genderOptions = ['male', 'female', 'other'];
-  final List<String> _languageOptions = ['English', 'Hindi', 'Gujarati', 'Marathi', 'Other'];
+  final List<String> _languageOptions = [
+    'English',
+    'Hindi',
+    'Gujarati',
+    'Marathi',
+    'Other',
+  ];
 
   String _formatDisplayDate(DateTime date) {
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
@@ -79,16 +79,17 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
 
     _firstNameController = TextEditingController(text: p.firstName ?? '');
     _lastNameController = TextEditingController(text: p.lastName ?? '');
-    _displayNameController = TextEditingController(text: p.displayName); 
+    _displayNameController = TextEditingController(text: p.displayName);
     _emailController = TextEditingController(text: p.email ?? '');
     _phoneController = TextEditingController(text: p.phone ?? '');
-    _secondaryMobileController = TextEditingController(text: p.secondaryMobile ?? '');
-    _cityNameController = TextEditingController(text: p.city?.name ?? p.city?.formattedLocation ?? '');
+    _secondaryMobileController = TextEditingController(
+      text: p.secondaryMobile ?? '',
+    );
+    _cityNameController = TextEditingController(
+      text: p.city?.name ?? p.city?.formattedLocation ?? '',
+    );
     _stateController = TextEditingController(text: p.state ?? '');
     _countryController = TextEditingController(text: p.country ?? '');
-    _pincodeController = TextEditingController(text: p.pincode ?? '');
-    _addressController = TextEditingController(text: p.address ?? '');
-    _bioController = TextEditingController(text: p.bio ?? '');
     _superpowerController = TextEditingController(text: p.superpower ?? '');
 
     _gender = p.gender;
@@ -103,7 +104,9 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
       _anniversaryDate = AppDateFormatter.parseFlexible(p.anniversaryDate!);
     }
     _anniversaryController = TextEditingController(
-      text: _anniversaryDate != null ? _formatDisplayDate(_anniversaryDate!) : (p.anniversaryDate ?? ''),
+      text: _anniversaryDate != null
+          ? _formatDisplayDate(_anniversaryDate!)
+          : (p.anniversaryDate ?? ''),
     );
 
     _preferredLanguage = p.preferredLanguage ?? 'English';
@@ -120,9 +123,6 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
     _cityNameController.dispose();
     _stateController.dispose();
     _countryController.dispose();
-    _pincodeController.dispose();
-    _addressController.dispose();
-    _bioController.dispose();
     _superpowerController.dispose();
     _dobController.dispose();
     _anniversaryController.dispose();
@@ -138,7 +138,9 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
     if (picked != null) {
       setState(() {
         _selectedCityId = picked.id;
-        _cityNameController.text = picked.name.isNotEmpty ? picked.name : picked.label;
+        _cityNameController.text = picked.name.isNotEmpty
+            ? picked.name
+            : picked.label;
         if (picked.state.isNotEmpty) {
           _stateController.text = picked.state;
         } else if (picked.stateCode.isNotEmpty) {
@@ -157,7 +159,8 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
     final now = DateTime.now();
     DateTime? currentParsed = isDob
         ? (AppDateFormatter.parseFlexible(_dobController.text.trim()) ?? _dob)
-        : (AppDateFormatter.parseFlexible(_anniversaryController.text.trim()) ?? _anniversaryDate);
+        : (AppDateFormatter.parseFlexible(_anniversaryController.text.trim()) ??
+              _anniversaryDate);
 
     final initialDate = isDob
         ? (currentParsed ?? DateTime(now.year - 25, 1, 1))
@@ -212,7 +215,9 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
   }
 
   void _saveChanges() {
-    if (!OfflineGuard.check(context, actionName: 'save profile changes')) return;
+    if (!OfflineGuard.check(context, actionName: 'save profile changes')) {
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
 
     final parsedDob = _dobController.text.trim().isNotEmpty
@@ -229,25 +234,25 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
       'secondary_mobile': _secondaryMobileController.text.trim(),
       'gender': _gender,
       'dob': parsedDob != null ? _formatIsoDate(parsedDob) : null,
-      'anniversary_date': parsedAnniversary != null ? _formatIsoDate(parsedAnniversary) : null,
-      if (_selectedCityId != null && _selectedCityId!.isNotEmpty) 'city_id': _selectedCityId,
+      'anniversary_date': parsedAnniversary != null
+          ? _formatIsoDate(parsedAnniversary)
+          : null,
+      if (_selectedCityId != null && _selectedCityId!.isNotEmpty)
+        'city_id': _selectedCityId,
       'city': _cityNameController.text.trim(),
       'city_of_residence': _cityNameController.text.trim(),
       'state': _stateController.text.trim(),
       'country': _countryController.text.trim(),
-      'pincode': _pincodeController.text.trim(),
-      'address': _addressController.text.trim(),
       'preferred_language': _preferredLanguage,
-      'bio': _bioController.text.trim(),
       'superpower': _superpowerController.text.trim(),
     };
 
     context.read<ProfileEditBloc>().add(
-          ProfileSaveSectionRequested(
-            sectionName: 'Personal Information',
-            updateData: payload,
-          ),
-        );
+      ProfileSaveSectionRequested(
+        sectionName: 'Personal Information',
+        updateData: payload,
+      ),
+    );
   }
 
   @override
@@ -266,7 +271,11 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
         backgroundColor: AppColor.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColor.textPrimary),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 18,
+            color: AppColor.textPrimary,
+          ),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
       ),
@@ -279,13 +288,19 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
           if (state.status == ProfileEditStatus.saved) {
             AppSnackBar.showSuccess(
               context,
-              state.successMessage ?? 'Personal information updated successfully!',
+              state.successMessage ??
+                  'Personal information updated successfully!',
             );
-            context.read<ProfileEditBloc>().add(const ProfileEditResetRequested());
+            context.read<ProfileEditBloc>().add(
+              const ProfileEditResetRequested(),
+            );
             Navigator.of(context).pop();
-          } else if (state.status == ProfileEditStatus.failure && state.errorMessage != null) {
+          } else if (state.status == ProfileEditStatus.failure &&
+              state.errorMessage != null) {
             AppSnackBar.showError(context, state.errorMessage!);
-            context.read<ProfileEditBloc>().add(const ProfileEditResetRequested());
+            context.read<ProfileEditBloc>().add(
+              const ProfileEditResetRequested(),
+            );
           }
         },
         builder: (context, state) {
@@ -305,7 +320,8 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                         child: _buildTextField(
                           controller: _firstNameController,
                           label: 'First Name',
-                          validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
+                          validator: (v) =>
+                              v == null || v.trim().isEmpty ? 'Required' : null,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -313,7 +329,8 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                         child: _buildTextField(
                           controller: _lastNameController,
                           label: 'Last Name',
-                          validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
+                          validator: (v) =>
+                              v == null || v.trim().isEmpty ? 'Required' : null,
                         ),
                       ),
                     ],
@@ -323,7 +340,8 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                   _buildTextField(
                     controller: _displayNameController,
                     label: 'Display Name',
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
+                    validator: (v) =>
+                        v == null || v.trim().isEmpty ? 'Required' : null,
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
@@ -375,7 +393,8 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                           label: 'Language',
                           value: _preferredLanguage,
                           items: _languageOptions,
-                          onChanged: (v) => setState(() => _preferredLanguage = v),
+                          onChanged: (v) =>
+                              setState(() => _preferredLanguage = v),
                         ),
                       ),
                     ],
@@ -418,13 +437,6 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                   ),
                   const SizedBox(height: AppSpacing.xs),
 
-                  _buildTextField(
-                    controller: _addressController,
-                    label: 'Address',
-                    maxLines: 2,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-
                   _buildPickerField(
                     label: 'City',
                     value: _cityNameController.text,
@@ -451,18 +463,11 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-
-                  _buildTextField(
-                    controller: _pincodeController,
-                    label: 'Pincode',
-                    keyboardType: TextInputType.number,
-                  ),
                   const SizedBox(height: AppSpacing.md),
 
-                  // About & Superpower
+                  // Core Strength / Superpower
                   Text(
-                    'ABOUT & SUPERPOWER',
+                    'CORE STRENGTH / SUPERPOWER',
                     style: AppTypography.labelSmall.copyWith(
                       color: AppColor.textTertiary,
                       fontWeight: FontWeight.w500,
@@ -470,13 +475,6 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  _buildTextField(
-                    controller: _bioController,
-                    label: 'Bio',
-                    maxLines: 3,
-                    helperText: 'A short summary about yourself',
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
                   _buildTextField(
                     controller: _superpowerController,
                     label: 'Core Strength / Superpower',
@@ -503,7 +501,9 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                       color: Colors.transparent,
                       child: InkWell(
                         onTap: isSaving ? null : _saveChanges,
-                        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusMd,
+                        ),
                         child: Center(
                           child: isSaving
                               ? const SizedBox(
@@ -585,11 +585,16 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                     behavior: HitTestBehavior.opaque,
                     onTap: enabled
                         ? () async {
-                            final picked = await CountryCodeSheet.show(context, _phoneCountryCode);
+                            final picked = await CountryCodeSheet.show(
+                              context,
+                              _phoneCountryCode,
+                            );
                             if (picked != null) {
                               setState(() {
                                 _phoneCountryCode = picked.dialCode;
-                                _phoneCountryFlag = picked.flag.isNotEmpty ? picked.flag : '🌐';
+                                _phoneCountryFlag = picked.flag.isNotEmpty
+                                    ? picked.flag
+                                    : '🌐';
                               });
                             }
                           }
@@ -599,7 +604,10 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(_phoneCountryFlag, style: const TextStyle(fontSize: 15)),
+                          Text(
+                            _phoneCountryFlag,
+                            style: const TextStyle(fontSize: 15),
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             _phoneCountryCode,
@@ -609,15 +617,26 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                             ),
                           ),
                           const SizedBox(width: 2),
-                          const Icon(Icons.arrow_drop_down_rounded, size: 18, color: AppColor.textTertiary),
+                          const Icon(
+                            Icons.arrow_drop_down_rounded,
+                            size: 18,
+                            color: AppColor.textTertiary,
+                          ),
                           const SizedBox(width: 4),
-                          Container(width: 1, height: 16, color: AppColor.borderSubtle),
+                          Container(
+                            width: 1,
+                            height: 16,
+                            color: AppColor.borderSubtle,
+                          ),
                         ],
                       ),
                     ),
                   )
                 : null,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
               borderSide: const BorderSide(color: AppColor.borderSubtle),
@@ -628,7 +647,9 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-              borderSide: BorderSide(color: AppColor.borderSubtle.withValues(alpha: 0.5)),
+              borderSide: BorderSide(
+                color: AppColor.borderSubtle.withValues(alpha: 0.5),
+              ),
             ),
           ),
         ),
@@ -672,13 +693,19 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                   child: Text(
                     value.isNotEmpty ? value : placeholder,
                     style: AppTypography.bodyMedium.copyWith(
-                      color: value.isNotEmpty ? AppColor.textPrimary : AppColor.textTertiary,
+                      color: value.isNotEmpty
+                          ? AppColor.textPrimary
+                          : AppColor.textTertiary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const Icon(Icons.arrow_drop_down_rounded, size: 22, color: AppColor.textTertiary),
+                const Icon(
+                  Icons.arrow_drop_down_rounded,
+                  size: 22,
+                  color: AppColor.textTertiary,
+                ),
               ],
             ),
           ),
@@ -715,12 +742,19 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
             child: DropdownButton<String>(
               isExpanded: true,
               value: items.contains(value) ? value : null,
-              hint: Text('Select', style: AppTypography.bodySmall.copyWith(color: AppColor.textTertiary)),
+              hint: Text(
+                'Select',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColor.textTertiary,
+                ),
+              ),
               items: items
-                  .map((e) => DropdownMenuItem(
-                        value: e,
-                        child: Text(e, style: AppTypography.bodySmall),
-                      ))
+                  .map(
+                    (e) => DropdownMenuItem(
+                      value: e,
+                      child: Text(e, style: AppTypography.bodySmall),
+                    ),
+                  )
                   .toList(),
               onChanged: onChanged,
             ),
@@ -750,13 +784,9 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
         TextFormField(
           controller: controller,
           keyboardType: TextInputType.number,
-          inputFormatters: [
-            DateAutoSlashInputFormatter(),
-          ],
+          inputFormatters: [DateAutoSlashInputFormatter()],
           validator: validator,
-          style: AppTypography.bodyMedium.copyWith(
-            color: AppColor.textPrimary,
-          ),
+          style: AppTypography.bodyMedium.copyWith(color: AppColor.textPrimary),
           decoration: InputDecoration(
             hintText: 'DD/MM/YYYY',
             hintStyle: AppTypography.bodySmall.copyWith(
@@ -764,7 +794,10 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
             ),
             filled: true,
             fillColor: AppColor.white,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
             suffixIcon: IconButton(
               icon: const Icon(
                 Icons.calendar_today_outlined,
@@ -783,7 +816,10 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-              borderSide: const BorderSide(color: AppColor.primaryBlue, width: 1.2),
+              borderSide: const BorderSide(
+                color: AppColor.primaryBlue,
+                width: 1.2,
+              ),
             ),
           ),
         ),

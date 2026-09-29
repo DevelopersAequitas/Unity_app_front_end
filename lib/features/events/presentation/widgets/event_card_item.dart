@@ -29,9 +29,12 @@ class EventCardItem extends StatelessWidget {
     final dayStr = dt != null ? dt.day.toString().padLeft(2, '0') : '—';
     final monthStr = dt != null ? _months[dt.month - 1] : 'EVENT';
 
-    final timeStr = (event.displayTime != null && event.displayTime!.isNotEmpty)
-        ? event.displayTime!
-        : (dt != null ? AppDateFormatter.formatDateTime(dt) : '');
+    final formattedTime = AppDateFormatter.formatTimeRange(dt, event.endAt);
+    final timeStr = formattedTime.isNotEmpty
+        ? formattedTime
+        : (event.displayTime?.trim().isNotEmpty == true
+            ? event.displayTime!.trim()
+            : (event.formattedStartAt ?? ''));
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),

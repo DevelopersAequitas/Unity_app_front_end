@@ -78,7 +78,7 @@ class _TopCommunityBuildersScreenState
           IconButton(
             icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
             tooltip: 'Add Invite',
-            onPressed: () => Navigator.pushNamed(context, AppRoutes.addReferral),
+            onPressed: () => Navigator.pushNamed(context, AppRoutes.myNetwork),
           ),
         ],
         onProfileTap: () => Navigator.pushNamed(context, AppRoutes.profile),

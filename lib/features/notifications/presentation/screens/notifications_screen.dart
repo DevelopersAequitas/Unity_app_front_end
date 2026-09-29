@@ -52,6 +52,28 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   void _handleNotificationTap(NotificationEntity notification) {
+    // ── Log full notification details for debugging ──
+    debugPrint('═══════════════════════════════════════════════════════');
+    debugPrint('[Notification Tap] id: ${notification.id}');
+    debugPrint('[Notification Tap] type: ${notification.type}');
+    debugPrint('[Notification Tap] category: ${notification.category}');
+    debugPrint('[Notification Tap] title: ${notification.title}');
+    debugPrint('[Notification Tap] body: ${notification.body}');
+    debugPrint('[Notification Tap] message: ${notification.message}');
+    debugPrint('[Notification Tap] screen: ${notification.screen}');
+    debugPrint(
+      '[Notification Tap] tapDestination: ${notification.tapDestination}',
+    );
+    debugPrint(
+      '[Notification Tap] referenceType: ${notification.referenceType}',
+    );
+    debugPrint('[Notification Tap] referenceId: ${notification.referenceId}');
+    debugPrint('[Notification Tap] channel: ${notification.channel}');
+    debugPrint('[Notification Tap] priority: ${notification.priority}');
+    debugPrint('[Notification Tap] isRead: ${notification.isRead}');
+    debugPrint('[Notification Tap] metaData: ${notification.metaData}');
+    debugPrint('═══════════════════════════════════════════════════════');
+
     context.read<NotificationsBloc>().add(
       NotificationMarkReadRequested(notification.id),
     );

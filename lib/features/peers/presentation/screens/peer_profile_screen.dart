@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/peers/presentation/widgets/peer_profile/peer_introduced_peers_card.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../bloc/peer_profile_bloc.dart';
 import '../bloc/peer_profile_event.dart';
 import '../bloc/peer_profile_state.dart';
@@ -24,6 +27,7 @@ import '../../../home/presentation/bloc/home_event.dart';
 import '../../../profile/presentation/bloc/profile_posts_bloc.dart';
 import '../../../profile/presentation/bloc/profile_posts_event.dart';
 import '../../../profile/presentation/widgets/profile_circles_card.dart';
+import '../../../profile/presentation/widgets/profile_media_tab.dart';
 import '../../../profile/presentation/widgets/profile_share_card_sheet.dart';
 import '../../../testimonials/domain/usecases/get_given_testimonials_usecase.dart';
 import '../../../testimonials/domain/usecases/get_received_testimonials_usecase.dart';
@@ -80,6 +84,27 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
   @override
   void initState() {
     super.initState();
+    final currentProfile = context.read<ProfileBloc>().state.profile;
+    final currentUserId =
+        currentProfile?.id ?? context.read<AuthBloc>().state.user?.id;
+    final currentRefCode = currentProfile?.referralCode?.trim();
+    final trimmed = widget.peerId.trim();
+
+    final isMe = trimmed.isNotEmpty &&
+        (trimmed == currentUserId ||
+            (currentRefCode != null &&
+                currentRefCode.isNotEmpty &&
+                trimmed.toLowerCase() == currentRefCode.toLowerCase()));
+
+    if (isMe) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.pushReplacementNamed(context, AppRoutes.profile);
+        }
+      });
+      return;
+    }
+
     _highlightPostId = widget.initialHighlightPostId;
     context.read<PeerProfileBloc>().add(
       PeerProfileFetchRequested(widget.peerId),
@@ -410,6 +435,25 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
                 iconColor: const Color(0xFFE91E63),
                 title: 'Interests',
                 items: profile.interests,
+              ),
+            ],
+            if (profile.media.isNotEmpty ||
+                (profile.profileVideoUrl != null &&
+                    profile.profileVideoUrl!.trim().isNotEmpty) ||
+                (profile.profileVideoId != null &&
+                    profile.profileVideoId!.trim().isNotEmpty)) ...[
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColor.lightSurface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColor.lightBorder),
+                  ),
+                  child: ProfileMediaTab(profile: profile),
+                ),
               ),
             ],
             const SizedBox(height: 10),

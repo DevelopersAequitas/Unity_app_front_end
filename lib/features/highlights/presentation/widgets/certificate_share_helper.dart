@@ -208,10 +208,15 @@ class CertificateShareHelper {
         final tempDir = await getTemporaryDirectory();
         final pdfFile = File('${tempDir.path}/$cleanName.pdf');
         await pdfFile.writeAsBytes(bytes);
-        final uri = Uri.parse(normalizedUrl);
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile(pdfFile.path, mimeType: 'application/pdf', name: '$cleanName.pdf')],
+            text: 'Certificate: $cleanName',
+            subject: 'Certificate: $cleanName',
+          ),
+        );
         if (context.mounted) {
-          AppSnackBar.showSuccess(context, 'Opening certificate document...');
+          AppSnackBar.showSuccess(context, 'Certificate PDF downloaded successfully!');
         }
         return;
       }

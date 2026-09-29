@@ -295,7 +295,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
       ),
       HighlightSectionModel(
         id: 'meeting_schedule',
-        title: 'Meeting Schedule',
+        title: 'P2P Meeting',
         category: 'Menu / More Options',
         icon: Icons.calendar_month_rounded,
         accentColor: Color(0xFF7C3AED),

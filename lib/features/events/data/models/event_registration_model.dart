@@ -31,14 +31,55 @@ class EventRegistrationModel extends EventRegistrationEntity {
   });
 
   factory EventRegistrationModel.fromJson(Map<String, dynamic> json) {
-    final registrationId = (json['registration_id'] ?? json['id'] ?? '').toString();
-    final eventId = json['event_id']?.toString();
-    final occurrenceId = json['occurrence_id']?.toString();
-    final eventTitle = json['event_title']?.toString() ?? json['title']?.toString();
+    Map<String, dynamic>? eventMap;
+    if (json['event'] is Map<String, dynamic>) {
+      eventMap = json['event'] as Map<String, dynamic>;
+    }
+    Map<String, dynamic>? occurrenceMap;
+    if (json['occurrence'] is Map<String, dynamic>) {
+      occurrenceMap = json['occurrence'] as Map<String, dynamic>;
+    }
 
-    final startAt = AppDateFormatter.parseUtc(json['start_at'] ?? json['start_date']);
-    final endAt = AppDateFormatter.parseUtc(json['end_at'] ?? json['end_date']);
-    final location = json['location']?.toString() ?? json['location_text']?.toString();
+    final registrationId = (json['registration_id'] ?? json['id'] ?? '').toString();
+    final eventId = (json['event_id'] ??
+            json['eventId'] ??
+            eventMap?['id'] ??
+            eventMap?['event_id'] ??
+            occurrenceMap?['event_id'] ??
+            occurrenceMap?['eventId'])
+        ?.toString();
+    final occurrenceId = (json['occurrence_id'] ??
+            json['occurrenceId'] ??
+            json['event_occurrence_id'] ??
+            occurrenceMap?['id'] ??
+            occurrenceMap?['occurrence_id'])
+        ?.toString();
+    final eventTitle = json['event_title']?.toString() ??
+        json['title']?.toString() ??
+        eventMap?['title']?.toString() ??
+        eventMap?['name']?.toString() ??
+        occurrenceMap?['title']?.toString();
+
+    final startAt = AppDateFormatter.parseEventDateTime(
+        json['start_at'] ??
+        json['start_date'] ??
+        occurrenceMap?['start_at'] ??
+        occurrenceMap?['start_date'] ??
+        eventMap?['start_at'] ??
+        eventMap?['start_date']);
+    final endAt = AppDateFormatter.parseEventDateTime(
+        json['end_at'] ??
+        json['end_date'] ??
+        occurrenceMap?['end_at'] ??
+        occurrenceMap?['end_date'] ??
+        eventMap?['end_at'] ??
+        eventMap?['end_date']);
+    final location = json['location']?.toString() ??
+        json['location_text']?.toString() ??
+        occurrenceMap?['location']?.toString() ??
+        occurrenceMap?['location_text']?.toString() ??
+        eventMap?['location']?.toString() ??
+        eventMap?['location_text']?.toString();
 
     final isPaidFlag = json['is_paid'] == true ||
         json['is_paid'] == 1 ||
