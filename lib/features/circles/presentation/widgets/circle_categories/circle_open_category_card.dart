@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:unity_app/features/circles/domain/entities/circle_category_entity.dart';
 import '../../../../../core/router/app_router.dart';
 import '../../../../../core/theme/app_color.dart';
 import '../../../../../core/theme/app_typography.dart';
@@ -20,10 +19,10 @@ class CircleOpenCategoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColor.darkSurface : Colors.white;
-    final borderColor =
-        isDark ? AppColor.darkBorder : const Color(0xFFE5E7EB);
-    final secondaryText =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final borderColor = isDark ? AppColor.darkBorder : const Color(0xFFE5E7EB);
+    final secondaryText = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     final breadcrumb = [
       item.sectorName,
@@ -50,21 +49,27 @@ class CircleOpenCategoryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: () {
+            final mainCat = item.sectorName.trim().isNotEmpty
+                ? item.sectorName.trim()
+                : null;
+            final subCat =
+                (item.subcategoryName != null &&
+                    item.subcategoryName!.trim().isNotEmpty &&
+                    item.subcategoryName!.trim().toLowerCase() !=
+                        item.sectorName.trim().toLowerCase())
+                ? item.subcategoryName!.trim()
+                : item.name.trim();
+
             Navigator.pushNamed(
               context,
-              AppRoutes.circleJoin,
+              AppRoutes.recommendPeer,
               arguments: {
-                'circle': circle,
-                'circleId': circle.id,
-                'defaultSectorName': circle.name,
-                'defaultSectorId': circle.id,
-                'preselectedCategory': CircleCategoryEntity(
-                  id: item.id,
-                  name: item.name,
-                  level: item.subcategoryName != null ? 4 : 3,
-                ),
-                'defaultCategoryName': item.name,
-                'defaultCategoryId': item.id,
+                'initialCategory': item.name,
+                'initialCategoryId': int.tryParse(item.id),
+                'initialCircleId': circle.id,
+                'initialCircleName': circle.name,
+                'initialSectorName': mainCat,
+                'initialSubcategoryName': subCat,
               },
             );
           },
@@ -108,8 +113,10 @@ class CircleOpenCategoryCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3.5,
+                  ),
                   decoration: BoxDecoration(
                     gradient: AppColor.brandGradient,
                     borderRadius: BorderRadius.circular(6),

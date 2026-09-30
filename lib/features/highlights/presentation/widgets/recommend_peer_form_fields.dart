@@ -102,7 +102,7 @@ class RecommendPeerFormFields extends StatelessWidget {
                         ),
                       if (initialCategory != null)
                         Text(
-                          'Open Category: $initialCategory',
+                          'Target Category: $initialCategory',
                           style: AppTypography.bodySmall.copyWith(
                             color: AppColor.primaryBlue,
                             fontWeight: FontWeight.w600,
@@ -222,9 +222,9 @@ class RecommendPeerFormFields extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         _selectorTile(
-          label: 'Main Business Category',
+          label: 'Industry / Interests',
           value: mainCategoryName,
-          placeholder: 'Select Business Category',
+          placeholder: 'Select your Industry / Interests',
           icon: Icons.apartment_outlined,
           onTap: onSelectMainCategory,
           surfaceColor: surfaceColor,
@@ -234,11 +234,11 @@ class RecommendPeerFormFields extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         _selectorTile(
-          label: 'Business Subcategory',
+          label: 'Business Category',
           value: isLoadingSubs
-              ? 'Loading Subcategories...'
+              ? 'Loading Business Categories...'
               : (isOtherCategory ? 'Other' : subCategoryName),
-          placeholder: 'Select Subcategory / Specialization',
+          placeholder: 'Select your Business Category',
           icon: Icons.local_offer_outlined,
           onTap: onSelectSubCategory,
           surfaceColor: surfaceColor,
@@ -256,7 +256,7 @@ class RecommendPeerFormFields extends StatelessWidget {
         if (isOtherCategory) ...[
           const SizedBox(height: 14),
           _field(
-            label: 'Specify Custom Subcategory',
+            label: 'Specify Custom Business Category',
             hint: 'Enter category or specialization name',
             controller: otherCategoryController,
             icon: Icons.edit_note_outlined,

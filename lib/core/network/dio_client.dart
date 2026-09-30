@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
 import '../cache/app_cache_keys.dart';
 import '../cache/cache_store.dart';
@@ -16,9 +18,9 @@ class DioClient {
         Dio(
           BaseOptions(
             baseUrl: AppEnvironment.baseUrl,
-            connectTimeout: const Duration(seconds: 15),
-            receiveTimeout: const Duration(seconds: 15),
-            sendTimeout: const Duration(seconds: 15),
+            connectTimeout: const Duration(seconds: 30),
+            receiveTimeout: const Duration(seconds: 30),
+            sendTimeout: const Duration(seconds: 30),
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
@@ -26,40 +28,21 @@ class DioClient {
           ),
         );
 
+    if (!kIsWeb) {
+      dio.httpClientAdapter = IOHttpClientAdapter(
+        createHttpClient: () {
+          final client = HttpClient();
+          // Keep idleTimeout short so stale connections dropped by mobile networks
+          // or reverse proxies are cleaned up before causing connection timeout errors.
+          client.idleTimeout = const Duration(seconds: 10);
+          client.connectionTimeout = const Duration(seconds: 30);
+          return client;
+        },
+      );
+    }
+
     dio.interceptors.addAll([
-      if (kDebugMode)
-        InterceptorsWrapper(
-          onRequest: (options, handler) {
-            final p = options.path;
-            final isMuted = p.contains('/chats') ||
-                p.contains('/members/online-heartbeat') ||
-                p.contains('/me/connection-requests');
-            if (!isMuted) {
-              debugPrint('[HTTP] -> ${options.method} ${options.uri}');
-            }
-            return handler.next(options);
-          },
-          onResponse: (response, handler) {
-            final p = response.requestOptions.path;
-            final isMuted = p.contains('/chats') ||
-                p.contains('/members/online-heartbeat') ||
-                p.contains('/me/connection-requests');
-            if (!isMuted) {
-              debugPrint('[HTTP] <- ${response.statusCode} ${response.requestOptions.uri}');
-            }
-            return handler.next(response);
-          },
-          onError: (DioException error, handler) {
-            final p = error.requestOptions.path;
-            final isMuted = p.contains('/chats') ||
-                p.contains('/members/online-heartbeat') ||
-                p.contains('/me/connection-requests');
-            if (!isMuted) {
-              debugPrint('[HTTP] ERR ${error.response?.statusCode ?? '---'} ${error.requestOptions.uri} (${error.message})');
-            }
-            return handler.next(error);
-          },
-        ),
+      _RetryInterceptor(dio: dio),
       QueuedInterceptorsWrapper(
         onRequest: (options, handler) async {
           options.baseUrl = AppEnvironment.baseUrl;
@@ -88,6 +71,43 @@ class DioClient {
           );
         },
       ),
+      if (kDebugMode)
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            final p = options.path;
+            final isMuted = p.contains('/chats') ||
+                p.contains('/members/online-heartbeat') ||
+                p.contains('/me/connection-requests');
+            if (!isMuted) {
+              debugPrint('[HTTP] -> ${options.method} ${options.uri}');
+            }
+            return handler.next(options);
+          },
+          onResponse: (response, handler) {
+            final p = response.requestOptions.path;
+            final isMuted = p.contains('/chats') ||
+                p.contains('/members/online-heartbeat') ||
+                p.contains('/me/connection-requests');
+            if (!isMuted) {
+              debugPrint(
+                '[HTTP] <- ${response.statusCode} ${response.requestOptions.uri}',
+              );
+            }
+            return handler.next(response);
+          },
+          onError: (DioException error, handler) {
+            final p = error.requestOptions.path;
+            final isMuted = p.contains('/chats') ||
+                p.contains('/members/online-heartbeat') ||
+                p.contains('/me/connection-requests');
+            if (!isMuted) {
+              debugPrint(
+                '[HTTP] ERR ${error.response?.statusCode ?? '---'} ${error.requestOptions.uri} (${error.message})',
+              );
+            }
+            return handler.next(error);
+          },
+        ),
     ]);
   }
 
@@ -130,5 +150,72 @@ class DioClient {
       return NetworkException(message);
     }
     return ApiException(message: message, statusCode: status);
+  }
+}
+
+class _RetryInterceptor extends Interceptor {
+  final Dio dio;
+  static const int _maxRetries = 2;
+
+  _RetryInterceptor({required this.dio});
+
+  @override
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final requestOptions = err.requestOptions;
+    final retryCount = (requestOptions.extra['_retryCount'] as int?) ?? 0;
+
+    final shouldRetry = _isRetryable(err) && retryCount < _maxRetries;
+
+    if (shouldRetry) {
+      final nextRetry = retryCount + 1;
+      requestOptions.extra['_retryCount'] = nextRetry;
+
+      final delayMs = 350 * nextRetry;
+      if (kDebugMode) {
+        debugPrint(
+          '[DioRetry] Retrying request ($nextRetry/$_maxRetries) in ${delayMs}ms for ${requestOptions.uri} due to ${err.type}',
+        );
+      }
+
+      await Future.delayed(Duration(milliseconds: delayMs));
+
+      try {
+        final response = await dio.fetch(requestOptions);
+        return handler.resolve(response);
+      } on DioException catch (retryErr) {
+        return handler.next(retryErr);
+      } catch (e) {
+        return handler.next(err);
+      }
+    }
+
+    return handler.next(err);
+  }
+
+  bool _isRetryable(DioException error) {
+    if (error.type == DioExceptionType.cancel) return false;
+
+    // Retry on connection drops, timeouts, and socket exceptions
+    if (error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.sendTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.connectionError) {
+      return true;
+    }
+
+    // Retry on temporary server bad gateways
+    final status = error.response?.statusCode;
+    if (status != null && (status == 502 || status == 503 || status == 504)) {
+      return true;
+    }
+
+    if (error.error is SocketException || error.error is HttpException) {
+      return true;
+    }
+
+    return false;
   }
 }

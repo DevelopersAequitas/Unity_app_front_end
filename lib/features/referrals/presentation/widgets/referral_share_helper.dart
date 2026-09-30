@@ -1,5 +1,6 @@
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/constants/app_environment.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../domain/entities/referral_entity.dart';
 
 class ReferralShareHelper {
@@ -23,6 +24,7 @@ class ReferralShareHelper {
     final peerName = referral.peerName;
     final subtitle = referral.subtitle;
     final flameHotness = '🔥' * referral.hotValue;
+    final footer = InviteShareHelper.getInviteFooter();
 
     final buffer = StringBuffer();
     buffer.writeln('🎯 Business Referral $typeLabel $peerName');
@@ -53,8 +55,10 @@ class ReferralShareHelper {
       buffer.writeln('Shared by $currentUserName on ${AppEnvironment.appName}');
     }
     buffer.writeln('Connect & view on ${AppEnvironment.appName}: $link');
+    buffer.writeln();
+    buffer.writeln(footer);
 
-    final text = buffer.toString();
+    final text = buffer.toString().trim();
     final subject =
         'Business Referral (${referral.referralOf}) with $peerName on ${AppEnvironment.appName}';
 

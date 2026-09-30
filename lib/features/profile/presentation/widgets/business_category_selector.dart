@@ -210,15 +210,24 @@ class _BusinessCategorySelectorState extends State<BusinessCategorySelector> {
                 initialSubName != null ? _normalize(initialSubName) : null;
             final matchedSub =
                 subEntities.cast<CategoryItemEntity?>().firstWhere(
-                      (s) =>
-                          s != null &&
-                          !s.isOther &&
-                          s.name.trim().toLowerCase() != 'other' &&
-                          s.name.trim().toLowerCase() != 'others' &&
-                          ((initialSubId != null &&
-                                  s.id.toString() == initialSubId.toString()) ||
-                              (normSub != null &&
-                                  _normalize(s.name) == normSub)),
+                      (s) {
+                        if (s == null || s.isOther) return false;
+                        final sName = s.name.trim().toLowerCase();
+                        if (sName == 'other' || sName == 'others') return false;
+                        if (initialSubId != null &&
+                            s.id.toString() == initialSubId.toString()) {
+                          return true;
+                        }
+                        if (normSub != null && normSub.isNotEmpty) {
+                          final normSName = _normalize(s.name);
+                          if (normSName == normSub ||
+                              normSName.contains(normSub) ||
+                              normSub.contains(normSName)) {
+                            return true;
+                          }
+                        }
+                        return false;
+                      },
                       orElse: () => null,
                     );
 
@@ -231,11 +240,18 @@ class _BusinessCategorySelectorState extends State<BusinessCategorySelector> {
               });
               _notify();
             } else if (widget.isInitialOther ||
-                initialSubName?.toLowerCase() == 'other') {
+                initialSubName?.toLowerCase() == 'other' ||
+                initialSubName?.toLowerCase() == 'others') {
               setState(() {
                 _isOther = true;
                 _subCategoryId = 'other';
                 _subCategoryName = 'Other';
+              });
+              _notify();
+            } else if (initialSubName != null && initialSubName.isNotEmpty) {
+              setState(() {
+                _subCategoryId = initialSubId ?? _subCategoryId;
+                _subCategoryName = initialSubName;
               });
               _notify();
             }
@@ -250,7 +266,7 @@ class _BusinessCategorySelectorState extends State<BusinessCategorySelector> {
   Future<void> _pickMainCategory() async {
     final picked = await CategoryPickerSheet.show(
       context,
-      title: 'Select Main Business Category',
+      title: 'Select Industry / Interests',
       categories: _mainCategories,
       selectedId: _mainCategoryId,
     );
@@ -293,7 +309,7 @@ class _BusinessCategorySelectorState extends State<BusinessCategorySelector> {
         (_mainCategoryName == null || _mainCategoryName!.isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select Main Business Category first'),
+          content: Text('Please select Industry / Interests first'),
         ),
       );
       await _pickMainCategory();
@@ -304,7 +320,7 @@ class _BusinessCategorySelectorState extends State<BusinessCategorySelector> {
 
     final picked = await CategoryPickerSheet.show(
       context,
-      title: 'Select Sub Business Category',
+      title: 'Select Business Category',
       categories: _subCategories,
       selectedId: _isOther ? 'other' : _subCategoryId,
     );
@@ -355,7 +371,7 @@ class _BusinessCategorySelectorState extends State<BusinessCategorySelector> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildDropdownTile(
-          label: 'Main Business Category',
+          label: 'Select your Industry / Interests',
           value: _mainCategoryName,
           icon: Icons.apartment_outlined,
           onTap: _pickMainCategory,
@@ -363,8 +379,8 @@ class _BusinessCategorySelectorState extends State<BusinessCategorySelector> {
         const SizedBox(height: 12),
         _buildDropdownTile(
           label: _isLoadingSubs
-              ? 'Loading Subcategories...'
-              : 'Subcategory / Specialization',
+              ? 'Loading Business Categories...'
+              : 'Select your Business Category',
           value: _isOther ? 'Other' : _subCategoryName,
           icon: Icons.local_offer_outlined,
           onTap: _pickSubCategory,
@@ -381,7 +397,7 @@ class _BusinessCategorySelectorState extends State<BusinessCategorySelector> {
             decoration: InputDecoration(
               filled: true,
               fillColor: AppColor.white,
-              hintText: 'Enter your custom specialization / category',
+              hintText: 'Enter your custom business category',
               hintStyle: AppTypography.bodyMedium.copyWith(
                 color: AppColor.lightTextDisabled,
               ),

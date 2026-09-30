@@ -2,6 +2,7 @@ import '../../domain/entities/circle_category_entity.dart';
 import '../../domain/entities/circle_closed_category_entity.dart';
 import '../../domain/entities/circle_entity.dart';
 import '../../domain/entities/circle_join_request_entity.dart';
+import '../../domain/entities/circle_leader_entity.dart';
 import '../../domain/entities/circle_member_entity.dart';
 import '../../domain/entities/circle_open_category_entity.dart';
 import '../../domain/entities/circle_package_entity.dart';
@@ -69,6 +70,16 @@ class CirclesRepositoryImpl implements CirclesRepository {
   @override
   Future<List<CircleMemberEntity>> getCircleMembers(String circleId) async {
     return await remoteDataSource.getCircleMembers(circleId);
+  }
+
+  @override
+  Future<List<CircleLeaderEntity>> getCircleLeaders(String circleId) async {
+    return await remoteDataSource.getCircleLeaders(circleId);
+  }
+
+  @override
+  Future<List<CircleLeaderEntity>> getRegionalLeaders(String circleId) async {
+    return await remoteDataSource.getRegionalLeaders(circleId);
   }
 
   @override

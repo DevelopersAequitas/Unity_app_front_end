@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../domain/entities/intro_video_entity.dart';
 import 'shorts_action_avatar.dart';
+import 'shorts_share_helper.dart';
 
 class ShortsSideActions extends StatelessWidget {
   final IntroVideoEntity video;
@@ -40,6 +41,13 @@ class ShortsSideActions extends StatelessWidget {
           color: Colors.white,
           label: isMuted ? 'Mute' : 'Sound',
           onTap: onToggleMute,
+        ),
+        const SizedBox(height: 16),
+        _buildActionButton(
+          icon: Icons.share_rounded,
+          color: Colors.white,
+          label: 'Share',
+          onTap: () => ShortsShareHelper.shareIntroVideo(video),
         ),
         const SizedBox(height: 16),
         _buildImpactCounter(),

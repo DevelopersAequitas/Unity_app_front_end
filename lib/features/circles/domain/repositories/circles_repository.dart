@@ -2,6 +2,7 @@ import '../entities/circle_category_entity.dart';
 import '../entities/circle_closed_category_entity.dart';
 import '../entities/circle_entity.dart';
 import '../entities/circle_join_request_entity.dart';
+import '../entities/circle_leader_entity.dart';
 import '../entities/circle_member_entity.dart';
 import '../entities/circle_open_category_entity.dart';
 import '../entities/circle_package_entity.dart';
@@ -13,6 +14,8 @@ abstract class CirclesRepository {
   Future<List<CircleCategoryEntity>> getCircleCategories();
   Future<CircleEntity> getCircleDetail(String id);
   Future<List<CircleMemberEntity>> getCircleMembers(String circleId);
+  Future<List<CircleLeaderEntity>> getCircleLeaders(String circleId);
+  Future<List<CircleLeaderEntity>> getRegionalLeaders(String circleId);
   Future<List<CircleCategoryEntity>> getCategorySubcategories(String categoryId);
   Future<List<CircleOpenCategoryEntity>> getCircleOpenCategories(String circleId);
   Future<List<CircleClosedCategoryEntity>> getCircleClosedCategories(String circleId);

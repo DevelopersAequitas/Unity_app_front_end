@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity_app/features/circles/domain/usecases/get_circle_leaders_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/get_regional_leaders_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/cancel_circle_join_request_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_circle_join_request_status_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_circle_package_usecase.dart';
@@ -319,6 +321,12 @@ class AppProviders extends StatelessWidget {
         ),
         RepositoryProvider<GetCircleMembersUseCase>.value(
           value: dependencies.getCircleMembersUseCase,
+        ),
+        RepositoryProvider<GetCircleLeadersUseCase>.value(
+          value: dependencies.getCircleLeadersUseCase,
+        ),
+        RepositoryProvider<GetRegionalLeadersUseCase>.value(
+          value: dependencies.getRegionalLeadersUseCase,
         ),
         RepositoryProvider<GetCategorySubcategoriesUseCase>.value(
           value: dependencies.getCategorySubcategoriesUseCase,

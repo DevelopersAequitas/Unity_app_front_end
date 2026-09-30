@@ -624,7 +624,13 @@ class ProfileModel extends ProfileEntity {
       sustainabilityAreas: parseStringList(root['sustainability_areas']),
       greenpreneurGoals: parseStringList(root['greenpreneur_goals']),
       otherCategoryName: root['other_category_name']?.toString(),
-      businessSubCategory: root['business_sub_category']?.toString(),
+      businessSubCategory: root['business_sub_category']?.toString() ??
+          root['business_subcategory']?.toString() ??
+          (root['business_category'] is Map
+              ? (root['business_category']['name'] ??
+                      root['business_category']['title'])
+                  ?.toString()
+              : root['business_category']?.toString()),
       businessCategory: root['business_category'] is Map
           ? (root['business_category']['name'] ??
                     root['business_category']['title'])
@@ -634,7 +640,8 @@ class ProfileModel extends ProfileEntity {
           ? (root['main_business_category']['name'] ??
                     root['main_business_category']['title'])
                 ?.toString()
-          : root['main_business_category']?.toString(),
+          : (root['main_business_category']?.toString() ??
+              root['business_type']?.toString()),
       mainBusinessCategoryId:
           int.tryParse(root['main_business_category_id']?.toString() ?? '') ??
           (root['main_business_category'] is Map
@@ -644,6 +651,8 @@ class ProfileModel extends ProfileEntity {
               : null),
       businessCategoryId:
           int.tryParse(root['business_category_id']?.toString() ?? '') ??
+          int.tryParse(root['business_subcategory_id']?.toString() ?? '') ??
+          int.tryParse(root['business_sub_category_id']?.toString() ?? '') ??
           (root['business_category'] is Map
               ? int.tryParse(root['business_category']['id']?.toString() ?? '')
               : null),

@@ -28,16 +28,18 @@ class EditMediaPortfolioScreen extends StatefulWidget {
 
 class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
   late ProfileEntity _currentProfile;
+  late final ProfileEditBloc _profileEditBloc;
 
   @override
   void initState() {
     super.initState();
     _currentProfile = widget.profile;
+    _profileEditBloc = context.read<ProfileEditBloc>();
   }
 
   @override
   void dispose() {
-    context.read<ProfileEditBloc>().add(const ProfileEditResetRequested());
+    _profileEditBloc.add(const ProfileEditResetRequested());
     super.dispose();
   }
 
@@ -66,7 +68,7 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
     try {
       final pickedFile = await VideoSourcePickerSheet.show(
         context,
-        maxDurationSeconds: 30,
+        maxDurationSeconds: 60,
       );
       if (pickedFile != null && mounted) {
         context.read<ProfileEditBloc>().add(
@@ -150,7 +152,7 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
                 const SizedBox(height: 12),
                 _buildVideoSection(
                   title: 'Profile Introduction Video',
-                  subtitle: 'Record or upload a pitch video (Max 30 seconds)',
+                  subtitle: 'Record or upload a pitch video (Max 60 seconds)',
                   videoUrl: currentProfile.profileVideoUrl,
                   onUpload: _pickAndUploadVideo,
                 ),

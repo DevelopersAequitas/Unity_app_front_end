@@ -207,7 +207,9 @@ class CircleModel extends CircleEntity {
       );
     }
 
-    final calendarMap = json['calendar'] is Map<String, dynamic> ? json['calendar'] as Map<String, dynamic> : null;
+    final calendarMap = json['calendar'] is Map<String, dynamic>
+        ? json['calendar'] as Map<String, dynamic>
+        : null;
 
     final cLeaders = parseCircleLeaders(
       json['circle_leaders'] ?? json['calendar']?['leadership'],
@@ -217,6 +219,58 @@ class CircleModel extends CircleEntity {
       json,
     );
 
+    List<String> parseMemberAvatars(dynamic value) {
+      if (value is List) {
+        final List<String> avatars = [];
+        for (final item in value) {
+          if (item is String && item.trim().isNotEmpty) {
+            avatars.add(item.trim());
+          } else if (item is Map<String, dynamic>) {
+            final userMap = item['user'] is Map<String, dynamic>
+                ? item['user'] as Map<String, dynamic>
+                : item;
+            final url = userMap['profile_photo_url']?.toString() ??
+                userMap['profile_photo_image']?.toString() ??
+                userMap['avatar_url']?.toString() ??
+                userMap['photo_url']?.toString() ??
+                userMap['image_url']?.toString() ??
+                userMap['avatar']?.toString() ??
+                item['profile_photo_url']?.toString() ??
+                item['profile_photo_image']?.toString() ??
+                item['avatar_url']?.toString();
+            if (url != null && url.trim().isNotEmpty) {
+              avatars.add(url.trim());
+            }
+          }
+        }
+        return avatars;
+      }
+      return const [];
+    }
+
+    final parsedAvatars = parseMemberAvatars(
+      json['recent_member_avatars'] ??
+          json['member_avatars'] ??
+          json['members_avatars'] ??
+          json['members_preview'] ??
+          json['peers_preview'] ??
+          json['members'] ??
+          json['peers'] ??
+          json['recent_members'],
+    );
+
+    final List<String> finalMemberAvatars = parsedAvatars.isNotEmpty
+        ? parsedAvatars
+        : <String>{
+            ...cLeaders
+                .map((l) => l.avatarUrl)
+                .whereType<String>()
+                .where((u) => u.isNotEmpty),
+            ...rLeaders
+                .map((l) => l.avatarUrl)
+                .whereType<String>()
+                .where((u) => u.isNotEmpty),
+          }.toList();
 
     return CircleModel(
       id: json['id']?.toString() ?? json['circle_id']?.toString() ?? '',
@@ -268,9 +322,7 @@ class CircleModel extends CircleEntity {
         json['banner_url'],
         json['cover'],
       ]),
-      memberAvatars: parseStringList(
-        json['recent_member_avatars'] ?? json['member_avatars'] ?? json['members_preview'],
-      ),
+      memberAvatars: finalMemberAvatars,
       circleLeaders: cLeaders,
       regionalLeaders: rLeaders,
       leadership: [...cLeaders, ...rLeaders],

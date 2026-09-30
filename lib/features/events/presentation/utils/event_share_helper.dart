@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/constants/app_environment.dart';
 import '../../../../core/utils/app_date_formatter.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../domain/entities/event_entity.dart';
 
 class EventShareHelper {
@@ -71,6 +72,8 @@ class EventShareHelper {
     buffer.writeln();
     buffer.writeln('👉 View full event details & register on ${AppEnvironment.appName}:');
     buffer.writeln(link);
+    buffer.writeln();
+    buffer.writeln(InviteShareHelper.getInviteFooter());
 
     final text = buffer.toString().trim();
     final subject = '$title on ${AppEnvironment.appName}';

@@ -227,7 +227,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   ) async {
     final picked = await RegisterFormControllers.pickCategory(
       context,
-      title: 'Select Main Business Category',
+      title: 'Select your Industry / Interests',
       categories: state.mainCategories,
       selectedId: _mainCategoryId,
     );
@@ -257,7 +257,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     RegisterState state,
   ) async {
     if (_mainCategoryId == null) {
-      AppSnackBar.showError(context, 'Please select a main category first.');
+      AppSnackBar.showInfo(context, 'Please select Industry / Interests first.');
       await _pickMainCategory(context, state);
       if (_mainCategoryId == null || !context.mounted) return;
     }

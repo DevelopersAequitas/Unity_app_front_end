@@ -29,6 +29,8 @@ class RecommendPeerScreen extends StatefulWidget {
   final int? initialCategoryId;
   final String? initialCircleId;
   final String? initialCircleName;
+  final String? initialSectorName;
+  final String? initialSubcategoryName;
   final bool isTab;
 
   const RecommendPeerScreen({
@@ -37,6 +39,8 @@ class RecommendPeerScreen extends StatefulWidget {
     this.initialCategoryId,
     this.initialCircleId,
     this.initialCircleName,
+    this.initialSectorName,
+    this.initialSubcategoryName,
     this.isTab = false,
   });
 
@@ -87,7 +91,13 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
     _locationDataSource = LocationRemoteDataSourceImpl(dioClient: DioClient());
 
     _mainCategoryId = widget.initialCategoryId;
-    _mainCategoryName = widget.initialCategory;
+    _mainCategoryName = widget.initialSectorName;
+    _subCategoryName = widget.initialSubcategoryName ?? widget.initialCategory;
+
+    // Fall back main category name only if sector name is not provided
+    if (_mainCategoryName == null || _mainCategoryName!.isEmpty) {
+      _mainCategoryName = widget.initialCategory;
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -120,27 +130,106 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
       setState(() => _mainCategories = mainCategories);
 
       if (_mainCategoryId != null ||
-          (_mainCategoryName != null && _mainCategoryName!.isNotEmpty)) {
-        final matched = mainCategories.cast<CategoryItemEntity?>().firstWhere(
-          (c) =>
-              c?.id == _mainCategoryId ||
-              (c != null &&
-                  _mainCategoryName != null &&
-                  c.name.trim().toLowerCase() ==
-                      _mainCategoryName!.trim().toLowerCase()),
-          orElse: () => null,
-        );
+          (_mainCategoryName != null && _mainCategoryName!.isNotEmpty) ||
+          (widget.initialCategory != null && widget.initialCategory!.isNotEmpty)) {
+        // 1. Exact match by ID or exact name
+        CategoryItemEntity? matched = mainCategories
+            .cast<CategoryItemEntity?>()
+            .firstWhere(
+              (c) =>
+                  (c != null && _mainCategoryId != null && c.id == _mainCategoryId) ||
+                  (c != null &&
+                      _mainCategoryName != null &&
+                      c.name.trim().toLowerCase() ==
+                          _mainCategoryName!.trim().toLowerCase()),
+              orElse: () => null,
+            );
+
+        // 2. Partial / substring match
+        if (matched == null &&
+            _mainCategoryName != null &&
+            _mainCategoryName!.isNotEmpty) {
+          final target = _mainCategoryName!.trim().toLowerCase();
+          matched = mainCategories.cast<CategoryItemEntity?>().firstWhere(
+            (c) =>
+                c != null &&
+                (c.name.trim().toLowerCase().contains(target) ||
+                    target.contains(c.name.trim().toLowerCase())),
+            orElse: () => null,
+          );
+        }
+
+        // 3. Smart keyword mapping against main categories
+        if (matched == null) {
+          final combinedSearch = '${_mainCategoryName ?? ''} ${widget.initialCategory ?? ''} ${widget.initialSectorName ?? ''}'
+              .toLowerCase();
+
+          final keywordMap = {
+            [
+              'manufactur', 'product', 'process', 'iron', 'steel', 'metal',
+              'fabricat', 'machin', 'industr', 'chem', 'auto', 'textil', 'mining',
+              'hardware', 'equipment', 'heavy', 'casting', 'foundry'
+            ]: 'Manufacturing',
+            [
+              'it', 'software', 'tech', 'comput', 'digit', 'data', 'ai',
+              'cloud', 'cyber', 'web', 'app', 'developer', 'telecom'
+            ]: 'Information Technology',
+            [
+              'health', 'medic', 'pharma', 'hospit', 'clinic', 'doctor',
+              'dent', 'care', 'ayurved', 'biotech', 'wellness'
+            ]: 'Healthcare',
+            [
+              'financ', 'bank', 'invest', 'insur', 'fintech', 'wealth',
+              'loan', 'account', 'ca', 'tax', 'audit', 'mutual'
+            ]: 'Financial',
+            [
+              'real estate', 'construct', 'build', 'architect', 'interior',
+              'property', 'civil', 'infra', 'cement', 'tiles'
+            ]: 'Real Estate',
+            [
+              'retail', 'e-commerce', 'ecommerce', 'shop', 'store',
+              'fashion', 'fmcg', 'cloth', 'garment', 'jewel'
+            ]: 'Retail',
+            [
+              'consult', 'legal', 'advocate', 'lawyer', 'hr', 'market',
+              'adver', 'agency', 'media', 'pr', 'events', 'design'
+            ]: 'Consulting',
+            [
+              'agri', 'farm', 'forest', 'fish', 'dairy', 'crop', 'food',
+              'organic', 'fertilizer', 'poultry'
+            ]: 'Agriculture',
+          };
+
+          for (final entry in keywordMap.entries) {
+            if (entry.key.any((kw) => combinedSearch.contains(kw))) {
+              final categoryKw = entry.value.toLowerCase();
+              matched = mainCategories.cast<CategoryItemEntity?>().firstWhere(
+                (c) => c != null && c.name.toLowerCase().contains(categoryKw),
+                orElse: () => null,
+              );
+              if (matched != null) break;
+            }
+          }
+        }
+
         if (matched != null) {
           final id = matched.id is int
               ? matched.id as int
               : int.tryParse(matched.id.toString());
           setState(() {
             _mainCategoryId = id;
-            _mainCategoryName = matched.name;
+            _mainCategoryName = matched!.name;
           });
           if (id != null) {
             _loadSubcategories(id);
           }
+        } else {
+          // If no main category matches, keep main category null so user can select it
+          // while keeping subcategory intact
+          setState(() {
+            _mainCategoryId = null;
+            _mainCategoryName = null;
+          });
         }
       }
     } catch (_) {}
@@ -151,8 +240,51 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
     try {
       final subs = await _authDataSource.getSubcategories(mainCatId);
       if (mounted) {
+        final subEntities = subs.map((e) => e.toEntity()).toList();
+        dynamic matchedSubId = _subCategoryId;
+        String? matchedSubName = _subCategoryName;
+
+        if (_subCategoryName != null && _subCategoryName!.isNotEmpty) {
+          final target = _subCategoryName!.trim().toLowerCase();
+          // 1. Exact match
+          CategoryItemEntity? matched = subEntities
+              .cast<CategoryItemEntity?>()
+              .firstWhere(
+                (s) => s != null && s.name.trim().toLowerCase() == target,
+                orElse: () => null,
+              );
+          // 2. Partial match
+          matched ??= subEntities.cast<CategoryItemEntity?>().firstWhere(
+            (s) =>
+                s != null &&
+                (s.name.trim().toLowerCase().contains(target) ||
+                    target.contains(s.name.trim().toLowerCase())),
+            orElse: () => null,
+          );
+          // 3. Fallback match with initialCategory if different
+          if (matched == null &&
+              widget.initialCategory != null &&
+              widget.initialCategory!.isNotEmpty) {
+            final leafTarget = widget.initialCategory!.trim().toLowerCase();
+            matched = subEntities.cast<CategoryItemEntity?>().firstWhere(
+              (s) =>
+                  s != null &&
+                  (s.name.trim().toLowerCase().contains(leafTarget) ||
+                      leafTarget.contains(s.name.trim().toLowerCase())),
+              orElse: () => null,
+            );
+          }
+
+          if (matched != null) {
+            matchedSubId = matched.id;
+            matchedSubName = matched.name;
+          }
+        }
+
         setState(() {
-          _subCategories = subs.map((e) => e.toEntity()).toList();
+          _subCategories = subEntities;
+          _subCategoryId = matchedSubId;
+          _subCategoryName = matchedSubName;
           _isLoadingSubs = false;
         });
       }
@@ -164,7 +296,7 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
   Future<void> _pickMainCategory() async {
     final picked = await CategoryPickerSheet.show(
       context,
-      title: 'Select Business Category',
+      title: 'Select Industry / Interests',
       categories: _mainCategories,
       selectedId: _mainCategoryId,
     );
@@ -192,7 +324,7 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
         (_mainCategoryName == null || _mainCategoryName!.isEmpty)) {
       AppSnackBar.showError(
         context,
-        'Please select Main Business Category first',
+        'Please select Industry / Interests first',
       );
       await _pickMainCategory();
       if (_mainCategoryId == null || !mounted) return;
@@ -202,7 +334,7 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
 
     final picked = await CategoryPickerSheet.show(
       context,
-      title: 'Select Subcategory / Specialization',
+      title: 'Select Business Category',
       categories: _subCategories,
       selectedId: _isOtherCategory ? 'other' : _subCategoryId,
     );
@@ -342,7 +474,7 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
       mainCategoryName: _mainCategoryName,
       subCategoryId: _subCategoryId,
       subCategoryName: subCategoryEffective,
-      peerCategory: _mainCategoryName,
+      peerCategory: subCategoryEffective ?? _mainCategoryName ?? widget.initialCategory,
       howWellKnown: _howWellKnown,
       isAware: true,
       whyValuable: _whyController.text.trim(),
@@ -455,6 +587,7 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
                   Expanded(
                     child: TabBarView(
                       controller: _tabController,
+                      physics: const NeverScrollableScrollPhysics(),
                       children: [
                         ListView(
                           padding: const EdgeInsets.symmetric(

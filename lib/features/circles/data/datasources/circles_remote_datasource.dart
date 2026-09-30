@@ -3,6 +3,7 @@ import '../../../../core/network/dio_client.dart';
 import '../models/circle_category_model.dart';
 import '../models/circle_closed_category_model.dart';
 import '../models/circle_join_request_model.dart';
+import '../models/circle_leader_model.dart';
 import '../models/circle_member_model.dart';
 import '../models/circle_model.dart';
 import '../models/circle_open_category_model.dart';
@@ -15,6 +16,8 @@ abstract class CirclesRemoteDataSource {
   Future<List<CircleCategoryModel>> getCircleCategories();
   Future<CircleModel> getCircleDetail(String id);
   Future<List<CircleMemberModel>> getCircleMembers(String circleId);
+  Future<List<CircleLeaderModel>> getCircleLeaders(String circleId);
+  Future<List<CircleLeaderModel>> getRegionalLeaders(String circleId);
   Future<List<CircleCategoryModel>> getCategorySubcategories(String categoryId);
   Future<List<CircleOpenCategoryModel>> getCircleOpenCategories(
     String circleId,
@@ -182,6 +185,64 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
     return list
         .whereType<Map<String, dynamic>>()
         .map((json) => CircleMemberModel.fromJson(json))
+        .toList();
+  }
+
+  @override
+  Future<List<CircleLeaderModel>> getCircleLeaders(String circleId) async {
+    final response = await dioClient.dio.get(
+      ApiEndpoints.circleLeaders(circleId),
+    );
+    final data = response.data;
+    List<dynamic> list = [];
+    if (data is List) {
+      list = data;
+    } else if (data is Map<String, dynamic>) {
+      if (data['data'] is List) {
+        list = data['data'] as List;
+      } else if (data['data'] is Map<String, dynamic> &&
+          data['data']['items'] is List) {
+        list = data['data']['items'] as List;
+      } else if (data['items'] is List) {
+        list = data['items'] as List;
+      } else if (data['leaders'] is List) {
+        list = data['leaders'] as List;
+      } else if (data['circle_leaders'] is List) {
+        list = data['circle_leaders'] as List;
+      }
+    }
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map((json) => CircleLeaderModel.fromJson(json, 'circle'))
+        .toList();
+  }
+
+  @override
+  Future<List<CircleLeaderModel>> getRegionalLeaders(String circleId) async {
+    final response = await dioClient.dio.get(
+      ApiEndpoints.regionalLeaders(circleId),
+    );
+    final data = response.data;
+    List<dynamic> list = [];
+    if (data is List) {
+      list = data;
+    } else if (data is Map<String, dynamic>) {
+      if (data['data'] is List) {
+        list = data['data'] as List;
+      } else if (data['data'] is Map<String, dynamic> &&
+          data['data']['items'] is List) {
+        list = data['data']['items'] as List;
+      } else if (data['items'] is List) {
+        list = data['items'] as List;
+      } else if (data['leaders'] is List) {
+        list = data['leaders'] as List;
+      } else if (data['regional_leaders'] is List) {
+        list = data['regional_leaders'] as List;
+      }
+    }
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map((json) => CircleLeaderModel.fromJson(json, 'regional'))
         .toList();
   }
 

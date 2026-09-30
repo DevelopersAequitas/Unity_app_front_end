@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/events/peers_event_bus.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../domain/usecases/get_profile_usecase.dart';
 import '../utils/profile_completeness_calculator.dart';
 import 'profile_event.dart';
@@ -55,6 +56,9 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     }
     try {
       final profile = await getProfileUseCase(forceRefresh: event.forceRefresh);
+      if (profile.referralCode != null && profile.referralCode!.isNotEmpty) {
+        InviteShareHelper.setCachedReferralCode(profile.referralCode);
+      }
       final completeness = ProfileCompletenessCalculator.calculate(profile);
       emit(state.copyWith(
         status: ProfileStatus.success,
@@ -81,6 +85,9 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     emit(state.copyWith(isRefreshing: true));
     try {
       final profile = await getProfileUseCase(forceRefresh: true);
+      if (profile.referralCode != null && profile.referralCode!.isNotEmpty) {
+        InviteShareHelper.setCachedReferralCode(profile.referralCode);
+      }
       final completeness = ProfileCompletenessCalculator.calculate(profile);
       emit(state.copyWith(
         status: ProfileStatus.success,
@@ -101,6 +108,9 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     ProfileLocallyUpdated event,
     Emitter<ProfileState> emit,
   ) {
+    if (event.updatedProfile.referralCode != null && event.updatedProfile.referralCode!.isNotEmpty) {
+      InviteShareHelper.setCachedReferralCode(event.updatedProfile.referralCode);
+    }
     final completeness = ProfileCompletenessCalculator.calculate(event.updatedProfile);
     emit(state.copyWith(
       status: ProfileStatus.success,

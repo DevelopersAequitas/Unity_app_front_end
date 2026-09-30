@@ -3,6 +3,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/constants/app_environment.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../domain/entities/milestone_entity.dart';
 
 class BadgeDetailCard extends StatelessWidget {
@@ -16,11 +17,12 @@ class BadgeDetailCard extends StatelessWidget {
   }
 
   void _openDetails(BuildContext context, bool isEarned, String? dateStr) {
+    final footer = InviteShareHelper.getInviteFooter();
     final shareMessage =
         'Honored to achieve the "${badge.title}" Recognition Badge on ${AppEnvironment.appName}! 🌟\n\n'
         '"Peers are Partners in Business and Friends in Life."\n\n'
-        'Connect with us: https://${AppEnvironment.appDomain}\n\n'
-        '#PeersGlobal #UnityApp #CommunityOfCollaboration';
+        '#PeersGlobal #UnityApp #CommunityOfCollaboration\n\n'
+        '$footer';
 
     showModalBottomSheet(
       context: context,

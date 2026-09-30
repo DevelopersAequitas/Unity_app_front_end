@@ -73,14 +73,14 @@ class RegisterStep2View extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   RegisterDropdownField(
-                    hintText: 'Main business category',
+                    hintText: 'Select your Industry / Interests',
                     value: mainCategoryName,
                     prefixIcon: const Icon(Icons.apartment_outlined, size: 20),
                     onTap: onSelectMainCategory,
                   ),
                   const SizedBox(height: 14),
                   RegisterDropdownField(
-                    hintText: 'Business category',
+                    hintText: 'Select your Business Category',
                     value: isOtherCategory ? 'Other' : categoryName,
                     prefixIcon: const Icon(Icons.local_offer_outlined, size: 20),
                     onTap: onSelectCategory,

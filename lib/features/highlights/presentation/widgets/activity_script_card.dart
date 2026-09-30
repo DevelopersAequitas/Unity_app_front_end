@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 
 class ActivityScriptCard extends StatelessWidget {
@@ -21,9 +22,10 @@ class ActivityScriptCard extends StatelessWidget {
   }
 
   void _shareStatement() {
+    final footer = InviteShareHelper.getInviteFooter();
     SharePlus.instance.share(
       ShareParams(
-        text: '🏆 My Collaboration Summary ($periodName):\n\n$statement\n\n#PeersGlobal #Collaboration',
+        text: '🏆 My Collaboration Summary ($periodName):\n\n$statement\n\n#PeersGlobal #Collaboration\n\n$footer',
       ),
     );
   }

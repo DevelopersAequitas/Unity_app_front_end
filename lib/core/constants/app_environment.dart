@@ -22,7 +22,7 @@ class AppEnvironment {
     'rahul@gmail.com',
     'vinit@gmail.com',
     'vinitchavda222@gmail.com',
-    'malichirag136@gmail.com',
+    'malichirag1369@gmail.com',
     'malichirag@gmail.com',
     'dipak.aequitas@gmail.com',
     'harshchauhanwork26@gmail.com',
@@ -56,6 +56,8 @@ class AppEnvironment {
     '919904978744',
     '9904978744',
     '9724636800',
+    '9537639248',
+    '919537639248',
     '919724636800',
     '9824811401',
     '919824811401',
@@ -195,12 +197,12 @@ class AppEnvironment {
   static String getRegisterDeepLink(String refCode, {String? peerId}) {
     final cleanCode = refCode.trim();
     if (cleanCode.isNotEmpty) {
-      return 'https://peersunity.com/register?ref=$cleanCode';
+      return 'https://$appDomain/register?ref=$cleanCode';
     }
     if (peerId != null && peerId.trim().isNotEmpty) {
-      return 'https://peersunity.com/register?ref=${peerId.trim()}';
+      return 'https://$appDomain/register?ref=${peerId.trim()}';
     }
-    return 'https://peersunity.com/register';
+    return 'https://$appDomain/register';
   }
 
   /// 8. Unified Invite Deep Link
@@ -324,6 +326,16 @@ class AppEnvironment {
       'type': 'ask',
       'id': askId,
       if (tab != null && tab.isNotEmpty) 'tab': tab,
+    };
+    return Uri.https(appDomain, '/share', queryParams).toString();
+  }
+
+  /// 16. Shorts / Peer Intro Video Deep Link
+  static String getShortsDeepLink({String? videoId, String? peerId}) {
+    final queryParams = <String, String>{
+      'type': 'intro',
+      if (videoId != null && videoId.isNotEmpty) 'id': videoId,
+      if (peerId != null && peerId.isNotEmpty) 'peer_id': peerId,
     };
     return Uri.https(appDomain, '/share', queryParams).toString();
   }

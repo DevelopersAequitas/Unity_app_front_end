@@ -1,4 +1,6 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/circle_entity.dart';
@@ -49,7 +51,7 @@ class MyCircleCard extends StatelessWidget {
               children: [
                 _buildHeader(context, config, isDark),
                 const SizedBox(height: 12),
-                _buildStatsRow(isDark),
+                _buildStatsRow(context, isDark),
                 const SizedBox(height: 10),
                 Divider(
                   height: 1,
@@ -57,7 +59,7 @@ class MyCircleCard extends StatelessWidget {
                   color: isDark ? AppColor.darkBorder : const Color(0xFFF3F4F6),
                 ),
                 const SizedBox(height: 10),
-                _buildBottomRow(isDark),
+                _buildBottomRow(context, isDark),
               ],
             ),
           ),
@@ -190,7 +192,20 @@ class MyCircleCard extends StatelessWidget {
     );
   }
 
-  Widget _buildStatsRow(bool isDark) {
+  void _openMembersWithBackToDetails(BuildContext context) {
+    Navigator.pushNamed(
+      context,
+      AppRoutes.circleDetails,
+      arguments: circle,
+    );
+    Navigator.pushNamed(
+      context,
+      AppRoutes.circleMembers,
+      arguments: circle,
+    );
+  }
+
+  Widget _buildStatsRow(BuildContext context, bool isDark) {
     final metaColor = isDark ? AppColor.darkTextSecondary : const Color(0xFF6B7280);
     final rankText = circle.rank != null && circle.rank!.isNotEmpty
         ? circle.rank!
@@ -198,38 +213,42 @@ class MyCircleCard extends StatelessWidget {
 
     return Row(
       children: [
-        // Members
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: AppColor.primaryBlue.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(6),
+        // Members (Tap to open members directly; Back goes to Circle Details)
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _openMembersWithBackToDetails(context),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: AppColor.primaryBlue.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Icon(Icons.people_outline_rounded, size: 13, color: AppColor.primaryBlue),
               ),
-              child: Icon(Icons.people_outline_rounded, size: 13, color: AppColor.primaryBlue),
-            ),
-            const SizedBox(width: 5),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${circle.membersCount}',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+              const SizedBox(width: 5),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${circle.membersCount}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                    ),
                   ),
-                ),
-                Text(
-                  'Members',
-                  style: TextStyle(fontSize: 9.5, color: metaColor),
-                ),
-              ],
-            ),
-          ],
+                  Text(
+                    'Members',
+                    style: TextStyle(fontSize: 9.5, color: metaColor),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
         const Spacer(),
 
@@ -305,12 +324,12 @@ class MyCircleCard extends StatelessWidget {
     );
   }
 
-  Widget _buildBottomRow(bool isDark) {
+  Widget _buildBottomRow(BuildContext context, bool isDark) {
     final nextMeetingText = circle.nextMeeting?.formattedDateTime ?? '25 Sep, 6:30 PM';
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _buildAvatarStack(isDark),
+        _buildAvatarStack(context, isDark),
         const SizedBox(width: 8),
         Expanded(
           child: Row(
@@ -353,52 +372,103 @@ class MyCircleCard extends StatelessWidget {
     );
   }
 
-  Widget _buildAvatarStack(bool isDark) {
-    final count = circle.membersCount > 4 ? circle.membersCount - 4 : 0;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (int i = 0; i < 4; i++)
-          Align(
-            widthFactor: 0.65,
-            child: Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isDark ? AppColor.darkSurface : Colors.white,
-                  width: 2,
+  Widget _buildAvatarStack(BuildContext context, bool isDark) {
+    final avatars = circle.memberAvatars.where((u) => u.trim().isNotEmpty).toList();
+    if (avatars.length < 4) {
+      for (final leader in circle.circleLeaders) {
+        if (leader.avatarUrl != null &&
+            leader.avatarUrl!.trim().isNotEmpty &&
+            !avatars.contains(leader.avatarUrl)) {
+          avatars.add(leader.avatarUrl!);
+        }
+      }
+      for (final leader in circle.regionalLeaders) {
+        if (leader.avatarUrl != null &&
+            leader.avatarUrl!.trim().isNotEmpty &&
+            !avatars.contains(leader.avatarUrl)) {
+          avatars.add(leader.avatarUrl!);
+        }
+      }
+    }
+
+    final totalCount = circle.membersCount > 0 ? circle.membersCount : avatars.length;
+    final displayCount = totalCount > 0 ? math.min(totalCount, 4) : 0;
+    final remainingCount = totalCount > displayCount ? totalCount - displayCount : 0;
+
+    if (displayCount == 0) {
+      return const SizedBox.shrink();
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _openMembersWithBackToDetails(context),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (int i = 0; i < displayCount; i++)
+            Align(
+              widthFactor: 0.65,
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isDark ? AppColor.darkSurface : Colors.white,
+                    width: 2,
+                  ),
+                  color: const Color(0xFFDBEAFE),
                 ),
-                color: const Color(0xFFDBEAFE),
+                child: i < avatars.length
+                    ? ClipOval(
+                        child: Image.network(
+                          avatars[i],
+                          width: 24,
+                          height: 24,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => const Center(
+                            child: Icon(
+                              Icons.person_rounded,
+                              size: 14,
+                              color: AppColor.primaryBlue,
+                            ),
+                          ),
+                        ),
+                      )
+                    : const Center(
+                        child: Icon(
+                          Icons.person_rounded,
+                          size: 14,
+                          color: AppColor.primaryBlue,
+                        ),
+                      ),
               ),
-              child: const Icon(Icons.person_rounded, size: 14, color: AppColor.primaryBlue),
             ),
-          ),
-        if (count > 0)
-          Align(
-            widthFactor: 0.65,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-              decoration: BoxDecoration(
-                color: isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: isDark ? AppColor.darkSurface : Colors.white,
-                  width: 1.5,
+          if (remainingCount > 0)
+            Align(
+              widthFactor: 0.65,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: isDark ? AppColor.darkSurface : Colors.white,
+                    width: 1.5,
+                  ),
                 ),
-              ),
-              child: Text(
-                '+$count',
-                style: const TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w500,
-                  color: AppColor.primaryBlue,
+                child: Text(
+                  '+$remainingCount',
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.primaryBlue,
+                  ),
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

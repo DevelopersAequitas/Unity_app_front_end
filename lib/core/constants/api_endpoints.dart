@@ -110,6 +110,10 @@ class ApiEndpoints {
   static String circleDetail(String id) => '/circles/$id';
   static String circlePackage(String circleId) => '/circles/$circleId/package';
   static String circleMembers(String id) => '/circles/$id/members';
+  static String circleLeaders(String circleId) =>
+      '/circles/$circleId/circle-leaders';
+  static String regionalLeaders(String circleId) =>
+      '/circles/$circleId/regional-leaders';
   static String circleOpenCategories(String circleId) =>
       '/circles/$circleId/open-categories';
   static String circleClosedCategories(String circleId) =>

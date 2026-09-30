@@ -88,7 +88,11 @@ class _EditBusinessInfoScreenState extends State<EditBusinessInfoScreen> {
 
     _selectedMainCategory = p.mainBusinessCategory ?? p.businessCategory;
     _selectedMainCategoryId = p.mainBusinessCategoryId ?? p.businessCategoryId;
-    _selectedSubCategory = p.businessSubCategory;
+    _selectedSubCategory = p.businessSubCategory ??
+        (p.mainBusinessCategory != null && p.businessCategory != p.mainBusinessCategory
+            ? p.businessCategory
+            : null);
+    _selectedSubCategoryId = p.businessCategoryId;
     _otherCategoryName = p.otherCategoryName;
     _isOtherCategory = p.isOtherCategory;
   }
@@ -186,6 +190,7 @@ class _EditBusinessInfoScreenState extends State<EditBusinessInfoScreen> {
       'business_keywords': _businessKeywords,
       // Categories matching updated backend:
       'business_type': _selectedMainCategory,
+      'main_business_category': _selectedMainCategory,
       'main_business_category_id': _selectedMainCategoryId,
       'business_category_id': _isOtherCategory
           ? null
@@ -193,6 +198,12 @@ class _EditBusinessInfoScreenState extends State<EditBusinessInfoScreen> {
               ? null
               : _selectedSubCategoryId),
       'business_sub_category': subCategoryValue,
+      'business_subcategory': subCategoryValue,
+      'business_subcategory_id': _isOtherCategory
+          ? null
+          : (_selectedSubCategoryId == 'other' || _selectedSubCategoryId == -1
+              ? null
+              : _selectedSubCategoryId),
       'is_other_category': _isOtherCategory,
       'other_category_name': _isOtherCategory ? _otherCategoryName?.trim() : null,
       'custom_category_name': _isOtherCategory ? _otherCategoryName?.trim() : null,
@@ -205,7 +216,7 @@ class _EditBusinessInfoScreenState extends State<EditBusinessInfoScreen> {
                   'id': _selectedSubCategoryId,
                   'name': subCategoryValue,
                 }
-              : null),
+              : (subCategoryValue.isNotEmpty ? subCategoryValue : null)),
     };
 
     debugPrint('Submitting Business Info Payload: $payload');

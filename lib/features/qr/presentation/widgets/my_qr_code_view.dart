@@ -38,7 +38,8 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
 
   String? _effectiveCategory(ProfileEntity? p) {
     if (p == null) return null;
-    final ownCat = (p.isOtherCategory ? p.otherCategoryName : null) ??
+    final ownCat =
+        (p.isOtherCategory ? p.otherCategoryName : null) ??
         p.businessSubCategory ??
         p.otherCategoryName ??
         (p.categories.isNotEmpty
@@ -66,36 +67,22 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
 
   Future<Uint8List?> _captureCardPngBytes() async {
     try {
-      await WidgetsBinding.instance.endOfFrame;
-      await Future.delayed(const Duration(milliseconds: 100));
-
-      RenderRepaintBoundary? boundary =
+      final boundary =
           _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return null;
 
-      int attempts = 0;
-      while ((boundary == null || boundary.debugNeedsPaint) && attempts < 10) {
-        await Future.delayed(const Duration(milliseconds: 80));
-        boundary = _cardKey.currentContext?.findRenderObject()
-            as RenderRepaintBoundary?;
-        attempts++;
-      }
-
-      if (boundary == null || boundary.debugNeedsPaint) {
-        debugPrint(
-            '[MyQrCodeView] Repaint boundary unavailable or dirty after retries');
-        return null;
+      if (boundary.debugNeedsPaint) {
+        await WidgetsBinding.instance.endOfFrame;
       }
 
       ui.Image image;
       try {
         image = await boundary.toImage(pixelRatio: 2.5);
       } catch (e) {
-        debugPrint('[MyQrCodeView] 2.5x capture failed ($e), trying 2.0x');
         image = await boundary.toImage(pixelRatio: 2.0);
       }
 
-      final byteData =
-          await image.toByteData(format: ui.ImageByteFormat.png);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       return byteData?.buffer.asUint8List();
     } catch (e) {
       debugPrint('[MyQrCodeView] Error capturing QR card image: $e');
@@ -104,52 +91,61 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
   }
 
   Future<void> _shareCard(
-      ProfileEntity? profile, String code, String shareUrl) async {
+    ProfileEntity? profile,
+    String code,
+    String shareUrl,
+  ) async {
     if (_isSharing) return;
     setState(() => _isSharing = true);
 
     try {
+      File? shareFile;
+
+      // 1. Try capturing on-screen rendered card
       final pngBytes = await _captureCardPngBytes();
       if (pngBytes != null && pngBytes.isNotEmpty) {
         final tempDir = await getTemporaryDirectory();
-        final cleanId = (profile?.id ?? 'me')
-            .replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
+        final cleanId = (profile?.id ?? 'me').replaceAll(
+          RegExp(r'[^a-zA-Z0-9]'),
+          '_',
+        );
         final fileName =
             'peers_qr_${cleanId.isNotEmpty ? cleanId : 'me'}_${DateTime.now().millisecondsSinceEpoch}.png';
         final filePath = '${tempDir.path}/$fileName';
         final file = File(filePath);
         await file.writeAsBytes(pngBytes, flush: true);
-
         if (await file.exists() && await file.length() > 0) {
-          if (mounted) {
-            setState(() => _isSharing = false);
-          }
-          await InviteShareHelper.shareInvite(
-            code: code,
-            referralUrl: shareUrl,
-            displayName: profile?.displayName,
-            isOwn: true,
-            files: [
-              XFile(
-                filePath,
-                mimeType: 'image/png',
-                name: 'peers_qr_card.png',
-              ),
-            ],
-          );
-          return;
+          shareFile = file;
         }
       }
 
-      // Fallback if image capture is completely unavailable
+      // 2. Guaranteed fallback: Generate crisp QR card file directly
+      shareFile ??= await InviteShareHelper.generateQrCardFile(
+        code: code,
+        referralUrl: shareUrl,
+        displayName: profile?.displayName,
+      );
+
+      final files = (shareFile != null && await shareFile.exists())
+          ? [
+              XFile(
+                shareFile.path,
+                mimeType: 'image/png',
+                name: 'peers_qr_card.png',
+              ),
+            ]
+          : null;
+
       if (mounted) {
         setState(() => _isSharing = false);
       }
+
       await InviteShareHelper.shareInvite(
         code: code,
         referralUrl: shareUrl,
         displayName: profile?.displayName,
         isOwn: true,
+        files: files,
       );
     } catch (e) {
       debugPrint('[MyQrCodeView] Error sharing QR card: $e');
@@ -199,7 +195,10 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
       if (company.isNotEmpty) company,
     ].join(' • ');
     final cityName =
-        profile?.city?.name ?? profile?.city?.formattedLocation ?? profile?.businessCity ?? '';
+        profile?.city?.name ??
+        profile?.city?.formattedLocation ??
+        profile?.businessCity ??
+        '';
     final stateName = profile?.state ?? '';
     final locationText = [
       if (cityName.isNotEmpty) cityName,
@@ -259,7 +258,9 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
                             style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w500,
-                              color: isDark ? Colors.white : AppColor.lightTextPrimary,
+                              color: isDark
+                                  ? Colors.white
+                                  : AppColor.lightTextPrimary,
                               letterSpacing: 0.3,
                             ),
                             maxLines: 1,
@@ -298,13 +299,20 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
                             blendMode: BlendMode.srcIn,
                             shaderCallback: (bounds) =>
                                 AppColor.brandGradient.createShader(bounds),
-                            child: const Icon(Icons.sell_outlined, size: 10, color: Colors.white),
+                            child: const Icon(
+                              Icons.sell_outlined,
+                              size: 10,
+                              color: Colors.white,
+                            ),
                           ),
                           const SizedBox(width: 3.5),
                           Flexible(
                             child: AppGradientText(
                               category,
-                              style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w500),
+                              style: const TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w500,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -316,7 +324,11 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
                       const SizedBox(height: 3),
                       Row(
                         children: [
-                          const Icon(Icons.location_on_outlined, size: 11, color: AppColor.lightTextTertiary),
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 11,
+                            color: AppColor.lightTextTertiary,
+                          ),
                           const SizedBox(width: 3),
                           Flexible(
                             child: Text(
@@ -324,7 +336,9 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w500,
-                                color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+                                color: isDark
+                                    ? AppColor.darkTextSecondary
+                                    : AppColor.lightTextSecondary,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -340,7 +354,11 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
           ),
           if (profile != null) ...[
             const SizedBox(height: 10),
-            const Divider(height: 1, thickness: 0.7, color: AppColor.lightBorder),
+            const Divider(
+              height: 1,
+              thickness: 0.7,
+              color: AppColor.lightBorder,
+            ),
             const SizedBox(height: 8),
             _buildMetrics(profile),
           ],
@@ -350,20 +368,22 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
           _buildQrCode(shareUrl),
           const SizedBox(height: 8),
           Text(
-            'SCAN TO REGISTER & CONNECT',
+            'SCAN TO CONNECT & VIEW PROFILE',
             style: AppTypography.labelSmall.copyWith(
               color: AppColor.primaryBlue,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
               letterSpacing: 0.6,
             ),
           ),
           const SizedBox(height: 3),
           Text(
-            'Join using my code to get 7 days full access of Peers Global',
+            'Scan with Peers QR in-app to view profile, or join using invite code',
             style: AppTypography.bodySmall.copyWith(
               fontSize: 10.5,
               fontWeight: FontWeight.w500,
-              color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+              color: isDark
+                  ? AppColor.darkTextSecondary
+                  : AppColor.lightTextSecondary,
             ),
             textAlign: TextAlign.center,
           ),
@@ -398,16 +418,46 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
   Widget _buildMetrics(ProfileEntity p) {
     return Row(
       children: [
-        Expanded(child: _metricItem('Impact', p.lifeImpactedCount.toString(), const Color(0xFF10B981))),
+        Expanded(
+          child: _metricItem(
+            'Impact',
+            p.lifeImpactedCount.toString(),
+            const Color(0xFF10B981),
+          ),
+        ),
         _metricDivider(),
-        Expanded(child: _metricItem('Meetings', p.p2pMeetingsCount.toString(), const Color(0xFF3B82F6))),
+        Expanded(
+          child: _metricItem(
+            'Meetings',
+            p.p2pMeetingsCount.toString(),
+            const Color(0xFF3B82F6),
+          ),
+        ),
         _metricDivider(),
-        Expanded(child: _metricItem('Referrals', p.referralsCount.toString(), const Color(0xFFF59E0B))),
+        Expanded(
+          child: _metricItem(
+            'Referrals',
+            p.referralsCount.toString(),
+            const Color(0xFFF59E0B),
+          ),
+        ),
         _metricDivider(),
-        Expanded(child: _metricItem('Deals', p.businessDealsCount.toString(), const Color(0xFF8B5CF6))),
+        Expanded(
+          child: _metricItem(
+            'Deals',
+            p.businessDealsCount.toString(),
+            const Color(0xFF8B5CF6),
+          ),
+        ),
         if (p.badgesCount > 0) ...[
           _metricDivider(),
-          Expanded(child: _metricItem('Badges', p.badgesCount.toString(), const Color(0xFFEC4899))),
+          Expanded(
+            child: _metricItem(
+              'Badges',
+              p.badgesCount.toString(),
+              const Color(0xFFEC4899),
+            ),
+          ),
         ],
       ],
     );
@@ -417,7 +467,14 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(value, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: color)),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+            color: color,
+          ),
+        ),
         const SizedBox(height: 1.5),
         Text(
           label.toUpperCase(),
@@ -435,54 +492,71 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
   }
 
   Widget _metricDivider() {
-    return Container(width: 1, height: 20, margin: const EdgeInsets.symmetric(horizontal: 2), color: AppColor.lightBorder);
+    return Container(
+      width: 1,
+      height: 20,
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+      color: AppColor.lightBorder,
+    );
   }
 
   Widget _buildQrCode(String shareUrl) {
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColor.lightBorder),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          ShaderMask(
-            shaderCallback: (bounds) => AppColor.brandGradient.createShader(bounds),
-            blendMode: BlendMode.srcIn,
-            child: QrImageView(
-              data: shareUrl,
-              version: QrVersions.auto,
-              errorCorrectionLevel: QrErrorCorrectLevel.H,
-              size: 155.0,
-              padding: EdgeInsets.zero,
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        ShaderMask(
+          shaderCallback: (bounds) =>
+              AppColor.brandGradient.createShader(bounds),
+          blendMode: BlendMode.srcIn,
+          child: QrImageView(
+            data: shareUrl,
+            version: QrVersions.auto,
+            errorCorrectionLevel: QrErrorCorrectLevel.H,
+            size: 240.0,
+            padding: const EdgeInsets.all(6),
+            eyeStyle: const QrEyeStyle(
+              eyeShape: QrEyeShape.square,
+              color: Colors.black,
+            ),
+            dataModuleStyle: const QrDataModuleStyle(
+              dataModuleShape: QrDataModuleShape.circle,
+              color: Colors.black,
             ),
           ),
-          Container(
-            width: 36,
-            height: 36,
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: AppColor.primaryBlue.withValues(alpha: 0.25),
-                width: 1,
+        ),
+        Container(
+          width: 52,
+          height: 52,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: AppColor.primaryBlue.withValues(alpha: 0.25),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 4,
-                  offset: const Offset(0, 1),
-                ),
-              ],
-            ),
-            child: Image.asset('assets/images/icon-bg.png', fit: BoxFit.contain),
+            ],
           ),
-        ],
-      ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: ShaderMask(
+              shaderCallback: (bounds) =>
+                  AppColor.brandGradient.createShader(bounds),
+              blendMode: BlendMode.srcIn,
+              child: Image.asset(
+                'assets/images/icon-bg.png',
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -492,20 +566,30 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
         Expanded(
           flex: 2,
           child: ElevatedButton.icon(
-            onPressed: _isSharing ? null : () => _shareCard(profile, code, shareUrl),
+            onPressed: _isSharing
+                ? null
+                : () => _shareCard(profile, code, shareUrl),
             icon: _isSharing
                 ? const SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
                   )
                 : const Icon(Icons.share_rounded, size: 18),
-            label: const Text('Share Card', style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13)),
+            label: const Text(
+              'Share Card',
+              style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+            ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColor.primaryBlue,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
           ),
         ),
@@ -514,12 +598,17 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
           child: OutlinedButton.icon(
             onPressed: () => _copyLink(shareUrl),
             icon: const Icon(Icons.link_rounded, size: 16),
-            label: const Text('Link', style: TextStyle(fontWeight: FontWeight.w500, fontSize: 12)),
+            label: const Text(
+              'Link',
+              style: TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
+            ),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColor.primaryBlue,
               side: const BorderSide(color: AppColor.primaryBlue, width: 0.8),
               padding: const EdgeInsets.symmetric(vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
           ),
         ),
@@ -529,12 +618,17 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
             child: OutlinedButton.icon(
               onPressed: () => _copyCode(code),
               icon: const Icon(Icons.copy_rounded, size: 16),
-              label: const Text('Code', style: TextStyle(fontWeight: FontWeight.w500, fontSize: 12)),
+              label: const Text(
+                'Code',
+                style: TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
+              ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColor.primaryBlue,
                 side: const BorderSide(color: AppColor.primaryBlue, width: 0.8),
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             ),
           ),

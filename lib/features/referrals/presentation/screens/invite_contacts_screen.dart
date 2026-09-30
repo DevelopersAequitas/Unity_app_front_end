@@ -23,11 +23,12 @@ class InviteContactsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (ctx) => ContactInvitationsBloc(
-        sendContactInvitationsUseCase: ctx.read<SendContactInvitationsUseCase>(),
-        getContactInvitationHistoryUseCase:
-            ctx.read<GetContactInvitationHistoryUseCase>(),
-        getContactInvitationStatsUseCase:
-            ctx.read<GetContactInvitationStatsUseCase>(),
+        sendContactInvitationsUseCase: ctx
+            .read<SendContactInvitationsUseCase>(),
+        getContactInvitationHistoryUseCase: ctx
+            .read<GetContactInvitationHistoryUseCase>(),
+        getContactInvitationStatsUseCase: ctx
+            .read<GetContactInvitationStatsUseCase>(),
       )..add(const LoadDeviceContactsEvent()),
       child: const _InviteContactsView(),
     );
@@ -44,7 +45,6 @@ class _InviteContactsView extends StatefulWidget {
 class _InviteContactsViewState extends State<_InviteContactsView> {
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _messageController = TextEditingController();
-  bool _isEditingMessage = false;
 
   @override
   void initState() {
@@ -63,7 +63,10 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
   void _initDefaultMessage() {
     final profile = context.read<ProfileBloc>().state.profile;
     final code = InviteShareHelper.resolveReferralCode(profile: profile);
-    final link = InviteShareHelper.getReferralUrl(code, fallbackId: profile?.id);
+    final link = InviteShareHelper.getReferralUrl(
+      code,
+      fallbackId: profile?.id,
+    );
     _messageController.text = InviteShareHelper.getShareMessage(
       code: code,
       referralUrl: link,
@@ -73,9 +76,9 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
   }
 
   void _onSearchChanged() {
-    context
-        .read<ContactInvitationsBloc>()
-        .add(SearchContactsEvent(_searchController.text));
+    context.read<ContactInvitationsBloc>().add(
+      SearchContactsEvent(_searchController.text),
+    );
   }
 
   @override
@@ -98,21 +101,24 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
     final profile = context.read<ProfileBloc>().state.profile;
     final userId = profile?.userId ?? profile?.id;
     final code = InviteShareHelper.resolveReferralCode(profile: profile);
-    final link = InviteShareHelper.getReferralUrl(code, fallbackId: profile?.id);
+    final link = InviteShareHelper.getReferralUrl(
+      code,
+      fallbackId: profile?.id,
+    );
 
     context.read<ContactInvitationsBloc>().add(
-          SendContactInvitationsEvent(
-            userId: userId,
-            invitationMessage: _messageController.text.trim().isNotEmpty
-                ? _messageController.text.trim()
-                : InviteShareHelper.getShareMessage(
-                    code: code,
-                    referralUrl: link,
-                    displayName: profile?.displayName,
-                    isOwn: true,
-                  ),
-          ),
-        );
+      SendContactInvitationsEvent(
+        userId: userId,
+        invitationMessage: _messageController.text.trim().isNotEmpty
+            ? _messageController.text.trim()
+            : InviteShareHelper.getShareMessage(
+                code: code,
+                referralUrl: link,
+                displayName: profile?.displayName,
+                isOwn: true,
+              ),
+      ),
+    );
   }
 
   void _showResultDialog(ContactInvitationResultEntity result) {
@@ -190,7 +196,11 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
                     color: AppColor.success,
                   ),
                   if (result.totalFailed > 0) ...[
-                    Container(width: 1, height: 30, color: AppColor.lightBorder),
+                    Container(
+                      width: 1,
+                      height: 30,
+                      color: AppColor.lightBorder,
+                    ),
                     _ResultStatChip(
                       label: 'Failed',
                       value: result.totalFailed.toString(),
@@ -277,7 +287,10 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
           actions: [
             IconButton(
               tooltip: 'Invitation History',
-              icon: const Icon(Icons.history_rounded, color: AppColor.textPrimary),
+              icon: const Icon(
+                Icons.history_rounded,
+                color: AppColor.textPrimary,
+              ),
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
@@ -398,72 +411,179 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
                   color: AppColor.textPrimary,
                 ),
               ),
-              const Spacer(),
-              InkWell(
-                onTap: () {
-                  setState(() {
-                    _isEditingMessage = !_isEditingMessage;
-                  });
-                },
-                borderRadius: BorderRadius.circular(6),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text(
+                  _messageController.text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColor.textSecondary,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => _showFullMessageBottomSheet(context),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _isEditingMessage ? Icons.check_rounded : Icons.edit_rounded,
-                        size: 14,
-                        color: AppColor.primary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _isEditingMessage ? 'Done' : 'Edit',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColor.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Text(
+                    'Read more',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColor.primaryBlue,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          if (_isEditingMessage)
-            TextField(
-              controller: _messageController,
-              maxLines: 3,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColor.textPrimary,
-              ),
-              decoration: InputDecoration(
-                isDense: true,
-                contentPadding: const EdgeInsets.all(10),
-                hintText: 'Enter custom invitation message...',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppColor.lightBorder),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppColor.primary),
-                ),
-              ),
-            )
-          else
-            Text(
-              _messageController.text,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColor.textSecondary,
-                height: 1.3,
-              ),
-            ),
         ],
       ),
+    );
+  }
+
+  void _showFullMessageBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.75,
+          ),
+          decoration: BoxDecoration(
+            color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 12),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white24 : AppColor.lightBorder,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: const Color(
+                            0xFF25D366,
+                          ).withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.chat_bubble_rounded,
+                          color: Color(0xFF25D366),
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'WhatsApp Invitation Message',
+                        style: AppTypography.titleMedium.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: isDark
+                              ? Colors.white
+                              : AppColor.lightTextPrimary,
+                        ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: isDark
+                              ? Colors.white70
+                              : AppColor.lightTextSecondary,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFF1E222D)
+                            : const Color(0xFFE7FCE8).withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: const Color(
+                            0xFF25D366,
+                          ).withValues(alpha: 0.25),
+                          width: 1,
+                        ),
+                      ),
+                      child: SelectableText(
+                        _messageController.text,
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF1F2937),
+                          height: 1.5,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: ElevatedButton.icon(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.primaryBlue,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(Icons.check_rounded, size: 18),
+                      label: const Text(
+                        'Close Preview',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -480,7 +600,9 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
             children: [
               TextField(
                 controller: _searchController,
-                style: AppTypography.bodyMedium.copyWith(color: AppColor.textPrimary),
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColor.textPrimary,
+                ),
                 decoration: InputDecoration(
                   hintText: 'Search contacts by name or number...',
                   hintStyle: AppTypography.bodyMedium.copyWith(
@@ -501,8 +623,10 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
                       : null,
                   filled: true,
                   fillColor: AppColor.lightSurface,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: const BorderSide(color: AppColor.lightBorder),
@@ -525,12 +649,15 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
                         ? null
                         : () {
                             context.read<ContactInvitationsBloc>().add(
-                                  SelectAllContactsEvent(!isAllSelected),
-                                );
+                              SelectAllContactsEvent(!isAllSelected),
+                            );
                           },
                     borderRadius: BorderRadius.circular(6),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 4,
+                        horizontal: 4,
+                      ),
                       child: Row(
                         children: [
                           SizedBox(
@@ -545,8 +672,12 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
                               onChanged: state.filteredContacts.isEmpty
                                   ? null
                                   : (val) {
-                                      context.read<ContactInvitationsBloc>().add(
-                                            SelectAllContactsEvent(val ?? false),
+                                      context
+                                          .read<ContactInvitationsBloc>()
+                                          .add(
+                                            SelectAllContactsEvent(
+                                              val ?? false,
+                                            ),
                                           );
                                     },
                             ),
@@ -565,8 +696,10 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
                   ),
                   const Spacer(),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: selectedCount > 0
                           ? AppColor.primary.withValues(alpha: 0.12)
@@ -646,11 +779,14 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
                   const SizedBox(height: 20),
                   ElevatedButton.icon(
                     onPressed: () {
-                      context
-                          .read<ContactInvitationsBloc>()
-                          .add(const LoadDeviceContactsEvent());
+                      context.read<ContactInvitationsBloc>().add(
+                        const LoadDeviceContactsEvent(),
+                      );
                     },
-                    icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                    icon: const Icon(
+                      Icons.refresh_rounded,
+                      color: Colors.white,
+                    ),
                     label: const Text('Grant & Load Contacts'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColor.primary,
@@ -694,25 +830,21 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
         return ListView.separated(
           itemCount: list.length,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          separatorBuilder: (_, _) => const Divider(
-            height: 1,
-            color: AppColor.lightBorder,
-            indent: 64,
-          ),
+          separatorBuilder: (_, _) =>
+              const Divider(height: 1, color: AppColor.lightBorder, indent: 64),
           itemBuilder: (context, index) {
             final contact = list[index];
             final isSelected = state.selectedContactIds.contains(contact.id);
 
             return InkWell(
               onTap: () {
-                context
-                    .read<ContactInvitationsBloc>()
-                    .add(ToggleContactSelectionEvent(contact.id));
+                context.read<ContactInvitationsBloc>().add(
+                  ToggleContactSelectionEvent(contact.id),
+                );
               },
               borderRadius: BorderRadius.circular(12),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                 child: Row(
                   children: [
                     CircleAvatar(
@@ -756,7 +888,9 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
                             Text(
                               contact.email!,
                               style: AppTypography.labelSmall.copyWith(
-                                color: AppColor.textSecondary.withValues(alpha: 0.7),
+                                color: AppColor.textSecondary.withValues(
+                                  alpha: 0.7,
+                                ),
                               ),
                             ),
                           ],
@@ -770,9 +904,9 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
                         borderRadius: BorderRadius.circular(4),
                       ),
                       onChanged: (_) {
-                        context
-                            .read<ContactInvitationsBloc>()
-                            .add(ToggleContactSelectionEvent(contact.id));
+                        context.read<ContactInvitationsBloc>().add(
+                          ToggleContactSelectionEvent(contact.id),
+                        );
                       },
                     ),
                   ],

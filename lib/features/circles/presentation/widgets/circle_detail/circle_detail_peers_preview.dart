@@ -15,10 +15,17 @@ import '../../../domain/entities/circle_entity.dart';
 import '../../../domain/entities/circle_member_entity.dart';
 import '../../../domain/usecases/get_circle_members_usecase.dart';
 
+import '../../../../../core/widgets/app_highlight_wrapper.dart';
+
 class CircleDetailPeersPreview extends StatefulWidget {
   final CircleEntity circle;
+  final bool isHighlighted;
 
-  const CircleDetailPeersPreview({super.key, required this.circle});
+  const CircleDetailPeersPreview({
+    super.key,
+    required this.circle,
+    this.isHighlighted = false,
+  });
 
   @override
   State<CircleDetailPeersPreview> createState() => _CircleDetailPeersPreviewState();
@@ -133,33 +140,40 @@ class _CircleDetailPeersPreviewState extends State<CircleDetailPeersPreview> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Text(
-                    'Circle Peers',
-                    style: AppTypography.labelSmall.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: primaryText,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                    decoration: BoxDecoration(
-                      color: isDark ? AppColor.darkSurfaceSubtle : AppColor.badgeBlueBg,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '$count',
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        color: AppColor.primaryBlue,
+              AppHighlightWrapper(
+                isHighlighted: widget.isHighlighted,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Circle Peers',
+                        style: AppTypography.labelSmall.copyWith(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: primaryText,
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                        decoration: BoxDecoration(
+                          color: isDark ? AppColor.darkSurfaceSubtle : AppColor.badgeBlueBg,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '$count',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                            color: AppColor.primaryBlue,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
               InkWell(
                 onTap: () {

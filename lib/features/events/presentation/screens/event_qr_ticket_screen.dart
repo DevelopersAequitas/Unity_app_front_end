@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/constants/app_environment.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
@@ -119,6 +120,8 @@ class _EventQrTicketScreenState extends State<EventQrTicketScreen> {
     buffer.writeln();
     buffer.writeln('👉 Tap to view event details & register on ${AppEnvironment.appName}:');
     buffer.writeln(link);
+    buffer.writeln();
+    buffer.writeln(InviteShareHelper.getInviteFooter());
     final shareText = buffer.toString().trim();
 
     try {

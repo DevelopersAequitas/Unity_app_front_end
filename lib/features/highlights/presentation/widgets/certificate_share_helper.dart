@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/app_environment.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 
 class CertificateShareHelper {
@@ -133,8 +134,9 @@ class CertificateShareHelper {
     num? percentage,
   }) async {
     final normalizedUrl = normalizeUrl(certificateUrl);
+    final footer = InviteShareHelper.getInviteFooter();
     final text =
-        '🏆 I have successfully earned the $title ($tier) on ${AppEnvironment.appName}!\n\nScore: ${score ?? 0}/100 (${percentage ?? 0}%)\n\nView Certificate: $normalizedUrl';
+        '🏆 I have successfully earned the $title ($tier) on ${AppEnvironment.appName}!\n\nScore: ${score ?? 0}/100 (${percentage ?? 0}%)\n\nView Certificate: $normalizedUrl\n\n$footer';
 
     if (normalizedUrl.isEmpty) {
       SharePlus.instance.share(

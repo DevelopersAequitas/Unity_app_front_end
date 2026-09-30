@@ -1,46 +1,290 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../core/events/peers_event_bus.dart';
 import '../../../../../core/router/app_router.dart';
 import '../../../../../core/theme/app_color.dart';
 import '../../../../../core/theme/app_typography.dart';
-import '../../../../../core/widgets/app_avatar.dart';
+import '../../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../../peers/presentation/bloc/peers_bloc.dart';
+import '../../../../peers/presentation/bloc/peers_event.dart';
+import '../../../../peers/presentation/widgets/peer_card.dart';
+import '../../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../domain/entities/circle_entity.dart';
 import '../../../domain/entities/circle_leader_entity.dart';
+import '../../../domain/usecases/get_circle_leaders_usecase.dart';
+import '../../../domain/usecases/get_regional_leaders_usecase.dart';
 
-class CircleDetailLeadership extends StatelessWidget {
+class CircleDetailLeadership extends StatefulWidget {
   final CircleEntity circle;
 
   const CircleDetailLeadership({super.key, required this.circle});
 
   @override
+  State<CircleDetailLeadership> createState() => _CircleDetailLeadershipState();
+}
+
+class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
+  List<CircleLeaderEntity> _circleLeaders = [];
+  List<CircleLeaderEntity> _regionalLeaders = [];
+  StreamSubscription<PeerBusEvent>? _busSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _circleLeaders = List.from(widget.circle.circleLeaders);
+    _regionalLeaders = List.from(widget.circle.regionalLeaders);
+    _fetchLeaders();
+    _setupBusSubscription();
+  }
+
+  void _setupBusSubscription() {
+    _busSubscription = PeersEventBus.instance.stream.listen((event) {
+      if (!mounted) return;
+      if (event is PeerConnectionRequestedEvent) {
+        _updatePeerStatus(
+          event.peerId,
+          connectionStatus: 'pending',
+          isRequested: true,
+          isConnected: false,
+        );
+      } else if (event is PeerConnectionAcceptedEvent) {
+        _updatePeerStatus(
+          event.peerId,
+          connectionStatus: 'connected',
+          isRequested: false,
+          isConnected: true,
+        );
+      } else if (event is PeerConnectionDeclinedEvent) {
+        _updatePeerStatus(
+          event.peerId,
+          connectionStatus: 'none',
+          isRequested: false,
+          isConnected: false,
+        );
+      } else if (event is PeerConnectionCancelledEvent) {
+        _updatePeerStatus(
+          event.peerId,
+          connectionStatus: 'none',
+          isRequested: false,
+          isConnected: false,
+        );
+      } else if (event is PeerFollowToggledEvent) {
+        _updatePeerFollow(event.peerId, event.isFollowing);
+      } else if (event is PeerBookmarkToggledEvent) {
+        _updatePeerBookmark(event.peerId, event.isBookmarked);
+      }
+    });
+  }
+
+  void _updatePeerStatus(
+    String peerId, {
+    required String connectionStatus,
+    required bool isRequested,
+    required bool isConnected,
+  }) {
+    setState(() {
+      _circleLeaders = _circleLeaders.map((l) {
+        if (l.id == peerId || l.userId == peerId) {
+          return l.copyWith(
+            connectionStatus: connectionStatus,
+            isRequested: isRequested,
+            isConnected: isConnected,
+          );
+        }
+        return l;
+      }).toList();
+
+      _regionalLeaders = _regionalLeaders.map((l) {
+        if (l.id == peerId || l.userId == peerId) {
+          return l.copyWith(
+            connectionStatus: connectionStatus,
+            isRequested: isRequested,
+            isConnected: isConnected,
+          );
+        }
+        return l;
+      }).toList();
+    });
+  }
+
+  void _updatePeerFollow(String peerId, bool isFollowing) {
+    setState(() {
+      _circleLeaders = _circleLeaders.map((l) {
+        if (l.id == peerId || l.userId == peerId) {
+          return l.copyWith(isFollowing: isFollowing);
+        }
+        return l;
+      }).toList();
+
+      _regionalLeaders = _regionalLeaders.map((l) {
+        if (l.id == peerId || l.userId == peerId) {
+          return l.copyWith(isFollowing: isFollowing);
+        }
+        return l;
+      }).toList();
+    });
+  }
+
+  void _updatePeerBookmark(String peerId, bool isBookmarked) {
+    setState(() {
+      _circleLeaders = _circleLeaders.map((l) {
+        if (l.id == peerId || l.userId == peerId) {
+          return l.copyWith(isBookmark: isBookmarked);
+        }
+        return l;
+      }).toList();
+
+      _regionalLeaders = _regionalLeaders.map((l) {
+        if (l.id == peerId || l.userId == peerId) {
+          return l.copyWith(isBookmark: isBookmarked);
+        }
+        return l;
+      }).toList();
+    });
+  }
+
+  @override
+  void dispose() {
+    _busSubscription?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant CircleDetailLeadership oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.circle.id != widget.circle.id) {
+      _circleLeaders = List.from(widget.circle.circleLeaders);
+      _regionalLeaders = List.from(widget.circle.regionalLeaders);
+      _fetchLeaders();
+    }
+  }
+
+  Future<void> _fetchLeaders() async {
+    if (!mounted) return;
+    try {
+      final circleLeadersUseCase = context.read<GetCircleLeadersUseCase>();
+      final regionalLeadersUseCase = context.read<GetRegionalLeadersUseCase>();
+
+      final results = await Future.wait([
+        circleLeadersUseCase(widget.circle.id).catchError((_) => <CircleLeaderEntity>[]),
+        regionalLeadersUseCase(widget.circle.id).catchError((_) => <CircleLeaderEntity>[]),
+      ]);
+
+      if (!mounted) return;
+      setState(() {
+        if (results[0].isNotEmpty || _circleLeaders.isEmpty) {
+          _circleLeaders = results[0];
+        }
+        if (results[1].isNotEmpty || _regionalLeaders.isEmpty) {
+          _regionalLeaders = results[1];
+        }
+      });
+    } catch (_) {
+      // Keep existing circle leaders if fetch fails
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColor.darkSurface : Colors.white;
-    final borderColor = isDark
-        ? AppColor.darkBorder
-        : const Color(0xFFE5E7EB);
+    final borderColor = isDark ? AppColor.darkBorder : const Color(0xFFE5E7EB);
 
-    final circleLeaders = circle.circleLeaders;
-    final regionalLeaders = circle.regionalLeaders;
+    final profileState = context.watch<ProfileBloc>().state;
+    final authState = context.watch<AuthBloc>().state;
+    final currentUserId = profileState.profile?.id ?? authState.user?.id;
 
-    final hasStructuredLeaders = circleLeaders.isNotEmpty || regionalLeaders.isNotEmpty;
-    final fallbackLeaders = !hasStructuredLeaders ? circle.leadership : const <CircleLeaderEntity>[];
+    final hasStructuredLeaders = _circleLeaders.isNotEmpty || _regionalLeaders.isNotEmpty;
+    final fallbackLeaders = !hasStructuredLeaders ? widget.circle.leadership : const <CircleLeaderEntity>[];
 
     if (!hasStructuredLeaders && fallbackLeaders.isEmpty) {
       return const SizedBox.shrink();
     }
 
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 1st Separate Section: Circle Leaders
+        if (_circleLeaders.isNotEmpty) ...[
+          _buildSeparateSectionCard(
+            context: context,
+            title: 'Circle Leaders',
+            count: _circleLeaders.length,
+            icon: Icons.stars_rounded,
+            accentColor: AppColor.primaryBlue,
+            leaders: _circleLeaders,
+            currentUserId: currentUserId,
+            isRegional: false,
+            isDark: isDark,
+            cardBg: cardBg,
+            borderColor: borderColor,
+          ),
+          if (_regionalLeaders.isNotEmpty) const SizedBox(height: 14),
+        ],
+
+        // 2nd Separate Section: Regional Leaders
+        if (_regionalLeaders.isNotEmpty) ...[
+          _buildSeparateSectionCard(
+            context: context,
+            title: 'Regional Leaders',
+            count: _regionalLeaders.length,
+            icon: Icons.public_rounded,
+            accentColor: const Color(0xFFD97706),
+            leaders: _regionalLeaders,
+            currentUserId: currentUserId,
+            isRegional: true,
+            isDark: isDark,
+            cardBg: cardBg,
+            borderColor: borderColor,
+          ),
+        ],
+
+        // 3rd: Fallback if only unstructured leaders exist
+        if (!hasStructuredLeaders && fallbackLeaders.isNotEmpty) ...[
+          _buildSeparateSectionCard(
+            context: context,
+            title: 'Circle Leaders',
+            count: fallbackLeaders.length,
+            icon: Icons.stars_rounded,
+            accentColor: AppColor.primaryBlue,
+            leaders: fallbackLeaders,
+            currentUserId: currentUserId,
+            isRegional: false,
+            isDark: isDark,
+            cardBg: cardBg,
+            borderColor: borderColor,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildSeparateSectionCard({
+    required BuildContext context,
+    required String title,
+    required int count,
+    required IconData icon,
+    required Color accentColor,
+    required List<CircleLeaderEntity> leaders,
+    required String? currentUserId,
+    required bool isRegional,
+    required bool isDark,
+    required Color cardBg,
+    required Color borderColor,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: cardBg,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: borderColor, width: 1),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-              blurRadius: 6,
+              blurRadius: 8,
               offset: const Offset(0, 2),
             ),
           ],
@@ -48,257 +292,191 @@ class CircleDetailLeadership extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Section Header
+            // Section Header Row
             Row(
               children: [
                 Container(
-                  width: 24,
-                  height: 24,
+                  width: 28,
+                  height: 28,
                   decoration: BoxDecoration(
-                    color: isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(6),
+                    color: accentColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Center(
-                    child: Icon(Icons.workspace_premium_outlined, size: 14, color: AppColor.primaryBlue),
+                  child: Center(
+                    child: Icon(
+                      icon,
+                      size: 16,
+                      color: accentColor,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 7),
-                Text(
-                  'Circle Leadership & Mentors',
-                  style: AppTypography.titleSmall.copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: AppTypography.titleSmall.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '$count',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: accentColor,
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
 
-            // 1. Circle Leaders (First)
-            if (circleLeaders.isNotEmpty) ...[
-              _buildSectionSubheader(
-                title: 'Circle Leaders',
-                count: circleLeaders.length,
-                isDark: isDark,
-                icon: Icons.stars_rounded,
-                accentColor: AppColor.primaryBlue,
+            // Vertical list of leader PeerCards with role above each
+            ...leaders.map(
+              (leader) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _buildLeaderPeerCard(
+                  context: context,
+                  leader: leader,
+                  currentUserId: currentUserId,
+                  isDark: isDark,
+                  isRegional: isRegional,
+                ),
               ),
-              const SizedBox(height: 6),
-              _buildLeaderHorizontalList(context, circleLeaders, isDark),
-              if (regionalLeaders.isNotEmpty) const SizedBox(height: 10),
-            ],
-
-            // 2. Regional Leaders (Second)
-            if (regionalLeaders.isNotEmpty) ...[
-              _buildSectionSubheader(
-                title: 'Regional Leaders',
-                count: regionalLeaders.length,
-                isDark: isDark,
-                icon: Icons.public_rounded,
-                accentColor: const Color(0xFFD97706),
-              ),
-              const SizedBox(height: 6),
-              _buildLeaderHorizontalList(context, regionalLeaders, isDark),
-            ],
-
-            // 3. Fallback if unstructured
-            if (!hasStructuredLeaders && fallbackLeaders.isNotEmpty) ...[
-              _buildLeaderHorizontalList(context, fallbackLeaders, isDark),
-            ],
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSectionSubheader({
-    required String title,
-    required int count,
+  Widget _buildLeaderPeerCard({
+    required BuildContext context,
+    required CircleLeaderEntity leader,
+    required String? currentUserId,
     required bool isDark,
-    required IconData icon,
-    required Color accentColor,
+    required bool isRegional,
   }) {
-    return Row(
-      children: [
-        Icon(icon, size: 12, color: accentColor),
-        const SizedBox(width: 4),
-        Text(
-          title,
-          style: AppTypography.labelSmall.copyWith(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-            color: isDark ? AppColor.darkTextSecondary : const Color(0xFF4B5563),
-          ),
-        ),
-        const SizedBox(width: 5),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-          decoration: BoxDecoration(
-            color: accentColor.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(
-            '$count',
-            style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w500, color: accentColor),
-          ),
-        ),
-      ],
-    );
-  }
+    final peer = leader.toPeerEntity();
+    final bool isCurrentUser = currentUserId != null &&
+        (currentUserId == leader.userId || currentUserId == leader.id);
 
-  Widget _buildLeaderHorizontalList(
-    BuildContext context,
-    List<CircleLeaderEntity> leaders,
-    bool isDark,
-  ) {
-    return SizedBox(
-      height: 78,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: leaders.length,
-        itemBuilder: (context, index) {
-          final leader = leaders[index];
-          return _buildCompactLeaderCard(context, leader, isDark);
-        },
-      ),
-    );
-  }
-
-  Widget _buildCompactLeaderCard(
-    BuildContext context,
-    CircleLeaderEntity leader,
-    bool isDark,
-  ) {
-    final isCircleLeader = leader.leaderType == 'circle';
-    final roleColor = isCircleLeader ? AppColor.primaryBlue : const Color(0xFFD97706);
-    final roleBg = isCircleLeader
-        ? (isDark ? AppColor.primaryBlue.withValues(alpha: 0.12) : const Color(0xFFEFF6FF))
-        : (isDark ? const Color(0xFFD97706).withValues(alpha: 0.12) : const Color(0xFFFFFBEB));
-    final roleBorder = isCircleLeader
-        ? (isDark ? AppColor.primaryBlue.withValues(alpha: 0.25) : const Color(0xFFDBEAFE))
-        : (isDark ? const Color(0xFFD97706).withValues(alpha: 0.25) : const Color(0xFFFDE68A));
-
-    final hasCompany = leader.companyName != null && leader.companyName!.trim().isNotEmpty;
-    final hasRegion = leader.region != null && leader.region!.trim().isNotEmpty;
-    final metaText = [
-      if (hasCompany) leader.companyName!.trim(),
-      if (hasRegion) leader.region!.trim(),
-    ].join(' • ');
+    final roleColor = isRegional ? const Color(0xFFD97706) : AppColor.primaryBlue;
+    final roleBg = isRegional
+        ? (isDark ? const Color(0xFFD97706).withValues(alpha: 0.14) : const Color(0xFFFFFBEB))
+        : (isDark ? AppColor.primaryBlue.withValues(alpha: 0.14) : const Color(0xFFEFF6FF));
+    final roleBorder = isRegional
+        ? (isDark ? const Color(0xFFD97706).withValues(alpha: 0.3) : const Color(0xFFFDE68A))
+        : (isDark ? AppColor.primaryBlue.withValues(alpha: 0.3) : const Color(0xFFDBEAFE));
 
     return Container(
-      width: 215,
-      margin: const EdgeInsets.only(right: 8),
       decoration: BoxDecoration(
         color: isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFF9FAFB),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isDark ? AppColor.darkBorder : const Color(0xFFE5E7EB),
           width: 0.8,
         ),
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: leader.id.isNotEmpty
-              ? () {
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.peerProfile,
-                    arguments: leader.id,
-                  );
-                }
-            : null,
-          borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // 1. Role name on TOP (Subtle pill badge, no green gradient)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                  decoration: BoxDecoration(
-                    color: roleBg,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: roleBorder, width: 0.6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 1. Role Name ABOVE the PeerCard
+          Padding(
+            padding: const EdgeInsets.only(left: 10, top: 8, right: 10, bottom: 2),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+              decoration: BoxDecoration(
+                color: roleBg,
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(color: roleBorder, width: 0.6),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isRegional ? Icons.public_rounded : Icons.stars_rounded,
+                    size: 11,
+                    color: roleColor,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        isCircleLeader ? Icons.stars_rounded : Icons.public_rounded,
-                        size: 9.5,
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      leader.effectiveRole.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
                         color: roleColor,
+                        letterSpacing: 0.3,
                       ),
-                      const SizedBox(width: 3),
-                      Flexible(
-                        child: Text(
-                          leader.effectiveRole,
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w500,
-                            color: roleColor,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 5),
-
-                // 2. Profile details: Avatar + Name + Company/Region
-                Row(
-                  children: [
-                    AppAvatar(
-                      imageUrl: leader.avatarUrl,
-                      name: leader.name,
-                      size: 28,
-                      showOnlineBadge: true,
-                      isOnline: leader.isOnline,
-                    ),
-                    const SizedBox(width: 7),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            leader.name,
-                            style: AppTypography.labelSmall.copyWith(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                              color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (metaText.isNotEmpty)
-                            Text(
-                              metaText,
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                color: isDark ? AppColor.darkTextSecondary : const Color(0xFF6B7280),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
+
+          // 2. PeerCard (same exact PeerCard used across the app)
+          PeerCard(
+            key: ValueKey('${isRegional ? 'regional' : 'circle'}_leader_${leader.id}_${leader.userId}'),
+            peer: peer,
+            isCurrentUser: isCurrentUser,
+            showBorder: false,
+            margin: EdgeInsets.zero,
+            onTap: () {
+              if (isCurrentUser) {
+                Navigator.pushNamed(context, AppRoutes.profile);
+              } else {
+                Navigator.pushNamed(
+                  context,
+                  AppRoutes.peerProfile,
+                  arguments: leader.userId ?? leader.id,
+                );
+              }
+            },
+            onConnect: isCurrentUser
+                ? null
+                : () {
+                    context.read<PeersBloc>().add(
+                          PeerConnectRequested(peer.id),
+                        );
+                  },
+            onFollow: isCurrentUser
+                ? null
+                : () {
+                    context.read<PeersBloc>().add(
+                          PeerFollowToggled(
+                            peerId: peer.id,
+                            isCurrentlyFollowing: peer.isFollowing,
+                          ),
+                        );
+                  },
+            onScheduleP2P: null,
+            onMessage: isCurrentUser ? () {} : null,
+            onBookmark: isCurrentUser
+                ? () {}
+                : () {
+                    context.read<PeersBloc>().add(
+                          PeerBookmarkToggled(
+                            peerId: peer.id,
+                            isCurrentlyBookmarked: peer.isBookmarked,
+                          ),
+                        );
+                  },
+          ),
+        ],
       ),
     );
   }
 }
-
-

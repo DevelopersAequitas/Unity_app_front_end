@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/primary_pill_button.dart';
@@ -131,6 +132,7 @@ class _WelcomeCreativeTemplateScreenState
 
   Future<void> _handleShare() async {
     if (_isExporting) return;
+    final profile = context.read<ProfileBloc>().state.profile;
     setState(() => _isExporting = true);
 
     try {
@@ -152,9 +154,15 @@ class _WelcomeCreativeTemplateScreenState
       await file.writeAsBytes(bytes);
 
       final customNote = _noteController.text.trim();
+      final refCode = profile?.referralCode?.trim();
+      final footer = InviteShareHelper.getInviteFooter(
+        referralCode: refCode,
+        fallbackId: profile?.id,
+      );
+
       final shareText = customNote.isNotEmpty
-          ? '$customNote\n\nConnect with us: https://peersunity.com\n\n#PeersGlobal #UnityPeer #Networking'
-          : 'Proud to be a member of Peers Global Unity network!\n\nConnect with us: https://peersunity.com\n\n#PeersGlobal #UnityPeer #Networking';
+          ? '$customNote\n\n#PeersGlobal #UnityPeer #Networking\n\n$footer'
+          : 'Proud to be a member of Peers Global Unity network!\n\n#PeersGlobal #UnityPeer #Networking\n\n$footer';
 
       await SharePlus.instance.share(
         ShareParams(

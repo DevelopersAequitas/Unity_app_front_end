@@ -3,92 +3,117 @@ import '../../../../core/theme/app_color.dart';
 import '../../../../core/router/app_router.dart';
 
 class ShortsAddVideoPrompt extends StatelessWidget {
+  final bool hasMyVideo;
   final VoidCallback onDismiss;
 
-  const ShortsAddVideoPrompt({super.key, required this.onDismiss});
+  const ShortsAddVideoPrompt({
+    super.key,
+    this.hasMyVideo = false,
+    required this.onDismiss,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E222D).withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white24, width: 0.8),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black54,
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(
-              gradient: AppColor.brandGradient,
-              shape: BoxShape.circle,
+    final title = hasMyVideo
+        ? 'Update your intro from here'
+        : 'Add your intro from here';
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        // Small bubble arrow pointing up towards the plus button
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: CustomPaint(
+            size: const Size(12, 6),
+            painter: _BubbleTrianglePainter(
+              color: const Color(0xFF1E222D).withValues(alpha: 0.96),
             ),
-            child: const Icon(Icons.videocam_rounded, color: Colors.white, size: 18),
           ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        GestureDetector(
+          onTap: () => Navigator.pushNamed(context, AppRoutes.editMediaPortfolio),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E222D).withValues(alpha: 0.96),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white24, width: 0.8),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black54,
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'Add Your Intro Video',
-                  style: TextStyle(
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    gradient: AppColor.brandGradient,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    hasMyVideo ? Icons.edit_rounded : Icons.videocam_rounded,
                     color: Colors.white,
-                    fontSize: 12.5,
+                    size: 13,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                SizedBox(height: 2),
-                Text(
-                  'Introduce yourself to get 10x more connections!',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w400,
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: onDismiss,
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    child: const Icon(
+                      Icons.close_rounded,
+                      color: Colors.white70,
+                      size: 15,
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: () => Navigator.pushNamed(context, AppRoutes.editMediaPortfolio),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                gradient: AppColor.brandGradient,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Text(
-                'Add Video',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.close_rounded, color: Colors.white60, size: 16),
-            onPressed: onDismiss,
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
+}
+
+class _BubbleTrianglePainter extends CustomPainter {
+  final Color color;
+
+  const _BubbleTrianglePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    final path = Path()
+      ..moveTo(0, size.height)
+      ..lineTo(size.width / 2, 0)
+      ..lineTo(size.width, size.height)
+      ..close();
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

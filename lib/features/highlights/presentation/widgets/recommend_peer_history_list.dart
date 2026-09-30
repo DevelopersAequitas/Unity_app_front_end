@@ -113,9 +113,9 @@ class RecommendPeerHistoryList extends StatelessWidget {
                       const SizedBox(height: 12),
                       _sectionTitle('CATEGORY & SPECIALIZATION', textSecondary),
                       if (item.mainCategoryName != null && item.mainCategoryName!.isNotEmpty)
-                        _detailRow('Main Business Category', item.mainCategoryName!, textPrimary, textSecondary),
+                        _detailRow('Industry / Interests', item.mainCategoryName!, textPrimary, textSecondary),
                       if (item.subCategoryName != null && item.subCategoryName!.isNotEmpty)
-                        _detailRow('Subcategory / Specialization', item.subCategoryName!, textPrimary, textSecondary),
+                        _detailRow('Business Category', item.subCategoryName!, textPrimary, textSecondary),
                       if ((item.mainCategoryName == null || item.mainCategoryName!.isEmpty) &&
                           item.peerCategory != null && item.peerCategory!.isNotEmpty)
                         _detailRow('Category', item.peerCategory!, textPrimary, textSecondary),

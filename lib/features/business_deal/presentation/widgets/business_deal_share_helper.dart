@@ -1,5 +1,6 @@
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/constants/app_environment.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../domain/entities/business_deal_entity.dart';
 
 class BusinessDealShareHelper {
@@ -34,6 +35,7 @@ class BusinessDealShareHelper {
     final peerName = deal.peerName;
     final subtitle = deal.subtitle;
     final formattedAmount = _formatAmount(deal.dealAmount);
+    final footer = InviteShareHelper.getInviteFooter();
 
     final buffer = StringBuffer();
     buffer.writeln('🤝 Business Deal $typeLabel $peerName');
@@ -53,8 +55,10 @@ class BusinessDealShareHelper {
       buffer.writeln('Shared by $currentUserName on ${AppEnvironment.appName}');
     }
     buffer.writeln('Connect & view on ${AppEnvironment.appName}: $link');
+    buffer.writeln();
+    buffer.writeln(footer);
 
-    final text = buffer.toString();
+    final text = buffer.toString().trim();
     final subject =
         'Business Deal ($formattedAmount) with $peerName on ${AppEnvironment.appName}';
 

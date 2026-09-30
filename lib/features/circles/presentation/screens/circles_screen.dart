@@ -32,7 +32,6 @@ class _CirclesScreenState extends State<CirclesScreen> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
-  Timer? _pollingTimer;
 
   @override
   void initState() {
@@ -41,19 +40,10 @@ class _CirclesScreenState extends State<CirclesScreen> {
     if (bloc.state.status == CirclesStatus.initial) {
       bloc.add(const CirclesFetchRequested());
     }
-    _startRealtimeSync();
-  }
-
-  void _startRealtimeSync() {
-    _pollingTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted) return;
-      context.read<CirclesBloc>().add(const CirclesRefreshRequested());
-    });
   }
 
   @override
   void dispose() {
-    _pollingTimer?.cancel();
     _scrollController.dispose();
     _searchController.dispose();
     super.dispose();

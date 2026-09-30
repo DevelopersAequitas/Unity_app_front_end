@@ -8,8 +8,11 @@ import '../constants/api_endpoints.dart';
 import '../network/dio_client.dart';
 import '../router/app_router.dart';
 import '../../features/auth/data/models/referral_validation_model.dart';
+import '../../features/auth/domain/entities/user_entity.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/events/domain/entities/event_entity.dart';
+import '../../features/profile/domain/entities/profile_entity.dart';
 import '../../features/profile/presentation/bloc/profile_bloc.dart';
 
 class DeepLinkService {
@@ -183,23 +186,43 @@ class DeepLinkService {
     final cleanId = id?.replaceAll('/', '').trim();
     final cleanType = type.toLowerCase().replaceAll('-', '_').trim();
 
+    final navContext = navigatorKey.currentContext ?? context;
+
     void safePush(String routeName, {Object? arguments}) {
       try {
-        Navigator.pushNamed(context, routeName, arguments: arguments);
+        Navigator.pushNamed(navContext, routeName, arguments: arguments);
       } catch (e) {
         debugPrint('[DeepLinkService] Navigation error for $routeName: $e');
       }
     }
 
     switch (cleanType) {
-      // 1. Home / Unity / Feed
       case 'home':
       case 'unity':
       case 'app_unity':
       case 'feed':
+        safePush(AppRoutes.home);
+        break;
+
       case 'post':
       case 'posts':
-        safePush(AppRoutes.home);
+        safePush(AppRoutes.home, arguments: cleanId);
+        break;
+
+      case 'intro':
+      case 'intros':
+      case 'short':
+      case 'shorts':
+      case 'intro_video':
+      case 'pitch_video':
+      case 'peer_intro':
+        final peerIdParam = uri.queryParameters['peer_id'] ??
+            uri.queryParameters['peerId'] ??
+            uri.queryParameters['user_id'];
+        safePush(AppRoutes.shorts, arguments: {
+          'videoId': cleanId,
+          'peerId': peerIdParam,
+        });
         break;
 
       // 2. Peers / Connections / Matches
@@ -609,35 +632,53 @@ class DeepLinkService {
       case 'invite':
       case 'join':
         try {
+          // 1. Check if user is currently logged in
+          bool isAuthenticated = false;
+          UserEntity? currentUser;
+          try {
+            final authState = context.read<AuthBloc>().state;
+            currentUser = authState.user;
+            isAuthenticated = authState is AuthAuthenticated ||
+                authState is AuthVerifySuccess ||
+                currentUser != null;
+          } catch (_) {}
+
           final token = await HiveCacheStore().get<String>(
             AppCacheBoxes.authBox,
             AppCacheKeys.authToken,
           );
+          final hasToken = token != null && token.trim().isNotEmpty;
+
           if (!context.mounted) return;
-          if (token != null && token.trim().isNotEmpty) {
+
+          if (isAuthenticated || hasToken) {
             final target =
                 (cleanId != null && cleanId.isNotEmpty) ? cleanId : ref;
             if (target != null && target.trim().isNotEmpty) {
               final trimmedTarget = target.trim();
-              final currentProfile = context.read<ProfileBloc>().state.profile;
-              final currentUserId =
-                  currentProfile?.id ?? context.read<AuthBloc>().state.user?.id;
-              final currentRefCode = currentProfile?.referralCode?.trim();
-              final dioClient = context.read<DioClient>();
+              ProfileEntity? currentProfile;
+              try {
+                currentProfile = context.read<ProfileBloc>().state.profile;
+              } catch (_) {}
 
-              // 1. Direct check: If referral code or id belongs to the current user, open own profile
+              final currentUserId =
+                  currentProfile?.id ?? currentUser?.id;
+              final currentRefCode = currentProfile?.referralCode?.trim();
+              final dioClient = DioClient();
+
+              // Direct check: If referral code or id belongs to the current user, open own profile
               if (trimmedTarget == currentUserId ||
                   (currentRefCode != null &&
                       currentRefCode.isNotEmpty &&
                       trimmedTarget.toLowerCase() ==
                           currentRefCode.toLowerCase())) {
                 debugPrint(
-                    '[DeepLinkService] Current user opened own referral link -> opening ProfileScreen');
+                    '[DeepLinkService] Current user scanned/opened own referral link -> opening ProfileScreen');
                 safePush(AppRoutes.profile);
                 return;
               }
 
-              // 2. Validate referral code to resolve to peer ID and verify ownership
+              // Validate referral code to resolve to peer ID and verify ownership
               String resolvedPeerId = trimmedTarget;
               try {
                 final res = await dioClient.dio.get(
@@ -674,9 +715,12 @@ class DeepLinkService {
             }
             debugPrint(
                 '[DeepLinkService] User is already signed in; no inviter peer id found in invite link.');
+            safePush(AppRoutes.peers);
             return;
           }
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('[DeepLinkService] Error handling invite link: $e');
+        }
         safePush(AppRoutes.register, arguments: ref);
         break;
 
@@ -687,35 +731,102 @@ class DeepLinkService {
     }
   }
 
-  /// Public handler for content scanned from QR code or barcode
+  /// Public handler for content scanned from QR code or barcode inside the app
   Future<void> handleScannedContent(
       String rawContent, BuildContext context) async {
     final trimmed = rawContent.trim();
     if (trimmed.isEmpty) return;
 
-    final uri = Uri.tryParse(trimmed);
-    if (uri != null && uri.hasScheme) {
-      await _handleUri(uri, context);
-      return;
+    debugPrint('[DeepLinkService] handleScannedContent: $trimmed');
+
+    // 1. Normalize candidates
+    String candidate = trimmed;
+    if (!candidate.contains('://') &&
+        (candidate.startsWith('http') ||
+            candidate.startsWith('peersunity.com') ||
+            candidate.startsWith('www.') ||
+            candidate.contains('/'))) {
+      candidate = 'https://$candidate';
     }
 
-    // Direct peer ID or referral code fallback
+    // 2. Extract code / id if it's a URL
+    String targetIdOrCode = trimmed;
+    final uri = Uri.tryParse(candidate);
+    if (uri != null) {
+      final refParam = uri.queryParameters['ref'] ??
+          uri.queryParameters['code'] ??
+          uri.queryParameters['id'] ??
+          uri.queryParameters['peer_id'] ??
+          uri.queryParameters['member_id'];
+      if (refParam != null && refParam.trim().isNotEmpty) {
+        targetIdOrCode = refParam.trim();
+      } else if (uri.pathSegments.isNotEmpty) {
+        final last = uri.pathSegments.last.trim();
+        final first = uri.pathSegments.first.trim().toLowerCase();
+        if (uri.pathSegments.length > 1 &&
+            (first == 'register' || first == 'invite' || first == 'join' || first == 'peer' || first == 'profile')) {
+          targetIdOrCode = uri.pathSegments[1].trim();
+        } else if (last.isNotEmpty && last != 'register' && last != 'invite' && last != 'join') {
+          targetIdOrCode = last;
+        }
+      }
+    }
+
+    final nav = navigatorKey.currentState ??
+        (context.mounted ? Navigator.of(context) : null);
+
+    // 3. Check if target belongs to the current user
     try {
-      final currentProfile = context.read<ProfileBloc>().state.profile;
+      final navContext = navigatorKey.currentContext ?? context;
+      ProfileEntity? currentProfile;
+      try {
+        currentProfile = navContext.read<ProfileBloc>().state.profile;
+      } catch (_) {}
+
       final currentUserId =
-          currentProfile?.id ?? context.read<AuthBloc>().state.user?.id;
+          currentProfile?.id ?? navContext.read<AuthBloc>().state.user?.id;
       final currentRefCode = currentProfile?.referralCode?.trim();
 
-      if (trimmed == currentUserId ||
+      if (targetIdOrCode == currentUserId ||
           (currentRefCode != null &&
               currentRefCode.isNotEmpty &&
-              trimmed.toLowerCase() == currentRefCode.toLowerCase())) {
-        Navigator.pushNamed(context, AppRoutes.profile);
+              targetIdOrCode.toLowerCase() == currentRefCode.toLowerCase())) {
+        debugPrint('[DeepLinkService] In-app scan belongs to current user -> opening ProfileScreen');
+        nav?.pushNamed(AppRoutes.profile);
         return;
       }
-      Navigator.pushNamed(context, AppRoutes.peerProfile, arguments: trimmed);
+
+      // 4. Validate referral code to resolve to peer ID if necessary
+      String resolvedPeerId = targetIdOrCode;
+      try {
+        final dioClient = DioClient();
+        final res = await dioClient.dio.get(
+          ApiEndpoints.validateReferralCode(targetIdOrCode),
+        );
+        final resData = res.data;
+        final map = resData is Map<String, dynamic>
+            ? (resData['data'] is Map<String, dynamic>
+                ? resData['data'] as Map<String, dynamic>
+                : resData)
+            : null;
+        if (map != null) {
+          final refModel = ReferralValidationModel.fromJson(map);
+          final referrerId = refModel.referrer?.id;
+          if (referrerId != null && referrerId.isNotEmpty) {
+            if (referrerId == currentUserId) {
+              nav?.pushNamed(AppRoutes.profile);
+              return;
+            }
+            resolvedPeerId = referrerId;
+          }
+        }
+      } catch (_) {}
+
+      debugPrint('[DeepLinkService] In-app scan -> opening PeerProfile: $resolvedPeerId');
+      nav?.pushNamed(AppRoutes.peerProfile, arguments: resolvedPeerId);
     } catch (e) {
-      debugPrint('[DeepLinkService] Scanned content navigation error: $e');
+      debugPrint('[DeepLinkService] In-app scan dispatch error: $e');
+      nav?.pushNamed(AppRoutes.peerProfile, arguments: targetIdOrCode);
     }
   }
 

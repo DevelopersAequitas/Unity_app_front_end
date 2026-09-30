@@ -2,6 +2,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:lottie/lottie.dart';
 import '../../firebase_options.dart';
+import '../cache/app_cache_keys.dart';
+import '../constants/app_environment.dart';
 import '../services/app_update_service.dart';
 import '../services/local_notification_service.dart';
 import '../services/push_notification_service.dart';
@@ -9,6 +11,8 @@ import 'package:unity_app/features/circles/domain/usecases/cancel_circle_join_re
 import 'package:unity_app/features/circles/domain/usecases/get_category_subcategories_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_circle_closed_categories_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_circle_join_request_status_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/get_circle_leaders_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/get_regional_leaders_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_circle_members_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_circle_open_categories_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_circle_package_usecase.dart';
@@ -445,6 +449,8 @@ class AppDependencies {
   final GetCircleDetailUseCase getCircleDetailUseCase;
   final GetCachedCirclesUseCase getCachedCirclesUseCase;
   final GetCircleMembersUseCase getCircleMembersUseCase;
+  final GetCircleLeadersUseCase getCircleLeadersUseCase;
+  final GetRegionalLeadersUseCase getRegionalLeadersUseCase;
   final GetCategorySubcategoriesUseCase getCategorySubcategoriesUseCase;
   final GetCircleOpenCategoriesUseCase getCircleOpenCategoriesUseCase;
   final GetCircleClosedCategoriesUseCase getCircleClosedCategoriesUseCase;
@@ -697,6 +703,8 @@ class AppDependencies {
     required this.getCircleDetailUseCase,
     required this.getCachedCirclesUseCase,
     required this.getCircleMembersUseCase,
+    required this.getCircleLeadersUseCase,
+    required this.getRegionalLeadersUseCase,
     required this.getCategorySubcategoriesUseCase,
     required this.getCircleOpenCategoriesUseCase,
     required this.getCircleClosedCategoriesUseCase,
@@ -899,6 +907,24 @@ class AppDependencies {
       AssetLottie('assets/animationes/splash.json').load(),
     ]);
 
+    // Restore active environment from cached user on startup BEFORE initializing DioClient & services
+    try {
+      final userMap = await cacheStore.get<Map<dynamic, dynamic>>(
+        AppCacheBoxes.authBox,
+        AppCacheKeys.authUser,
+      );
+      final lastEmail = await cacheStore.get<String>(
+        AppCacheBoxes.authBox,
+        AppCacheKeys.lastActiveEmail,
+      );
+      final email = userMap?['email']?.toString() ?? lastEmail;
+      final phone = userMap?['phone']?.toString();
+      final identifier = (email != null && email.isNotEmpty) ? email : phone;
+      if (identifier != null && identifier.isNotEmpty) {
+        AppEnvironment.adjustEnvironmentForIdentifier(identifier);
+      }
+    } catch (_) {}
+
     // Network Client
     final dioClient = DioClient(cacheStore: cacheStore);
 
@@ -987,6 +1013,8 @@ class AppDependencies {
     final getCircleDetailUseCase = GetCircleDetailUseCase(circlesRepository);
     final getCachedCirclesUseCase = GetCachedCirclesUseCase(circlesRepository);
     final getCircleMembersUseCase = GetCircleMembersUseCase(circlesRepository);
+    final getCircleLeadersUseCase = GetCircleLeadersUseCase(circlesRepository);
+    final getRegionalLeadersUseCase = GetRegionalLeadersUseCase(circlesRepository);
     final getCategorySubcategoriesUseCase = GetCategorySubcategoriesUseCase(
       circlesRepository,
     );
@@ -1593,6 +1621,8 @@ class AppDependencies {
       getCircleDetailUseCase: getCircleDetailUseCase,
       getCachedCirclesUseCase: getCachedCirclesUseCase,
       getCircleMembersUseCase: getCircleMembersUseCase,
+      getCircleLeadersUseCase: getCircleLeadersUseCase,
+      getRegionalLeadersUseCase: getRegionalLeadersUseCase,
       getCategorySubcategoriesUseCase: getCategorySubcategoriesUseCase,
       getCircleOpenCategoriesUseCase: getCircleOpenCategoriesUseCase,
       getCircleClosedCategoriesUseCase: getCircleClosedCategoriesUseCase,

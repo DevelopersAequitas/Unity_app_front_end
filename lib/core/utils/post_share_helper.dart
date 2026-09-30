@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../constants/app_environment.dart';
+import '../utils/invite_share_helper.dart';
 import '../../features/home/domain/entities/timeline_item_entity.dart';
 
 class PostShareHelper {
@@ -12,13 +13,15 @@ class PostShareHelper {
   static Future<void> sharePost(TimelineItemEntity item) async {
     final link = AppEnvironment.getPostDeepLink(item.id);
     final content = item.contentText.isNotEmpty
-        ? (item.contentText.length > 120
-            ? '${item.contentText.substring(0, 120)}...'
+        ? (item.contentText.length > 140
+            ? '${item.contentText.substring(0, 140)}...'
             : item.contentText)
         : '';
+    final footer = InviteShareHelper.getInviteFooter();
+
     final text = content.isNotEmpty
-        ? '$content\n\nCheck out this update on ${AppEnvironment.appName}: $link'
-        : 'Check out this update on ${AppEnvironment.appName}: $link';
+        ? '$content\n\nCheck out this update on ${AppEnvironment.appName}: $link\n\n$footer'
+        : 'Check out this update on ${AppEnvironment.appName}: $link\n\n$footer';
 
     if (item.media.isEmpty) {
       SharePlus.instance.share(

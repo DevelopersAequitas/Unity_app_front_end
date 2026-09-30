@@ -4,15 +4,16 @@ import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 import '../theme/app_color.dart';
 import '../theme/app_typography.dart';
+import 'video_trimmer_sheet.dart';
 
 class VideoSourcePickerSheet extends StatelessWidget {
   final int maxDurationSeconds;
 
-  const VideoSourcePickerSheet({super.key, this.maxDurationSeconds = 30});
+  const VideoSourcePickerSheet({super.key, this.maxDurationSeconds = 60});
 
   static Future<XFile?> show(
     BuildContext context, {
-    int maxDurationSeconds = 30,
+    int maxDurationSeconds = 60,
   }) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
@@ -42,13 +43,17 @@ class VideoSourcePickerSheet extends StatelessWidget {
           // If decoder runs out of memory or fails on device, proceed with picked file
         }
 
+        // If video exceeds maximum duration (e.g. > 60 seconds), show the trimmer screen
         if (duration != null && duration.inSeconds > (maxDurationSeconds + 1)) {
           if (context.mounted) {
-            _showDurationExceededDialog(
+            final trimmedFile = await VideoTrimmerSheet.show(
               context,
-              durationSeconds: duration.inSeconds,
-              maxSeconds: maxDurationSeconds,
+              videoFile: File(picked.path),
+              maxDurationSeconds: maxDurationSeconds,
             );
+            if (trimmedFile != null) {
+              return XFile(trimmedFile.path);
+            }
           }
           return null;
         }
@@ -67,33 +72,6 @@ class VideoSourcePickerSheet extends StatelessWidget {
       }
     }
     return null;
-  }
-
-  static void _showDurationExceededDialog(
-    BuildContext context, {
-    required int durationSeconds,
-    required int maxSeconds,
-  }) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'Video Too Long',
-          style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w500),
-        ),
-        content: Text(
-          'Selected video is $durationSeconds seconds. Profile video must be $maxSeconds seconds or shorter.',
-          style: AppTypography.bodySmall.copyWith(color: AppColor.lightTextSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('OK', style: AppTypography.labelLarge.copyWith(color: AppColor.primaryBlue, fontWeight: FontWeight.w500)),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -125,9 +103,9 @@ class VideoSourcePickerSheet extends StatelessWidget {
               style: AppTypography.bodySmall.copyWith(color: AppColor.lightTextTertiary, fontSize: 11),
             ),
             const SizedBox(height: 16),
-            _buildTile(context, Icons.videocam_outlined, 'Record Video', 'Record up to 30s using camera', ImageSource.camera),
+            _buildTile(context, Icons.videocam_outlined, 'Record Video', 'Record up to 60s using camera', ImageSource.camera),
             const SizedBox(height: 8),
-            _buildTile(context, Icons.video_library_outlined, 'Choose from Gallery', 'Select an existing video', ImageSource.gallery),
+            _buildTile(context, Icons.video_library_outlined, 'Choose from Gallery', 'Select & trim 60s from any video', ImageSource.gallery),
             const SizedBox(height: 12),
           ],
         ),
@@ -150,3 +128,4 @@ class VideoSourcePickerSheet extends StatelessWidget {
     );
   }
 }
+

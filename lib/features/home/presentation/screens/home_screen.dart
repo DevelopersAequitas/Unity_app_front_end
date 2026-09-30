@@ -8,6 +8,7 @@ import '../../../peers/presentation/bloc/peers_event.dart';
 import '../../../peers/presentation/bloc/peers_state.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_event.dart';
+import '../../../profile/presentation/bloc/profile_state.dart';
 import '../../../profile/presentation/bloc/profile_posts_bloc.dart';
 import '../../../profile/presentation/bloc/profile_posts_event.dart';
 import '../../../circles/presentation/bloc/circles_bloc.dart';
@@ -29,6 +30,8 @@ import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/offline_prompt_dialog.dart';
+import '../../../../core/widgets/app_highlight_wrapper.dart';
+import '../../domain/entities/timeline_item_entity.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
@@ -46,7 +49,9 @@ import '../../../asks/presentation/bloc/ask_flows_event.dart';
 import '../../../asks/presentation/bloc/ask_flows_state.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final String? highlightPostId;
+
+  const HomeScreen({super.key, this.highlightPostId});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -56,9 +61,12 @@ class _HomeScreenState extends State<HomeScreen> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   final PageController _pageController = PageController();
+  final Map<String, GlobalKey> _postKeys = {};
   Timer? _debounceTimer;
   int _currentNavIndex = 0;
   bool _isSearching = false;
+  bool _hasScrolledToTarget = false;
+  String? _activeHighlightPostId;
   DateTime? _lastBackPressTime;
 
   static const _tabTitles = ['Home', 'Peers', 'Highlights', 'Circles', 'Shorts'];
@@ -66,6 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _activeHighlightPostId = widget.highlightPostId;
     _scrollController.addListener(_onScroll);
 
     // Initial fetch for Home feed & Ask flows
@@ -102,6 +111,54 @@ class _HomeScreenState extends State<HomeScreen> {
       await Future.delayed(const Duration(milliseconds: 1500));
       if (!mounted) return;
       EventPopupService.instance.showEventPopupIfAvailable(context);
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.highlightPostId != oldWidget.highlightPostId) {
+      setState(() {
+        _activeHighlightPostId = widget.highlightPostId;
+        _hasScrolledToTarget = false;
+      });
+    }
+  }
+
+  void _checkAndScrollToHighlightPost(List<TimelineItemEntity> items) {
+    if (_hasScrolledToTarget ||
+        _activeHighlightPostId == null ||
+        _activeHighlightPostId!.isEmpty) {
+      return;
+    }
+
+    final targetIndex = items.indexWhere(
+      (p) => p.id.toString() == _activeHighlightPostId,
+    );
+    if (targetIndex == -1) return;
+
+    final key = _postKeys[_activeHighlightPostId];
+    if (key == null || key.currentContext == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _checkAndScrollToHighlightPost(items);
+      });
+      return;
+    }
+
+    _hasScrolledToTarget = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
+
+      final currentCtx = key.currentContext;
+      if (currentCtx != null && currentCtx.mounted) {
+        Scrollable.ensureVisible(
+          currentCtx,
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeInOutCubic,
+          alignment: 0.15,
+        );
+      }
     });
   }
 
@@ -279,6 +336,57 @@ class _HomeScreenState extends State<HomeScreen> {
           onProfileTap: () {
             Navigator.of(context).pushNamed(AppRoutes.profile);
           },
+          actions: _currentNavIndex == 4
+              ? [
+                  BlocBuilder<ProfileBloc, ProfileState>(
+                    builder: (context, profileState) {
+                      final profile = profileState.profile;
+                      final hasMyVideo = profile?.profileVideoUrl != null &&
+                          profile!.profileVideoUrl!.isNotEmpty;
+                      return GestureDetector(
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.editMediaPortfolio,
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            gradient: AppColor.brandGradient,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColor.primaryBlue.withValues(alpha: 0.3),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                hasMyVideo ? Icons.edit_rounded : Icons.add_rounded,
+                                color: Colors.white,
+                                size: 13,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                hasMyVideo ? 'Update Intro' : 'Add Intro',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 4),
+                ]
+              : null,
         ),
         bottomNavigationBar: HomeBottomNavBar(
           selectedIndex: _currentNavIndex,
@@ -312,6 +420,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildHomeFeedTab() {
     return BlocBuilder<HomeBloc, HomeState>(
       builder: (context, state) {
+        if (_activeHighlightPostId != null && state.items.isNotEmpty) {
+          _checkAndScrollToHighlightPost(state.items);
+        }
+
         return RefreshIndicator(
           color: AppColor.primaryBlue,
           onRefresh: () async {
@@ -408,77 +520,97 @@ class _HomeScreenState extends State<HomeScreen> {
                         );
                       }
                       final item = state.items[index];
-                      return TimelineCard(
-                        item: item,
-                        autoPlay: _currentNavIndex == 0,
-                        onAuthorTap: () {
-                          final author = item.author;
-                          final authorId = author?.id ?? '';
-                          if (authorId.isEmpty) return;
-                          // Skip system/org accounts (no company, designation or category)
-                          final isSystemAccount =
-                              (author?.companyName == null ||
-                                  author!.companyName!.isEmpty) &&
-                              (author!.designation == null ||
-                                  author.designation!.isEmpty) &&
-                              (author.level4Category == null ||
-                                  author.level4Category!.isEmpty);
-                          if (isSystemAccount) return;
-                          // Determine if this is the current logged-in user
-                          final authUser = context.read<AuthBloc>().state.user;
-                          final myId = authUser?.id ?? '';
-                          if (myId.isNotEmpty && authorId == myId) {
-                            Navigator.of(context).pushNamed(AppRoutes.profile);
-                          } else {
-                            Navigator.of(context).pushNamed(
-                              AppRoutes.peerProfile,
-                              arguments: authorId,
-                            );
-                          }
-                        },
-                        onLikeTap: () {
-                          final currentLiked = item.isLikedByMe;
-                          final newLiked = !currentLiked;
-                          final newCount =
-                              (item.likesCount + (newLiked ? 1 : -1)).clamp(
-                                0,
-                                9999999,
-                              );
-                          context.read<HomeBloc>().add(
-                            HomePostLikeToggled(
-                              postId: item.id,
-                              isCurrentlyLiked: currentLiked,
-                            ),
-                          );
-                          try {
-                            context.read<ProfilePostsBloc>().add(
-                              ProfilePostLikeSyncRequested(
-                                postId: item.id,
-                                isLiked: newLiked,
-                                likesCount: newCount,
-                              ),
-                            );
-                          } catch (_) {}
-                        },
-                        onSaveTap: () {
-                          final currentSaved = item.isSaved;
-                          final newSaved = !currentSaved;
-                          context.read<HomeBloc>().add(
-                            HomePostSaveToggled(
-                              postId: item.id,
-                              isCurrentlySaved: currentSaved,
-                            ),
-                          );
-                          try {
-                            context.read<ProfilePostsBloc>().add(
-                              ProfilePostSaveSyncRequested(
-                                postId: item.id,
-                                isSaved: newSaved,
-                              ),
-                            );
-                          } catch (_) {}
-                        },
+                      final isTargetPost = _activeHighlightPostId != null &&
+                          item.id.toString() == _activeHighlightPostId;
+                      final itemKey = _postKeys.putIfAbsent(
+                        item.id.toString(),
+                        () => GlobalKey(),
                       );
+
+                      Widget card = Container(
+                        key: itemKey,
+                        child: TimelineCard(
+                          item: item,
+                          autoPlay: _currentNavIndex == 0,
+                          onAuthorTap: () {
+                            final author = item.author;
+                            final authorId = author?.id ?? '';
+                            if (authorId.isEmpty) return;
+                            // Skip system/org accounts (no company, designation or category)
+                            final isSystemAccount =
+                                (author?.companyName == null ||
+                                    author!.companyName!.isEmpty) &&
+                                (author!.designation == null ||
+                                    author.designation!.isEmpty) &&
+                                (author.level4Category == null ||
+                                    author.level4Category!.isEmpty);
+                            if (isSystemAccount) return;
+                            // Determine if this is the current logged-in user
+                            final authUser = context.read<AuthBloc>().state.user;
+                            final myId = authUser?.id ?? '';
+                            if (myId.isNotEmpty && authorId == myId) {
+                              Navigator.of(context).pushNamed(AppRoutes.profile);
+                            } else {
+                              Navigator.of(context).pushNamed(
+                                AppRoutes.peerProfile,
+                                arguments: authorId,
+                              );
+                            }
+                          },
+                          onLikeTap: () {
+                            final currentLiked = item.isLikedByMe;
+                            final newLiked = !currentLiked;
+                            final newCount =
+                                (item.likesCount + (newLiked ? 1 : -1)).clamp(
+                                  0,
+                                  9999999,
+                                );
+                            context.read<HomeBloc>().add(
+                              HomePostLikeToggled(
+                                postId: item.id,
+                                isCurrentlyLiked: currentLiked,
+                              ),
+                            );
+                            try {
+                              context.read<ProfilePostsBloc>().add(
+                                ProfilePostLikeSyncRequested(
+                                  postId: item.id,
+                                  isLiked: newLiked,
+                                  likesCount: newCount,
+                                ),
+                              );
+                            } catch (_) {}
+                          },
+                          onSaveTap: () {
+                            final currentSaved = item.isSaved;
+                            final newSaved = !currentSaved;
+                            context.read<HomeBloc>().add(
+                              HomePostSaveToggled(
+                                postId: item.id,
+                                isCurrentlySaved: currentSaved,
+                              ),
+                            );
+                            try {
+                              context.read<ProfilePostsBloc>().add(
+                                ProfilePostSaveSyncRequested(
+                                  postId: item.id,
+                                  isSaved: newSaved,
+                                ),
+                              );
+                            } catch (_) {}
+                          },
+                        ),
+                      );
+
+                      if (isTargetPost) {
+                        card = AppHighlightWrapper(
+                          isHighlighted: true,
+                          borderRadius: BorderRadius.circular(10),
+                          child: card,
+                        );
+                      }
+
+                      return card;
                     },
                   ),
                 ),

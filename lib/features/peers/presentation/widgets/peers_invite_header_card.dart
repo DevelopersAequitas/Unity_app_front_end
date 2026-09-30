@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -12,24 +11,18 @@ import '../../../profile/presentation/bloc/profile_state.dart';
 import '../../../qr/presentation/screens/peers_qr_screen.dart';
 import '../../../referrals/presentation/screens/invite_contacts_screen.dart';
 
-class PeersInviteHeaderCard extends StatelessWidget {
+class PeersInviteHeaderCard extends StatefulWidget {
   const PeersInviteHeaderCard({super.key});
 
-  String _resolveReferralCode(BuildContext context, ProfileState profileState) {
-    return InviteShareHelper.resolveReferralCode(profile: profileState.profile);
-  }
+  @override
+  State<PeersInviteHeaderCard> createState() => _PeersInviteHeaderCardState();
+}
 
-  String _getShareMessage({
-    required String code,
-    required String link,
-    required String displayName,
-  }) {
-    return InviteShareHelper.getShareMessage(
-      code: code,
-      referralUrl: link,
-      displayName: displayName,
-      isOwn: true,
-    );
+class _PeersInviteHeaderCardState extends State<PeersInviteHeaderCard> {
+  bool _isSharing = false;
+
+  String _resolveReferralCode(ProfileState profileState) {
+    return InviteShareHelper.resolveReferralCode(profile: profileState.profile);
   }
 
   void _copyCode(BuildContext context, String code) {
@@ -45,20 +38,34 @@ class PeersInviteHeaderCard extends StatelessWidget {
     AppSnackBar.showSuccess(context, 'Invite link copied to clipboard!');
   }
 
-  Future<void> _shareOnWhatsApp(BuildContext context, String message) async {
+  Future<void> _shareOnWhatsApp({
+    required String code,
+    required String link,
+    required String displayName,
+  }) async {
+    final message = InviteShareHelper.getShareMessage(
+      code: code,
+      referralUrl: link,
+      displayName: displayName,
+      isOwn: true,
+    );
     final encoded = Uri.encodeComponent(message);
-    final uris = [
+
+    final whatsappUris = [
       Uri.parse('whatsapp://send?text=$encoded'),
       Uri.parse('https://api.whatsapp.com/send?text=$encoded'),
       Uri.parse('https://wa.me/?text=$encoded'),
     ];
 
     bool launched = false;
-    for (final uri in uris) {
+    for (final uri in whatsappUris) {
       try {
         final canLaunch = await canLaunchUrl(uri);
         if (canLaunch) {
-          final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+          final ok = await launchUrl(
+            uri,
+            mode: LaunchMode.externalApplication,
+          );
           if (ok) {
             launched = true;
             break;
@@ -78,22 +85,47 @@ class PeersInviteHeaderCard extends StatelessWidget {
     }
 
     if (!launched) {
-      await SharePlus.instance.share(
-        ShareParams(
-          text: message,
-          subject: 'Join me on Peers Global - Invite & Earn 1000 Coins',
-        ),
+      try {
+        final ok = await launchUrl(
+          Uri.parse('https://wa.me/?text=$encoded'),
+          mode: LaunchMode.externalApplication,
+        );
+        if (ok) launched = true;
+      } catch (_) {}
+    }
+
+    if (!launched && mounted) {
+      await InviteShareHelper.shareWithQrCard(
+        code: code,
+        referralUrl: link,
+        displayName: displayName,
+        isOwn: true,
       );
     }
   }
 
-  Future<void> _shareGeneral(String message, String name) async {
-    await SharePlus.instance.share(
-      ShareParams(
-        text: message,
-        subject: 'Join $name on Peers Global - 1,000 Coins Bonus',
-      ),
-    );
+  Future<void> _shareGeneral({
+    required String code,
+    required String link,
+    required String displayName,
+  }) async {
+    if (_isSharing) return;
+    setState(() => _isSharing = true);
+
+    try {
+      await InviteShareHelper.shareWithQrCard(
+        code: code,
+        referralUrl: link,
+        displayName: displayName,
+        isOwn: true,
+      );
+    } catch (e) {
+      debugPrint('[PeersInviteHeaderCard] Error sharing general: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isSharing = false);
+      }
+    }
   }
 
   @override
@@ -106,16 +138,11 @@ class PeersInviteHeaderCard extends StatelessWidget {
     return BlocBuilder<ProfileBloc, ProfileState>(
       builder: (context, profileState) {
         final profile = profileState.profile;
-        final code = _resolveReferralCode(context, profileState);
+        final code = _resolveReferralCode(profileState);
         final displayName = profile?.displayName ?? '';
         final link = InviteShareHelper.getReferralUrl(
           code,
           fallbackId: profile?.id,
-        );
-        final shareMessage = _getShareMessage(
-          code: code.isNotEmpty ? code : 'PEERS',
-          link: link,
-          displayName: displayName,
         );
 
         final cardBg = isDark ? const Color(0xFF141417) : Colors.white;
@@ -199,11 +226,11 @@ class PeersInviteHeaderCard extends StatelessWidget {
                         vertical: 3.5,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColor.primary,
+                        gradient: AppColor.brandGradient,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColor.primary.withValues(alpha: 0.25),
+                            color: AppColor.primaryBlue.withValues(alpha: 0.25),
                             blurRadius: 4,
                             offset: const Offset(0, 1),
                           ),
@@ -237,7 +264,7 @@ class PeersInviteHeaderCard extends StatelessWidget {
               // Row 2: Compact Code Capsule + Action Buttons
               Row(
                 children: [
-                  // Compact Code Pill
+                  // Compact Code Pill with Gradient Text
                   Expanded(
                     child: Container(
                       height: 34,
@@ -255,16 +282,23 @@ class PeersInviteHeaderCard extends StatelessWidget {
                       child: Row(
                         children: [
                           Expanded(
-                            child: Text(
-                              code.isNotEmpty ? code : '------',
-                              style: AppTypography.titleSmall.copyWith(
-                                color: primaryText,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
+                            child: ShaderMask(
+                              shaderCallback: (bounds) =>
+                                  AppColor.brandGradient.createShader(
+                                Rect.fromLTWH(0, 0, bounds.width, bounds.height),
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              blendMode: BlendMode.srcIn,
+                              child: Text(
+                                code.isNotEmpty ? code : '------',
+                                style: AppTypography.titleSmall.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 4),
@@ -297,7 +331,6 @@ class PeersInviteHeaderCard extends StatelessWidget {
                                     color: isDark
                                         ? Colors.white70
                                         : Colors.black87,
-                                    
                                   ),
                                 ],
                               ),
@@ -309,11 +342,12 @@ class PeersInviteHeaderCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
 
-                  // 1. WhatsApp Button
+                  // 1. WhatsApp Button (shares QR card + invite message)
                   _buildCircleButton(
                     context: context,
                     isDark: isDark,
                     backgroundColor: const Color(0xFF25D366),
+                    isLoading: _isSharing,
                     customIcon: Image.asset(
                       'assets/images/whatsapp.png',
                       width: 17,
@@ -325,12 +359,16 @@ class PeersInviteHeaderCard extends StatelessWidget {
                         size: 15,
                       ),
                     ),
-                    tooltip: 'Direct Share on WhatsApp',
-                    onTap: () => _shareOnWhatsApp(context, shareMessage),
+                    tooltip: 'Share QR on WhatsApp',
+                    onTap: () => _shareOnWhatsApp(
+                      code: code.isNotEmpty ? code : 'PEERS',
+                      link: link,
+                      displayName: displayName,
+                    ),
                   ),
                   const SizedBox(width: 5),
 
-                  // 2. Share Button
+                  // 2. Share Button (shares QR card + invite message)
                   _buildCircleButton(
                     context: context,
                     isDark: isDark,
@@ -340,8 +378,12 @@ class PeersInviteHeaderCard extends StatelessWidget {
                     icon: Icons.share_outlined,
                     iconSize: 15,
                     iconColor: isDark ? Colors.white : Colors.black87,
-                    tooltip: 'Share Invite',
-                    onTap: () => _shareGeneral(shareMessage, displayName),
+                    tooltip: 'Share Invite & QR',
+                    onTap: () => _shareGeneral(
+                      code: code.isNotEmpty ? code : 'PEERS',
+                      link: link,
+                      displayName: displayName,
+                    ),
                   ),
                   const SizedBox(width: 5),
 
@@ -397,6 +439,7 @@ class PeersInviteHeaderCard extends StatelessWidget {
     double iconSize = 16,
     Widget? customIcon,
     Color? iconColor,
+    bool isLoading = false,
     required String tooltip,
     required VoidCallback onTap,
   }) {
@@ -409,7 +452,7 @@ class PeersInviteHeaderCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onTap,
+          onTap: isLoading ? null : onTap,
           borderRadius: BorderRadius.circular(17),
           child: Container(
             width: 34,
@@ -422,17 +465,25 @@ class PeersInviteHeaderCard extends StatelessWidget {
                   : null,
             ),
             child: Center(
-              child:
-                  customIcon ??
-                  (icon != null
-                      ? Icon(
-                          icon,
-                          size: iconSize,
-                          color:
-                              iconColor ??
-                              (isDark ? Colors.white : Colors.black87),
-                        )
-                      : const SizedBox.shrink()),
+              child: isLoading
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : (customIcon ??
+                      (icon != null
+                          ? Icon(
+                              icon,
+                              size: iconSize,
+                              color:
+                                  iconColor ??
+                                  (isDark ? Colors.white : Colors.black87),
+                            )
+                          : const SizedBox.shrink())),
             ),
           ),
         ),

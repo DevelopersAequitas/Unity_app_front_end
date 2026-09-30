@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/primary_pill_button.dart';
 import '../../../profile/domain/entities/profile_entity.dart';
@@ -126,6 +127,8 @@ class _WelcomeCreativeDialogState extends State<WelcomeCreativeDialog> {
 
   Future<void> _handleShare() async {
     if (_isExporting) return;
+    final activeProfile =
+        widget.profile ?? context.read<ProfileBloc>().state.profile;
     setState(() => _isExporting = true);
 
     try {
@@ -143,8 +146,14 @@ class _WelcomeCreativeDialogState extends State<WelcomeCreativeDialog> {
       final file = File('${tempDir.path}/$fileName');
       await file.writeAsBytes(bytes);
 
-      const shareText =
-          'Proud to be a member of Peers Global Unity network!\n\nConnect with us: https://peersunity.com\n\n#PeersGlobal #UnityPeer #Networking';
+      final refCode = activeProfile?.referralCode?.trim();
+      final footer = InviteShareHelper.getInviteFooter(
+        referralCode: refCode,
+        fallbackId: activeProfile?.id,
+      );
+
+      final shareText =
+          'Proud to be a member of Peers Global Unity network!\n\n#PeersGlobal #UnityPeer #Networking\n\n$footer';
 
       await SharePlus.instance.share(
         ShareParams(

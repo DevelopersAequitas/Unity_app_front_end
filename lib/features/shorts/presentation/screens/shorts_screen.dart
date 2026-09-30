@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity_app/features/shorts/domain/entities/intro_video_entity.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/video_cache_service.dart';
 import '../../../../core/theme/app_color.dart';
@@ -9,18 +10,21 @@ import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../bloc/shorts_bloc.dart';
 import '../bloc/shorts_event.dart';
 import '../bloc/shorts_state.dart';
-import '../widgets/shorts_add_video_prompt.dart';
 import '../widgets/shorts_empty_view.dart';
 import '../widgets/shorts_video_card.dart';
 
 class ShortsScreen extends StatefulWidget {
   final bool showBackButton;
   final bool isVisible;
+  final String? targetVideoId;
+  final String? targetUserId;
 
   const ShortsScreen({
     super.key,
     this.showBackButton = false,
     this.isVisible = true,
+    this.targetVideoId,
+    this.targetUserId,
   });
 
   @override
@@ -31,9 +35,9 @@ class _ShortsScreenState extends State<ShortsScreen>
     with WidgetsBindingObserver, RouteAware {
   late final PageController _pageController;
   bool _isMuted = false;
-  bool _promptDismissed = false;
   bool _isAppInForeground = true;
   bool _isTopRoute = true;
+  bool _hasScrolledToTarget = false;
 
   @override
   void initState() {
@@ -44,11 +48,53 @@ class _ShortsScreenState extends State<ShortsScreen>
     if (bloc.state.status == ShortsStatus.initial) {
       bloc.add(const FetchIntroVideosEvent());
     } else if (bloc.state.videos.isNotEmpty) {
+      _checkAndScrollToTarget(bloc.state.videos);
       final urls = bloc.state.videos.map((v) => v.introVideoUrl).toList();
       VideoCacheService().preloadAdjacentVideos(
         urls,
         bloc.state.currentIndex % bloc.state.videos.length,
       );
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ShortsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.targetVideoId != oldWidget.targetVideoId ||
+        widget.targetUserId != oldWidget.targetUserId) {
+      _hasScrolledToTarget = false;
+      final bloc = context.read<ShortsBloc>();
+      if (bloc.state.videos.isNotEmpty) {
+        _checkAndScrollToTarget(bloc.state.videos);
+      }
+    }
+  }
+
+  void _checkAndScrollToTarget(List<IntroVideoEntity> videos) {
+    if (_hasScrolledToTarget ||
+        (widget.targetVideoId == null && widget.targetUserId == null) ||
+        videos.isEmpty) {
+      return;
+    }
+
+    final targetIndex = videos.indexWhere((v) {
+      final matchesVideo = widget.targetVideoId != null &&
+          widget.targetVideoId!.isNotEmpty &&
+          (v.id == widget.targetVideoId ||
+              v.introVideoId == widget.targetVideoId);
+      final matchesUser = widget.targetUserId != null &&
+          widget.targetUserId!.isNotEmpty &&
+          v.userId == widget.targetUserId;
+      return matchesVideo || matchesUser;
+    });
+
+    if (targetIndex != -1) {
+      _hasScrolledToTarget = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_pageController.hasClients) return;
+        _pageController.jumpToPage(targetIndex);
+        context.read<ShortsBloc>().add(ShortsPageChangedEvent(targetIndex));
+      });
     }
   }
 
@@ -105,6 +151,7 @@ class _ShortsScreenState extends State<ShortsScreen>
             listenWhen: (previous, current) =>
                 previous.videos != current.videos && current.videos.isNotEmpty,
             listener: (context, state) {
+              _checkAndScrollToTarget(state.videos);
               final urls = state.videos.map((v) => v.introVideoUrl).toList();
               VideoCacheService().preloadAdjacentVideos(
                 urls,
@@ -112,6 +159,10 @@ class _ShortsScreenState extends State<ShortsScreen>
               );
             },
             builder: (context, state) {
+              if (state.videos.isNotEmpty) {
+                _checkAndScrollToTarget(state.videos);
+              }
+
               if (state.status == ShortsStatus.loading &&
                   state.videos.isEmpty) {
                 return const Center(
@@ -193,35 +244,84 @@ class _ShortsScreenState extends State<ShortsScreen>
               );
             },
           ),
-          if (!hasMyVideo && !_promptDismissed)
-            Positioned(
-              top:
-                  MediaQuery.of(context).padding.top +
-                  (widget.showBackButton ? 48 : 12),
-              left: 16,
-              right: 16,
-              child: ShortsAddVideoPrompt(
-                onDismiss: () => setState(() => _promptDismissed = true),
-              ),
-            ),
+          // Top Navigation Bar with Back Button (only when opened as standalone sub-screen)
           if (widget.showBackButton)
             Positioned(
               top: MediaQuery.of(context).padding.top + 8,
               left: 16,
-              child: GestureDetector(
-                onTap: () => Navigator.maybePop(context),
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: const BoxDecoration(
-                    color: Colors.black38,
-                    shape: BoxShape.circle,
+              right: 16,
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.maybePop(context),
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: const BoxDecoration(
+                        color: Colors.black45,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    color: Colors.white,
-                    size: 18,
+                  const SizedBox(width: 10),
+                  Text(
+                    'Peer Intros',
+                    style: AppTypography.titleMedium.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      shadows: const [
+                        Shadow(
+                          color: Colors.black87,
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.editMediaPortfolio,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        gradient: AppColor.brandGradient,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Colors.black45,
+                            blurRadius: 6,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            hasMyVideo ? Icons.edit_rounded : Icons.add_rounded,
+                            color: Colors.white,
+                            size: 13,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            hasMyVideo ? 'Update Intro' : 'Add Intro',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
         ],

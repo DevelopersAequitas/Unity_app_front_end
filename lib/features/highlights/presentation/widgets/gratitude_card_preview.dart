@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../domain/entities/gratitude_script_entity.dart';
 
@@ -17,8 +18,11 @@ class GratitudeCardPreview extends StatelessWidget {
   }
 
   void _shareScript() {
+    final footer = InviteShareHelper.getInviteFooter();
     SharePlus.instance.share(
-      ShareParams(text: '🎙️ Monthly Impact Script:\n\n${script.buildFullScript()}'),
+      ShareParams(
+        text: '🎙️ Monthly Impact Script:\n\n${script.buildFullScript()}\n\n$footer',
+      ),
     );
   }
 

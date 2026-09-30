@@ -58,6 +58,7 @@ class _QrScannerViewState extends State<QrScannerView>
     HapticFeedback.mediumImpact();
 
     try {
+      _controller.stop();
       await DeepLinkService.instance.handleScannedContent(
         rawValue.trim(),
         context,
@@ -66,8 +67,9 @@ class _QrScannerViewState extends State<QrScannerView>
       debugPrint('[QrScannerView] Scan dispatch error: $e');
     } finally {
       if (mounted) {
-        Future.delayed(const Duration(seconds: 2), () {
+        Future.delayed(const Duration(milliseconds: 1500), () {
           if (mounted) {
+            _controller.start();
             setState(() => _isProcessing = false);
           }
         });
@@ -90,10 +92,13 @@ class _QrScannerViewState extends State<QrScannerView>
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final cutOutSize = (screenWidth * 0.76).clamp(290.0, 340.0);
+
     return Stack(
       children: [
         MobileScanner(controller: _controller, onDetect: _onDetect),
-        const QrViewfinderOverlay(cutOutSize: 260),
+        QrViewfinderOverlay(cutOutSize: cutOutSize),
         Positioned(
           bottom: 36,
           left: 0,

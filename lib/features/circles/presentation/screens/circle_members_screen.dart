@@ -28,8 +28,10 @@ class CircleMembersScreen extends StatefulWidget {
 
 class _CircleMembersScreenState extends State<CircleMembersScreen> {
   final TextEditingController _searchController = TextEditingController();
+
   List<CircleMemberEntity> _allMembers = [];
   List<CircleMemberEntity> _filteredMembers = [];
+
   bool _isLoading = true;
   bool _isSearching = false;
   String? _errorMessage;
@@ -38,7 +40,7 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
   @override
   void initState() {
     super.initState();
-    _loadMembers();
+    _loadAllData();
     _setupBusSubscription();
   }
 
@@ -46,34 +48,39 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
     _busSubscription = PeersEventBus.instance.stream.listen((event) {
       if (!mounted) return;
       if (event is PeerConnectionRequestedEvent) {
-        _updateMemberStatus(event.peerId,
-            connectionStatus: 'pending',
-            isRequested: true,
-            isConnected: false);
+        _updatePeerStatus(
+          event.peerId,
+          connectionStatus: 'pending',
+          isRequested: true,
+          isConnected: false,
+        );
       } else if (event is PeerConnectionAcceptedEvent) {
-        _updateMemberStatus(event.peerId,
-            connectionStatus: 'connected',
-            isRequested: false,
-            isConnected: true);
-      } else if (event is PeerConnectionDeclinedEvent) {
-        _updateMemberStatus(event.peerId,
-            connectionStatus: 'none',
-            isRequested: false,
-            isConnected: false);
-      } else if (event is PeerConnectionCancelledEvent) {
-        _updateMemberStatus(event.peerId,
-            connectionStatus: 'none',
-            isRequested: false,
-            isConnected: false);
+        _updatePeerStatus(
+          event.peerId,
+          connectionStatus: 'connected',
+          isRequested: false,
+          isConnected: true,
+        );
+      } else if (event is PeerConnectionDeclinedEvent ||
+          event is PeerConnectionCancelledEvent) {
+        final peerId = event is PeerConnectionDeclinedEvent
+            ? event.peerId
+            : (event as PeerConnectionCancelledEvent).peerId;
+        _updatePeerStatus(
+          peerId,
+          connectionStatus: 'none',
+          isRequested: false,
+          isConnected: false,
+        );
       } else if (event is PeerFollowToggledEvent) {
-        _updateMemberFollow(event.peerId, event.isFollowing);
+        _updatePeerFollow(event.peerId, event.isFollowing);
       } else if (event is PeerBookmarkToggledEvent) {
-        _updateMemberBookmark(event.peerId, event.isBookmarked);
+        _updatePeerBookmark(event.peerId, event.isBookmarked);
       }
     });
   }
 
-  void _updateMemberStatus(
+  void _updatePeerStatus(
     String peerId, {
     required String connectionStatus,
     required bool isRequested,
@@ -90,11 +97,12 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
         }
         return m;
       }).toList();
-      _filterMembers();
+
+      _filterAll();
     });
   }
 
-  void _updateMemberFollow(String peerId, bool isFollowing) {
+  void _updatePeerFollow(String peerId, bool isFollowing) {
     setState(() {
       _allMembers = _allMembers.map((m) {
         if (m.id == peerId || m.userId == peerId) {
@@ -102,11 +110,12 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
         }
         return m;
       }).toList();
-      _filterMembers();
+
+      _filterAll();
     });
   }
 
-  void _updateMemberBookmark(String peerId, bool isBookmarked) {
+  void _updatePeerBookmark(String peerId, bool isBookmarked) {
     setState(() {
       _allMembers = _allMembers.map((m) {
         if (m.id == peerId || m.userId == peerId) {
@@ -114,7 +123,8 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
         }
         return m;
       }).toList();
-      _filterMembers();
+
+      _filterAll();
     });
   }
 
@@ -125,21 +135,21 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
     super.dispose();
   }
 
-  Future<void> _loadMembers() async {
+  Future<void> _loadAllData() async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
     try {
-      final useCase = context.read<GetCircleMembersUseCase>();
-      final members = await useCase(widget.circle.id);
+      final circleMembersUseCase = context.read<GetCircleMembersUseCase>();
+      final members = await circleMembersUseCase(widget.circle.id);
 
       if (!mounted) return;
       setState(() {
         _isLoading = false;
         _allMembers = members;
-        _filteredMembers = members;
+        _filterAll();
       });
     } catch (e) {
       if (!mounted) return;
@@ -150,7 +160,7 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
     }
   }
 
-  void _filterMembers() {
+  void _filterAll() {
     final query = _searchController.text.trim().toLowerCase();
     setState(() {
       if (query.isEmpty) {
@@ -160,6 +170,7 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
           final name = m.effectiveName.toLowerCase();
           final company = (m.companyName ?? '').toLowerCase();
           final role = (m.role ?? '').toLowerCase();
+          final des = (m.designation ?? '').toLowerCase();
           final cat = (m.effectiveCategoryTag ?? '').toLowerCase();
           final bCat = (m.businessCategory ?? '').toLowerCase();
           final subCat = (m.businessSubCategory ?? '').toLowerCase();
@@ -168,6 +179,7 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
           return name.contains(query) ||
               company.contains(query) ||
               role.contains(query) ||
+              des.contains(query) ||
               cat.contains(query) ||
               bCat.contains(query) ||
               subCat.contains(query) ||
@@ -181,7 +193,8 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final secondaryText = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final secondaryText =
+        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
 
     final profileState = context.watch<ProfileBloc>().state;
     final authState = context.watch<AuthBloc>().state;
@@ -197,16 +210,16 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
         showProfile: false,
         isSearching: _isSearching,
         searchController: _searchController,
-        searchHint: 'Search peers, companies, roles...',
+        searchHint: 'Search circle members, companies, roles...',
         onSearchTap: () => setState(() => _isSearching = true),
         onSearchClose: () {
           setState(() {
             _isSearching = false;
             _searchController.clear();
-            _filterMembers();
+            _filterAll();
           });
         },
-        onSearchChanged: (_) => _filterMembers(),
+        onSearchChanged: (_) => _filterAll(),
         onBackTap: () => Navigator.of(context).pop(),
       ),
       body: AppGradientBackground(
@@ -220,37 +233,43 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                 )
               : _errorMessage != null
                   ? AppErrorView(
-                      title: 'Unable to Load Circle Peers',
+                      title: 'Unable to Load Circle Members',
                       message: _errorMessage,
-                      onRetry: _loadMembers,
-                      screenName: '${widget.circle.name} Peers',
+                      onRetry: _loadAllData,
+                      screenName: '${widget.circle.name} Members',
                     )
                   : _filteredMembers.isEmpty
                       ? Center(
                           child: Text(
-                            'No peers found in this circle',
+                            _searchController.text.trim().isNotEmpty
+                                ? 'No results found for "${_searchController.text.trim()}"'
+                                : 'No members found in this circle',
                             style: TextStyle(fontSize: 13, color: secondaryText),
                           ),
                         )
                       : RefreshIndicator(
                           color: AppColor.primaryBlue,
-                          onRefresh: _loadMembers,
+                          onRefresh: _loadAllData,
                           child: ListView.builder(
-                            padding: const EdgeInsets.only(top: 8, bottom: 24),
+                            padding: const EdgeInsets.only(top: 8, bottom: 32),
+                            physics: const AlwaysScrollableScrollPhysics(),
                             itemCount: _filteredMembers.length,
                             itemBuilder: (context, index) {
                               final member = _filteredMembers[index];
                               final peer = member.toPeerEntity();
-
                               final bool isCurrentUser = currentUserId != null &&
-                                  (currentUserId == member.userId || currentUserId == member.id);
+                                  (currentUserId == member.userId ||
+                                      currentUserId == member.id);
 
                               return PeerCard(
+                                key: ValueKey(
+                                    'circle_member_${member.id}_${member.userId}'),
                                 peer: peer,
                                 isCurrentUser: isCurrentUser,
                                 onTap: () {
                                   if (isCurrentUser) {
-                                    Navigator.pushNamed(context, AppRoutes.profile);
+                                    Navigator.pushNamed(
+                                        context, AppRoutes.profile);
                                   } else {
                                     Navigator.pushNamed(
                                       context,
@@ -272,7 +291,8 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                                         context.read<PeersBloc>().add(
                                               PeerFollowToggled(
                                                 peerId: peer.id,
-                                                isCurrentlyFollowing: peer.isFollowing,
+                                                isCurrentlyFollowing:
+                                                    peer.isFollowing,
                                               ),
                                             );
                                       },
@@ -284,7 +304,8 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                                         context.read<PeersBloc>().add(
                                               PeerBookmarkToggled(
                                                 peerId: peer.id,
-                                                isCurrentlyBookmarked: peer.isBookmarked,
+                                                isCurrentlyBookmarked:
+                                                    peer.isBookmarked,
                                               ),
                                             );
                                       },

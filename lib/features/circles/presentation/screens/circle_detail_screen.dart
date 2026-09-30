@@ -13,14 +13,60 @@ import '../widgets/circle_detail/circle_detail_leadership.dart';
 import '../widgets/circle_detail/circle_detail_meeting_cards.dart';
 import '../widgets/circle_detail/circle_detail_peers_preview.dart';
 
-class CircleDetailScreen extends StatelessWidget {
+class CircleDetailScreen extends StatefulWidget {
   final CircleEntity? circle;
+  final bool scrollToPeers;
+  final bool highlightPeers;
 
-  const CircleDetailScreen({super.key, this.circle});
+  const CircleDetailScreen({
+    super.key,
+    this.circle,
+    this.scrollToPeers = false,
+    this.highlightPeers = false,
+  });
+
+  @override
+  State<CircleDetailScreen> createState() => _CircleDetailScreenState();
+}
+
+class _CircleDetailScreenState extends State<CircleDetailScreen> {
+  final GlobalKey _peersKey = GlobalKey();
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.scrollToPeers) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Future.delayed(const Duration(milliseconds: 350), () {
+          _scrollToPeersSection();
+        });
+      });
+    }
+  }
+
+  void _scrollToPeersSection() {
+    if (!mounted) return;
+    final targetContext = _peersKey.currentContext;
+    if (targetContext != null && targetContext.mounted) {
+      Scrollable.ensureVisible(
+        targetContext,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeOutCubic,
+        alignment: 0.0,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (circle == null) {
+    if (widget.circle == null) {
       return Scaffold(
         appBar: AppCommonBar(
           title: 'Circle Details',
@@ -34,7 +80,7 @@ class CircleDetailScreen extends StatelessWidget {
       );
     }
 
-    final entity = circle!;
+    final entity = widget.circle!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final iconColor = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
 
@@ -72,6 +118,7 @@ class CircleDetailScreen extends StatelessWidget {
       body: AppGradientBackground(
         child: ResponsiveContainer(
           child: SingleChildScrollView(
+            controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,7 +134,11 @@ class CircleDetailScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 CircleDetailLeadership(circle: entity),
                 const SizedBox(height: 14),
-                CircleDetailPeersPreview(circle: entity),
+                CircleDetailPeersPreview(
+                  key: _peersKey,
+                  circle: entity,
+                  isHighlighted: widget.highlightPeers,
+                ),
                 const SizedBox(height: 14),
                 CircleDetailMeetingCards(circle: entity),
                 SizedBox(height: 32 + MediaQuery.of(context).padding.bottom),
@@ -99,4 +150,3 @@ class CircleDetailScreen extends StatelessWidget {
     );
   }
 }
-

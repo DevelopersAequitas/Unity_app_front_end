@@ -332,8 +332,19 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.home:
+        String? highlightPostId;
+        if (settings.arguments is String) {
+          highlightPostId = settings.arguments as String;
+        } else if (settings.arguments is Map) {
+          final map = settings.arguments as Map;
+          highlightPostId = (map['postId'] ??
+                  map['post_id'] ??
+                  map['highlightPostId'] ??
+                  map['id'])
+              ?.toString();
+        }
         return MaterialPageRoute(
-          builder: (_) => const HomeScreen(),
+          builder: (_) => HomeScreen(highlightPostId: highlightPostId),
           settings: settings,
         );
       case AppRoutes.peers:
@@ -525,7 +536,7 @@ class AppRouter {
           );
         }
         return MaterialPageRoute(
-          builder: (_) => const HomeScreen(),
+          builder: (_) => HomeScreen(highlightPostId: highlightPostId),
           settings: settings,
         );
       case AppRoutes.createPost:
@@ -552,6 +563,8 @@ class AppRouter {
         );
       case AppRoutes.circleDetails:
         CircleEntity? circle;
+        bool scrollToPeers = false;
+        bool highlightPeers = false;
         if (settings.arguments is CircleEntity) {
           circle = settings.arguments as CircleEntity;
         } else if (settings.arguments is String) {
@@ -561,13 +574,23 @@ class AppRouter {
           );
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
-          circle = CircleEntity(
-            id: (map['circle_id'] ?? map['id'] ?? '').toString(),
-            name: (map['circle_name'] ?? map['name'] ?? 'Circle').toString(),
-          );
+          if (map['circle'] is CircleEntity) {
+            circle = map['circle'] as CircleEntity;
+          } else {
+            circle = CircleEntity(
+              id: (map['circle_id'] ?? map['id'] ?? '').toString(),
+              name: (map['circle_name'] ?? map['name'] ?? 'Circle').toString(),
+            );
+          }
+          scrollToPeers = map['scrollToPeers'] == true;
+          highlightPeers = map['highlightPeers'] == true;
         }
         return MaterialPageRoute(
-          builder: (_) => CircleDetailScreen(circle: circle),
+          builder: (_) => CircleDetailScreen(
+            circle: circle,
+            scrollToPeers: scrollToPeers,
+            highlightPeers: highlightPeers,
+          ),
           settings: settings,
         );
       case AppRoutes.circleMembers:
@@ -1433,8 +1456,32 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.recommendPeer:
+        final args = settings.arguments as Map<String, dynamic>? ?? {};
+        final initialCategory = args['initialCategory']?.toString() ??
+            args['category']?.toString() ??
+            args['categoryName']?.toString();
+        final initialCategoryId = args['initialCategoryId'] is int
+            ? args['initialCategoryId'] as int
+            : int.tryParse(args['initialCategoryId']?.toString() ?? '');
+        final initialCircleId = args['initialCircleId']?.toString() ??
+            args['circleId']?.toString();
+        final initialCircleName = args['initialCircleName']?.toString() ??
+            args['circleName']?.toString();
+        final initialSectorName = args['initialSectorName']?.toString();
+        final initialSubcategoryName =
+            args['initialSubcategoryName']?.toString();
+        final isTab = args['isTab'] == true;
+
         return MaterialPageRoute(
-          builder: (_) => const RecommendPeerScreen(),
+          builder: (_) => RecommendPeerScreen(
+            initialCategory: initialCategory,
+            initialCategoryId: initialCategoryId,
+            initialCircleId: initialCircleId,
+            initialCircleName: initialCircleName,
+            initialSectorName: initialSectorName,
+            initialSubcategoryName: initialSubcategoryName,
+            isTab: isTab,
+          ),
           settings: settings,
         );
       case AppRoutes.recommendPeerHistory:
@@ -1644,8 +1691,21 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.shorts:
+        String? targetVideoId;
+        String? targetPeerId;
+        if (settings.arguments is String) {
+          targetVideoId = settings.arguments as String;
+        } else if (settings.arguments is Map) {
+          final args = settings.arguments as Map;
+          targetVideoId = args['videoId']?.toString() ?? args['id']?.toString();
+          targetPeerId = args['peerId']?.toString() ?? args['userId']?.toString();
+        }
         return MaterialPageRoute(
-          builder: (_) => const ShortsScreen(showBackButton: true),
+          builder: (_) => ShortsScreen(
+            showBackButton: true,
+            targetVideoId: targetVideoId,
+            targetUserId: targetPeerId,
+          ),
           settings: settings,
         );
       case AppRoutes.highlights:
