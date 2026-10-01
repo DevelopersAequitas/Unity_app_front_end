@@ -81,56 +81,75 @@ class _CircleLeadershipChatScreenState
         final circleTitle = state.circleName ??
             state.roster?.circleName ??
             'Circle Leadership';
+        final totalLeaders = state.roster?.members.isNotEmpty == true
+            ? state.roster!.members.length
+            : (state.roster?.totalMembers ?? 0);
+
+        void openRosterSheet() {
+          if (state.roster != null) {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => LeadershipRosterSheet(roster: state.roster!),
+            );
+          }
+        }
 
         return Scaffold(
           appBar: AppBar(
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? AppColor.primaryBlue.withValues(alpha: 0.15)
-                        : const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: AppColor.primaryBlue.withValues(alpha: 0.3),
+            title: InkWell(
+              onTap: state.roster != null ? openRosterSheet : null,
+              borderRadius: BorderRadius.circular(8),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColor.primaryBlue.withValues(alpha: 0.15)
+                          : const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: AppColor.primaryBlue.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.workspace_premium_rounded,
+                      size: 18,
+                      color: AppColor.primaryBlue,
                     ),
                   ),
-                  child: const Icon(
-                    Icons.workspace_premium_rounded,
-                    size: 18,
-                    color: AppColor.primaryBlue,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        circleTitle,
-                        style: AppTypography.titleMedium.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: isDark
-                              ? AppColor.darkTextPrimary
-                              : AppColor.lightTextPrimary,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          circleTitle,
+                          style: AppTypography.titleMedium.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: isDark
+                                ? AppColor.darkTextPrimary
+                                : AppColor.lightTextPrimary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        'Leadership Council • ${state.roster?.totalMembers ?? 5} Leaders',
-                        style: AppTypography.bodySmall.copyWith(
-                          fontSize: 11,
-                          color: AppColor.primaryBlue,
-                          fontWeight: FontWeight.w500,
+                        Text(
+                          totalLeaders > 0
+                              ? 'Leadership Council • $totalLeaders Leaders'
+                              : 'Leadership Council',
+                          style: AppTypography.bodySmall.copyWith(
+                            fontSize: 11,
+                            color: AppColor.primaryBlue,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             actions: [
               if (state.roster != null)
@@ -140,14 +159,7 @@ class _CircleLeadershipChatScreenState
                     color: AppColor.primaryBlue,
                   ),
                   tooltip: 'Leadership Roster',
-                  onPressed: () {
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      builder: (_) =>
-                          LeadershipRosterSheet(roster: state.roster!),
-                    );
-                  },
+                  onPressed: openRosterSheet,
                 ),
             ],
           ),
@@ -196,30 +208,77 @@ class _CircleLeadershipChatScreenState
                 child: state.status == LeadershipChatStatus.loading &&
                         state.messages.isEmpty
                     ? const ChatShimmerLoading()
-                    : ListView.builder(
-                        controller: _scrollController,
-                        reverse: true,
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        itemCount: state.messages.length,
-                        itemBuilder: (context, index) {
-                          final msg = state.messages[index];
-                          final showDate = index == state.messages.length - 1 ||
-                              !_isSameDay(msg.createdAt,
-                                  state.messages[index + 1].createdAt);
-
-                          return Column(
-                            children: [
-                              if (showDate) ChatDateHeader(date: msg.createdAt),
-                              ChatBubbleItem(
-                                message: msg,
-                                showSenderName: true,
-                                isLeadership: true,
-                                onLongPress: () => _showMessageActions(msg),
+                    : state.messages.isEmpty
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 32),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      color: AppColor.primaryBlue
+                                          .withValues(alpha: 0.1),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.workspace_premium_rounded,
+                                      size: 38,
+                                      color: AppColor.primaryBlue,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    'Circle Leadership Chat',
+                                    style: AppTypography.titleMedium.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark
+                                          ? AppColor.darkTextPrimary
+                                          : AppColor.lightTextPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Start discussion with chapter officers and circle leaders.',
+                                    textAlign: TextAlign.center,
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: isDark
+                                          ? AppColor.darkTextSecondary
+                                          : AppColor.lightTextSecondary,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          );
-                        },
-                      ),
+                            ),
+                          )
+                        : ListView.builder(
+                            controller: _scrollController,
+                            reverse: true,
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            itemCount: state.messages.length,
+                            itemBuilder: (context, index) {
+                              final msg = state.messages[index];
+                              final showDate = index ==
+                                      state.messages.length - 1 ||
+                                  !_isSameDay(msg.createdAt,
+                                      state.messages[index + 1].createdAt);
+
+                              return Column(
+                                children: [
+                                  if (showDate)
+                                    ChatDateHeader(date: msg.createdAt),
+                                  ChatBubbleItem(
+                                    message: msg,
+                                    showSenderName: true,
+                                    isLeadership: true,
+                                    onLongPress: () =>
+                                        _showMessageActions(msg),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
               ),
               if (state.quotedReply != null)
                 QuotedMessagePreview(

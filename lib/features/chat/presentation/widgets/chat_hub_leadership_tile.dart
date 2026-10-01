@@ -23,23 +23,65 @@ class ChatHubLeadershipTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppColor.primaryBlue.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColor.primaryBlue.withValues(alpha: 0.3),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppColor.primaryBlue.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColor.primaryBlue.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: circle.logoUrl != null && circle.logoUrl!.trim().isNotEmpty
+                      ? ClipOval(
+                          child: Image.network(
+                            circle.logoUrl!,
+                            width: 48,
+                            height: 48,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Center(
+                              child: Icon(
+                                Icons.workspace_premium_rounded,
+                                color: AppColor.primaryBlue,
+                                size: 24,
+                              ),
+                            ),
+                          ),
+                        )
+                      : const Center(
+                          child: Icon(
+                            Icons.workspace_premium_rounded,
+                            color: AppColor.primaryBlue,
+                            size: 24,
+                          ),
+                        ),
                 ),
-              ),
-              child: const Center(
-                child: Icon(
-                  Icons.workspace_premium_rounded,
-                  color: AppColor.primaryBlue,
-                  size: 24,
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: AppColor.primaryBlue,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isDark ? AppColor.darkSurface : Colors.white,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.shield_rounded,
+                      color: Colors.white,
+                      size: 10,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -86,16 +128,25 @@ class ChatHubLeadershipTile extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    'Confidential channel • 5 leadership roles',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: isDark
-                          ? AppColor.darkTextSecondary
-                          : AppColor.lightTextSecondary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  Builder(builder: (context) {
+                    final totalLeaders = circle.allLeaders.isNotEmpty
+                        ? circle.allLeaders.length
+                        : (circle.circleLeaders.length +
+                            circle.regionalLeaders.length);
+                    final subtitle = totalLeaders > 0
+                        ? 'Council channel • $totalLeaders Leaders'
+                        : 'Confidential channel • Circle Leadership';
+                    return Text(
+                      subtitle,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: isDark
+                            ? AppColor.darkTextSecondary
+                            : AppColor.lightTextSecondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    );
+                  }),
                 ],
               ),
             ),

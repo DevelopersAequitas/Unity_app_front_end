@@ -1,3 +1,4 @@
+import '../../../../core/utils/media_url_utils.dart';
 import '../../domain/entities/circle_member_entity.dart';
 
 class CircleMemberModel extends CircleMemberEntity {
@@ -71,13 +72,21 @@ class CircleMemberModel extends CircleMemberEntity {
         userMap['business_category']?.toString() ??
         json['level4_category']?.toString();
 
-    final photoUrl = userMap['profile_photo_url']?.toString() ??
+    final rawPhotoUrl = userMap['profile_photo_url']?.toString() ??
         userMap['avatar_url']?.toString() ??
         userMap['photo_url']?.toString() ??
         userMap['profile_photo_image']?.toString() ??
+        userMap['image_url']?.toString() ??
+        userMap['avatar']?.toString() ??
         json['profile_photo_url']?.toString() ??
         json['profile_photo_image']?.toString() ??
         json['avatar_url']?.toString();
+
+    final photoUrl = (rawPhotoUrl != null &&
+            rawPhotoUrl.trim().isNotEmpty &&
+            rawPhotoUrl.trim() != 'null')
+        ? MediaUrlUtils.resolve(rawPhotoUrl.trim())
+        : null;
 
     final designation = userMap['designation']?.toString() ?? userMap['title']?.toString() ?? json['designation']?.toString();
     final companyName = userMap['company_name']?.toString() ?? userMap['company']?.toString() ?? json['company_name']?.toString();

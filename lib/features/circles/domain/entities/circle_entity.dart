@@ -62,6 +62,85 @@ class CircleEntity extends Equatable {
           ? [...circleLeaders, ...regionalLeaders]
           : leadership;
 
+  bool isUserLeader(
+    String? userId, {
+    List<dynamic>? memberships,
+    bool isGlobalAdmin = false,
+    List<String?>? userIds,
+  }) {
+    if (isGlobalAdmin) return true;
+
+    final validIds = <String>{
+      if (userId != null && userId.trim().isNotEmpty)
+        userId.trim().toLowerCase(),
+      if (userIds != null)
+        ...userIds
+            .where((id) => id != null && id.trim().isNotEmpty)
+            .map((id) => id!.trim().toLowerCase()),
+    };
+
+    // 1. Check circleMemberships from profile FOR THIS SPECIFIC CIRCLE
+    if (memberships != null) {
+      for (final m in memberships) {
+        final cId =
+            (m is Map ? m['circle_id'] : m.circleId)?.toString().trim() ?? '';
+        final cSlug =
+            (m is Map ? m['circle_slug'] : m.circleSlug)?.toString().trim() ?? '';
+
+        final isThisCircle = (cId.isNotEmpty && cId == id) ||
+            (cSlug.isNotEmpty && slug != null && cSlug == slug);
+
+        if (isThisCircle) {
+          final role = (m is Map
+                  ? (m['member_role'] ?? m['role'] ?? m['leader_role'])
+                  : ((m as dynamic).memberRole ?? (m as dynamic).role))
+              ?.toString()
+              .trim()
+              .toLowerCase() ??
+              '';
+          const nonLeaderRoles = {'member', 'user', 'none', '', 'guest'};
+          if (role.isNotEmpty && !nonLeaderRoles.contains(role)) {
+            return true;
+          }
+        }
+      }
+    }
+
+    if (validIds.isEmpty) return false;
+
+    // 2. Check allLeaders in circle entity FOR THIS SPECIFIC CIRCLE
+    return allLeaders.any((leader) {
+      final leaderUserId = (leader.userId ?? leader.id).trim().toLowerCase();
+      if (validIds.contains(leaderUserId)) {
+        final role = (leader.roleName ?? leader.role).trim().toLowerCase();
+        const validRoles = [
+          'founder',
+          'director',
+          'chair',
+          'vice_chair',
+          'vice chair',
+          'vice-chair',
+          'secretary',
+          'admin',
+          'global_admin',
+          'global admin',
+          'super_admin',
+          'superadmin',
+          'president',
+          'leader',
+          'coordinator',
+          'officer',
+          'ded',
+          'eed',
+          'id',
+          'committee_leader',
+        ];
+        return validRoles.any((r) => role.contains(r)) || leader.isAssigned;
+      }
+      return false;
+    });
+  }
+
   String get formattedLocation {
     final parts = [
       if (city != null && city!.trim().isNotEmpty) city!.trim(),

@@ -291,6 +291,8 @@ import '../../features/profile/domain/usecases/get_saved_posts_usecase.dart';
 import '../../features/profile/domain/usecases/get_user_posts_usecase.dart';
 import '../../features/profile/domain/usecases/update_profile_usecase.dart';
 import '../../features/profile/domain/usecases/upload_file_usecase.dart';
+import '../../features/profile/domain/usecases/record_profile_view_usecase.dart';
+import '../../features/profile/domain/usecases/get_profile_views_usecase.dart';
 import '../../features/notifications/data/datasources/notifications_local_datasource.dart';
 import '../../features/notifications/data/datasources/notifications_remote_datasource.dart';
 import '../../features/notifications/data/repositories_impl/notifications_repository_impl.dart';
@@ -354,6 +356,8 @@ class AppDependencies {
   final PeersRepository peersRepository;
   final ProfileRepository profileRepository;
   final GetFollowersUseCase getFollowersUseCase;
+  final RecordProfileViewUseCase recordProfileViewUseCase;
+  final GetProfileViewsUseCase getProfileViewsUseCase;
   final NotificationsRepository notificationsRepository;
   final CirclesRepository circlesRepository;
   final MembershipRepository membershipRepository;
@@ -689,6 +693,8 @@ class AppDependencies {
     required this.peersRepository,
     required this.profileRepository,
     required this.getFollowersUseCase,
+    required this.recordProfileViewUseCase,
+    required this.getProfileViewsUseCase,
     required this.notificationsRepository,
     required this.circlesRepository,
     required this.membershipRepository,
@@ -1358,6 +1364,8 @@ class AppDependencies {
     // Profile UseCases
     final getProfileUseCase = GetProfileUseCase(profileRepository);
     final getFollowersUseCase = GetFollowersUseCase(profileRepository);
+    final recordProfileViewUseCase = RecordProfileViewUseCase(profileRepository);
+    final getProfileViewsUseCase = GetProfileViewsUseCase(profileRepository);
     final updateProfileUseCase = UpdateProfileUseCase(profileRepository);
     final getUserPostsUseCase = GetUserPostsUseCase(profileRepository);
     final getSavedPostsUseCase = GetSavedPostsUseCase(profileRepository);
@@ -1614,6 +1622,8 @@ class AppDependencies {
       peersRepository: peersRepository,
       profileRepository: profileRepository,
       getFollowersUseCase: getFollowersUseCase,
+      recordProfileViewUseCase: recordProfileViewUseCase,
+      getProfileViewsUseCase: getProfileViewsUseCase,
       notificationsRepository: notificationsRepository,
       circlesRepository: circlesRepository,
       getMyCirclesUseCase: getMyCirclesUseCase,

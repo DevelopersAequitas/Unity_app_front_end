@@ -150,7 +150,7 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: Colors.white, width: 2),
                   color: Colors.white,
                   boxShadow: [
@@ -161,7 +161,8 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                     ),
                   ],
                 ),
-                child: ClipOval(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
                   child: partner.logoUrl != null && partner.logoUrl!.trim().isNotEmpty
                       ? CachedNetworkImage(
                           imageUrl: partner.logoUrl!.trim(),
@@ -403,9 +404,9 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                 Container(
                   width: 24,
                   height: 24,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF10B981),
-                    shape: BoxShape.circle,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Center(
                     child: Icon(Icons.local_offer_rounded,
@@ -676,9 +677,9 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                         Container(
                           width: 32,
                           height: 32,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             gradient: AppColor.brandGradient,
-                            shape: BoxShape.circle,
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Center(
                             child: Icon(Icons.location_on_rounded,
@@ -786,7 +787,7 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                   color: isDark
                       ? AppColor.darkSurfaceSubtle
                       : ic.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(child: Icon(icon, color: ic, size: 14)),
               ),
@@ -895,9 +896,9 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
         Container(
           width: 28,
           height: 28,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: AppColor.brandGradient,
-            shape: BoxShape.circle,
+            borderRadius: BorderRadius.circular(10),
           ),
           child: Center(child: Icon(icon, color: Colors.white, size: 14)),
         ),

@@ -21,6 +21,7 @@ class PeerCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final bool showBorder;
   final bool showActions;
+  final String? timeAgo;
 
   const PeerCard({
     super.key,
@@ -37,6 +38,7 @@ class PeerCard extends StatelessWidget {
     this.padding,
     this.showBorder = true,
     this.showActions = true,
+    this.timeAgo,
   });
 
   @override
@@ -298,10 +300,40 @@ class PeerCard extends StatelessWidget {
           ),
         ),
 
-        // Right Corner: Impact Badge
-        if (peer.lifeImpactedCount != null) ...[
+        // Right Corner: Impact Badge & optional timeAgo
+        if (peer.lifeImpactedCount != null ||
+            (timeAgo != null && timeAgo!.isNotEmpty)) ...[
           const SizedBox(width: 6),
-          _buildImpactBadge(peer.lifeImpactedCount!),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (peer.lifeImpactedCount != null)
+                _buildImpactBadge(peer.lifeImpactedCount!),
+              if (timeAgo != null && timeAgo!.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.access_time_rounded,
+                      size: 9.5,
+                      color: AppColor.lightTextTertiary,
+                    ),
+                    const SizedBox(width: 2.5),
+                    Text(
+                      timeAgo!,
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w400,
+                        color: AppColor.lightTextTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
         ],
       ],
     );

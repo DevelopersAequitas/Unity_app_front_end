@@ -20,6 +20,7 @@ import '../bloc/profile_edit_event.dart';
 import '../bloc/profile_edit_state.dart';
 import '../widgets/profile_header_card.dart';
 import '../widgets/profile_stats_row.dart';
+import '../widgets/profile_who_viewed_card.dart';
 import '../widgets/profile_membership_card.dart';
 import '../widgets/profile_circles_card.dart';
 import '../widgets/profile_introduced_peers_card.dart';
@@ -291,6 +292,8 @@ class _ProfileViewState extends State<_ProfileView> {
                     ),
                     const SizedBox(height: 12),
                     ProfileStatsRow(profile: profile),
+                    const SizedBox(height: 12),
+                    ProfileWhoViewedCard(profile: profile),
                     const SizedBox(height: 12),
                     ProfileMembershipCard(
                       key: _membershipCardKey,

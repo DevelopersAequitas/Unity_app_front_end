@@ -421,7 +421,7 @@ class DeepLinkService {
       case 'my_asks':
       case 'my_requirements':
         safePush(AppRoutes.openAsks, arguments: {
-          'initialTab': 1,
+          'initialTab': 0,
           if (cleanId != null && cleanId.isNotEmpty) 'highlightAskId': cleanId,
         });
         break;

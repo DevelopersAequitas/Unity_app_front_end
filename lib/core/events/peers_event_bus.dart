@@ -78,6 +78,8 @@ class PeersEventBus {
     }
   }
 
+  void fire(PeerBusEvent event) => emit(event);
+
   void dispose() {
     _controller.close();
   }

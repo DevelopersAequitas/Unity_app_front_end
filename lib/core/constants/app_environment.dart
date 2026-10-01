@@ -23,6 +23,7 @@ class AppEnvironment {
     'vinit@gmail.com',
     'vinitchavda222@gmail.com',
     'malichirag1369@gmail.com',
+    'malichirag9248@gmail.com',
     'malichirag@gmail.com',
     'dipak.aequitas@gmail.com',
     'harshchauhanwork26@gmail.com',
@@ -36,7 +37,7 @@ class AppEnvironment {
     'urvashi@gmail.com',
     'dhruvil@gmail.com',
     'jay@gmail.com',
-    'krushali@gmail.com',
+    'trushali@gmail.com',
     'chirag@gmail.com',
     'mohit@gmail.com',
     'rahul@gmail.com',
@@ -314,7 +315,9 @@ class AppEnvironment {
     final queryParams = <String, String>{
       'type': 'event',
       if (effectiveId.isNotEmpty) 'id': effectiveId,
-      if (cleanOccId != null && cleanOccId.isNotEmpty && cleanOccId != effectiveId)
+      if (cleanOccId != null &&
+          cleanOccId.isNotEmpty &&
+          cleanOccId != effectiveId)
         'occurrence_id': cleanOccId,
     };
     return Uri.https(appDomain, '/share', queryParams).toString();

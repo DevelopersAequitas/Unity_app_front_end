@@ -9,7 +9,6 @@ import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_state.dart';
 import '../../../qr/presentation/screens/peers_qr_screen.dart';
-import '../../../referrals/presentation/screens/invite_contacts_screen.dart';
 
 class PeersInviteHeaderCard extends StatefulWidget {
   const PeersInviteHeaderCard({super.key});
@@ -62,10 +61,7 @@ class _PeersInviteHeaderCardState extends State<PeersInviteHeaderCard> {
       try {
         final canLaunch = await canLaunchUrl(uri);
         if (canLaunch) {
-          final ok = await launchUrl(
-            uri,
-            mode: LaunchMode.externalApplication,
-          );
+          final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
           if (ok) {
             launched = true;
             break;
@@ -154,8 +150,8 @@ class _PeersInviteHeaderCardState extends State<PeersInviteHeaderCard> {
             : const Color(0xFFF3F4F6);
 
         return Container(
-          margin: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          margin: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           decoration: BoxDecoration(
             color: cardBg,
             borderRadius: BorderRadius.circular(14),
@@ -211,52 +207,52 @@ class _PeersInviteHeaderCardState extends State<PeersInviteHeaderCard> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  InkWell(
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const InviteContactsScreen(),
-                        ),
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3.5,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: AppColor.brandGradient,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColor.primaryBlue.withValues(alpha: 0.25),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.send_rounded,
-                            size: 10,
-                            color: Colors.white,
-                          ),
-                          const SizedBox(width: 3.5),
-                          Text(
-                            'Send Invite',
-                            style: AppTypography.labelSmall.copyWith(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  // InkWell(
+                  //   onTap: () {
+                  //     Navigator.of(context).push(
+                  //       MaterialPageRoute(
+                  //         builder: (_) => const InviteContactsScreen(),
+                  //       ),
+                  //     );
+                  //   },
+                  //   borderRadius: BorderRadius.circular(16),
+                  //   child: Container(
+                  //     padding: const EdgeInsets.symmetric(
+                  //       horizontal: 8,
+                  //       vertical: 3.5,
+                  //     ),
+                  //     decoration: BoxDecoration(
+                  //       gradient: AppColor.brandGradient,
+                  //       borderRadius: BorderRadius.circular(16),
+                  //       boxShadow: [
+                  //         BoxShadow(
+                  //           color: AppColor.primaryBlue.withValues(alpha: 0.25),
+                  //           blurRadius: 4,
+                  //           offset: const Offset(0, 1),
+                  //         ),
+                  //       ],
+                  //     ),
+                  //     child: Row(
+                  //       mainAxisSize: MainAxisSize.min,
+                  //       children: [
+                  //         const Icon(
+                  //           Icons.send_rounded,
+                  //           size: 10,
+                  //           color: Colors.white,
+                  //         ),
+                  //         const SizedBox(width: 3.5),
+                  //         Text(
+                  //           'Send Invite',
+                  //           style: AppTypography.labelSmall.copyWith(
+                  //             fontSize: 10,
+                  //             fontWeight: FontWeight.w600,
+                  //             color: Colors.white,
+                  //           ),
+                  //         ),
+                  //       ],
+                  //     ),
+                  //   ),
+                  // ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -285,8 +281,13 @@ class _PeersInviteHeaderCardState extends State<PeersInviteHeaderCard> {
                             child: ShaderMask(
                               shaderCallback: (bounds) =>
                                   AppColor.brandGradient.createShader(
-                                Rect.fromLTWH(0, 0, bounds.width, bounds.height),
-                              ),
+                                    Rect.fromLTWH(
+                                      0,
+                                      0,
+                                      bounds.width,
+                                      bounds.height,
+                                    ),
+                                  ),
                               blendMode: BlendMode.srcIn,
                               child: Text(
                                 code.isNotEmpty ? code : '------',
@@ -475,15 +476,15 @@ class _PeersInviteHeaderCardState extends State<PeersInviteHeaderCard> {
                       ),
                     )
                   : (customIcon ??
-                      (icon != null
-                          ? Icon(
-                              icon,
-                              size: iconSize,
-                              color:
-                                  iconColor ??
-                                  (isDark ? Colors.white : Colors.black87),
-                            )
-                          : const SizedBox.shrink())),
+                        (icon != null
+                            ? Icon(
+                                icon,
+                                size: iconSize,
+                                color:
+                                    iconColor ??
+                                    (isDark ? Colors.white : Colors.black87),
+                              )
+                            : const SizedBox.shrink())),
             ),
           ),
         ),

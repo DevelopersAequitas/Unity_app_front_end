@@ -3,6 +3,7 @@ import '../../../home/data/models/timeline_item_model.dart';
 import '../../../home/domain/entities/timeline_item_entity.dart';
 import '../../domain/entities/follower_entity.dart';
 import '../../domain/entities/profile_entity.dart';
+import '../../domain/entities/profile_views_result_entity.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../datasources/profile_local_datasource.dart';
 import '../datasources/profile_remote_datasource.dart';
@@ -145,5 +146,21 @@ class ProfileRepositoryImpl implements ProfileRepository {
     } else {
       await remoteDataSource.followUser(userId);
     }
+  }
+
+  @override
+  Future<void> recordProfileView(String viewedId) async {
+    await remoteDataSource.recordProfileView(viewedId);
+  }
+
+  @override
+  Future<ProfileViewsResultEntity> getProfileViews({
+    int page = 1,
+    int perPage = 20,
+  }) async {
+    return await remoteDataSource.getProfileViews(
+      page: page,
+      perPage: perPage,
+    );
   }
 }

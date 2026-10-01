@@ -82,7 +82,9 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
 
     final entity = widget.circle!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final iconColor = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final iconColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -95,23 +97,16 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
         onBackTap: () => Navigator.of(context).pop(),
         actions: [
           IconButton(
-            icon: Icon(Icons.chat_bubble_outline_rounded, size: 20, color: iconColor),
+            icon: Icon(
+              Icons.chat_bubble_outline_rounded,
+              size: 20,
+              color: iconColor,
+            ),
             tooltip: 'Circle Chat',
             onPressed: () => Navigator.of(context).pushNamed(
               AppRoutes.circleChat,
-              arguments: {
-                'circle_id': entity.id,
-                'circle_name': entity.name,
-              },
+              arguments: {'circle_id': entity.id, 'circle_name': entity.name},
             ),
-          ),
-          IconButton(
-            icon: Icon(Icons.share_outlined, size: 20, color: iconColor),
-            onPressed: () {},
-          ),
-          IconButton(
-            icon: Icon(Icons.more_vert_rounded, size: 22, color: iconColor),
-            onPressed: () {},
           ),
         ],
       ),

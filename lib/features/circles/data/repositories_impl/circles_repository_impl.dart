@@ -6,6 +6,7 @@ import '../../domain/entities/circle_leader_entity.dart';
 import '../../domain/entities/circle_member_entity.dart';
 import '../../domain/entities/circle_open_category_entity.dart';
 import '../../domain/entities/circle_package_entity.dart';
+import '../../domain/entities/circle_subcategories_result.dart';
 import '../../domain/repositories/circles_repository.dart';
 import '../datasources/circles_local_datasource.dart';
 import '../datasources/circles_remote_datasource.dart';
@@ -83,8 +84,18 @@ class CirclesRepositoryImpl implements CirclesRepository {
   }
 
   @override
-  Future<List<CircleCategoryEntity>> getCategorySubcategories(String categoryId) async {
-    return await remoteDataSource.getCategorySubcategories(categoryId);
+  Future<CircleSubcategoriesResult> getCategorySubcategories(
+    String categoryId, {
+    int page = 1,
+    int perPage = 30,
+    String? search,
+  }) async {
+    return await remoteDataSource.getCategorySubcategories(
+      categoryId,
+      page: page,
+      perPage: perPage,
+      search: search,
+    );
   }
 
   @override

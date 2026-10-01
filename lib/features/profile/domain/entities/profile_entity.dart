@@ -56,6 +56,7 @@ class ProfileEntity extends Equatable {
   final int referralsCount;
   final int businessDealsCount;
   final int testimonialsCount;
+  final int profileViewsCount;
 
   int get bookmarksCount => bookmarkCount;
   final String? businessType;
@@ -179,6 +180,7 @@ class ProfileEntity extends Equatable {
     this.referralsCount = 0,
     this.businessDealsCount = 0,
     this.testimonialsCount = 0,
+    this.profileViewsCount = 0,
     this.businessType,
     this.experienceYears,
     this.experienceSummary,
@@ -301,6 +303,7 @@ class ProfileEntity extends Equatable {
     int? referralsCount,
     int? businessDealsCount,
     int? testimonialsCount,
+    int? profileViewsCount,
     String? businessType,
     int? experienceYears,
     String? experienceSummary,
@@ -422,6 +425,7 @@ class ProfileEntity extends Equatable {
       referralsCount: referralsCount ?? this.referralsCount,
       businessDealsCount: businessDealsCount ?? this.businessDealsCount,
       testimonialsCount: testimonialsCount ?? this.testimonialsCount,
+      profileViewsCount: profileViewsCount ?? this.profileViewsCount,
       businessType: businessType ?? this.businessType,
       experienceYears: experienceYears ?? this.experienceYears,
       experienceSummary: experienceSummary ?? this.experienceSummary,
@@ -525,6 +529,7 @@ class ProfileEntity extends Equatable {
         coinsBalance,
         lifeImpactedCount,
         testimonialsCount,
+        profileViewsCount,
         bio,
         skills,
         interests,

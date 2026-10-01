@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:unity_app/features/chat/data/models/chat_user_model.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../auth/data/datasources/auth_local_datasource.dart';
@@ -557,17 +558,122 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
 
   @override
   Future<LeadershipRosterModel> getLeadershipRoster(String circleId) async {
-    final response = await dioClient.dio
-        .get(ApiEndpoints.circleLeadershipMembers(circleId));
-    final data = response.data;
-    if (data is Map<String, dynamic>) {
-      if (data['data'] is Map<String, dynamic>) {
-        return LeadershipRosterModel.fromJson(
-            data['data'] as Map<String, dynamic>);
+    LeadershipRosterModel? roster;
+    try {
+      final response = await dioClient.dio
+          .get(ApiEndpoints.circleLeadershipMembers(circleId));
+      final data = response.data;
+      if (data is Map<String, dynamic>) {
+        if (data['data'] is Map<String, dynamic>) {
+          roster = LeadershipRosterModel.fromJson(
+              data['data'] as Map<String, dynamic>);
+        } else {
+          roster = LeadershipRosterModel.fromJson(data);
+        }
       }
-      return LeadershipRosterModel.fromJson(data);
+    } catch (_) {}
+
+    if (roster != null && roster.members.isNotEmpty) {
+      return roster;
     }
-    throw Exception('Failed to fetch leadership roster');
+
+    // Fallback: Fetch from circle leaders & regional leaders endpoints
+    try {
+      final results = await Future.wait([
+        dioClient.dio
+            .get(ApiEndpoints.circleLeaders(circleId))
+            .then<dynamic>((v) => v)
+            .catchError((_) => null),
+        dioClient.dio
+            .get(ApiEndpoints.regionalLeaders(circleId))
+            .then<dynamic>((v) => v)
+            .catchError((_) => null),
+      ]);
+
+      final membersList = <ChatUserModel>[];
+      final seenIds = <String>{};
+
+      void parseLeaderList(dynamic res, String type) {
+        if (res == null) return;
+        final d = res.data;
+        List<dynamic> list = [];
+        if (d is List) {
+          list = d;
+        } else if (d is Map<String, dynamic>) {
+          if (d['data'] is List) {
+            list = d['data'] as List;
+          } else if (d['data'] is Map<String, dynamic> &&
+              d['data']['items'] is List) {
+            list = d['data']['items'] as List;
+          } else if (d['items'] is List) {
+            list = d['items'] as List;
+          } else if (d['leaders'] is List) {
+            list = d['leaders'] as List;
+          } else if (d['circle_leaders'] is List) {
+            list = d['circle_leaders'] as List;
+          } else if (d['regional_leaders'] is List) {
+            list = d['regional_leaders'] as List;
+          }
+        }
+
+        for (final item in list) {
+          if (item is Map<String, dynamic>) {
+            final id = (item['user_id'] ?? item['id'] ?? '').toString();
+            if (id.isEmpty || seenIds.contains(id)) continue;
+            seenIds.add(id);
+
+            final name = (item['display_name'] ??
+                    item['name'] ??
+                    item['full_name'] ??
+                    'Leader')
+                .toString();
+            final avatar = item['avatar_url']?.toString() ??
+                item['avatar']?.toString() ??
+                item['profile_photo_url']?.toString();
+            final role = item['role_name']?.toString() ??
+                item['designation']?.toString() ??
+                item['role']?.toString() ??
+                (type == 'regional' ? 'Regional Leader' : 'Circle Leader');
+
+            membersList.add(
+              ChatUserModel(
+                id: id,
+                displayName: name,
+                profilePhotoUrl: avatar,
+                leaderRole: role,
+                title: role,
+                companyName: item['company_name']?.toString(),
+              ),
+            );
+          }
+        }
+      }
+
+      parseLeaderList(results[0], 'circle');
+      parseLeaderList(results[1], 'regional');
+
+      if (membersList.isNotEmpty) {
+        return LeadershipRosterModel(
+          circleId: circleId,
+          circleName: roster?.circleName ?? 'Circle Leadership',
+          circleSlug: roster?.circleSlug,
+          totalMembers: membersList.length,
+          totalMessages: roster?.totalMessages ?? 0,
+          unreadCount: roster?.unreadCount ?? 0,
+          isLeadershipMember: true,
+          canSendMessage: true,
+          members: membersList,
+        );
+      }
+    } catch (_) {}
+
+    return roster ??
+        LeadershipRosterModel(
+          circleId: circleId,
+          circleName: 'Circle Leadership',
+          totalMembers: 0,
+          members: const [],
+        );
   }
 
   @override
@@ -577,29 +683,33 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
     int perPage = 20,
   }) async {
     final currentUserId = await _getCurrentUserId();
-    final response = await dioClient.dio.get(
-      ApiEndpoints.circleLeadershipMessages(circleId),
-      queryParameters: {'page': page, 'per_page': perPage},
-    );
-    final data = response.data;
-    List<dynamic> list = [];
-    if (data is List) {
-      list = data;
-    } else if (data is Map<String, dynamic>) {
-      if (data['data'] is Map<String, dynamic> &&
-          data['data']['items'] is List) {
-        list = data['data']['items'] as List;
-      } else if (data['data'] is List) {
-        list = data['data'] as List;
-      } else if (data['items'] is List) {
-        list = data['items'] as List;
+    try {
+      final response = await dioClient.dio.get(
+        ApiEndpoints.circleLeadershipMessages(circleId),
+        queryParameters: {'page': page, 'per_page': perPage},
+      );
+      final data = response.data;
+      List<dynamic> list = [];
+      if (data is List) {
+        list = data;
+      } else if (data is Map<String, dynamic>) {
+        if (data['data'] is Map<String, dynamic> &&
+            data['data']['items'] is List) {
+          list = data['data']['items'] as List;
+        } else if (data['data'] is List) {
+          list = data['data'] as List;
+        } else if (data['items'] is List) {
+          list = data['items'] as List;
+        }
       }
+      return list
+          .whereType<Map<String, dynamic>>()
+          .map((e) =>
+              ChatMessageModel.fromJson(e, currentUserId: currentUserId))
+          .toList();
+    } catch (e) {
+      return [];
     }
-    return list
-        .whereType<Map<String, dynamic>>()
-        .map((e) =>
-            ChatMessageModel.fromJson(e, currentUserId: currentUserId))
-        .toList();
   }
 
   @override

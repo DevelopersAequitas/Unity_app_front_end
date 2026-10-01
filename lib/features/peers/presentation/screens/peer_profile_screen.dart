@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
+import '../../../profile/domain/usecases/record_profile_view_usecase.dart';
 import '../bloc/peer_profile_bloc.dart';
 import '../bloc/peer_profile_event.dart';
 import '../bloc/peer_profile_state.dart';
@@ -104,6 +105,11 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
       });
       return;
     }
+
+    // Record profile view for other peer
+    try {
+      context.read<RecordProfileViewUseCase>()(trimmed);
+    } catch (_) {}
 
     _highlightPostId = widget.initialHighlightPostId;
     context.read<PeerProfileBloc>().add(

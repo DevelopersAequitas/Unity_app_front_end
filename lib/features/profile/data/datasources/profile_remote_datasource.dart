@@ -7,6 +7,7 @@ import '../../../home/data/models/timeline_item_model.dart';
 import '../../../home/domain/entities/timeline_item_entity.dart';
 import '../models/follower_model.dart';
 import '../models/profile_model.dart';
+import '../models/profile_views_result_model.dart';
 
 abstract class ProfileRemoteDataSource {
   Future<ProfileModel> getProfile();
@@ -19,6 +20,8 @@ abstract class ProfileRemoteDataSource {
   Future<List<FollowerModel>> getFollowers({String? userId, int page = 1, String? search});
   Future<void> followUser(String userId);
   Future<void> unfollowUser(String userId);
+  Future<void> recordProfileView(String viewedId);
+  Future<ProfileViewsResultModel> getProfileViews({int page = 1, int perPage = 20});
 }
 
 class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -82,6 +85,28 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
               }
             } catch (_) {}
           }
+
+          try {
+            final viewsResp = await dioClient.dio.get(
+              ApiEndpoints.profileViews,
+              queryParameters: {'page': 1, 'per_page': 1},
+            );
+            final viewsData = viewsResp.data;
+            if (viewsData is Map<String, dynamic>) {
+              final d = viewsData['data'] is Map ? viewsData['data'] as Map : viewsData;
+              final totalVal = d['total_views'] ??
+                  d['total'] ??
+                  d['pagination']?['total'] ??
+                  viewsData['total_views'] ??
+                  viewsData['total'] ??
+                  viewsData['pagination']?['total'];
+              if (totalVal != null) {
+                final parsed = int.tryParse(totalVal.toString()) ?? 0;
+                rawMap['total_views'] = parsed;
+                rawMap['profile_views_count'] = parsed;
+              }
+            }
+          } catch (_) {}
 
           return ProfileModel.fromJson(rawMap);
         }
@@ -343,6 +368,64 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
         throw e.error as ApiException;
       }
       throw ApiException(message: e.message ?? 'Failed to unfollow user');
+    }
+  }
+
+  @override
+  Future<void> recordProfileView(String viewedId) async {
+    try {
+      final response = await dioClient.dio.post(
+        ApiEndpoints.profileView,
+        data: {
+          'viewed_id': viewedId,
+          'user_id': viewedId,
+          'peer_id': viewedId,
+        },
+      );
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        throw ApiException(
+          message: 'Failed to record profile view',
+          statusCode: response.statusCode,
+        );
+      }
+    } on DioException catch (e) {
+      if (e.error is ApiException) {
+        throw e.error as ApiException;
+      }
+      // Silently ignore or rethrow if needed
+    }
+  }
+
+  @override
+  Future<ProfileViewsResultModel> getProfileViews({
+    int page = 1,
+    int perPage = 20,
+  }) async {
+    try {
+      final response = await dioClient.dio.get(
+        ApiEndpoints.profileViews,
+        queryParameters: {
+          'page': page,
+          'per_page': perPage,
+        },
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = response.data;
+        if (data is Map<String, dynamic>) {
+          return ProfileViewsResultModel.fromJson(data);
+        }
+        return const ProfileViewsResultModel(totalViews: 0, views: []);
+      }
+      throw ApiException(
+        message: 'Failed to load profile views',
+        statusCode: response.statusCode,
+      );
+    } on DioException catch (e) {
+      if (e.error is ApiException) {
+        throw e.error as ApiException;
+      }
+      throw ApiException(message: e.message ?? 'Failed to load profile views');
     }
   }
 }

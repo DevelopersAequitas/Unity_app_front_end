@@ -35,13 +35,29 @@ class ChatHubCircleTile extends StatelessWidget {
                   color: AppColor.primaryBlue.withValues(alpha: 0.25),
                 ),
               ),
-              child: const Center(
-                child: Icon(
-                  Icons.groups_rounded,
-                  color: AppColor.primaryBlue,
-                  size: 24,
-                ),
-              ),
+              child: circle.logoUrl != null && circle.logoUrl!.trim().isNotEmpty
+                  ? ClipOval(
+                      child: Image.network(
+                        circle.logoUrl!,
+                        width: 48,
+                        height: 48,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => const Center(
+                          child: Icon(
+                            Icons.groups_rounded,
+                            color: AppColor.primaryBlue,
+                            size: 24,
+                          ),
+                        ),
+                      ),
+                    )
+                  : const Center(
+                      child: Icon(
+                        Icons.groups_rounded,
+                        color: AppColor.primaryBlue,
+                        size: 24,
+                      ),
+                    ),
             ),
             const SizedBox(width: 12),
             Expanded(

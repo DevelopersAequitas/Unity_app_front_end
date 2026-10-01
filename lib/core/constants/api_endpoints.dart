@@ -92,6 +92,8 @@ class ApiEndpoints {
   // Profile & Uploads
   static const String profile = '/profile';
   static const String profilePosts = '/profile/posts';
+  static const String profileView = '/profile/view';
+  static const String profileViews = '/profile/views';
   static String userPosts(String userId) => '/users/$userId/posts';
   static const String fileUpload = '/files/upload';
 

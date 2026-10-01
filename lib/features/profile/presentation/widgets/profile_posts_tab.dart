@@ -81,13 +81,13 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
             postId: targetPost.id,
             totalComments: targetPost.commentsCount,
             onCommentAdded: () {
-              context
-                  .read<ProfilePostsBloc>()
-                  .add(ProfilePostCommentCountIncremented(targetPost.id));
+              context.read<ProfilePostsBloc>().add(
+                ProfilePostCommentCountIncremented(targetPost.id),
+              );
               try {
-                context
-                    .read<ProfileSavedPostsBloc>()
-                    .add(ProfileSavedPostCommentCountIncremented(targetPost.id));
+                context.read<ProfileSavedPostsBloc>().add(
+                  ProfileSavedPostCommentCountIncremented(targetPost.id),
+                );
               } catch (_) {}
             },
           );
@@ -111,9 +111,9 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
           return AppErrorView(
             title: 'Unable to Load Posts',
             message: state.errorMessage,
-            onRetry: () => context
-                .read<ProfilePostsBloc>()
-                .add(const ProfilePostsFetchRequested()),
+            onRetry: () => context.read<ProfilePostsBloc>().add(
+              const ProfilePostsFetchRequested(),
+            ),
             screenName: 'Profile Posts',
             isCompact: true,
           );
@@ -124,7 +124,11 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
             padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
             child: Column(
               children: [
-                const Icon(Icons.post_add_outlined, size: 36, color: AppColor.lightTextTertiary),
+                const Icon(
+                  Icons.post_add_outlined,
+                  size: 36,
+                  color: AppColor.lightTextTertiary,
+                ),
                 const SizedBox(height: 8),
                 Text(
                   'No posts yet',
@@ -137,7 +141,10 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
                 const SizedBox(height: 4),
                 Text(
                   'Share your business updates and insights with the community.',
-                  style: AppTypography.bodySmall.copyWith(color: AppColor.lightTextTertiary, fontSize: 11.5),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColor.lightTextTertiary,
+                    fontSize: 11.5,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -158,14 +165,17 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
             if (index == state.posts.length) {
               return Center(
                 child: TextButton(
-                  onPressed: () => context.read<ProfilePostsBloc>().add(const ProfilePostsLoadMoreRequested()),
+                  onPressed: () => context.read<ProfilePostsBloc>().add(
+                    const ProfilePostsLoadMoreRequested(),
+                  ),
                   child: const Text('Load More'),
                 ),
               );
             }
             final rawPost = state.posts[index];
             final myProfile = context.read<ProfileBloc>().state.profile;
-            final isPlaceholder = rawPost.author == null ||
+            final isPlaceholder =
+                rawPost.author == null ||
                 rawPost.author!.displayName.trim().isEmpty ||
                 rawPost.author!.displayName.toLowerCase() == 'peer member';
             final post = (isPlaceholder && myProfile != null)
@@ -177,17 +187,21 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
                           : (rawPost.author?.displayName ?? 'Peer Member'),
                       firstName: myProfile.firstName,
                       lastName: myProfile.lastName,
-                      profilePhotoUrl: myProfile.profilePhotoUrl ??
+                      profilePhotoUrl:
+                          myProfile.profilePhotoUrl ??
                           myProfile.profilePhotoUrl ??
                           rawPost.author?.profilePhotoUrl,
                       isVerified: myProfile.isVerified,
-                      designation: myProfile.designation ?? rawPost.author?.designation,
-                      companyName: myProfile.companyName ?? rawPost.author?.companyName,
+                      designation:
+                          myProfile.designation ?? rawPost.author?.designation,
+                      companyName:
+                          myProfile.companyName ?? rawPost.author?.companyName,
                     ),
                   )
                 : rawPost;
 
-            final isTargetPost = widget.highlightPostId != null &&
+            final isTargetPost =
+                widget.highlightPostId != null &&
                 post.id.toString() == widget.highlightPostId;
             final itemKey = _postKeys.putIfAbsent(
               post.id.toString(),
@@ -202,8 +216,11 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
                 onLikeTap: () {
                   final currentLiked = post.isLikedByMe;
                   final newLiked = !currentLiked;
-                  final newCount = (post.likesCount + (newLiked ? 1 : -1)).clamp(0, 9999999);
-                  context.read<ProfilePostsBloc>().add(ProfilePostLikeToggled(post.id));
+                  final newCount = (post.likesCount + (newLiked ? 1 : -1))
+                      .clamp(0, 9999999);
+                  context.read<ProfilePostsBloc>().add(
+                    ProfilePostLikeToggled(post.id),
+                  );
                   try {
                     context.read<HomeBloc>().add(
                       HomePostLikeSyncRequested(
@@ -225,7 +242,9 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
                 },
                 onSaveTap: () {
                   final newSaved = !post.isSaved;
-                  context.read<ProfilePostsBloc>().add(ProfilePostSaveToggled(post.id));
+                  context.read<ProfilePostsBloc>().add(
+                    ProfilePostSaveToggled(post.id),
+                  );
                   try {
                     context.read<HomeBloc>().add(
                       HomePostSaveSyncRequested(
@@ -249,13 +268,13 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
                     postId: post.id,
                     totalComments: post.commentsCount,
                     onCommentAdded: () {
-                      context
-                          .read<ProfilePostsBloc>()
-                          .add(ProfilePostCommentCountIncremented(post.id));
+                      context.read<ProfilePostsBloc>().add(
+                        ProfilePostCommentCountIncremented(post.id),
+                      );
                       try {
-                        context
-                            .read<ProfileSavedPostsBloc>()
-                            .add(ProfileSavedPostCommentCountIncremented(post.id));
+                        context.read<ProfileSavedPostsBloc>().add(
+                          ProfileSavedPostCommentCountIncremented(post.id),
+                        );
                       } catch (_) {}
                     },
                   );
@@ -266,7 +285,7 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
             if (isTargetPost) {
               card = AppHighlightWrapper(
                 isHighlighted: true,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
                 child: card,
               );
             }

@@ -309,6 +309,23 @@ class NotificationRouterHelper {
           },
         );
         return;
+      } else if (normalizedDest == '/who-viewed-my-profile' ||
+          normalizedDest == '/who-viewed-profile' ||
+          normalizedDest == '/profile-views' ||
+          normalizedDest == '/profile/views' ||
+          normalizedDest == '/profile-view' ||
+          normalizedDest == '/profile/view' ||
+          normalizedDest == '/profile-viewed' ||
+          normalizedDest == '/who_viewed_my_profile' ||
+          normalizedDest == '/who_viewed_profile') {
+        final peerId = extractPeerId();
+        safePush(
+          AppRoutes.whoViewedMyProfile,
+          arguments: {
+            if (peerId.isNotEmpty) 'highlightPeerId': peerId,
+          },
+        );
+        return;
       } else if (normalizedDest == '/connection-requests' ||
           normalizedDest == '/peer-requests' ||
           normalizedDest == '/pending-requests' ||
@@ -528,19 +545,19 @@ class NotificationRouterHelper {
         if (rawType.contains('reschedule') || rawCategory.contains('reschedule')) {
           safePush(
             AppRoutes.p2pMeetings,
-            arguments: {'initialTabIndex': 2, 'initialSubTabIndex': 2},
+            arguments: {'initialTabIndex': 1, 'initialSubTabIndex': 2},
           );
         } else if (rawType.contains('request') || rawCategory.contains('request') ||
             rawType == 'p2p_meeting_accepted' || rawType == 'p2p_meeting_rejected' ||
             rawType == 'p2p_meeting_cancelled') {
           safePush(
             AppRoutes.p2pMeetings,
-            arguments: {'initialTabIndex': 2, 'initialSubTabIndex': 0},
+            arguments: {'initialTabIndex': 1, 'initialSubTabIndex': 0},
           );
         } else {
           safePush(
             AppRoutes.p2pMeetings,
-            arguments: {'initialTabIndex': 1, 'initialSubTabIndex': 0},
+            arguments: {'initialTabIndex': 0, 'initialSubTabIndex': 0},
           );
         }
         return;
@@ -837,7 +854,7 @@ class NotificationRouterHelper {
         rawType == 'p2p_meeting') {
       safePush(
         AppRoutes.p2pMeetings,
-        arguments: {'initialTabIndex': 1, 'initialSubTabIndex': 0},
+        arguments: {'initialTabIndex': 0, 'initialSubTabIndex': 0},
       );
       return;
     }
@@ -846,7 +863,7 @@ class NotificationRouterHelper {
         rawType == 'p2p_meeting_request') {
       safePush(
         AppRoutes.p2pMeetings,
-        arguments: {'initialTabIndex': 2, 'initialSubTabIndex': 0},
+        arguments: {'initialTabIndex': 1, 'initialSubTabIndex': 0},
       );
       return;
     }
@@ -896,6 +913,26 @@ class NotificationRouterHelper {
       } else {
         safePush(AppRoutes.events);
       }
+      return;
+    }
+
+    if (rawCategory.contains('profile_view') ||
+        rawCategory.contains('who_viewed') ||
+        rawType == 'profile_view' ||
+        rawType == 'profile_views' ||
+        rawType == 'who_viewed_profile' ||
+        rawType == 'who_viewed_my_profile' ||
+        rawType == 'profile_visitor' ||
+        rawType == 'profile_view_notification' ||
+        rawType == 'profile_viewed' ||
+        rawType == 'viewed_profile') {
+      final peerId = extractPeerId();
+      safePush(
+        AppRoutes.whoViewedMyProfile,
+        arguments: {
+          if (peerId.isNotEmpty) 'highlightPeerId': peerId,
+        },
+      );
       return;
     }
 
@@ -1053,7 +1090,7 @@ class NotificationRouterHelper {
         case 'p2p_meeting_cancelled':
           safePush(
             AppRoutes.p2pMeetings,
-            arguments: {'initialTabIndex': 2, 'initialSubTabIndex': 1},
+            arguments: {'initialTabIndex': 1, 'initialSubTabIndex': 1},
           );
           break;
 
@@ -1062,7 +1099,7 @@ class NotificationRouterHelper {
         case 'p2p_reschedule_rejected':
           safePush(
             AppRoutes.p2pMeetings,
-            arguments: {'initialTabIndex': 2, 'initialSubTabIndex': 2},
+            arguments: {'initialTabIndex': 1, 'initialSubTabIndex': 2},
           );
           break;
 

@@ -2,6 +2,7 @@ import 'dart:io';
 import '../../../home/domain/entities/timeline_item_entity.dart';
 import '../entities/follower_entity.dart';
 import '../entities/profile_entity.dart';
+import '../entities/profile_views_result_entity.dart';
 
 abstract class ProfileRepository {
   Future<ProfileEntity> getProfile({bool forceRefresh = false});
@@ -12,4 +13,6 @@ abstract class ProfileRepository {
   Future<List<FollowerEntity>> getFollowers({String? userId, int page = 1, String? search});
   Future<void> toggleFollowUser(String userId, bool isCurrentlyFollowing);
   Future<void> saveProfileLocally(ProfileEntity profile);
+  Future<void> recordProfileView(String viewedId);
+  Future<ProfileViewsResultEntity> getProfileViews({int page = 1, int perPage = 20});
 }

@@ -11,6 +11,8 @@ import 'package:unity_app/features/circles/domain/usecases/leave_circle_usecase.
 import 'package:unity_app/features/circles/domain/usecases/mark_circle_join_request_paid_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/verify_circle_join_payment_usecase.dart';
 import 'package:unity_app/features/profile/domain/usecases/get_followers_usecase.dart';
+import 'package:unity_app/features/profile/domain/usecases/record_profile_view_usecase.dart';
+import 'package:unity_app/features/profile/domain/usecases/get_profile_views_usecase.dart';
 import 'package:unity_app/features/profile/domain/usecases/upload_file_usecase.dart';
 import '../../features/events/domain/repositories/events_repository.dart';
 import '../../features/events/domain/usecases/check_payment_status_usecase.dart';
@@ -237,6 +239,12 @@ class AppProviders extends StatelessWidget {
         ),
         RepositoryProvider<GetFollowersUseCase>.value(
           value: dependencies.getFollowersUseCase,
+        ),
+        RepositoryProvider<RecordProfileViewUseCase>.value(
+          value: dependencies.recordProfileViewUseCase,
+        ),
+        RepositoryProvider<GetProfileViewsUseCase>.value(
+          value: dependencies.getProfileViewsUseCase,
         ),
         RepositoryProvider<SendConnectionRequestUseCase>.value(
           value: dependencies.sendConnectionRequestUseCase,

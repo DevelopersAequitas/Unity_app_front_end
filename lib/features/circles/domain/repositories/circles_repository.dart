@@ -6,6 +6,7 @@ import '../entities/circle_leader_entity.dart';
 import '../entities/circle_member_entity.dart';
 import '../entities/circle_open_category_entity.dart';
 import '../entities/circle_package_entity.dart';
+import '../entities/circle_subcategories_result.dart';
 
 abstract class CirclesRepository {
   Future<List<CircleEntity>> getMyCircles();
@@ -16,7 +17,12 @@ abstract class CirclesRepository {
   Future<List<CircleMemberEntity>> getCircleMembers(String circleId);
   Future<List<CircleLeaderEntity>> getCircleLeaders(String circleId);
   Future<List<CircleLeaderEntity>> getRegionalLeaders(String circleId);
-  Future<List<CircleCategoryEntity>> getCategorySubcategories(String categoryId);
+  Future<CircleSubcategoriesResult> getCategorySubcategories(
+    String categoryId, {
+    int page = 1,
+    int perPage = 30,
+    String? search,
+  });
   Future<List<CircleOpenCategoryEntity>> getCircleOpenCategories(String circleId);
   Future<List<CircleClosedCategoryEntity>> getCircleClosedCategories(String circleId);
   Future<CircleJoinRequestEntity> submitJoinRequest({

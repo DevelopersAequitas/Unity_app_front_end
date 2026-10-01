@@ -93,13 +93,13 @@ class PeerProfilePostsSection extends StatelessWidget {
                 duration: const Duration(milliseconds: 350),
                 curve: Curves.easeInOut,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                   border: isTargetPost && isHighlightPulseActive
                       ? Border.all(
                           color: AppColor.primaryBlue,
-                          width: 2.5,
+                          width: 2.0,
                         )
-                      : Border.all(color: Colors.transparent, width: 2.5),
+                      : Border.all(color: Colors.transparent, width: 2.0),
                   boxShadow: isTargetPost && isHighlightPulseActive
                       ? [
                           BoxShadow(
@@ -111,11 +111,14 @@ class PeerProfilePostsSection extends StatelessWidget {
                         ]
                       : null,
                 ),
-                child: TimelineCard(
-                  item: post,
-                  autoPlay: false,
-                  onLikeTap: () => onLikeTap?.call(post.id),
-                  onSaveTap: () => onSaveTap?.call(post.id),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: TimelineCard(
+                    item: post,
+                    autoPlay: false,
+                    onLikeTap: () => onLikeTap?.call(post.id),
+                    onSaveTap: () => onSaveTap?.call(post.id),
+                  ),
                 ),
               );
             },

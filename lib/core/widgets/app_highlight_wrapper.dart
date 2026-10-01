@@ -83,7 +83,7 @@ class _AppHighlightWrapperState extends State<AppHighlightWrapper>
       return widget.child;
     }
 
-    final radius = widget.borderRadius ?? BorderRadius.circular(10);
+    final radius = widget.borderRadius ?? BorderRadius.circular(8);
 
     return AnimatedBuilder(
       animation: _animation,
@@ -102,24 +102,27 @@ class _AppHighlightWrapperState extends State<AppHighlightWrapper>
               ),
             ],
           ),
-          child: Stack(
-            children: [
-              widget.child,
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: radius,
-                      color: AppColor.primaryBlue.withValues(alpha: 0.1 * val),
-                      border: Border.all(
-                        color: AppColor.primaryBlue.withValues(alpha: 0.85 * val),
-                        width: 1.8 * val,
+          child: ClipRRect(
+            borderRadius: radius,
+            child: Stack(
+              children: [
+                widget.child,
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: radius,
+                        color: AppColor.primaryBlue.withValues(alpha: 0.1 * val),
+                        border: Border.all(
+                          color: AppColor.primaryBlue.withValues(alpha: 0.85 * val),
+                          width: 2.0 * val,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

@@ -23,7 +23,7 @@ class P2pMeetingsScreen extends StatelessWidget {
 
   const P2pMeetingsScreen({
     super.key,
-    this.initialTabIndex = 1,
+    this.initialTabIndex = 0,
     this.initialSubTabIndex = 0,
   });
 
@@ -45,11 +45,11 @@ class P2pMeetingsScreen extends StatelessWidget {
           requestRescheduleP2pMeetingUseCase: ctx.read(),
         );
 
-        if (initialTabIndex == 0) {
+        if (initialTabIndex == 2) {
           bloc.add(const P2pMeetingsFetchLeaderboardRequested());
         } else {
           bloc.add(const P2pMeetingsFetchRequested());
-          if (initialTabIndex == 1) {
+          if (initialTabIndex == 0) {
             bloc.add(const P2pMeetingsTopTabChanged('completed'));
             if (initialSubTabIndex > 0) {
               bloc.add(
@@ -58,7 +58,7 @@ class P2pMeetingsScreen extends StatelessWidget {
                 ),
               );
             }
-          } else if (initialTabIndex == 2) {
+          } else if (initialTabIndex == 1) {
             bloc.add(const P2pMeetingsTopTabChanged('scheduled'));
             if (initialSubTabIndex > 0) {
               bloc.add(
@@ -115,9 +115,9 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
   void initState() {
     super.initState();
     _mainTabIndex = widget.initialTabIndex;
-    if (_mainTabIndex == 1) {
+    if (_mainTabIndex == 0) {
       _completedSubIndex = widget.initialSubTabIndex.clamp(0, 1);
-    } else if (_mainTabIndex == 2) {
+    } else if (_mainTabIndex == 1) {
       _scheduledSubIndex = widget.initialSubTabIndex.clamp(0, 2);
     }
   }
@@ -131,24 +131,24 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
   void _onMainTabChanged(int index) {
     setState(() => _mainTabIndex = index);
     final tabName = index == 0
-        ? 'leaderboard'
-        : (index == 1 ? 'completed' : 'scheduled');
+        ? 'completed'
+        : (index == 1 ? 'scheduled' : 'leaderboard');
     context.read<P2pMeetingsBloc>().add(P2pMeetingsTopTabChanged(tabName));
   }
 
   void _onSubTabChanged(int index) {
     setState(() {
-      if (_mainTabIndex == 1) _completedSubIndex = index;
-      if (_mainTabIndex == 2) _scheduledSubIndex = index;
+      if (_mainTabIndex == 0) _completedSubIndex = index;
+      if (_mainTabIndex == 1) _scheduledSubIndex = index;
     });
     final bloc = context.read<P2pMeetingsBloc>();
-    if (_mainTabIndex == 1) {
+    if (_mainTabIndex == 0) {
       bloc.add(
         P2pMeetingsCompletedSubTabChanged(
           index == 0 ? 'i_initiated' : 'peer_initiated',
         ),
       );
-    } else if (_mainTabIndex == 2) {
+    } else if (_mainTabIndex == 1) {
       bloc.add(
         P2pMeetingsScheduledSubTabChanged(
           index == 0 ? 'received' : (index == 1 ? 'sent' : 'reschedules'),
@@ -158,7 +158,7 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
   }
 
   void _onFabPressed() async {
-    if (_mainTabIndex == 0 || _mainTabIndex == 1) {
+    if (_mainTabIndex == 0 || _mainTabIndex == 2) {
       if (!OfflineGuard.check(context, actionName: 'log 1-to-1 meetings')) {
         return;
       }
@@ -171,7 +171,7 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
           const P2pMeetingsRefreshRequested(),
         );
       }
-    } else if (_mainTabIndex == 2) {
+    } else if (_mainTabIndex == 1) {
       if (!OfflineGuard.check(context, actionName: 'schedule 1-to-1 meetings')) {
         return;
       }
@@ -197,7 +197,7 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
         showSearch: true,
         isSearching: _isSearching,
         searchController: _searchController,
-        searchHint: _mainTabIndex == 0
+        searchHint: _mainTabIndex == 2
             ? 'Search leaders by name, company...'
             : 'Search meetings...',
         onSearchTap: () => setState(() => _isSearching = true),
@@ -240,16 +240,16 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
                 children: [
                   Column(
                     children: [
-                      if (_mainTabIndex > 0)
+                      if (_mainTabIndex < 2)
                         P2pSubTabChips(
-                          labels: _mainTabIndex == 1
+                          labels: _mainTabIndex == 0
                               ? _compLabels
                               : _schedLabels,
-                          icons: _mainTabIndex == 1 ? _compIcons : _schedIcons,
-                          selectedIndex: _mainTabIndex == 1
+                          icons: _mainTabIndex == 0 ? _compIcons : _schedIcons,
+                          selectedIndex: _mainTabIndex == 0
                               ? _completedSubIndex
                               : _scheduledSubIndex,
-                          badges: _mainTabIndex == 2
+                          badges: _mainTabIndex == 1
                               ? {
                                   if (activeScheduleCount > 0) 0: activeScheduleCount,
                                   if (state.rescheduleRequests.isNotEmpty)
@@ -286,8 +286,8 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
   }
 
   Widget _buildBody(P2pMeetingsState state) {
-    if (_mainTabIndex == 0) return const P2pMeetingLeaderboardView();
-    if (_mainTabIndex == 1) {
+    if (_mainTabIndex == 2) return const P2pMeetingLeaderboardView();
+    if (_mainTabIndex == 0) {
       return P2pCompletedListView(
         isLoading:
             state.status == P2pMeetingsStatus.loading &&

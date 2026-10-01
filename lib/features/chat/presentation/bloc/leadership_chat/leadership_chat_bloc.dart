@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/chat/domain/entities/chat_message_entity.dart';
+import 'package:unity_app/features/chat/domain/entities/leadership_roster_entity.dart';
 import '../../../domain/usecases/delete_leadership_message_usecase.dart';
 import '../../../domain/usecases/get_leadership_messages_usecase.dart';
 import '../../../domain/usecases/get_leadership_roster_usecase.dart';
@@ -46,12 +47,19 @@ class LeadershipChatBloc
       ),
     );
     try {
-      final roster = await getLeadershipRosterUseCase(event.circleId);
-      final messages = await getLeadershipMessagesUseCase(
-        event.circleId,
-        page: 1,
-        perPage: 20,
-      );
+      LeadershipRosterEntity? roster;
+      try {
+        roster = await getLeadershipRosterUseCase(event.circleId);
+      } catch (_) {}
+
+      List<ChatMessageEntity> messages = [];
+      try {
+        messages = await getLeadershipMessagesUseCase(
+          event.circleId,
+          page: 1,
+          perPage: 20,
+        );
+      } catch (_) {}
 
       emit(
         state.copyWith(
@@ -68,7 +76,9 @@ class LeadershipChatBloc
           .map((m) => m.id)
           .toList();
       if (unreadIds.isNotEmpty) {
-        markLeadershipMessagesReadUseCase(event.circleId, unreadIds);
+        try {
+          markLeadershipMessagesReadUseCase(event.circleId, unreadIds);
+        } catch (_) {}
       }
       _startSyncTimer();
     } catch (e) {

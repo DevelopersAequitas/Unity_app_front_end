@@ -57,6 +57,7 @@ class ProfileModel extends ProfileEntity {
     super.referralsCount = 0,
     super.businessDealsCount = 0,
     super.testimonialsCount = 0,
+    super.profileViewsCount = 0,
     super.businessType,
     super.experienceYears,
     super.experienceSummary,
@@ -181,6 +182,7 @@ class ProfileModel extends ProfileEntity {
       referralsCount: entity.referralsCount,
       businessDealsCount: entity.businessDealsCount,
       testimonialsCount: entity.testimonialsCount,
+      profileViewsCount: entity.profileViewsCount,
       businessType: entity.businessType,
       experienceYears: entity.experienceYears,
       experienceSummary: entity.experienceSummary,
@@ -305,7 +307,9 @@ class ProfileModel extends ProfileEntity {
               circleName: (item['circle_name'] ?? '').toString(),
               circleSlug: item['circle_slug']?.toString(),
               memberStatus: item['member_status']?.toString(),
-              memberRole: item['member_role']?.toString(),
+              memberRole:
+                  (item['member_role'] ?? item['role'] ?? item['leader_role'])
+                      ?.toString(),
               joinedAt: item['joined_at']?.toString(),
               expiresAt: item['expires_at']?.toString(),
               paymentStatus: item['payment_status']?.toString(),
@@ -431,26 +435,31 @@ class ProfileModel extends ProfileEntity {
       userId: root['user_id']?.toString() ?? root['userId']?.toString(),
       peerId: root['peer_id']?.toString(),
       publicProfileSlug: root['public_profile_slug']?.toString(),
-      referralCode: root['referral_code']?.toString() ??
+      referralCode:
+          root['referral_code']?.toString() ??
           root['invite_code']?.toString() ??
           root['referralCode']?.toString() ??
           root['my_referral_code']?.toString() ??
           root['user_referral_code']?.toString() ??
           (root['referral'] is Map
-              ? (root['referral']['code'] ?? root['referral']['referral_code'])?.toString()
+              ? (root['referral']['code'] ?? root['referral']['referral_code'])
+                    ?.toString()
               : null) ??
           (root['user'] is Map
-              ? (root['user']['referral_code'] ?? root['user']['invite_code'])?.toString()
+              ? (root['user']['referral_code'] ?? root['user']['invite_code'])
+                    ?.toString()
               : null) ??
           (root['profile'] is Map
               ? root['profile']['referral_code']?.toString()
               : null) ??
           root['counts']?['referral_code']?.toString(),
-      referralLink: root['referral_link']?.toString() ??
+      referralLink:
+          root['referral_link']?.toString() ??
           root['referralLink']?.toString() ??
           root['invite_link']?.toString() ??
           (root['referral'] is Map
-              ? (root['referral']['link'] ?? root['referral']['referral_link'])?.toString()
+              ? (root['referral']['link'] ?? root['referral']['referral_link'])
+                    ?.toString()
               : null) ??
           (root['user'] is Map
               ? root['user']['referral_link']?.toString()
@@ -460,7 +469,8 @@ class ProfileModel extends ProfileEntity {
       profilePhotoUrl: root['profile_photo_url']?.toString(),
       coverPhotoId: root['cover_photo_id']?.toString(),
       coverPhotoUrl: root['cover_photo_url']?.toString(),
-      profileVideoId: (root['profile_video'] is Map
+      profileVideoId:
+          (root['profile_video'] is Map
               ? (root['profile_video']['id']?.toString())
               : null) ??
           (root['profile_video_id'] ??
@@ -468,12 +478,15 @@ class ProfileModel extends ProfileEntity {
                   root['profile_video_file_id'] ??
                   root['intro_video_file_id'])
               ?.toString(),
-      profileVideoUrl: (root['profile_video'] is Map
+      profileVideoUrl:
+          (root['profile_video'] is Map
               ? (root['profile_video']['url']?.toString())
               : null) ??
           (root['profile_video_url'] ??
                   root['intro_video_url'] ??
-                  (root['profile_video'] is String ? root['profile_video'] : null) ??
+                  (root['profile_video'] is String
+                      ? root['profile_video']
+                      : null) ??
                   root['intro_video'])
               ?.toString(),
       welcomeCreativeUrl: root['welcome_creative_url']?.toString(),
@@ -487,15 +500,17 @@ class ProfileModel extends ProfileEntity {
       phone: root['phone']?.toString(),
       secondaryMobile: root['secondary_mobile']?.toString(),
       gender: root['gender']?.toString(),
-      dob: (root['dob'] ??
-              root['date_of_birth'] ??
-              root['birth_date'] ??
-              root['birthdate'])
-          ?.toString(),
-      anniversaryDate: (root['anniversary_date'] ??
-              root['anniversary'] ??
-              root['wedding_anniversary'])
-          ?.toString(),
+      dob:
+          (root['dob'] ??
+                  root['date_of_birth'] ??
+                  root['birth_date'] ??
+                  root['birthdate'])
+              ?.toString(),
+      anniversaryDate:
+          (root['anniversary_date'] ??
+                  root['anniversary'] ??
+                  root['wedding_anniversary'])
+              ?.toString(),
       preferredLanguage: root['preferred_language']?.toString(),
       city: cityEntity,
       state: root['state']?.toString(),
@@ -506,10 +521,19 @@ class ProfileModel extends ProfileEntity {
       membershipStatus: root['membership_status']?.toString(),
       membershipStatusLabel:
           root['membership_status_label']?.toString() ?? 'Member',
-      membershipStartsAt: (root['membership_starts_at'] ?? root['membership_start_date'])?.toString(),
-      membershipEndsAt: (root['membership_ends_at'] ?? root['membership_expiry'] ?? root['membership_end_date'])?.toString(),
-      zohoPlanCode: root['zoho_plan_code']?.toString() ?? root['plan_code']?.toString(),
-      zohoSubscriptionId: root['zoho_subscription_id']?.toString() ?? root['subscription_id']?.toString(),
+      membershipStartsAt:
+          (root['membership_starts_at'] ?? root['membership_start_date'])
+              ?.toString(),
+      membershipEndsAt:
+          (root['membership_ends_at'] ??
+                  root['membership_expiry'] ??
+                  root['membership_end_date'])
+              ?.toString(),
+      zohoPlanCode:
+          root['zoho_plan_code']?.toString() ?? root['plan_code']?.toString(),
+      zohoSubscriptionId:
+          root['zoho_subscription_id']?.toString() ??
+          root['subscription_id']?.toString(),
       activeCircleId: root['active_circle_id']?.toString(),
       circleJoinedAt: root['circle_joined_at']?.toString(),
       circleExpiresAt: root['circle_expires_at']?.toString(),
@@ -522,7 +546,8 @@ class ProfileModel extends ProfileEntity {
           int.tryParse(root['followers_count']?.toString() ?? '0') ?? 0,
       followingCount:
           int.tryParse(root['following_count']?.toString() ?? '0') ?? 0,
-      bookmarkCount: int.tryParse(
+      bookmarkCount:
+          int.tryParse(
             root['bookmark_count']?.toString() ??
                 root['bookmarks_count']?.toString() ??
                 root['bookmarksCount']?.toString() ??
@@ -562,6 +587,25 @@ class ProfileModel extends ProfileEntity {
           0,
       testimonialsCount:
           int.tryParse(root['testimonials_count']?.toString() ?? '0') ?? 0,
+      profileViewsCount:
+          int.tryParse(
+            root['total_views']?.toString() ??
+                root['total_profile_views']?.toString() ??
+                root['profile_views_count']?.toString() ??
+                root['profile_views']?.toString() ??
+                root['views_count']?.toString() ??
+                root['views']?.toString() ??
+                root['counts']?['total_views']?.toString() ??
+                root['counts']?['profile_views_count']?.toString() ??
+                root['counts']?['profile_views']?.toString() ??
+                root['counts']?['views_count']?.toString() ??
+                root['counts']?['views']?.toString() ??
+                root['stats']?['total_views']?.toString() ??
+                root['stats']?['profile_views_count']?.toString() ??
+                root['stats']?['views_count']?.toString() ??
+                '0',
+          ) ??
+          0,
       businessType: root['business_type']?.toString(),
       experienceYears: int.tryParse(root['experience_years']?.toString() ?? ''),
       experienceSummary: root['experience_summary']?.toString(),
@@ -624,12 +668,13 @@ class ProfileModel extends ProfileEntity {
       sustainabilityAreas: parseStringList(root['sustainability_areas']),
       greenpreneurGoals: parseStringList(root['greenpreneur_goals']),
       otherCategoryName: root['other_category_name']?.toString(),
-      businessSubCategory: root['business_sub_category']?.toString() ??
+      businessSubCategory:
+          root['business_sub_category']?.toString() ??
           root['business_subcategory']?.toString() ??
           (root['business_category'] is Map
               ? (root['business_category']['name'] ??
-                      root['business_category']['title'])
-                  ?.toString()
+                        root['business_category']['title'])
+                    ?.toString()
               : root['business_category']?.toString()),
       businessCategory: root['business_category'] is Map
           ? (root['business_category']['name'] ??
@@ -641,7 +686,7 @@ class ProfileModel extends ProfileEntity {
                     root['main_business_category']['title'])
                 ?.toString()
           : (root['main_business_category']?.toString() ??
-              root['business_type']?.toString()),
+                root['business_type']?.toString()),
       mainBusinessCategoryId:
           int.tryParse(root['main_business_category_id']?.toString() ?? '') ??
           (root['main_business_category'] is Map
@@ -658,34 +703,56 @@ class ProfileModel extends ProfileEntity {
               : null),
       isOtherCategory: root['is_other_category'] == true,
       introducedByUser: introducedEntity,
-      isPro: root['is_pro'] == true ||
+      isPro:
+          root['is_pro'] == true ||
           root['is_pro'] == 1 ||
           root['is_pro']?.toString() == '1' ||
-          (root['zoho_plan_code'] != null && root['zoho_plan_code'].toString().isNotEmpty) ||
-          (root['zoho_subscription_id'] != null && root['zoho_subscription_id'].toString().isNotEmpty) ||
+          (root['zoho_plan_code'] != null &&
+              root['zoho_plan_code'].toString().isNotEmpty) ||
+          (root['zoho_subscription_id'] != null &&
+              root['zoho_subscription_id'].toString().isNotEmpty) ||
           (root['membership_status'] != null &&
-              ['only_unity_peer', 'only unity peer', 'global_peer', 'circle_peer', 'multi_circle_peer', 'chartered_peer']
-                  .contains(root['membership_status'].toString().toLowerCase().trim())),
+              [
+                'only_unity_peer',
+                'only unity peer',
+                'global_peer',
+                'circle_peer',
+                'multi_circle_peer',
+                'chartered_peer',
+              ].contains(
+                root['membership_status'].toString().toLowerCase().trim(),
+              )),
       isFollowing: root['is_following'] == true,
       isBookmark: root['is_bookmark'] == true,
-      isConnected: root['is_connected'] == true || root['connection_status'] == 'connected',
-      isRequested: root['is_requested'] == true || root['connection_status'] == 'pending_sent' || root['connection_status'] == 'pending',
-      connectionStatus: (root['connection_status'] ??
-              root['connection_state'] ??
-              (root['is_connected'] == true ? 'connected' : (root['is_requested'] == true ? 'pending' : 'none')))
-          .toString(),
-      isOnline: root['is_online'] == true ||
+      isConnected:
+          root['is_connected'] == true ||
+          root['connection_status'] == 'connected',
+      isRequested:
+          root['is_requested'] == true ||
+          root['connection_status'] == 'pending_sent' ||
+          root['connection_status'] == 'pending',
+      connectionStatus:
+          (root['connection_status'] ??
+                  root['connection_state'] ??
+                  (root['is_connected'] == true
+                      ? 'connected'
+                      : (root['is_requested'] == true ? 'pending' : 'none')))
+              .toString(),
+      isOnline:
+          root['is_online'] == true ||
           root['is_online'] == 1 ||
           root['is_online'] == '1' ||
           root['online_status'] == 'online',
-      isBlocked: root['is_blocked'] == true ||
+      isBlocked:
+          root['is_blocked'] == true ||
           root['is_blocked_by_me'] == true ||
           root['is_blocked_by_peer'] == true ||
           root['is_blocked_by_them'] == true ||
           root['blocked'] == true ||
           root['block_status'] == 'blocked',
       isBlockedByMe: root['is_blocked_by_me'] == true,
-      isBlockedByPeer: root['is_blocked_by_peer'] == true ||
+      isBlockedByPeer:
+          root['is_blocked_by_peer'] == true ||
           root['is_blocked_by_them'] == true,
     );
   }
@@ -854,8 +921,10 @@ class ProfileModel extends ProfileEntity {
       if (gstNumber != null) 'gst_number': gstNumber,
       if (businessWebsite != null) 'business_website': businessWebsite,
       if (businessAddress != null) 'business_address': businessAddress,
-      if (googleMapsLatitude != null) 'google_maps_latitude': googleMapsLatitude,
-      if (googleMapsLongitude != null) 'google_maps_longitude': googleMapsLongitude,
+      if (googleMapsLatitude != null)
+        'google_maps_latitude': googleMapsLatitude,
+      if (googleMapsLongitude != null)
+        'google_maps_longitude': googleMapsLongitude,
       if (businessPincode != null) 'business_pincode': businessPincode,
       if (businessCountry != null) 'business_country': businessCountry,
       if (otherCategoryName != null) 'other_category_name': otherCategoryName,

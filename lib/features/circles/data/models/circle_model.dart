@@ -32,7 +32,24 @@ class CircleModel extends CircleEntity {
     super.type,
   });
 
-  factory CircleModel.fromJson(Map<String, dynamic> json) {
+  factory CircleModel.fromJson(Map<String, dynamic> rawJson) {
+    final json = rawJson['circle'] is Map<String, dynamic>
+        ? {
+            ...Map<String, dynamic>.from(
+              rawJson['circle'] as Map<String, dynamic>,
+            ),
+            ...rawJson,
+            'member_role':
+                rawJson['role'] ??
+                rawJson['member_role'] ??
+                (rawJson['circle'] as Map<String, dynamic>)['member_role'],
+            'member_status':
+                rawJson['status'] ??
+                rawJson['member_status'] ??
+                (rawJson['circle'] as Map<String, dynamic>)['member_status'],
+          }
+        : rawJson;
+
     int parseInt(dynamic value, [int fallback = 0]) {
       if (value is int) return value;
       if (value is String) return int.tryParse(value) ?? fallback;
@@ -44,7 +61,9 @@ class CircleModel extends CircleEntity {
         return value
             .map((e) {
               if (e is Map<String, dynamic>) {
-                return e['name']?.toString() ?? e['category_name']?.toString() ?? '';
+                return e['name']?.toString() ??
+                    e['category_name']?.toString() ??
+                    '';
               }
               return e?.toString() ?? '';
             })
@@ -59,8 +78,11 @@ class CircleModel extends CircleEntity {
       if (value is Map<String, dynamic>) {
         for (final entry in value.entries) {
           if (entry.value is Map<String, dynamic>) {
-            final leaderMap = Map<String, dynamic>.from(entry.value as Map<String, dynamic>);
-            leaderMap['designation'] ??= entry.value['designation'] ?? entry.key.replaceAll('_', ' ');
+            final leaderMap = Map<String, dynamic>.from(
+              entry.value as Map<String, dynamic>,
+            );
+            leaderMap['designation'] ??=
+                entry.value['designation'] ?? entry.key.replaceAll('_', ' ');
             leaderMap['role'] ??= leaderMap['designation'];
             list.add(CircleLeaderModel.fromJson(leaderMap, 'circle'));
           } else if (entry.value is List) {
@@ -81,7 +103,10 @@ class CircleModel extends CircleEntity {
       return list;
     }
 
-    List<CircleLeaderModel> parseRegionalLeaders(dynamic value, Map<String, dynamic> rootJson) {
+    List<CircleLeaderModel> parseRegionalLeaders(
+      dynamic value,
+      Map<String, dynamic> rootJson,
+    ) {
       final List<CircleLeaderModel> list = [];
       if (value is List) {
         for (final item in value) {
@@ -92,25 +117,33 @@ class CircleModel extends CircleEntity {
       }
       if (list.isEmpty) {
         if (rootJson['founder'] is Map<String, dynamic>) {
-          final m = Map<String, dynamic>.from(rootJson['founder'] as Map<String, dynamic>);
+          final m = Map<String, dynamic>.from(
+            rootJson['founder'] as Map<String, dynamic>,
+          );
           m['designation'] ??= 'Founder';
           m['role'] ??= 'Founder';
           list.add(CircleLeaderModel.fromJson(m, 'regional'));
         }
         if (rootJson['director'] is Map<String, dynamic>) {
-          final m = Map<String, dynamic>.from(rootJson['director'] as Map<String, dynamic>);
+          final m = Map<String, dynamic>.from(
+            rootJson['director'] as Map<String, dynamic>,
+          );
           m['designation'] ??= 'Director';
           m['role'] ??= 'Director';
           list.add(CircleLeaderModel.fromJson(m, 'regional'));
         }
         if (rootJson['ded'] is Map<String, dynamic>) {
-          final m = Map<String, dynamic>.from(rootJson['ded'] as Map<String, dynamic>);
+          final m = Map<String, dynamic>.from(
+            rootJson['ded'] as Map<String, dynamic>,
+          );
           m['designation'] ??= 'DED';
           m['role'] ??= 'DED';
           list.add(CircleLeaderModel.fromJson(m, 'regional'));
         }
         if (rootJson['industry_director'] is Map<String, dynamic>) {
-          final m = Map<String, dynamic>.from(rootJson['industry_director'] as Map<String, dynamic>);
+          final m = Map<String, dynamic>.from(
+            rootJson['industry_director'] as Map<String, dynamic>,
+          );
           m['designation'] ??= 'ID';
           m['role'] ??= 'ID';
           list.add(CircleLeaderModel.fromJson(m, 'regional'));
@@ -145,12 +178,14 @@ class CircleModel extends CircleEntity {
     if (json['categories'] is List && (json['categories'] as List).isNotEmpty) {
       final first = (json['categories'] as List).first;
       if (first is Map<String, dynamic>) {
-        parsedCategory = first['category_name']?.toString() ?? first['name']?.toString();
+        parsedCategory =
+            first['category_name']?.toString() ?? first['name']?.toString();
       } else if (first is String) {
         parsedCategory = first;
       }
     }
-    parsedCategory ??= json['category_name']?.toString() ??
+    parsedCategory ??=
+        json['category_name']?.toString() ??
         json['category']?.toString() ??
         json['industry_name']?.toString() ??
         json['industry']?.toString();
@@ -158,7 +193,8 @@ class CircleModel extends CircleEntity {
     // Extract ranking
     String? parsedRank;
     if (json['circle_ranking'] is Map<String, dynamic>) {
-      parsedRank = json['circle_ranking']['rank']?.toString() ??
+      parsedRank =
+          json['circle_ranking']['rank']?.toString() ??
           json['circle_ranking']['title']?.toString();
     }
     parsedRank ??= json['rank']?.toString() ?? json['ranking']?.toString();
@@ -169,16 +205,25 @@ class CircleModel extends CircleEntity {
       nextMeetingModel = parseMeeting(json['next_meeting']);
     } else if (json['calendar'] is Map<String, dynamic>) {
       final cal = json['calendar'] as Map<String, dynamic>;
-      final sched = cal['meeting_schedule'] is List && (cal['meeting_schedule'] as List).isNotEmpty
+      final sched =
+          cal['meeting_schedule'] is List &&
+              (cal['meeting_schedule'] as List).isNotEmpty
           ? (cal['meeting_schedule'] as List).first as Map<String, dynamic>?
           : null;
       final settings = cal['settings'] is Map<String, dynamic>
           ? cal['settings'] as Map<String, dynamic>
           : null;
-      final freq = sched?['frequency']?.toString() ?? settings?['meeting_frequency']?.toString() ?? json['meeting_frequency']?.toString() ?? 'Monthly';
+      final freq =
+          sched?['frequency']?.toString() ??
+          settings?['meeting_frequency']?.toString() ??
+          json['meeting_frequency']?.toString() ??
+          'Monthly';
       final day = sched?['day_of_week']?.toString();
       final time = sched?['default_meet_time']?.toString();
-      final mode = settings?['meeting_mode']?.toString() ?? json['meeting_mode']?.toString() ?? 'Offline';
+      final mode =
+          settings?['meeting_mode']?.toString() ??
+          json['meeting_mode']?.toString() ??
+          'Offline';
       final formattedDay = day != null && day.isNotEmpty
           ? '${day[0].toUpperCase()}${day.substring(1)}'
           : '';
@@ -197,9 +242,12 @@ class CircleModel extends CircleEntity {
         meetingDay: formattedDay,
         time: time,
       );
-    } else if (json['next_meeting_text'] != null || json['next_meeting_date'] != null) {
+    } else if (json['next_meeting_text'] != null ||
+        json['next_meeting_date'] != null) {
       nextMeetingModel = CircleMeetingModel(
-        formattedDateTime: json['next_meeting_text']?.toString() ?? json['next_meeting_date']?.toString(),
+        formattedDateTime:
+            json['next_meeting_text']?.toString() ??
+            json['next_meeting_date']?.toString(),
         mode: json['meeting_mode']?.toString() ?? 'Offline',
         location: parsedCity ?? json['location']?.toString(),
         frequency: json['meeting_frequency']?.toString(),
@@ -214,30 +262,54 @@ class CircleModel extends CircleEntity {
     final cLeaders = parseCircleLeaders(
       json['circle_leaders'] ?? json['calendar']?['leadership'],
     );
-    final rLeaders = parseRegionalLeaders(
-      json['regional_leaders'],
-      json,
-    );
+    final rLeaders = parseRegionalLeaders(json['regional_leaders'], json);
 
     List<String> parseMemberAvatars(dynamic value) {
       if (value is List) {
         final List<String> avatars = [];
         for (final item in value) {
           if (item is String && item.trim().isNotEmpty) {
-            avatars.add(item.trim());
+            final parsed = parseImageUrl(item.trim());
+            if (parsed != null && parsed.isNotEmpty) {
+              avatars.add(parsed);
+            }
           } else if (item is Map<String, dynamic>) {
             final userMap = item['user'] is Map<String, dynamic>
                 ? item['user'] as Map<String, dynamic>
-                : item;
-            final url = userMap['profile_photo_url']?.toString() ??
-                userMap['profile_photo_image']?.toString() ??
-                userMap['avatar_url']?.toString() ??
-                userMap['photo_url']?.toString() ??
-                userMap['image_url']?.toString() ??
-                userMap['avatar']?.toString() ??
-                item['profile_photo_url']?.toString() ??
-                item['profile_photo_image']?.toString() ??
-                item['avatar_url']?.toString();
+                : (item['member'] is Map<String, dynamic>
+                      ? item['member'] as Map<String, dynamic>
+                      : (item['peer'] is Map<String, dynamic>
+                            ? item['peer'] as Map<String, dynamic>
+                            : (item['occupant'] is Map<String, dynamic>
+                                  ? item['occupant'] as Map<String, dynamic>
+                                  : item)));
+            final url = parseImageUrl(userMap['profile_photo_url'], [
+              userMap['profile_photo_image'],
+              userMap['avatar_url'],
+              userMap['photo_url'],
+              userMap['image_url'],
+              userMap['profile_photo'],
+              userMap['profile_image'],
+              userMap['profile_picture'],
+              userMap['avatar'],
+              userMap['picture'],
+              userMap['photo'],
+              userMap['image'],
+              userMap['url'],
+              item['profile_photo_url'],
+              item['profile_photo_image'],
+              item['profile_photo'],
+              item['profile_image'],
+              item['profile_picture'],
+              item['avatar_url'],
+              item['photo_url'],
+              item['image_url'],
+              item['avatar'],
+              item['picture'],
+              item['photo'],
+              item['image'],
+              item['url'],
+            ]);
             if (url != null && url.trim().isNotEmpty) {
               avatars.add(url.trim());
             }
@@ -248,44 +320,79 @@ class CircleModel extends CircleEntity {
       return const [];
     }
 
-    final parsedAvatars = parseMemberAvatars(
-      json['recent_member_avatars'] ??
-          json['member_avatars'] ??
-          json['members_avatars'] ??
-          json['members_preview'] ??
-          json['peers_preview'] ??
-          json['members'] ??
-          json['peers'] ??
-          json['recent_members'],
-    );
+    final List<String> parsedAvatars = [];
+    void collectAvatars(dynamic source) {
+      if (source == null) return;
+      final list = parseMemberAvatars(source);
+      for (final a in list) {
+        if (!parsedAvatars.contains(a)) {
+          parsedAvatars.add(a);
+        }
+      }
+    }
 
-    final List<String> finalMemberAvatars = parsedAvatars.isNotEmpty
-        ? parsedAvatars
-        : <String>{
-            ...cLeaders
-                .map((l) => l.avatarUrl)
-                .whereType<String>()
-                .where((u) => u.isNotEmpty),
-            ...rLeaders
-                .map((l) => l.avatarUrl)
-                .whereType<String>()
-                .where((u) => u.isNotEmpty),
-          }.toList();
+    collectAvatars(json['recent_member_avatars']);
+    collectAvatars(json['member_avatars']);
+    collectAvatars(json['members_avatars']);
+    collectAvatars(json['members_preview']);
+    collectAvatars(json['peers_preview']);
+    collectAvatars(json['recent_members']);
+    collectAvatars(json['members']);
+    collectAvatars(json['peers']);
+    collectAvatars(json['users']);
+    collectAvatars(json['circle_members']);
+    collectAvatars(json['occupants']);
+    collectAvatars(json['leadership']);
+    collectAvatars(json['leaders']);
+    if (json['calendar'] is Map<String, dynamic>) {
+      final cal = json['calendar'] as Map<String, dynamic>;
+      collectAvatars(cal['recent_member_avatars']);
+      collectAvatars(cal['member_avatars']);
+      collectAvatars(cal['members_preview']);
+      collectAvatars(cal['members']);
+      collectAvatars(cal['leadership']);
+      collectAvatars(cal['leaders']);
+    }
+
+    // Also include leadership avatars
+    for (final leader in cLeaders) {
+      final u = leader.avatarUrl;
+      if (u != null &&
+          u.trim().isNotEmpty &&
+          !parsedAvatars.contains(u.trim())) {
+        parsedAvatars.add(u.trim());
+      }
+    }
+    for (final leader in rLeaders) {
+      final u = leader.avatarUrl;
+      if (u != null &&
+          u.trim().isNotEmpty &&
+          !parsedAvatars.contains(u.trim())) {
+        parsedAvatars.add(u.trim());
+      }
+    }
+
+    final List<String> finalMemberAvatars = parsedAvatars;
 
     return CircleModel(
       id: json['id']?.toString() ?? json['circle_id']?.toString() ?? '',
-      name: json['name']?.toString() ?? json['circle_name']?.toString() ?? 'Circle',
+      name:
+          json['name']?.toString() ??
+          json['circle_name']?.toString() ??
+          'Circle',
       slug: json['slug']?.toString(),
       circleKey: json['circle_key']?.toString() ?? json['key']?.toString(),
       category: parsedCategory,
       city: parsedCity,
       state: parsedState,
       country: parsedCountry,
-      description: json['description']?.toString() ??
+      description:
+          json['description']?.toString() ??
           json['short_description']?.toString() ??
           json['about']?.toString() ??
           json['purpose']?.toString(),
-      membershipStatus: json['member_status']?.toString() ??
+      membershipStatus:
+          json['member_status']?.toString() ??
           json['membership_status']?.toString() ??
           json['status']?.toString() ??
           'Active',
@@ -293,11 +400,9 @@ class CircleModel extends CircleEntity {
         json['members_count'] ?? json['member_count'] ?? json['membersCount'],
         0,
       ),
-      peersCount: parseInt(
-        json['peers_count'] ?? json['peer_count'],
-        0,
-      ),
-      meetingFrequency: json['meeting_frequency']?.toString() ??
+      peersCount: parseInt(json['peers_count'] ?? json['peer_count'], 0),
+      meetingFrequency:
+          json['meeting_frequency']?.toString() ??
           json['frequency']?.toString() ??
           'Monthly',
       meetingMode: json['meeting_mode']?.toString() ?? 'Offline',
@@ -374,7 +479,10 @@ class CircleModel extends CircleEntity {
     };
   }
 
-  static String? parseImageUrl(dynamic val, [List<dynamic> fallbacks = const []]) {
+  static String? parseImageUrl(
+    dynamic val, [
+    List<dynamic> fallbacks = const [],
+  ]) {
     String? extract(dynamic v) {
       if (v == null) return null;
       if (v is String) {
@@ -402,4 +510,3 @@ class CircleModel extends CircleEntity {
     return null;
   }
 }
-

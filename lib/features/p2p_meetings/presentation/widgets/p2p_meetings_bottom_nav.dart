@@ -44,27 +44,27 @@ class P2pMeetingsBottomNav extends StatelessWidget {
             children: [
               Expanded(
                 child: _buildNavItem(
-                  label: 'Leaderboard',
-                  icon: Icons.leaderboard_outlined,
-                  isSelected: activeTab == 0,
-                  onTap: () => onTabChanged(0),
-                ),
-              ),
-              Expanded(
-                child: _buildNavItem(
                   label: 'Completed',
                   icon: Icons.check_circle_outline_rounded,
-                  isSelected: activeTab == 1,
+                  isSelected: activeTab == 0,
                   count: completedCount,
-                  onTap: () => onTabChanged(1),
+                  onTap: () => onTabChanged(0),
                 ),
               ),
               Expanded(
                 child: _buildNavItem(
                   label: 'Schedule P2P',
                   icon: Icons.calendar_month_outlined,
-                  isSelected: activeTab == 2,
+                  isSelected: activeTab == 1,
                   count: scheduledCount,
+                  onTap: () => onTabChanged(1),
+                ),
+              ),
+              Expanded(
+                child: _buildNavItem(
+                  label: 'Leaderboard',
+                  icon: Icons.leaderboard_outlined,
+                  isSelected: activeTab == 2,
                   onTap: () => onTabChanged(2),
                 ),
               ),

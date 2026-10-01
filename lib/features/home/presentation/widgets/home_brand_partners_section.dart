@@ -22,7 +22,8 @@ class HomeBrandPartnersSection extends StatefulWidget {
   });
 
   @override
-  State<HomeBrandPartnersSection> createState() => _HomeBrandPartnersSectionState();
+  State<HomeBrandPartnersSection> createState() =>
+      _HomeBrandPartnersSectionState();
 }
 
 class _HomeBrandPartnersSectionState extends State<HomeBrandPartnersSection> {
@@ -65,7 +66,9 @@ class _HomeBrandPartnersSectionState extends State<HomeBrandPartnersSection> {
     if (widget.brandPartners.isEmpty) return const SizedBox.shrink();
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryTextColor = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final primaryTextColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
     final partners = widget.brandPartners;
 
     return Column(
@@ -94,7 +97,9 @@ class _HomeBrandPartnersSectionState extends State<HomeBrandPartnersSection> {
                       decoration: BoxDecoration(
                         color: _currentPage == i
                             ? AppColor.primaryBlue
-                            : (isDark ? AppColor.darkBorder : AppColor.lightBorder),
+                            : (isDark
+                                  ? AppColor.darkBorder
+                                  : AppColor.lightBorder),
                         borderRadius: BorderRadius.circular(3),
                       ),
                     );
@@ -135,13 +140,18 @@ class _BrandBannerCard extends StatelessWidget {
   final bool isDark;
   final VoidCallback? onTap;
 
-  const _BrandBannerCard({required this.partner, required this.isDark, this.onTap});
+  const _BrandBannerCard({
+    required this.partner,
+    required this.isDark,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final cardBg = isDark ? AppColor.darkSurface : const Color(0xFFF8F9FF);
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final hasImage = partner.coverImageUrl != null && partner.coverImageUrl!.isNotEmpty;
+    final hasImage =
+        partner.coverImageUrl != null && partner.coverImageUrl!.isNotEmpty;
 
     return InkWell(
       onTap: onTap,
@@ -190,7 +200,10 @@ class _BrandBannerCard extends StatelessWidget {
                 top: 8,
                 right: 8,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColor.primaryBlue.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(20),
@@ -217,7 +230,7 @@ class _BrandBannerCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     // Logo
-                    _LogoCircle(logoUrl: partner.logoUrl, isDark: isDark),
+                    _LogoSquare(logoUrl: partner.logoUrl, isDark: isDark),
                     const SizedBox(width: 10),
                     // Name + offer
                     Expanded(
@@ -266,10 +279,10 @@ class _BrandBannerCard extends StatelessWidget {
   }
 }
 
-class _LogoCircle extends StatelessWidget {
+class _LogoSquare extends StatelessWidget {
   final String? logoUrl;
   final bool isDark;
-  const _LogoCircle({this.logoUrl, required this.isDark});
+  const _LogoSquare({this.logoUrl, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
@@ -278,19 +291,33 @@ class _LogoCircle extends StatelessWidget {
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(8),
         color: isDark ? AppColor.darkSurface : AppColor.white,
-        border: Border.all(color: AppColor.white.withValues(alpha: 0.5), width: 1.5),
+        border: Border.all(
+          color: AppColor.white.withValues(alpha: 0.5),
+          width: 1.5,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: hasLogo
-          ? CachedNetworkImage(
-              imageUrl: logoUrl!,
-              fit: BoxFit.cover,
-              memCacheWidth: 120,
-              errorWidget: (_, _, _) => const Icon(Icons.business_outlined, size: 20, color: AppColor.primaryBlue),
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: CachedNetworkImage(
+                imageUrl: logoUrl!,
+                fit: BoxFit.cover,
+                memCacheWidth: 120,
+                errorWidget: (_, _, _) => const Icon(
+                  Icons.business_outlined,
+                  size: 20,
+                  color: AppColor.primaryBlue,
+                ),
+              ),
             )
-          : const Icon(Icons.business_outlined, size: 20, color: AppColor.primaryBlue),
+          : const Icon(
+              Icons.business_outlined,
+              size: 20,
+              color: AppColor.primaryBlue,
+            ),
     );
   }
 }
@@ -306,7 +333,10 @@ class _CouponBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColor.primaryPink.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColor.white.withValues(alpha: 0.3), width: 1),
+        border: Border.all(
+          color: AppColor.white.withValues(alpha: 0.3),
+          width: 1,
+        ),
       ),
       child: Text(
         code,

@@ -1,4 +1,4 @@
-import '../entities/circle_category_entity.dart';
+import '../entities/circle_subcategories_result.dart';
 import '../repositories/circles_repository.dart';
 
 class GetCategorySubcategoriesUseCase {
@@ -6,7 +6,17 @@ class GetCategorySubcategoriesUseCase {
 
   const GetCategorySubcategoriesUseCase(this.repository);
 
-  Future<List<CircleCategoryEntity>> call(String categoryId) {
-    return repository.getCategorySubcategories(categoryId);
+  Future<CircleSubcategoriesResult> call(
+    String categoryId, {
+    int page = 1,
+    int perPage = 30,
+    String? search,
+  }) {
+    return repository.getCategorySubcategories(
+      categoryId,
+      page: page,
+      perPage: perPage,
+      search: search,
+    );
   }
 }

@@ -167,8 +167,12 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
       final regionalLeadersUseCase = context.read<GetRegionalLeadersUseCase>();
 
       final results = await Future.wait([
-        circleLeadersUseCase(widget.circle.id).catchError((_) => <CircleLeaderEntity>[]),
-        regionalLeadersUseCase(widget.circle.id).catchError((_) => <CircleLeaderEntity>[]),
+        circleLeadersUseCase(
+          widget.circle.id,
+        ).catchError((_) => <CircleLeaderEntity>[]),
+        regionalLeadersUseCase(
+          widget.circle.id,
+        ).catchError((_) => <CircleLeaderEntity>[]),
       ]);
 
       if (!mounted) return;
@@ -193,10 +197,28 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
 
     final profileState = context.watch<ProfileBloc>().state;
     final authState = context.watch<AuthBloc>().state;
-    final currentUserId = profileState.profile?.id ?? authState.user?.id;
+    final profile = profileState.profile;
+    final authUser = authState.user;
+    final currentUserId = profile?.id ?? authUser?.id;
 
-    final hasStructuredLeaders = _circleLeaders.isNotEmpty || _regionalLeaders.isNotEmpty;
-    final fallbackLeaders = !hasStructuredLeaders ? widget.circle.leadership : const <CircleLeaderEntity>[];
+    final userIds = <String?>[
+      profile?.id,
+      profile?.userId,
+      profile?.peerId,
+      authUser?.id,
+    ];
+
+    final isLeader = widget.circle.isUserLeader(
+      profile?.id ?? authUser?.id,
+      userIds: userIds,
+      memberships: profile?.circleMemberships,
+    );
+
+    final hasStructuredLeaders =
+        _circleLeaders.isNotEmpty || _regionalLeaders.isNotEmpty;
+    final fallbackLeaders = !hasStructuredLeaders
+        ? widget.circle.leadership
+        : const <CircleLeaderEntity>[];
 
     if (!hasStructuredLeaders && fallbackLeaders.isEmpty) {
       return const SizedBox.shrink();
@@ -215,6 +237,7 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
             accentColor: AppColor.primaryBlue,
             leaders: _circleLeaders,
             currentUserId: currentUserId,
+            isLeader: isLeader,
             isRegional: false,
             isDark: isDark,
             cardBg: cardBg,
@@ -233,6 +256,7 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
             accentColor: const Color(0xFFD97706),
             leaders: _regionalLeaders,
             currentUserId: currentUserId,
+            isLeader: isLeader,
             isRegional: true,
             isDark: isDark,
             cardBg: cardBg,
@@ -250,6 +274,7 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
             accentColor: AppColor.primaryBlue,
             leaders: fallbackLeaders,
             currentUserId: currentUserId,
+            isLeader: isLeader,
             isRegional: false,
             isDark: isDark,
             cardBg: cardBg,
@@ -268,6 +293,7 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
     required Color accentColor,
     required List<CircleLeaderEntity> leaders,
     required String? currentUserId,
+    required bool isLeader,
     required bool isRegional,
     required bool isDark,
     required Color cardBg,
@@ -303,11 +329,7 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Center(
-                    child: Icon(
-                      icon,
-                      size: 16,
-                      color: accentColor,
-                    ),
+                    child: Icon(icon, size: 16, color: accentColor),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -317,12 +339,17 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
                     style: AppTypography.titleSmall.copyWith(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                      color: isDark
+                          ? AppColor.darkTextPrimary
+                          : AppColor.lightTextPrimary,
                     ),
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: accentColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
@@ -336,6 +363,55 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
                     ),
                   ),
                 ),
+                if (isLeader) ...[
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () {
+                      Navigator.pushNamed(
+                        context,
+                        AppRoutes.circleLeadershipChat,
+                        arguments: {
+                          'circle_id': widget.circle.id,
+                          'circle_name': widget.circle.name,
+                        },
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accentColor.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: accentColor.withValues(alpha: 0.25),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 13,
+                            color: accentColor,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Chat',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: accentColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 12),
@@ -367,16 +443,27 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
     required bool isRegional,
   }) {
     final peer = leader.toPeerEntity();
-    final bool isCurrentUser = currentUserId != null &&
+    final bool isCurrentUser =
+        currentUserId != null &&
         (currentUserId == leader.userId || currentUserId == leader.id);
 
-    final roleColor = isRegional ? const Color(0xFFD97706) : AppColor.primaryBlue;
+    final roleColor = isRegional
+        ? const Color(0xFFD97706)
+        : AppColor.primaryBlue;
     final roleBg = isRegional
-        ? (isDark ? const Color(0xFFD97706).withValues(alpha: 0.14) : const Color(0xFFFFFBEB))
-        : (isDark ? AppColor.primaryBlue.withValues(alpha: 0.14) : const Color(0xFFEFF6FF));
+        ? (isDark
+              ? const Color(0xFFD97706).withValues(alpha: 0.14)
+              : const Color(0xFFFFFBEB))
+        : (isDark
+              ? AppColor.primaryBlue.withValues(alpha: 0.14)
+              : const Color(0xFFEFF6FF));
     final roleBorder = isRegional
-        ? (isDark ? const Color(0xFFD97706).withValues(alpha: 0.3) : const Color(0xFFFDE68A))
-        : (isDark ? AppColor.primaryBlue.withValues(alpha: 0.3) : const Color(0xFFDBEAFE));
+        ? (isDark
+              ? const Color(0xFFD97706).withValues(alpha: 0.3)
+              : const Color(0xFFFDE68A))
+        : (isDark
+              ? AppColor.primaryBlue.withValues(alpha: 0.3)
+              : const Color(0xFFDBEAFE));
 
     return Container(
       decoration: BoxDecoration(
@@ -392,7 +479,12 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
         children: [
           // 1. Role Name ABOVE the PeerCard
           Padding(
-            padding: const EdgeInsets.only(left: 10, top: 8, right: 10, bottom: 2),
+            padding: const EdgeInsets.only(
+              left: 10,
+              top: 8,
+              right: 10,
+              bottom: 2,
+            ),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
               decoration: BoxDecoration(
@@ -429,7 +521,9 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
 
           // 2. PeerCard (same exact PeerCard used across the app)
           PeerCard(
-            key: ValueKey('${isRegional ? 'regional' : 'circle'}_leader_${leader.id}_${leader.userId}'),
+            key: ValueKey(
+              '${isRegional ? 'regional' : 'circle'}_leader_${leader.id}_${leader.userId}',
+            ),
             peer: peer,
             isCurrentUser: isCurrentUser,
             showBorder: false,
@@ -449,18 +543,18 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
                 ? null
                 : () {
                     context.read<PeersBloc>().add(
-                          PeerConnectRequested(peer.id),
-                        );
+                      PeerConnectRequested(peer.id),
+                    );
                   },
             onFollow: isCurrentUser
                 ? null
                 : () {
                     context.read<PeersBloc>().add(
-                          PeerFollowToggled(
-                            peerId: peer.id,
-                            isCurrentlyFollowing: peer.isFollowing,
-                          ),
-                        );
+                      PeerFollowToggled(
+                        peerId: peer.id,
+                        isCurrentlyFollowing: peer.isFollowing,
+                      ),
+                    );
                   },
             onScheduleP2P: null,
             onMessage: isCurrentUser ? () {} : null,
@@ -468,11 +562,11 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
                 ? () {}
                 : () {
                     context.read<PeersBloc>().add(
-                          PeerBookmarkToggled(
-                            peerId: peer.id,
-                            isCurrentlyBookmarked: peer.isBookmarked,
-                          ),
-                        );
+                      PeerBookmarkToggled(
+                        peerId: peer.id,
+                        isCurrentlyBookmarked: peer.isBookmarked,
+                      ),
+                    );
                   },
           ),
         ],

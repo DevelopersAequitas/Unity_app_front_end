@@ -10,6 +10,7 @@ import '../../../../core/widgets/responsive_container.dart';
 import '../../domain/entities/circle_category_entity.dart';
 import '../../domain/usecases/get_circle_package_usecase.dart';
 import '../../domain/usecases/submit_circle_join_usecase.dart';
+import '../bloc/circles_bloc.dart';
 import '../bloc/circle_join_bloc.dart';
 import '../bloc/circle_join_event.dart';
 import '../bloc/circle_join_state.dart';
@@ -24,6 +25,7 @@ class CircleJoinScreen extends StatelessWidget {
   final String? defaultSectorId;
   final CircleCategoryEntity? preselectedCategory;
   final bool isOtherCategory;
+  final String? customCategoryName;
 
   const CircleJoinScreen({
     super.key,
@@ -32,6 +34,7 @@ class CircleJoinScreen extends StatelessWidget {
     this.defaultSectorId,
     this.preselectedCategory,
     this.isOtherCategory = false,
+    this.customCategoryName,
   });
 
   @override
@@ -47,6 +50,7 @@ class CircleJoinScreen extends StatelessWidget {
         circleId: circleId,
         defaultSectorName: defaultSectorName,
         defaultSectorId: defaultSectorId,
+        initialCustomCategoryName: customCategoryName,
       ),
     );
   }
@@ -56,11 +60,13 @@ class _CircleJoinView extends StatefulWidget {
   final String circleId;
   final String? defaultSectorName;
   final String? defaultSectorId;
+  final String? initialCustomCategoryName;
 
   const _CircleJoinView({
     required this.circleId,
     this.defaultSectorName,
     this.defaultSectorId,
+    this.initialCustomCategoryName,
   });
 
   @override
@@ -70,6 +76,15 @@ class _CircleJoinView extends StatefulWidget {
 class _CircleJoinViewState extends State<_CircleJoinView> {
   final TextEditingController _reasonController = TextEditingController();
   final TextEditingController _customCategoryController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialCustomCategoryName != null &&
+        widget.initialCustomCategoryName!.trim().isNotEmpty) {
+      _customCategoryController.text = widget.initialCustomCategoryName!.trim();
+    }
+  }
 
   @override
   void dispose() {
@@ -102,6 +117,34 @@ class _CircleJoinViewState extends State<_CircleJoinView> {
   }
 
   void _submit(BuildContext context, CircleJoinState state) {
+    final circlesState = context.read<CirclesBloc>().state;
+    final totalJoined = circlesState.myCircles.length;
+    final totalActiveRequests = circlesState.activeJoinRequests.length;
+
+    if (totalJoined >= 3) {
+      AppSnackBar.showInfo(
+        context,
+        'You have reached the maximum limit of 3 joined circles.',
+      );
+      return;
+    }
+
+    if (totalActiveRequests >= 3) {
+      AppSnackBar.showInfo(
+        context,
+        'You can have a maximum of 3 active circle join requests at a time.',
+      );
+      return;
+    }
+
+    if ((totalJoined + totalActiveRequests) >= 3) {
+      AppSnackBar.showInfo(
+        context,
+        'You can join or request up to 3 circles in total ($totalJoined joined, $totalActiveRequests pending).',
+      );
+      return;
+    }
+
     if (!state.hasValidSelection) {
       AppSnackBar.showError(context, 'Please choose your specialization');
       return;

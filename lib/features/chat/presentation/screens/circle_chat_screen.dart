@@ -4,6 +4,10 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../circles/domain/entities/circle_entity.dart';
+import '../../../circles/presentation/bloc/circles_bloc.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/chat_message_entity.dart';
 import '../bloc/circle_chat/circle_chat_bloc.dart';
 import '../bloc/circle_chat/circle_chat_event.dart';
@@ -120,17 +124,49 @@ class _CircleChatScreenState extends State<CircleChatScreen> {
               ],
             ),
             actions: [
-              IconButton(
-                icon: const Icon(Icons.workspace_premium_rounded,
-                    color: AppColor.primaryBlue),
-                tooltip: 'Circle Leadership Chat',
-                onPressed: () {
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.circleLeadershipChat,
-                    arguments: {
-                      'circle_id': widget.circleId,
-                      'circle_name': widget.circleName,
+              Builder(
+                builder: (context) {
+                  final profile = context.watch<ProfileBloc>().state.profile;
+                  final authUser = context.watch<AuthBloc>().state.user;
+
+                  final circlesState = context.watch<CirclesBloc>().state;
+                  final myCircle = circlesState.myCircles
+                      .cast<CircleEntity?>()
+                      .firstWhere(
+                        (c) => c?.id == widget.circleId,
+                        orElse: () => CircleEntity(
+                          id: widget.circleId,
+                          name: widget.circleName ?? 'Circle',
+                        ),
+                      );
+                  final userIds = <String?>[
+                    profile?.id,
+                    profile?.userId,
+                    profile?.peerId,
+                    authUser?.id,
+                  ];
+                  final isLeader = myCircle?.isUserLeader(
+                        profile?.id ?? authUser?.id,
+                        userIds: userIds,
+                        memberships: profile?.circleMemberships,
+                      ) ==
+                      true;
+
+                  if (!isLeader) return const SizedBox.shrink();
+
+                  return IconButton(
+                    icon: const Icon(Icons.workspace_premium_rounded,
+                        color: AppColor.primaryBlue),
+                    tooltip: 'Circle Leadership Chat',
+                    onPressed: () {
+                      Navigator.pushNamed(
+                        context,
+                        AppRoutes.circleLeadershipChat,
+                        arguments: {
+                          'circle_id': widget.circleId,
+                          'circle_name': widget.circleName,
+                        },
+                      );
                     },
                   );
                 },

@@ -10,10 +10,19 @@ abstract class CircleSubcategoriesEvent extends Equatable {
 
 class CircleSubcategoriesFetchRequested extends CircleSubcategoriesEvent {
   final String circleId;
-  const CircleSubcategoriesFetchRequested(this.circleId);
+  final bool isRefresh;
+
+  const CircleSubcategoriesFetchRequested(
+    this.circleId, {
+    this.isRefresh = false,
+  });
 
   @override
-  List<Object?> get props => [circleId];
+  List<Object?> get props => [circleId, isRefresh];
+}
+
+class CircleSubcategoriesLoadMoreRequested extends CircleSubcategoriesEvent {
+  const CircleSubcategoriesLoadMoreRequested();
 }
 
 class CircleSubcategoriesSearchChanged extends CircleSubcategoriesEvent {
@@ -36,3 +45,4 @@ class CircleSubcategorySelected extends CircleSubcategoriesEvent {
   @override
   List<Object?> get props => [subcategory, isOther];
 }
+

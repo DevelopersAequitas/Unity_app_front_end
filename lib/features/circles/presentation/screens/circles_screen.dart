@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
@@ -10,6 +9,8 @@ import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../highlights/presentation/screens/recommend_peer_screen.dart';
+import '../../../profile/domain/entities/profile_entity.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/circle_category_entity.dart';
 import '../bloc/circles_bloc.dart';
 import '../bloc/circles_event.dart';
@@ -132,12 +133,182 @@ class _CirclesScreenState extends State<CirclesScreen> {
         },
         onSubmitAgain: () {
           Navigator.pop(context);
-          _navigateToSubcategories(category.id.toString(), category.name);
+          _initiateJoinFlow(category, state);
         },
       );
     } else {
-      _navigateToSubcategories(category.id.toString(), category.name);
+      _initiateJoinFlow(category, state);
     }
+  }
+
+  void _initiateJoinFlow(CircleCategoryEntity category, CirclesState state) {
+    final totalJoined = state.myCircles.length;
+    final totalActiveRequests = state.activeJoinRequests.length;
+
+    if (totalJoined >= 3) {
+      AppSnackBar.showInfo(
+        context,
+        'You have reached the maximum limit of 3 joined circles.',
+      );
+      return;
+    }
+
+    if (totalActiveRequests >= 3) {
+      AppSnackBar.showInfo(
+        context,
+        'You can have a maximum of 3 active circle join requests at a time.',
+      );
+      return;
+    }
+
+    if ((totalJoined + totalActiveRequests) >= 3) {
+      AppSnackBar.showInfo(
+        context,
+        'You can join or request up to 3 circles in total ($totalJoined joined, $totalActiveRequests pending).',
+      );
+      return;
+    }
+
+    final profile = context.read<ProfileBloc>().state.profile;
+    if (profile != null && _isSameMainBusinessCategory(category, profile)) {
+      if (profile.isOtherCategory ||
+          (profile.otherCategoryName != null &&
+              profile.otherCategoryName!.trim().isNotEmpty)) {
+        final customName = (profile.otherCategoryName != null &&
+                profile.otherCategoryName!.trim().isNotEmpty)
+            ? profile.otherCategoryName!.trim()
+            : (profile.businessSubCategory ?? profile.businessCategory);
+
+        Navigator.pushNamed(
+          context,
+          AppRoutes.circleJoin,
+          arguments: {
+            'circleId': category.id.toString(),
+            'defaultSectorName': category.name,
+            'defaultSectorId': category.id.toString(),
+            'isOtherCategory': true,
+            'customCategoryName': customName,
+          },
+        ).then((_) {
+          if (mounted) {
+            context.read<CirclesBloc>().add(const CirclesRefreshRequested());
+          }
+        });
+        return;
+      }
+
+      String subCatName = '';
+      String subCatId = profile.businessCategoryId?.toString() ?? '';
+
+      if (profile.businessSubCategory != null &&
+          profile.businessSubCategory!.trim().isNotEmpty) {
+        subCatName = profile.businessSubCategory!.trim();
+      } else if (profile.businessCategory != null &&
+          profile.businessCategory!.trim().isNotEmpty) {
+        subCatName = profile.businessCategory!.trim();
+      } else {
+        for (final pc in profile.categories) {
+          if (pc.level4 != null && pc.level4!.trim().isNotEmpty) {
+            subCatName = pc.level4!.trim();
+            break;
+          } else if (pc.level3 != null && pc.level3!.trim().isNotEmpty) {
+            subCatName = pc.level3!.trim();
+            break;
+          } else if (pc.level2 != null && pc.level2!.trim().isNotEmpty) {
+            subCatName = pc.level2!.trim();
+            break;
+          }
+        }
+      }
+
+      if (subCatName.isNotEmpty) {
+        Navigator.pushNamed(
+          context,
+          AppRoutes.circleJoin,
+          arguments: {
+            'circleId': category.id.toString(),
+            'defaultSectorName': category.name,
+            'defaultSectorId': category.id.toString(),
+            'preselectedCategory': CircleCategoryEntity(
+              id: subCatId,
+              name: subCatName,
+            ),
+            'isOtherCategory': false,
+          },
+        ).then((_) {
+          if (mounted) {
+            context.read<CirclesBloc>().add(const CirclesRefreshRequested());
+          }
+        });
+        return;
+      }
+    }
+
+    _navigateToSubcategories(category.id.toString(), category.name);
+  }
+
+  bool _isSameMainBusinessCategory(
+    CircleCategoryEntity category,
+    ProfileEntity profile,
+  ) {
+    if (profile.mainBusinessCategoryId != null &&
+        profile.mainBusinessCategoryId.toString() == category.id.toString()) {
+      return true;
+    }
+    if (profile.businessCategoryId != null &&
+        profile.businessCategoryId.toString() == category.id.toString()) {
+      return true;
+    }
+
+    for (final cat in profile.categories) {
+      if (cat.circleId.isNotEmpty && cat.circleId == category.id.toString()) {
+        return true;
+      }
+    }
+
+    String normalize(String? text) {
+      if (text == null) return '';
+      var s = text.toLowerCase().trim();
+      s = s.replaceAll(RegExp(r'\s+circles?$'), '');
+      s = s.replaceAll(RegExp(r'[^a-z0-9]'), '');
+      return s;
+    }
+
+    final catNorm = normalize(category.name);
+    if (catNorm.isEmpty) return false;
+
+    final mainNorm = normalize(profile.mainBusinessCategory);
+    if (mainNorm.isNotEmpty &&
+        (mainNorm == catNorm ||
+            mainNorm.contains(catNorm) ||
+            catNorm.contains(mainNorm))) {
+      return true;
+    }
+
+    final businessCatNorm = normalize(profile.businessCategory);
+    if (businessCatNorm.isNotEmpty &&
+        (businessCatNorm == catNorm ||
+            businessCatNorm.contains(catNorm) ||
+            catNorm.contains(businessCatNorm))) {
+      return true;
+    }
+
+    for (final cat in profile.categories) {
+      final cNameNorm = normalize(cat.circleName);
+      final l1Norm = normalize(cat.level1);
+      if ((cNameNorm.isNotEmpty &&
+              (cNameNorm == catNorm ||
+                  cNameNorm.contains(catNorm) ||
+                  catNorm.contains(cNameNorm))) ||
+          (l1Norm.isNotEmpty &&
+              (l1Norm == catNorm ||
+                  l1Norm.contains(catNorm) ||
+                  catNorm.contains(l1Norm)))) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   void _navigateToStatus(String requestId, String circleName) {

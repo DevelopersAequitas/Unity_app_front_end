@@ -1,5 +1,6 @@
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../domain/entities/circle_subcategories_result.dart';
 import '../models/circle_category_model.dart';
 import '../models/circle_closed_category_model.dart';
 import '../models/circle_join_request_model.dart';
@@ -18,7 +19,12 @@ abstract class CirclesRemoteDataSource {
   Future<List<CircleMemberModel>> getCircleMembers(String circleId);
   Future<List<CircleLeaderModel>> getCircleLeaders(String circleId);
   Future<List<CircleLeaderModel>> getRegionalLeaders(String circleId);
-  Future<List<CircleCategoryModel>> getCategorySubcategories(String categoryId);
+  Future<CircleSubcategoriesResult> getCategorySubcategories(
+    String categoryId, {
+    int page = 1,
+    int perPage = 30,
+    String? search,
+  });
   Future<List<CircleOpenCategoryModel>> getCircleOpenCategories(
     String circleId,
   );
@@ -247,22 +253,58 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
   }
 
   @override
-  Future<List<CircleCategoryModel>> getCategorySubcategories(
-    String categoryId,
-  ) async {
+  Future<CircleSubcategoriesResult> getCategorySubcategories(
+    String categoryId, {
+    int page = 1,
+    int perPage = 30,
+    String? search,
+  }) async {
+    final cleanId = categoryId.trim();
+    if (cleanId.isEmpty) {
+      return const CircleSubcategoriesResult(categories: []);
+    }
+
+    final queryParams = <String, dynamic>{
+      'page': page,
+      'per_page': perPage,
+    };
+    if (search != null && search.trim().isNotEmpty) {
+      final cleanSearch = search.trim();
+      queryParams['search'] = cleanSearch;
+      queryParams['q'] = cleanSearch;
+      queryParams['query'] = cleanSearch;
+      queryParams['name'] = cleanSearch;
+    }
+
     final response = await dioClient.dio.get(
-      '${ApiEndpoints.circleCategories}/$categoryId',
+      '${ApiEndpoints.circleCategories}/$cleanId',
+      queryParameters: queryParams,
     );
     final data = response.data;
     List<dynamic> list = [];
+    Map<String, dynamic>? paginationJson;
+    int? totalFromCounts;
+
     if (data is Map<String, dynamic>) {
+      paginationJson = data['pagination'] is Map<String, dynamic>
+          ? data['pagination'] as Map<String, dynamic>
+          : null;
+
       if (data['data'] is Map<String, dynamic>) {
         final nested = data['data'] as Map<String, dynamic>;
-        list =
-            nested['level4_categories'] ??
+        list = nested['level4_categories'] ??
             nested['categories'] ??
             nested['items'] ??
             [];
+        paginationJson ??= nested['pagination'] is Map<String, dynamic>
+            ? nested['pagination'] as Map<String, dynamic>
+            : null;
+        if (nested['counts'] is Map<String, dynamic>) {
+          final counts = nested['counts'] as Map<String, dynamic>;
+          totalFromCounts =
+              int.tryParse(counts['total_children']?.toString() ?? '') ??
+                  int.tryParse(counts['level4']?.toString() ?? '');
+        }
       } else if (data['data'] is List) {
         list = data['data'] as List;
       } else if (data['level4_categories'] is List) {
@@ -271,10 +313,38 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
     } else if (data is List) {
       list = data;
     }
-    return list
+
+    final categories = list
         .whereType<Map<String, dynamic>>()
         .map((json) => CircleCategoryModel.fromJson(json))
         .toList();
+
+    final currentPage = int.tryParse(
+            paginationJson?['current_page']?.toString() ?? '') ??
+        page;
+    final lastPage =
+        int.tryParse(paginationJson?['last_page']?.toString() ?? '') ??
+            (paginationJson?['has_more'] == true
+                ? currentPage + 1
+                : currentPage);
+    final perPageVal =
+        int.tryParse(paginationJson?['per_page']?.toString() ?? '') ?? perPage;
+    final total = int.tryParse(paginationJson?['total']?.toString() ?? '') ??
+        totalFromCounts ??
+        categories.length;
+    final hasMore = categories.isNotEmpty &&
+        ((paginationJson != null && paginationJson['has_more'] == true) ||
+            (currentPage < lastPage) ||
+            (total > 0 && currentPage * perPageVal < total));
+
+    return CircleSubcategoriesResult(
+      categories: categories,
+      currentPage: currentPage,
+      lastPage: lastPage,
+      perPage: perPageVal,
+      total: total,
+      hasMore: hasMore,
+    );
   }
 
   @override

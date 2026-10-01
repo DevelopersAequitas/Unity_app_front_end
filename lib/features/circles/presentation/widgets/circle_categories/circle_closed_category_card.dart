@@ -77,45 +77,47 @@ class CircleClosedCategoryCard extends StatelessWidget {
                     Expanded(
                       child: Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 5, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? AppColor.primaryBlue
-                                      .withValues(alpha: 0.12)
-                                  : const Color(0xFFEFF6FF),
-                              borderRadius: BorderRadius.circular(5),
-                              border: Border.all(
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 5, vertical: 1.5),
+                              decoration: BoxDecoration(
                                 color: isDark
                                     ? AppColor.primaryBlue
-                                        .withValues(alpha: 0.25)
-                                    : const Color(0xFFDBEAFE),
-                                width: 0.6,
+                                        .withValues(alpha: 0.12)
+                                    : const Color(0xFFEFF6FF),
+                                borderRadius: BorderRadius.circular(5),
+                                border: Border.all(
+                                  color: isDark
+                                      ? AppColor.primaryBlue
+                                          .withValues(alpha: 0.25)
+                                      : const Color(0xFFDBEAFE),
+                                  width: 0.6,
+                                ),
                               ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.sell_outlined,
-                                  size: 9.5,
-                                  color: AppColor.primaryBlue,
-                                ),
-                                const SizedBox(width: 3),
-                                Flexible(
-                                  child: Text(
-                                    item.name,
-                                    style: const TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColor.primaryBlue,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.sell_outlined,
+                                    size: 9.5,
+                                    color: AppColor.primaryBlue,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 3),
+                                  Flexible(
+                                    child: Text(
+                                      item.name,
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColor.primaryBlue,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           if (sectorBreadcrumb.isNotEmpty) ...[

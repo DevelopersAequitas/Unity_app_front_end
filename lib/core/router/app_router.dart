@@ -37,6 +37,7 @@ import '../../features/peers/presentation/screens/peer_profile_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/profile/presentation/screens/followers_screen.dart';
+import '../../features/profile/presentation/screens/who_viewed_my_profile_screen.dart';
 import '../../features/profile/domain/entities/profile_entity.dart';
 import '../../features/profile/presentation/bloc/profile_bloc.dart';
 import '../../features/circles/domain/entities/circle_closed_category_entity.dart';
@@ -156,6 +157,7 @@ class AppRoutes {
   static const String home = '/home';
   static const String profile = '/profile';
   static const String followers = '/followers';
+  static const String whoViewedMyProfile = '/who-viewed-my-profile';
   static const String peers = '/peers';
   static const String peerProfile = '/peer-profile';
   static const String matches = '/matches';
@@ -493,6 +495,36 @@ class AppRouter {
           ),
           settings: settings,
         );
+      case AppRoutes.whoViewedMyProfile:
+      case '/who-viewed-profile':
+      case '/who_viewed_my_profile':
+      case '/who_viewed_profile':
+      case '/profile-views':
+      case '/profile/views':
+      case '/profile-view':
+      case '/profile/view':
+        String? highlightPeerId;
+        if (settings.arguments is String) {
+          highlightPeerId = settings.arguments as String;
+        } else if (settings.arguments is Map) {
+          final map = settings.arguments as Map;
+          highlightPeerId = (map['highlightPeerId'] ??
+                  map['highlight_peer_id'] ??
+                  map['viewerId'] ??
+                  map['viewer_id'] ??
+                  map['peerId'] ??
+                  map['peer_id'] ??
+                  map['userId'] ??
+                  map['user_id'] ??
+                  map['id'])
+              ?.toString();
+        }
+        return MaterialPageRoute(
+          builder: (_) => WhoViewedMyProfileScreen(
+            highlightPeerId: highlightPeerId,
+          ),
+          settings: settings,
+        );
       case AppRoutes.postDetails:
       case '/post_detail':
       case '/post-detail':
@@ -672,6 +704,7 @@ class AppRouter {
             defaultSectorId: defaultSectorId,
             preselectedCategory: preselectedCategory,
             isOtherCategory: args['isOtherCategory'] == true,
+            customCategoryName: args['customCategoryName']?.toString(),
           ),
           settings: settings,
         );
@@ -850,14 +883,14 @@ class AppRouter {
       case '/p2p_meetings':
       case '/activity_p2p_meeting':
       case '/p2p_meeting_request':
-        int initialTab = 1;
+        int initialTab = 0;
         int initialSubTab = 0;
         if (settings.arguments is int) {
           initialTab = settings.arguments as int;
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
           initialTab =
-              (map['initialTabIndex'] ?? map['tabIndex'] ?? map['tab'] ?? 1)
+              (map['initialTabIndex'] ?? map['tabIndex'] ?? map['tab'] ?? 0)
                   as int;
           initialSubTab =
               (map['initialSubTabIndex'] ??
@@ -1338,13 +1371,13 @@ class AppRouter {
         );
       case AppRoutes.asksCollaboration:
         {
-          int initialTab = 1;
+          int initialTab = 0;
           String? highlightAskId;
           if (settings.arguments is int) {
             initialTab = settings.arguments as int;
           } else if (settings.arguments is Map) {
             final map = settings.arguments as Map;
-            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 1) as int;
+            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 0) as int;
             highlightAskId = (map['highlightAskId'] ?? map['askId'] ?? map['id'])?.toString();
           } else if (settings.arguments is String) {
             highlightAskId = settings.arguments as String;
@@ -1361,13 +1394,13 @@ class AppRouter {
         }
       case AppRoutes.asksReferral:
         {
-          int initialTab = 1;
+          int initialTab = 0;
           String? highlightAskId;
           if (settings.arguments is int) {
             initialTab = settings.arguments as int;
           } else if (settings.arguments is Map) {
             final map = settings.arguments as Map;
-            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 1) as int;
+            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 0) as int;
             highlightAskId = (map['highlightAskId'] ?? map['askId'] ?? map['id'])?.toString();
           } else if (settings.arguments is String) {
             highlightAskId = settings.arguments as String;
@@ -1384,13 +1417,13 @@ class AppRouter {
         }
       case AppRoutes.asksHelp:
         {
-          int initialTab = 1;
+          int initialTab = 0;
           String? highlightAskId;
           if (settings.arguments is int) {
             initialTab = settings.arguments as int;
           } else if (settings.arguments is Map) {
             final map = settings.arguments as Map;
-            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 1) as int;
+            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 0) as int;
             highlightAskId = (map['highlightAskId'] ?? map['askId'] ?? map['id'])?.toString();
           } else if (settings.arguments is String) {
             highlightAskId = settings.arguments as String;
@@ -1409,9 +1442,9 @@ class AppRouter {
       case AppRoutes.myAsks:
       case AppRoutes.openAsks:
       case AppRoutes.openRequirements:
-        int initialTab = (settings.name == AppRoutes.myAsks)
-            ? 2
-            : 1;
+        int initialTab = (settings.name == AppRoutes.peersFeed)
+            ? 1
+            : 0;
         String? highlightAskId;
         String? flowCode;
         String? flowTitle;
@@ -1421,9 +1454,9 @@ class AppRouter {
           final map = settings.arguments as Map;
           initialTab = (map['initialTab'] ??
               map['initialTabIndex'] ??
-              ((settings.name == AppRoutes.myAsks)
-                  ? 2
-                  : 1)) as int;
+              ((settings.name == AppRoutes.peersFeed)
+                  ? 1
+                  : 0)) as int;
           highlightAskId =
               (map['highlightAskId'] ?? map['askId'] ?? map['id'])?.toString();
           flowCode = map['flowCode']?.toString();
@@ -1443,7 +1476,7 @@ class AppRouter {
       case AppRoutes.collaborations:
         final initialTab = settings.arguments is int
             ? settings.arguments as int
-            : 1;
+            : 0;
         return MaterialPageRoute(
           builder: (_) => PeersAsksHubScreen(initialTabIndex: initialTab),
           settings: settings,

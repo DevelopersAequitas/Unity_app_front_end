@@ -23,6 +23,7 @@ import '../widgets/peers_asks_bottom_nav.dart';
 import '../widgets/add_ask_fab.dart';
 import '../widgets/ask_share_helper.dart';
 import '../widgets/ask_leaderboard_tab.dart';
+import '../bloc/ask_flows_bloc.dart';
 
 class PeersAsksHubScreen extends StatefulWidget {
   final int initialTabIndex;
@@ -171,7 +172,41 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
   }
 
   void _openCreateAsk() {
-    Navigator.of(context).pushNamed(AppRoutes.postAsk);
+    if (widget.flowCode != null &&
+        widget.flowCode!.isNotEmpty &&
+        widget.flowCode != 'all') {
+      final code = widget.flowCode!.toLowerCase().trim();
+      final normalizedCode = (code == 'get_help' || code == 'help')
+          ? 'help'
+          : (code == 'collaborator' || code == 'collaboration'
+              ? 'collaboration'
+              : (code == 'referral' ? 'referral' : code));
+
+      final flowName = normalizedCode == 'help'
+          ? 'Seek Guidance & Support'
+          : (normalizedCode == 'referral'
+              ? 'Help Me Connect'
+              : 'Connect to Collaborate');
+
+      final flows = context.read<AskFlowsBloc?>()?.state.flows ?? [];
+      final matchedFlow = flows.firstWhere(
+        (f) => f.code.toLowerCase().trim() == normalizedCode,
+        orElse: () => AskFlowEntity(
+          id: normalizedCode,
+          code: normalizedCode,
+          name: flowName,
+          description: '',
+          isActive: true,
+        ),
+      );
+
+      Navigator.of(context).pushNamed(
+        AppRoutes.askTypes,
+        arguments: matchedFlow,
+      );
+    } else {
+      Navigator.of(context).pushNamed(AppRoutes.postAsk);
+    }
   }
 
   @override
@@ -185,32 +220,17 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
         title: widget.flowTitle ?? 'Open Asks & Needs',
         showBack: true,
       ),
-      body: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 60),
-            child: _activeTab == 0
-                ? AskLeaderboardTab(flowCode: widget.flowCode ?? 'all')
-                : (_activeTab == 1
-                    ? _buildPeersFeedTab(isDark)
-                    : _buildMyAsksTab(isDark)),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: PeersAsksBottomNav(
-              activeTab: _activeTab,
-              onTabChanged: (tab) => setState(() => _activeTab = tab),
-            ),
-          ),
-          Positioned(
-            right: 16,
-            bottom: 74,
-            child: AddAskFab(onTap: _openCreateAsk),
-          ),
-        ],
+      body: _activeTab == 0
+          ? _buildMyAsksTab(isDark)
+          : (_activeTab == 1
+              ? _buildPeersFeedTab(isDark)
+              : AskLeaderboardTab(flowCode: widget.flowCode ?? 'all')),
+      bottomNavigationBar: PeersAsksBottomNav(
+        activeTab: _activeTab,
+        onTabChanged: (tab) => setState(() => _activeTab = tab),
       ),
+      floatingActionButton: AddAskFab(onTap: _openCreateAsk),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
@@ -296,7 +316,7 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
                             )
                           : ListView.builder(
                               itemCount: feedItems.length,
-                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              padding: const EdgeInsets.only(top: 4, bottom: 80),
                               itemBuilder: (context, index) {
                                 final item = feedItems[index];
                                 final cardKey = _cardKeys.putIfAbsent(
@@ -416,7 +436,7 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
                             )
                           : ListView.builder(
                               itemCount: myItems.length,
-                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              padding: const EdgeInsets.only(top: 4, bottom: 80),
                               itemBuilder: (context, index) {
                                 final ask = myItems[index];
                                 final cardKey = _cardKeys.putIfAbsent(

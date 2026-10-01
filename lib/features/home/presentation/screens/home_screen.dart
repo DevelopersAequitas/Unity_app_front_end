@@ -605,7 +605,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       if (isTargetPost) {
                         card = AppHighlightWrapper(
                           isHighlighted: true,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(8),
                           child: card,
                         );
                       }

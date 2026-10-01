@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
@@ -7,6 +8,7 @@ import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../../../core/widgets/app_error_view.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/circle_category_entity.dart';
 import '../../domain/usecases/get_category_subcategories_usecase.dart';
 import '../bloc/circle_subcategories_bloc.dart';
@@ -37,8 +39,8 @@ class CircleSubcategoriesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => CircleSubcategoriesBloc(
-        getCategorySubcategoriesUseCase:
-            context.read<GetCategorySubcategoriesUseCase>(),
+        getCategorySubcategoriesUseCase: context
+            .read<GetCategorySubcategoriesUseCase>(),
         initialSelectedCategory: initialSelectedCategory,
         initialIsOther: initialIsOther,
       )..add(CircleSubcategoriesFetchRequested(circleId)),
@@ -69,9 +71,49 @@ class _CircleSubcategoriesView extends StatefulWidget {
 
 class _CircleSubcategoriesViewState extends State<_CircleSubcategoriesView> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  Timer? _searchDebounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.maxScrollExtent <= 0) return;
+
+    // Only trigger when user actively scrolls near the bottom
+    if (position.pixels > 0 &&
+        position.pixels >= position.maxScrollExtent - 100) {
+      final bloc = context.read<CircleSubcategoriesBloc>();
+      if (bloc.state.hasMore &&
+          !bloc.state.isLoadingMore &&
+          bloc.state.status == CircleSubcategoriesStatus.success) {
+        bloc.add(const CircleSubcategoriesLoadMoreRequested());
+      }
+    }
+  }
+
+  void _onSearchChanged(String query) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) {
+        context.read<CircleSubcategoriesBloc>().add(
+          CircleSubcategoriesSearchChanged(query),
+        );
+      }
+    });
+    setState(() {});
+  }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -82,8 +124,8 @@ class _CircleSubcategoriesViewState extends State<_CircleSubcategoriesView> {
     bool isOther,
   ) {
     context.read<CircleSubcategoriesBloc>().add(
-          CircleSubcategorySelected(subcategory: cat, isOther: isOther),
-        );
+      CircleSubcategorySelected(subcategory: cat, isOther: isOther),
+    );
 
     if (widget.isPicker) {
       Navigator.of(context).pop({'category': cat, 'isOther': isOther});
@@ -91,6 +133,15 @@ class _CircleSubcategoriesViewState extends State<_CircleSubcategoriesView> {
   }
 
   void _onProceed(BuildContext context, CircleSubcategoriesState state) {
+    String? customCategoryName;
+    if (state.isOtherSelected) {
+      final profile = context.read<ProfileBloc>().state.profile;
+      customCategoryName =
+          profile?.otherCategoryName ??
+          profile?.businessSubCategory ??
+          profile?.businessCategory;
+    }
+
     Navigator.pushNamed(
       context,
       AppRoutes.circleJoin,
@@ -100,6 +151,7 @@ class _CircleSubcategoriesViewState extends State<_CircleSubcategoriesView> {
         'defaultSectorId': widget.circleId,
         'preselectedCategory': state.selectedSubcategory,
         'isOtherCategory': state.isOtherSelected,
+        'customCategoryName': customCategoryName,
       },
     );
   }
@@ -107,7 +159,9 @@ class _CircleSubcategoriesViewState extends State<_CircleSubcategoriesView> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final secondaryText = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final secondaryText = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return Scaffold(
       backgroundColor: AppColor.transparent,
@@ -123,27 +177,38 @@ class _CircleSubcategoriesViewState extends State<_CircleSubcategoriesView> {
         child: ResponsiveContainer(
           child: BlocBuilder<CircleSubcategoriesBloc, CircleSubcategoriesState>(
             builder: (context, state) {
+              final totalCount = state.totalCount > 0
+                  ? state.totalCount
+                  : state.filteredSubcategories.length;
+
               return Column(
                 children: [
                   CircleSubcategorySearchBar(
                     controller: _searchController,
-                    onChanged: (q) => context
-                        .read<CircleSubcategoriesBloc>()
-                        .add(CircleSubcategoriesSearchChanged(q)),
+                    onChanged: _onSearchChanged,
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
                     child: Row(
                       children: [
                         Text(
                           'Choose your specialization / role',
-                          style: AppTypography.labelSmall.copyWith(color: secondaryText),
+                          style: AppTypography.labelSmall.copyWith(
+                            color: secondaryText,
+                          ),
                         ),
                         const Spacer(),
                         if (state.status == CircleSubcategoriesStatus.success)
                           Text(
-                            '${state.filteredSubcategories.length} available',
-                            style: AppTypography.labelSmall.copyWith(color: AppColor.primaryBlue),
+                            state.searchQuery.isNotEmpty
+                                ? '$totalCount found'
+                                : '$totalCount available',
+                            style: AppTypography.labelSmall.copyWith(
+                              color: AppColor.primaryBlue,
+                            ),
                           ),
                       ],
                     ),
@@ -169,31 +234,66 @@ class _CircleSubcategoriesViewState extends State<_CircleSubcategoriesView> {
       case CircleSubcategoriesStatus.initial:
       case CircleSubcategoriesStatus.loading:
         return const Center(
-          child: CircularProgressIndicator(strokeWidth: 2, color: AppColor.primaryBlue),
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: AppColor.primaryBlue,
+          ),
         );
       case CircleSubcategoriesStatus.error:
         return _buildErrorState(context, state.errorMessage);
       case CircleSubcategoriesStatus.success:
-        if (state.filteredSubcategories.isEmpty && state.searchQuery.isNotEmpty) {
+        if (state.filteredSubcategories.isEmpty &&
+            state.searchQuery.isNotEmpty) {
           return _buildEmptyState(context);
         }
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          itemCount: state.filteredSubcategories.length + 1,
-          itemBuilder: (context, index) {
-            if (index == state.filteredSubcategories.length) {
-              return CircleSubcategoryOtherTile(
-                isSelected: state.isOtherSelected,
-                onTap: () => _onCategoryTapped(context, null, true),
-              );
-            }
-            final cat = state.filteredSubcategories[index];
-            return CircleSubcategoryTile(
-              category: cat,
-              isSelected: state.isCatSelected(cat),
-              onTap: () => _onCategoryTapped(context, cat, false),
+        return RefreshIndicator(
+          color: AppColor.primaryBlue,
+          onRefresh: () async {
+            context.read<CircleSubcategoriesBloc>().add(
+              CircleSubcategoriesFetchRequested(
+                widget.circleId,
+                isRefresh: true,
+              ),
             );
           },
+          child: ListView.builder(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            itemCount:
+                state.filteredSubcategories.length +
+                1 +
+                (state.isLoadingMore ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index < state.filteredSubcategories.length) {
+                final cat = state.filteredSubcategories[index];
+                return CircleSubcategoryTile(
+                  category: cat,
+                  isSelected: state.isCatSelected(cat),
+                  onTap: () => _onCategoryTapped(context, cat, false),
+                );
+              } else if (index == state.filteredSubcategories.length) {
+                return CircleSubcategoryOtherTile(
+                  isSelected: state.isOtherSelected,
+                  onTap: () => _onCategoryTapped(context, null, true),
+                );
+              } else {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColor.primaryBlue,
+                      ),
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
         );
     }
   }
@@ -202,25 +302,45 @@ class _CircleSubcategoriesViewState extends State<_CircleSubcategoriesView> {
     return AppErrorView(
       title: 'Unable to Load Specializations',
       message: message,
-      onRetry: () => context
-          .read<CircleSubcategoriesBloc>()
-          .add(CircleSubcategoriesFetchRequested(widget.circleId)),
+      onRetry: () => context.read<CircleSubcategoriesBloc>().add(
+        CircleSubcategoriesFetchRequested(widget.circleId),
+      ),
       screenName: 'Circle Categories',
     );
   }
 
   Widget _buildEmptyState(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.search_off_rounded, size: 40, color: AppColor.lightTextDisabled),
+            const Icon(
+              Icons.search_off_rounded,
+              size: 40,
+              color: AppColor.lightTextDisabled,
+            ),
             const SizedBox(height: 12),
-            const Text('No specializations found', style: AppTypography.titleMedium),
+            const Text(
+              'No specializations found',
+              style: AppTypography.titleMedium,
+            ),
             const SizedBox(height: 4),
-            const Text('Try searching for another keyword or select Other.', style: AppTypography.bodySmall),
+            const Text(
+              'Try searching for another keyword or select Other below.',
+              style: AppTypography.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            CircleSubcategoryOtherTile(
+              isSelected: context
+                  .read<CircleSubcategoriesBloc>()
+                  .state
+                  .isOtherSelected,
+              onTap: () => _onCategoryTapped(context, null, true),
+            ),
           ],
         ),
       ),

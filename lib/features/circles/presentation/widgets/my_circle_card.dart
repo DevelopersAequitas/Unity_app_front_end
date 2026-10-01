@@ -1,26 +1,85 @@
-import 'dart:math' as math;
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/circle_entity.dart';
+import '../../domain/usecases/get_circle_members_usecase.dart';
 import 'circle_icon_helper.dart';
 
-class MyCircleCard extends StatelessWidget {
+class MyCircleCard extends StatefulWidget {
   final CircleEntity circle;
   final VoidCallback onTap;
 
-  const MyCircleCard({
-    super.key,
-    required this.circle,
-    required this.onTap,
-  });
+  const MyCircleCard({super.key, required this.circle, required this.onTap});
+
+  @override
+  State<MyCircleCard> createState() => _MyCircleCardState();
+}
+
+class _MyCircleCardState extends State<MyCircleCard> {
+  static final Map<String, List<String>> _circleMembersAvatarsCache = {};
+  static final Set<String> _fetchingCircleIds = {};
+
+  CircleEntity get circle => widget.circle;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMemberAvatarsIfNeeded();
+  }
+
+  @override
+  void didUpdateWidget(covariant MyCircleCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.circle.id != widget.circle.id) {
+      _loadMemberAvatarsIfNeeded();
+    }
+  }
+
+  void _loadMemberAvatarsIfNeeded() {
+    final circleId = widget.circle.id.trim();
+    if (circleId.isEmpty) return;
+
+    if (_circleMembersAvatarsCache.containsKey(circleId)) return;
+    if (_fetchingCircleIds.contains(circleId)) return;
+
+    _fetchingCircleIds.add(circleId);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final useCase = context.read<GetCircleMembersUseCase>();
+        final members = await useCase(circleId);
+        final List<String> fetchedAvatars = [];
+        for (final m in members) {
+          final u = m.avatarUrl?.trim();
+          if (u != null &&
+              u.isNotEmpty &&
+              u != 'null' &&
+              !fetchedAvatars.contains(u)) {
+            fetchedAvatars.add(u);
+          }
+        }
+        _circleMembersAvatarsCache[circleId] = fetchedAvatars;
+        if (mounted) {
+          setState(() {});
+        }
+      } catch (_) {
+        // Ignored, fallback to existing member avatars
+      } finally {
+        _fetchingCircleIds.remove(circleId);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColor.darkSurface : Colors.white;
-    final config = CircleIconHelper.getCategoryConfig(circle.category, circle.circleKey);
+    final config = CircleIconHelper.getCategoryConfig(
+      circle.category,
+      circle.circleKey,
+    );
     final borderColor = isDark
         ? AppColor.darkBorder
         : config.tintColor.withValues(alpha: 0.25);
@@ -42,7 +101,7 @@ class MyCircleCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onTap,
+          onTap: widget.onTap,
           borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -68,7 +127,11 @@ class MyCircleCard extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context, CircleIconConfig config, bool isDark) {
+  Widget _buildHeader(
+    BuildContext context,
+    CircleIconConfig config,
+    bool isDark,
+  ) {
     final hasLogo = circle.logoUrl != null && circle.logoUrl!.trim().isNotEmpty;
 
     return Row(
@@ -81,7 +144,9 @@ class MyCircleCard extends StatelessWidget {
             color: config.bgTint,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isDark ? AppColor.darkBorder : config.tintColor.withValues(alpha: 0.2),
+              color: isDark
+                  ? AppColor.darkBorder
+                  : config.tintColor.withValues(alpha: 0.2),
               width: 1,
             ),
           ),
@@ -94,7 +159,11 @@ class MyCircleCard extends StatelessWidget {
                     height: 46,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => Center(
-                      child: Icon(config.icon, size: 24, color: config.tintColor),
+                      child: Icon(
+                        config.icon,
+                        size: 24,
+                        color: config.tintColor,
+                      ),
                     ),
                   )
                 : Center(
@@ -115,7 +184,9 @@ class MyCircleCard extends StatelessWidget {
                       style: AppTypography.titleSmall.copyWith(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w500,
-                        color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                        color: isDark
+                            ? AppColor.darkTextPrimary
+                            : AppColor.lightTextPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -123,12 +194,6 @@ class MyCircleCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   _buildStatusBadge(circle.membershipStatus),
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.more_vert_rounded,
-                    size: 18,
-                    color: isDark ? AppColor.darkTextSecondary : const Color(0xFF9CA3AF),
-                  ),
                 ],
               ),
               const SizedBox(height: 2),
@@ -137,7 +202,9 @@ class MyCircleCard extends StatelessWidget {
                   circle.category!,
                   style: AppTypography.bodySmall.copyWith(
                     fontSize: 11.5,
-                    color: isDark ? AppColor.darkTextSecondary : const Color(0xFF6B7280),
+                    color: isDark
+                        ? AppColor.darkTextSecondary
+                        : const Color(0xFF6B7280),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -157,7 +224,9 @@ class MyCircleCard extends StatelessWidget {
                         circle.formattedLocation,
                         style: AppTypography.labelSmall.copyWith(
                           fontSize: 10.5,
-                          color: isDark ? AppColor.darkTextSecondary : const Color(0xFF6B7280),
+                          color: isDark
+                              ? AppColor.darkTextSecondary
+                              : const Color(0xFF6B7280),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -174,7 +243,9 @@ class MyCircleCard extends StatelessWidget {
   }
 
   Widget _buildStatusBadge(String status) {
-    final isPending = status.toLowerCase() == 'pending' || status.toLowerCase() == 'requested';
+    final isPending =
+        status.toLowerCase() == 'pending' ||
+        status.toLowerCase() == 'requested';
     final bg = isPending ? const Color(0xFFFEF3C7) : const Color(0xFFDCFCE7);
     final text = isPending ? const Color(0xFFD97706) : const Color(0xFF16A34A);
     final label = isPending ? 'Pending' : 'Active';
@@ -187,29 +258,29 @@ class MyCircleCard extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w500, color: text),
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w500,
+          color: text,
+        ),
       ),
     );
   }
 
   void _openMembersWithBackToDetails(BuildContext context) {
-    Navigator.pushNamed(
-      context,
-      AppRoutes.circleDetails,
-      arguments: circle,
-    );
-    Navigator.pushNamed(
-      context,
-      AppRoutes.circleMembers,
-      arguments: circle,
-    );
+    Navigator.pushNamed(context, AppRoutes.circleDetails, arguments: circle);
+    Navigator.pushNamed(context, AppRoutes.circleMembers, arguments: circle);
   }
 
   Widget _buildStatsRow(BuildContext context, bool isDark) {
-    final metaColor = isDark ? AppColor.darkTextSecondary : const Color(0xFF6B7280);
+    final metaColor = isDark
+        ? AppColor.darkTextSecondary
+        : const Color(0xFF6B7280);
     final rankText = circle.rank != null && circle.rank!.isNotEmpty
         ? circle.rank!
-        : (circle.stage != null && circle.stage!.isNotEmpty ? circle.stage! : 'Gold');
+        : (circle.stage != null && circle.stage!.isNotEmpty
+              ? circle.stage!
+              : 'Gold');
 
     return Row(
       children: [
@@ -226,7 +297,11 @@ class MyCircleCard extends StatelessWidget {
                   color: AppColor.primaryBlue.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Icon(Icons.people_outline_rounded, size: 13, color: AppColor.primaryBlue),
+                child: const Icon(
+                  Icons.people_outline_rounded,
+                  size: 13,
+                  color: AppColor.primaryBlue,
+                ),
               ),
               const SizedBox(width: 5),
               Column(
@@ -238,7 +313,9 @@ class MyCircleCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
-                      color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                      color: isDark
+                          ? AppColor.darkTextPrimary
+                          : AppColor.lightTextPrimary,
                     ),
                   ),
                   Text(
@@ -262,7 +339,11 @@ class MyCircleCard extends StatelessWidget {
                 color: const Color(0xFF0284C7).withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Icon(Icons.calendar_today_outlined, size: 13, color: Color(0xFF0284C7)),
+              child: const Icon(
+                Icons.calendar_today_outlined,
+                size: 13,
+                color: Color(0xFF0284C7),
+              ),
             ),
             const SizedBox(width: 5),
             Column(
@@ -274,8 +355,10 @@ class MyCircleCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
-                    color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
-                  ),
+                    color: isDark
+                          ? AppColor.darkTextPrimary
+                          : AppColor.lightTextPrimary,
+                    ),
                 ),
                 Text(
                   'Meetings',
@@ -297,7 +380,11 @@ class MyCircleCard extends StatelessWidget {
                 color: const Color(0xFFF59E0B).withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Icon(Icons.workspace_premium_outlined, size: 13, color: Color(0xFFD97706)),
+              child: const Icon(
+                Icons.workspace_premium_outlined,
+                size: 13,
+                color: Color(0xFFD97706),
+              ),
             ),
             const SizedBox(width: 5),
             Column(
@@ -309,13 +396,12 @@ class MyCircleCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
-                    color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                    color: isDark
+                        ? AppColor.darkTextPrimary
+                        : AppColor.lightTextPrimary,
                   ),
                 ),
-                Text(
-                  'Rank',
-                  style: TextStyle(fontSize: 9.5, color: metaColor),
-                ),
+                Text('Rank', style: TextStyle(fontSize: 9.5, color: metaColor)),
               ],
             ),
           ],
@@ -325,7 +411,8 @@ class MyCircleCard extends StatelessWidget {
   }
 
   Widget _buildBottomRow(BuildContext context, bool isDark) {
-    final nextMeetingText = circle.nextMeeting?.formattedDateTime ?? '25 Sep, 6:30 PM';
+    final nextMeetingText =
+        circle.nextMeeting?.formattedDateTime ?? '25 Sep, 6:30 PM';
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -343,7 +430,9 @@ class MyCircleCard extends StatelessWidget {
                       'Next Meeting',
                       style: TextStyle(
                         fontSize: 9.5,
-                        color: isDark ? AppColor.darkTextDisabled : const Color(0xFF9CA3AF),
+                        color: isDark
+                            ? AppColor.darkTextDisabled
+                            : const Color(0xFF9CA3AF),
                       ),
                     ),
                     Text(
@@ -351,7 +440,9 @@ class MyCircleCard extends StatelessWidget {
                       style: AppTypography.labelSmall.copyWith(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w500,
-                        color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                        color: isDark
+                            ? AppColor.darkTextPrimary
+                            : AppColor.lightTextPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -363,7 +454,9 @@ class MyCircleCard extends StatelessWidget {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 18,
-                color: isDark ? AppColor.darkTextSecondary : const Color(0xFF9CA3AF),
+                color: isDark
+                    ? AppColor.darkTextSecondary
+                    : const Color(0xFF9CA3AF),
               ),
             ],
           ),
@@ -373,31 +466,51 @@ class MyCircleCard extends StatelessWidget {
   }
 
   Widget _buildAvatarStack(BuildContext context, bool isDark) {
-    final avatars = circle.memberAvatars.where((u) => u.trim().isNotEmpty).toList();
-    if (avatars.length < 4) {
-      for (final leader in circle.circleLeaders) {
-        if (leader.avatarUrl != null &&
-            leader.avatarUrl!.trim().isNotEmpty &&
-            !avatars.contains(leader.avatarUrl)) {
-          avatars.add(leader.avatarUrl!);
-        }
+    final circleId = circle.id.trim();
+    final avatars = <String>[];
+
+    // 1. First add from circle.memberAvatars
+    for (final a in circle.memberAvatars) {
+      final u = a.trim();
+      if (u.isNotEmpty && !avatars.contains(u)) {
+        avatars.add(u);
       }
-      for (final leader in circle.regionalLeaders) {
-        if (leader.avatarUrl != null &&
-            leader.avatarUrl!.trim().isNotEmpty &&
-            !avatars.contains(leader.avatarUrl)) {
-          avatars.add(leader.avatarUrl!);
+    }
+
+    // 2. Add from fetched members cache
+    if (_circleMembersAvatarsCache.containsKey(circleId)) {
+      for (final a in _circleMembersAvatarsCache[circleId]!) {
+        final u = a.trim();
+        if (u.isNotEmpty && !avatars.contains(u)) {
+          avatars.add(u);
         }
       }
     }
 
-    final totalCount = circle.membersCount > 0 ? circle.membersCount : avatars.length;
-    final displayCount = totalCount > 0 ? math.min(totalCount, 4) : 0;
-    final remainingCount = totalCount > displayCount ? totalCount - displayCount : 0;
-
-    if (displayCount == 0) {
-      return const SizedBox.shrink();
+    // 3. Add leadership avatars if needed
+    for (final leader in circle.circleLeaders) {
+      if (leader.avatarUrl != null &&
+          leader.avatarUrl!.trim().isNotEmpty &&
+          !avatars.contains(leader.avatarUrl!.trim())) {
+        avatars.add(leader.avatarUrl!.trim());
+      }
     }
+    for (final leader in circle.regionalLeaders) {
+      if (leader.avatarUrl != null &&
+          leader.avatarUrl!.trim().isNotEmpty &&
+          !avatars.contains(leader.avatarUrl!.trim())) {
+        avatars.add(leader.avatarUrl!.trim());
+      }
+    }
+
+    final totalCount = _circleMembersAvatarsCache.containsKey(circleId) &&
+            _circleMembersAvatarsCache[circleId]!.length > circle.membersCount
+        ? _circleMembersAvatarsCache[circleId]!.length
+        : circle.membersCount;
+
+    final count = totalCount > 4
+        ? totalCount - 4
+        : (avatars.length > 4 ? avatars.length - 4 : 0);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -405,7 +518,7 @@ class MyCircleCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (int i = 0; i < displayCount; i++)
+          for (int i = 0; i < 4; i++)
             Align(
               widthFactor: 0.65,
               child: Container(
@@ -419,19 +532,27 @@ class MyCircleCard extends StatelessWidget {
                   ),
                   color: const Color(0xFFDBEAFE),
                 ),
-                child: i < avatars.length
-                    ? ClipOval(
-                        child: Image.network(
-                          avatars[i],
-                          width: 24,
-                          height: 24,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => const Center(
-                            child: Icon(
-                              Icons.person_rounded,
-                              size: 14,
-                              color: AppColor.primaryBlue,
-                            ),
+                clipBehavior: Clip.antiAlias,
+                child: i < avatars.length && avatars[i].isNotEmpty
+                    ? CachedNetworkImage(
+                        imageUrl: avatars[i],
+                        fit: BoxFit.cover,
+                        width: 24,
+                        height: 24,
+                        memCacheWidth: 60,
+                        memCacheHeight: 60,
+                        errorWidget: (_, _, _) => const Center(
+                          child: Icon(
+                            Icons.person_rounded,
+                            size: 14,
+                            color: AppColor.primaryBlue,
+                          ),
+                        ),
+                        placeholder: (_, _) => const Center(
+                          child: Icon(
+                            Icons.person_rounded,
+                            size: 14,
+                            color: AppColor.primaryBlue,
                           ),
                         ),
                       )
@@ -444,13 +565,18 @@ class MyCircleCard extends StatelessWidget {
                       ),
               ),
             ),
-          if (remainingCount > 0)
+          if (count > 0)
             Align(
               widthFactor: 0.65,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 5,
+                  vertical: 1.5,
+                ),
                 decoration: BoxDecoration(
-                  color: isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFEFF6FF),
+                  color: isDark
+                      ? AppColor.darkSurfaceSubtle
+                      : const Color(0xFFEFF6FF),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: isDark ? AppColor.darkSurface : Colors.white,
@@ -458,10 +584,10 @@ class MyCircleCard extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  '+$remainingCount',
+                  '+$count',
                   style: const TextStyle(
                     fontSize: 9.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: AppColor.primaryBlue,
                   ),
                 ),
