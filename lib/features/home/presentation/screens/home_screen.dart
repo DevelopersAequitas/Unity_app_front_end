@@ -48,6 +48,7 @@ import '../../../asks/presentation/bloc/ask_flows_bloc.dart';
 import '../../../asks/presentation/bloc/ask_flows_event.dart';
 import '../../../asks/presentation/bloc/ask_flows_state.dart';
 import '../../../referrals/presentation/widgets/referral_floating_badge.dart';
+import '../../../referrals/presentation/widgets/referral_promotional_feed_card.dart';
 import '../../../referrals/presentation/screens/polaroid_refer_and_earn_screen.dart';
 import '../../../../core/models/referral_campaign_config.dart';
 
@@ -590,39 +591,69 @@ class _HomeScreenState extends State<HomeScreen> {
                   else if (state.items.isEmpty)
                     SliverToBoxAdapter(child: _buildEmptyFeedState())
                   else
-                    SliverPadding(
-                      padding: EdgeInsets.zero,
-                      sliver: SliverList.separated(
-                        itemCount:
-                            state.items.length + (state.isLoadingMore ? 1 : 0),
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          if (index == state.items.length) {
-                            return const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 16),
-                              child: Center(
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                              ),
-                            );
-                          }
-                          final item = state.items[index];
-                          final isTargetPost =
-                              _activeHighlightPostId != null &&
-                              item.id.toString() == _activeHighlightPostId;
-                          final itemKey = _postKeys.putIfAbsent(
-                            item.id.toString(),
-                            () => GlobalKey(),
-                          );
+                    Builder(
+                      builder: (context) {
+                        final int itemsCount = state.items.length;
+                        // Insert promotional card after every 5 posts
+                        final int promoCount = itemsCount >= 5
+                            ? itemsCount ~/ 5
+                            : 0;
 
-                          Widget card = Container(
-                            key: itemKey,
-                            child: TimelineCard(
+                        final int totalCount =
+                            itemsCount + promoCount + (state.isLoadingMore ? 1 : 0);
+
+                        return SliverPadding(
+                          padding: EdgeInsets.zero,
+                          sliver: SliverList.separated(
+                            itemCount: totalCount,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              if (index == totalCount - 1 &&
+                                  state.isLoadingMore) {
+                                return const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 16),
+                                  child: Center(
+                                    child: SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+
+                              // Determine if current slot is a promotional card (after every 5 posts: index 5, 11, 17...)
+                              final bool isPromoSlot = promoCount > 0 &&
+                                  (index % 6 == 5) &&
+                                  (index ~/ 6 < promoCount);
+
+                              if (isPromoSlot) {
+                                return const ReferralPromotionalFeedCard();
+                              }
+
+                              // Calculate the actual post index from state.items
+                              final int promosBefore = (index ~/ 6).clamp(0, promoCount);
+                              final int postIndex = index - promosBefore;
+
+                              if (postIndex >= itemsCount) {
+                                return const SizedBox.shrink();
+                              }
+
+                              final item = state.items[postIndex];
+                              final isTargetPost =
+                                  _activeHighlightPostId != null &&
+                                  item.id.toString() == _activeHighlightPostId;
+                              final itemKey = _postKeys.putIfAbsent(
+                                item.id.toString(),
+                                () => GlobalKey(),
+                              );
+
+                              Widget card = Container(
+                                key: itemKey,
+                                child: TimelineCard(
                               item: item,
                               autoPlay: _currentNavIndex == 0,
                               onAuthorTap: () {
@@ -709,7 +740,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           return card;
                         },
                       ),
-                    ),
+                    );
+                  },
+                ),
                   SliverToBoxAdapter(
                     child: SizedBox(
                       height: 24 + MediaQuery.of(context).padding.bottom,
@@ -785,31 +818,36 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildEmptyFeedState() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.dynamic_feed_outlined,
-              size: 36,
-              color: isDark
-                  ? AppColor.darkTextSecondary
-                  : AppColor.lightTextSecondary,
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.dynamic_feed_outlined,
+                  size: 36,
+                  color: isDark
+                      ? AppColor.darkTextSecondary
+                      : AppColor.lightTextSecondary,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'No activity yet',
+                  style: AppTypography.titleMedium.copyWith(
+                    color: isDark
+                        ? AppColor.darkTextPrimary
+                        : AppColor.lightTextPrimary,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              'No activity yet',
-              style: AppTypography.titleMedium.copyWith(
-                color: isDark
-                    ? AppColor.darkTextPrimary
-                    : AppColor.lightTextPrimary,
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+        const ReferralPromotionalFeedCard(),
+      ],
     );
   }
 

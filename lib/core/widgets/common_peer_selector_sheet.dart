@@ -13,6 +13,9 @@ class CommonPeerSelectorSheet extends StatefulWidget {
   final GetMyConnectionsUseCase? getMyConnectionsUseCase;
   final String? selectedPeerId;
   final String title;
+  final bool requirePro;
+  final String? actionName;
+  final String? customRestrictionMessage;
   final ValueChanged<PeerEntity> onSelect;
 
   const CommonPeerSelectorSheet({
@@ -21,6 +24,9 @@ class CommonPeerSelectorSheet extends StatefulWidget {
     this.getMyConnectionsUseCase,
     this.selectedPeerId,
     this.title = 'Select Peer',
+    this.requirePro = true,
+    this.actionName,
+    this.customRestrictionMessage,
     required this.onSelect,
   });
 
@@ -30,6 +36,9 @@ class CommonPeerSelectorSheet extends StatefulWidget {
     GetMyConnectionsUseCase? getMyConnectionsUseCase,
     String? selectedPeerId,
     String title = 'Select Peer',
+    bool requirePro = true,
+    String? actionName,
+    String? customRestrictionMessage,
   }) {
     final allPeersUseCase = getAllPeersUseCase ?? context.read<GetAllPeersUseCase>();
     GetMyConnectionsUseCase? myConnUseCase = getMyConnectionsUseCase;
@@ -48,6 +57,9 @@ class CommonPeerSelectorSheet extends StatefulWidget {
         getMyConnectionsUseCase: myConnUseCase,
         selectedPeerId: selectedPeerId,
         title: title,
+        requirePro: requirePro,
+        actionName: actionName,
+        customRestrictionMessage: customRestrictionMessage,
         onSelect: (peer) => Navigator.of(ctx).pop(peer),
       ),
     );
@@ -503,7 +515,13 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
         color: AppColor.transparent,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
-          onTap: () => widget.onSelect(peer),
+          onTap: () {
+            if (widget.requirePro && !peer.isPro) {
+              _showNonProRestrictionDialog(context, peer);
+              return;
+            }
+            widget.onSelect(peer);
+          },
           borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -526,7 +544,7 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Row 1: UPPERCASE Name + verified + PRO badge
+                      // Row 1: UPPERCASE Name + verified + PRO / FREE badge
                       Row(
                         children: [
                           Flexible(
@@ -566,6 +584,31 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
                                   fontSize: 8,
                                   fontWeight: FontWeight.w500,
                                   color: AppColor.white,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                            ),
+                          ] else if (widget.requirePro) ...[
+                            const SizedBox(width: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4.5,
+                                vertical: 1.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColor.lightSurfaceMuted,
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: AppColor.lightBorder,
+                                  width: 0.7,
+                                ),
+                              ),
+                              child: const Text(
+                                'FREE',
+                                style: TextStyle(
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColor.lightTextTertiary,
                                   letterSpacing: 0.4,
                                 ),
                               ),
@@ -707,6 +750,101 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
                     ),
                   ),
                 ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showNonProRestrictionDialog(BuildContext context, PeerEntity peer) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surfaceColor = isDark ? AppColor.darkSurface : AppColor.lightSurface;
+    final primaryTextColor =
+        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final secondaryTextColor =
+        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+
+    final action = widget.actionName ?? 'perform activities with';
+    final customMsg = widget.customRestrictionMessage;
+    final displayName = peer.displayName.isNotEmpty ? peer.displayName : 'this peer';
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: Material(
+          color: surfaceColor,
+          borderRadius: BorderRadius.circular(22),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.workspace_premium_rounded,
+                      size: 30,
+                      color: Color(0xFFD97706),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Pro Peer Required',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: primaryTextColor,
+                    letterSpacing: -0.2,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  customMsg ??
+                      'You cannot $action $displayName because they are currently on a Free membership.\n\nCollaboration activities (such as P2P Meetings, Referrals, Deals, and Testimonials) are exclusively available with Pro peers.',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.45,
+                    color: secondaryTextColor,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(dialogCtx).pop(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColor.primaryBlue,
+                      foregroundColor: AppColor.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Understood',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

@@ -198,6 +198,7 @@ class ApiEndpoints {
   static const String sendContactInvitations = '/contact-invitations/send';
   static const String contactInvitationHistory = '/contact-invitations/history';
   static const String referralInvitationStats = '/referrals/invitation-stats';
+  static const String referralCampaignConfig = '/referral/campaign-config';
 
   // Leaderboards & Coins & Impacts
   static const String leaderboardCoins = '/leaderboards/coins';
@@ -239,6 +240,7 @@ class ApiEndpoints {
   static String rejectRescheduleRequest(String id) =>
       '/p2p-meeting-reschedule-requests/$id/reject';
   static const String activityCreatives = '/activity-creatives';
+  static const String myActivityCreatives = '/my/activity-creatives';
 
   // Events System
   static const String eventsAll = '/events/all';

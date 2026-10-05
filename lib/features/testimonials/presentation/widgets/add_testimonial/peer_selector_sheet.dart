@@ -9,12 +9,16 @@ class PeerSelectorSheet {
     GetAllPeersUseCase? getAllPeersUseCase,
     String? selectedPeerId,
     String title = 'Select Peer',
+    bool requirePro = true,
+    String? actionName = 'give a testimonial for',
   }) {
     return CommonPeerSelectorSheet.show(
       context,
       getAllPeersUseCase: getAllPeersUseCase,
       selectedPeerId: selectedPeerId,
       title: title,
+      requirePro: requirePro,
+      actionName: actionName,
     );
   }
 }

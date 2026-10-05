@@ -76,6 +76,7 @@ class _AddReferralViewState extends State<_AddReferralView> {
     final selected = await CommonPeerSelectorSheet.show(
       context,
       title: 'Select Peer for Referral',
+      actionName: 'give a referral to',
     );
     if (selected != null && context.mounted) {
       context.read<AddReferralBloc>().add(AddReferralPeerSelected(selected));

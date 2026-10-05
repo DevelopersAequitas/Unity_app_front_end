@@ -28,6 +28,15 @@ class CircleEntity extends Equatable {
   final List<CircleLeaderEntity> leadership;
   final List<String> focusAreas;
   final String? type;
+  final int p2pMeetingsCount;
+  final int businessDealsGiven;
+  final int testimonialsGiven;
+  final int collaborationsCount;
+  final int getHelpCount;
+  final int referralsAsksCount;
+  final int referralsGivenCount;
+  final int badgesCount;
+  final int lifeImpactedCount;
 
   const CircleEntity({
     required this.id,
@@ -55,6 +64,15 @@ class CircleEntity extends Equatable {
     this.leadership = const [],
     this.focusAreas = const [],
     this.type,
+    this.p2pMeetingsCount = 0,
+    this.businessDealsGiven = 0,
+    this.testimonialsGiven = 0,
+    this.collaborationsCount = 0,
+    this.getHelpCount = 0,
+    this.referralsAsksCount = 0,
+    this.referralsGivenCount = 0,
+    this.badgesCount = 0,
+    this.lifeImpactedCount = 0,
   });
 
   List<CircleLeaderEntity> get allLeaders =>
@@ -184,5 +202,14 @@ class CircleEntity extends Equatable {
         leadership,
         focusAreas,
         type,
+        p2pMeetingsCount,
+        businessDealsGiven,
+        testimonialsGiven,
+        collaborationsCount,
+        getHelpCount,
+        referralsAsksCount,
+        referralsGivenCount,
+        badgesCount,
+        lifeImpactedCount,
       ];
 }

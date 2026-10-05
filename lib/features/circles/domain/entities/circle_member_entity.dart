@@ -24,6 +24,17 @@ class CircleMemberEntity extends Equatable {
   final bool isRequested;
   final bool isBookmark;
   final bool isOnline;
+  final int p2pMeetingsCount;
+  final int businessDealsCount;
+  final int businessDealsGiven;
+  final int testimonialsCount;
+  final int testimonialsGiven;
+  final int referralsCount;
+  final int referralsGiven;
+  final int referralsAsks;
+  final int collaborationsCount;
+  final int getHelpCount;
+  final int badgesCount;
 
   const CircleMemberEntity({
     required this.id,
@@ -48,6 +59,17 @@ class CircleMemberEntity extends Equatable {
     this.isRequested = false,
     this.isBookmark = false,
     this.isOnline = false,
+    this.p2pMeetingsCount = 0,
+    this.businessDealsCount = 0,
+    this.businessDealsGiven = 0,
+    this.testimonialsCount = 0,
+    this.testimonialsGiven = 0,
+    this.referralsCount = 0,
+    this.referralsGiven = 0,
+    this.referralsAsks = 0,
+    this.collaborationsCount = 0,
+    this.getHelpCount = 0,
+    this.badgesCount = 0,
   });
 
   String get effectiveName {
@@ -121,6 +143,17 @@ class CircleMemberEntity extends Equatable {
     bool? isRequested,
     bool? isBookmark,
     bool? isOnline,
+    int? p2pMeetingsCount,
+    int? businessDealsCount,
+    int? businessDealsGiven,
+    int? testimonialsCount,
+    int? testimonialsGiven,
+    int? referralsCount,
+    int? referralsGiven,
+    int? referralsAsks,
+    int? collaborationsCount,
+    int? getHelpCount,
+    int? badgesCount,
   }) {
     return CircleMemberEntity(
       id: id ?? this.id,
@@ -145,6 +178,17 @@ class CircleMemberEntity extends Equatable {
       isRequested: isRequested ?? this.isRequested,
       isBookmark: isBookmark ?? this.isBookmark,
       isOnline: isOnline ?? this.isOnline,
+      p2pMeetingsCount: p2pMeetingsCount ?? this.p2pMeetingsCount,
+      businessDealsCount: businessDealsCount ?? this.businessDealsCount,
+      businessDealsGiven: businessDealsGiven ?? this.businessDealsGiven,
+      testimonialsCount: testimonialsCount ?? this.testimonialsCount,
+      testimonialsGiven: testimonialsGiven ?? this.testimonialsGiven,
+      referralsCount: referralsCount ?? this.referralsCount,
+      referralsGiven: referralsGiven ?? this.referralsGiven,
+      referralsAsks: referralsAsks ?? this.referralsAsks,
+      collaborationsCount: collaborationsCount ?? this.collaborationsCount,
+      getHelpCount: getHelpCount ?? this.getHelpCount,
+      badgesCount: badgesCount ?? this.badgesCount,
     );
   }
 
@@ -172,6 +216,17 @@ class CircleMemberEntity extends Equatable {
         isRequested,
         isBookmark,
         isOnline,
+        p2pMeetingsCount,
+        businessDealsCount,
+        businessDealsGiven,
+        testimonialsCount,
+        testimonialsGiven,
+        referralsCount,
+        referralsGiven,
+        referralsAsks,
+        collaborationsCount,
+        getHelpCount,
+        badgesCount,
       ];
 }
 

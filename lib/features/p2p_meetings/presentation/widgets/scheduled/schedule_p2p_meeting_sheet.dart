@@ -50,6 +50,7 @@ class _ScheduleP2pMeetingSheetState extends State<ScheduleP2pMeetingSheet> {
     final peer = await CommonPeerSelectorSheet.show(
       context,
       title: 'Select Peer to Schedule',
+      actionName: 'schedule a 1-to-1 meeting with',
     );
     if (peer != null && mounted) {
       context.read<ScheduleP2pMeetingBloc>().add(ScheduleP2pMeetingPeerSelected(peer));

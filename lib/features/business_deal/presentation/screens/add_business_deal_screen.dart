@@ -105,6 +105,7 @@ class _AddBusinessDealViewState extends State<_AddBusinessDealView> {
     final selected = await CommonPeerSelectorSheet.show(
       context,
       title: 'Select Peer for Deal',
+      actionName: 'record a business deal with',
     );
     if (selected != null && context.mounted) {
       context.read<AddBusinessDealBloc>().add(

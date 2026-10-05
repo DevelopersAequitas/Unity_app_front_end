@@ -8,7 +8,6 @@ import '../../../../core/utils/paywall_gate_helper.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/common_peer_selector_sheet.dart';
 
-import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../circles/domain/entities/circle_entity.dart';
 import '../../../circles/presentation/bloc/circles_bloc.dart';
 import '../../../circles/presentation/bloc/circles_event.dart';
@@ -21,7 +20,6 @@ import '../bloc/chat_list/chat_list_state.dart';
 import '../widgets/chat_empty_view.dart';
 import '../widgets/chat_hub_circle_tile.dart';
 import '../widgets/chat_hub_conversation_tile.dart';
-import '../widgets/chat_hub_leadership_tile.dart';
 import '../widgets/chat_shimmer_loading.dart';
 
 class ChatHubScreen extends StatefulWidget {
@@ -40,7 +38,7 @@ class _ChatHubScreenState extends State<ChatHubScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
         setState(() => _currentTabIndex = _tabController.index);
@@ -99,23 +97,22 @@ class _ChatHubScreenState extends State<ChatHubScreen>
           tabs: const [
             Tab(text: 'Direct'),
             Tab(text: 'Circles'),
-            Tab(text: 'Leaders'),
           ],
         ),
       ),
       body: TabBarView(
         controller: _tabController,
-        children: [
-          _buildDirectTab(context),
-          _buildCirclesTab(context),
-          _buildLeadersTab(context),
-        ],
+        children: [_buildDirectTab(context), _buildCirclesTab(context)],
       ),
       floatingActionButton: _currentTabIndex == 0
           ? FloatingActionButton.extended(
               onPressed: _startNewChat,
               backgroundColor: AppColor.primaryBlue,
-              icon: const Icon(Icons.edit_square, color: Colors.white, size: 18),
+              icon: const Icon(
+                Icons.edit_square,
+                color: Colors.white,
+                size: 18,
+              ),
               label: const Text(
                 'New Chat',
                 style: TextStyle(
@@ -302,68 +299,6 @@ class _ChatHubScreenState extends State<ChatHubScreen>
                   Navigator.pushNamed(
                     context,
                     AppRoutes.circleChat,
-                    arguments: {
-                      'circle_id': circle.id,
-                      'circle_name': circle.name,
-                    },
-                  );
-                },
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildLeadersTab(BuildContext context) {
-    return BlocBuilder<CirclesBloc, CirclesState>(
-      builder: (context, state) {
-        if (state.status == CirclesStatus.loading) {
-          return const ChatShimmerLoading();
-        }
-
-        final profile = context.watch<ProfileBloc>().state.profile;
-        final authUser = context.watch<AuthBloc>().state.user;
-
-        final userIds = <String?>[
-          profile?.id,
-          profile?.userId,
-          profile?.peerId,
-          authUser?.id,
-        ];
-
-        final allCircles = _resolveAllMyCircles(state.myCircles, profile);
-        final leadershipCircles = allCircles.where((circle) {
-          return circle.isUserLeader(
-            profile?.id ?? authUser?.id,
-            userIds: userIds,
-            memberships: profile?.circleMemberships,
-          );
-        }).toList();
-
-        if (leadershipCircles.isEmpty) {
-          return const ChatEmptyView(
-            icon: Icons.shield_rounded,
-            title: 'No Leadership Circles',
-            subtitle:
-                'Confidential discussions for designated circle leadership members (Founder, Director, Chair, Vice-Chair, Secretary).',
-          );
-        }
-        return RefreshIndicator(
-          onRefresh: () async =>
-              context.read<CirclesBloc>().add(const CirclesFetchRequested()),
-          child: ListView.separated(
-            itemCount: leadershipCircles.length,
-            separatorBuilder: (context, index) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final circle = leadershipCircles[index];
-              return ChatHubLeadershipTile(
-                circle: circle,
-                onTap: () {
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.circleLeadershipChat,
                     arguments: {
                       'circle_id': circle.id,
                       'circle_name': circle.name,

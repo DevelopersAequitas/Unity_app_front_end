@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../referrals/presentation/widgets/referral_promotional_feed_card.dart';
 import '../../domain/entities/timeline_item_entity.dart';
 import 'timeline_card.dart';
 
@@ -48,14 +49,18 @@ class HomeTimelineFeed extends StatelessWidget {
       );
     }
 
+    final int itemsCount = items.length;
+    final int promoCount = itemsCount >= 5 ? itemsCount ~/ 5 : 0;
+    final int totalCount = itemsCount + promoCount + (isLoadingMore ? 1 : 0);
+
     return ListView.separated(
       physics: const NeverScrollableScrollPhysics(),
       shrinkWrap: true,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: items.length + (isLoadingMore ? 1 : 0),
+      itemCount: totalCount,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        if (index == items.length) {
+        if (index == totalCount - 1 && isLoadingMore) {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
             child: Center(
@@ -68,7 +73,22 @@ class HomeTimelineFeed extends StatelessWidget {
           );
         }
 
-        final item = items[index];
+        final bool isPromoSlot = promoCount > 0 &&
+            (index % 6 == 5) &&
+            (index ~/ 6 < promoCount);
+
+        if (isPromoSlot) {
+          return const ReferralPromotionalFeedCard();
+        }
+
+        final int promosBefore = (index ~/ 6).clamp(0, promoCount);
+        final int postIndex = index - promosBefore;
+
+        if (postIndex >= itemsCount) {
+          return const SizedBox.shrink();
+        }
+
+        final item = items[postIndex];
         return TimelineCard(
           item: item,
           autoPlay: autoPlay,
@@ -79,3 +99,4 @@ class HomeTimelineFeed extends StatelessWidget {
     );
   }
 }
+

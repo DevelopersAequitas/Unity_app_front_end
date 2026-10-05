@@ -365,52 +365,52 @@ class _CircleDetailLeadershipState extends State<CircleDetailLeadership> {
                 ),
                 if (isLeader) ...[
                   const SizedBox(width: 8),
-                  InkWell(
-                    onTap: () {
-                      Navigator.pushNamed(
-                        context,
-                        AppRoutes.circleLeadershipChat,
-                        arguments: {
-                          'circle_id': widget.circle.id,
-                          'circle_name': widget.circle.name,
-                        },
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: accentColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: accentColor.withValues(alpha: 0.25),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.chat_bubble_outline_rounded,
-                            size: 13,
-                            color: accentColor,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Chat',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: accentColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  // InkWell(
+                  //   onTap: () {
+                  //     Navigator.pushNamed(
+                  //       context,
+                  //       AppRoutes.circleLeadershipChat,
+                  //       arguments: {
+                  //         'circle_id': widget.circle.id,
+                  //         'circle_name': widget.circle.name,
+                  //       },
+                  //     );
+                  //   },
+                  //   borderRadius: BorderRadius.circular(8),
+                  //   child: Container(
+                  //     padding: const EdgeInsets.symmetric(
+                  //       horizontal: 8,
+                  //       vertical: 4,
+                  //     ),
+                  //     decoration: BoxDecoration(
+                  //       color: accentColor.withValues(alpha: 0.1),
+                  //       borderRadius: BorderRadius.circular(8),
+                  //       border: Border.all(
+                  //         color: accentColor.withValues(alpha: 0.25),
+                  //         width: 0.8,
+                  //       ),
+                  //     ),
+                  //     child: Row(
+                  //       mainAxisSize: MainAxisSize.min,
+                  //       children: [
+                  //         Icon(
+                  //           Icons.chat_bubble_outline_rounded,
+                  //           size: 13,
+                  //           color: accentColor,
+                  //         ),
+                  //         const SizedBox(width: 4),
+                  //         Text(
+                  //           'Chat',
+                  //           style: TextStyle(
+                  //             fontSize: 11,
+                  //             fontWeight: FontWeight.w600,
+                  //             color: accentColor,
+                  //           ),
+                  //         ),
+                  //       ],
+                  //     ),
+                  //   ),
+                  // ),
                 ],
               ],
             ),

@@ -725,6 +725,66 @@ class NotificationRouterHelper {
           normalizedDest == '/story-submissions') {
         safePush(AppRoutes.vyapaarJagatStory);
         return;
+      } else if (normalizedDest == '/add-p2p-meeting' ||
+          normalizedDest == '/add_p2p_meeting' ||
+          normalizedDest == '/create-p2p-meeting' ||
+          normalizedDest == '/p2p-meeting-create' ||
+          normalizedDest == '/p2p-create') {
+        safePush(AppRoutes.addP2pMeeting);
+        return;
+      } else if (normalizedDest == '/add-referral' ||
+          normalizedDest == '/add_referral' ||
+          normalizedDest == '/give-referral' ||
+          normalizedDest == '/give_referral' ||
+          normalizedDest == '/create-referral') {
+        safePush(AppRoutes.addReferral);
+        return;
+      } else if (normalizedDest == '/add-business-deal' ||
+          normalizedDest == '/add_business_deal' ||
+          normalizedDest == '/create-deal' ||
+          normalizedDest == '/create-business-deal') {
+        safePush(AppRoutes.addBusinessDeal);
+        return;
+      } else if (normalizedDest == '/add-testimonial' ||
+          normalizedDest == '/add_testimonial' ||
+          normalizedDest == '/create-testimonial' ||
+          normalizedDest == '/give-testimonial') {
+        safePush(AppRoutes.addTestimonial);
+        return;
+      } else if (normalizedDest == '/create-post' ||
+          normalizedDest == '/create_post' ||
+          normalizedDest == '/add-post' ||
+          normalizedDest == '/new-post' ||
+          normalizedDest == '/success-story' ||
+          normalizedDest == '/post-create') {
+        safePush(AppRoutes.createPost);
+        return;
+      } else if (normalizedDest == '/post-ask' ||
+          normalizedDest == '/post_ask' ||
+          normalizedDest == '/create-ask' ||
+          normalizedDest == '/ask-types') {
+        safePush(AppRoutes.askTypes);
+        return;
+      } else if (normalizedDest == '/add-collaboration' ||
+          normalizedDest == '/create-collaboration' ||
+          normalizedDest == '/collaborations') {
+        safePush(AppRoutes.addCollaboration);
+        return;
+      } else if (normalizedDest == '/polaroid-refer-and-earn' ||
+          normalizedDest == '/refer-and-earn') {
+        safePush(AppRoutes.polaroidReferAndEarn);
+        return;
+      } else if (normalizedDest == '/matches' ||
+          normalizedDest == '/find-peers' ||
+          normalizedDest == '/peer-matches') {
+        safePush(AppRoutes.matches);
+        return;
+      } else if (normalizedDest == '/near-me') {
+        safePush(AppRoutes.nearMe);
+        return;
+      } else if (normalizedDest == '/invite-contacts') {
+        safePush(AppRoutes.inviteContacts);
+        return;
       }
     }
 
@@ -1439,10 +1499,168 @@ class NotificationRouterHelper {
           }
           break;
 
+        // ═════════════════════════════════════════════════════════════════════════
+        // Group 12: Smart Activity Inactivity & Engagement Reminders
+        // ═════════════════════════════════════════════════════════════════════════
+        case 'p2p_meeting_reminder':
+        case 'p2p_reminder':
+        case 'p2p_inactivity_reminder':
+        case 'p2p_suggestion':
+        case 'add_p2p_meeting_reminder':
+          safePush(AppRoutes.addP2pMeeting);
+          break;
+
+        case 'business_referral_reminder':
+        case 'referral_reminder':
+        case 'referral_inactivity_reminder':
+        case 'referral_suggestion':
+        case 'add_referral_reminder':
+        case 'give_referral_reminder':
+          safePush(AppRoutes.addReferral);
+          break;
+
+        case 'business_deal_reminder':
+        case 'deal_reminder':
+        case 'deal_inactivity_reminder':
+        case 'deal_suggestion':
+        case 'add_deal_reminder':
+        case 'add_business_deal_reminder':
+          safePush(AppRoutes.addBusinessDeal);
+          break;
+
+        case 'testimonial_reminder':
+        case 'testimonial_inactivity_reminder':
+        case 'testimonial_suggestion':
+        case 'add_testimonial_reminder':
+          safePush(AppRoutes.addTestimonial);
+          break;
+
+        case 'success_story_reminder':
+        case 'story_reminder':
+        case 'post_reminder':
+        case 'create_post_reminder':
+        case 'post_inactivity_reminder':
+          safePush(AppRoutes.createPost);
+          break;
+
+        case 'ask_reminder':
+        case 'collaboration_reminder':
+        case 'help_reminder':
+        case 'ask_suggestion':
+        case 'post_ask_reminder':
+          safePush(AppRoutes.askTypes);
+          break;
+
+        case 'circle_reminder':
+        case 'circle_inactivity_reminder':
+        case 'circle_participation_reminder':
+        case 'circle_suggestion':
+          final circleId = extractCircleId();
+          if (circleId.isNotEmpty) {
+            safePush(
+              AppRoutes.circleDetails,
+              arguments: {
+                'circle_id': circleId,
+                'circle_name': (meta['circle_name'] ?? meta['title'] ?? 'Circle').toString(),
+              },
+            );
+          } else {
+            safePush(AppRoutes.circles);
+          }
+          break;
+
+        case 'event_reminder':
+        case 'event_inactivity_reminder':
+        case 'event_suggestion':
+          final eventId = extractEventId();
+          if (eventId.isNotEmpty) {
+            safePush(
+              AppRoutes.eventDetail,
+              arguments: {
+                'event_id': eventId,
+                'occurrence_id': (meta['occurrence_id'] ?? meta['occurrenceId'] ?? '').toString(),
+                'event_title': (meta['event_title'] ?? meta['title'] ?? '').toString(),
+              },
+            );
+          } else {
+            safePush(AppRoutes.events);
+          }
+          break;
+
+        case 'connection_reminder':
+        case 'member_connection_reminder':
+        case 'peer_connection_reminder':
+        case 'networking_reminder':
+          safePush(AppRoutes.connections);
+          break;
+
+        case 'invite_contacts_reminder':
+        case 'invite_reminder':
+        case 'contacts_invitation_reminder':
+          safePush(AppRoutes.inviteContacts);
+          break;
+
+        case 'refer_and_earn_reminder':
+        case 'polaroid_refer_reminder':
+          safePush(AppRoutes.polaroidReferAndEarn);
+          break;
+
+        case 'activity_reminder':
+        case 'inactivity_reminder':
+        case 'activity_suggestion':
         case 'daily_reminder':
         case 'streak_reminder':
         case 'daily_engagement_reminder':
         case 'engagement_reminder':
+          // Inspect metadata activity_type or screen to route accurately
+          final actType = (meta['activity_type'] ??
+                  meta['activity'] ??
+                  meta['type'] ??
+                  meta['category'] ??
+                  '')
+              .toString()
+              .toLowerCase()
+              .trim();
+          final actScreen = (meta['screen'] ??
+                  meta['target_route'] ??
+                  meta['route'] ??
+                  meta['destination'] ??
+                  '')
+              .toString()
+              .toLowerCase()
+              .trim();
+
+          if (actType.contains('p2p') || actScreen.contains('p2p')) {
+            safePush(AppRoutes.addP2pMeeting);
+          } else if (actType.contains('referral') || actScreen.contains('referral')) {
+            safePush(AppRoutes.addReferral);
+          } else if (actType.contains('deal') || actScreen.contains('deal')) {
+            safePush(AppRoutes.addBusinessDeal);
+          } else if (actType.contains('testimonial') || actScreen.contains('testimonial')) {
+            safePush(AppRoutes.addTestimonial);
+          } else if (actType.contains('post') ||
+              actType.contains('story') ||
+              actScreen.contains('post') ||
+              actScreen.contains('story')) {
+            safePush(AppRoutes.createPost);
+          } else if (actType.contains('ask') ||
+              actType.contains('collab') ||
+              actType.contains('help') ||
+              actScreen.contains('ask')) {
+            safePush(AppRoutes.askTypes);
+          } else if (actType.contains('circle') || actScreen.contains('circle')) {
+            safePush(AppRoutes.circles);
+          } else if (actType.contains('event') || actScreen.contains('event')) {
+            safePush(AppRoutes.events);
+          } else if (actType.contains('connect') || actScreen.contains('peer')) {
+            safePush(AppRoutes.connections);
+          } else if (actType.contains('invite')) {
+            safePush(AppRoutes.inviteContacts);
+          } else {
+            safePush(AppRoutes.home);
+          }
+          break;
+
         default:
           // Graceful default: Navigate to Home tab smoothly
           safePush(AppRoutes.home);

@@ -4,13 +4,17 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/constants/app_environment.dart';
+import '../../../../core/network/dio_client.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/utils/invite_share_helper.dart';
+import '../../domain/entities/referral_campaign_config.dart';
 
 /// Production-ready 3D Polaroid Refer & Earn Screen matching the reference video frame-by-frame.
 class PolaroidReferAndEarnScreen extends StatefulWidget {
@@ -43,7 +47,7 @@ class PolaroidReferAndEarnScreen extends StatefulWidget {
 }
 
 class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _controller;
 
   // Staged Animation Phases
@@ -53,6 +57,17 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
   late final Animation<double> _dispenseProgress;
   late final Animation<double> _centerPhaseProgress;
   late final Animation<double> _shareBtnOpacity;
+
+  // Tactile Shutter Button Physical Press & Ambient Glow Controllers
+  late final AnimationController _pressController;
+  late final Animation<double> _pressScale;
+  late final Animation<double> _pressTranslationY;
+  late final AnimationController _ambientPulseController;
+  late final Animation<double> _ambientPulseScale;
+  late final Animation<double> _ambientPulseGlow;
+
+  // Dynamic Campaign Config from API
+  ReferralCampaignConfig? _campaignConfig;
 
   // Single dedicated audio player for the camera shutter
   late final AudioPlayer _shutterAudioPlayer;
@@ -93,13 +108,44 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
 
     _shutterAudioPlayer = AudioPlayer();
 
-    // Slower, graceful, and cinematic animation duration
+    // 1. Shutter button physical press animation
+    _pressController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 120),
+      reverseDuration: const Duration(milliseconds: 180),
+    );
+    _pressScale = Tween<double>(begin: 1.0, end: 0.88).animate(
+      CurvedAnimation(parent: _pressController, curve: Curves.easeInOutCubic),
+    );
+    _pressTranslationY = Tween<double>(begin: 0.0, end: 5.0).animate(
+      CurvedAnimation(parent: _pressController, curve: Curves.easeInOutCubic),
+    );
+
+    // 2. Shutter button idle ambient breathing pulse & glow
+    _ambientPulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    )..repeat(reverse: true);
+    _ambientPulseScale = Tween<double>(begin: 0.98, end: 1.04).animate(
+      CurvedAnimation(
+        parent: _ambientPulseController,
+        curve: Curves.easeInOutSine,
+      ),
+    );
+    _ambientPulseGlow = Tween<double>(begin: 0.35, end: 0.70).animate(
+      CurvedAnimation(
+        parent: _ambientPulseController,
+        curve: Curves.easeInOutSine,
+      ),
+    );
+
+    // 3. Cinematic Film Dispense Animation
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 3500),
     );
 
-    // 1. Shutter Flash (0.00 - 0.08)
+    // Shutter Flash (0.00 - 0.08)
     _flashAnimation =
         TweenSequence<double>([
           TweenSequenceItem(
@@ -123,7 +169,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
           ),
         );
 
-    // 2. Shutter Button Disappears (0.00 - 0.06)
+    // Shutter Button Disappears (0.00 - 0.06)
     _shutterOpacity = Tween<double>(begin: 1.0, end: 0.0).animate(
       CurvedAnimation(
         parent: _controller,
@@ -137,7 +183,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
       ),
     );
 
-    // 3. Card emerges downwards out of camera slot slowly and smoothly (0.06 - 0.65)
+    // Card emerges downwards out of camera slot slowly and smoothly (0.06 - 0.65)
     _dispenseProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
@@ -145,7 +191,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
       ),
     );
 
-    // 4. Camera floats up & fades while card glides to center & scales up (0.65 - 0.90)
+    // Camera floats up & fades while card glides to center & scales up (0.65 - 0.90)
     _centerPhaseProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
@@ -153,13 +199,39 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
       ),
     );
 
-    // 5. Share button fades in at bottom (0.80 - 1.00)
+    // Share button fades in at bottom (0.80 - 1.00)
     _shareBtnOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
         curve: const Interval(0.80, 1.0, curve: Curves.easeOutCubic),
       ),
     );
+
+    // Fetch dynamic campaign config from backend
+    _fetchCampaignConfig();
+  }
+
+  Future<void> _fetchCampaignConfig() async {
+    try {
+      DioClient client;
+      try {
+        client = context.read<DioClient>();
+      } catch (_) {
+        client = DioClient();
+      }
+      final response = await client.dio.get(
+        ApiEndpoints.referralCampaignConfig,
+      );
+      if (response.data is Map<String, dynamic> && mounted) {
+        setState(() {
+          _campaignConfig = ReferralCampaignConfig.fromJson(
+            response.data as Map<String, dynamic>,
+          );
+        });
+      }
+    } catch (e) {
+      debugPrint("[PolaroidReferAndEarn] Could not load campaign config: $e");
+    }
   }
 
   void _triggerPrint() {
@@ -219,8 +291,11 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
           final file = await File(filePath).create();
           await file.writeAsBytes(pngBytes, flush: true);
 
-          final shareText =
-              "Hey! Join me on $_effectiveAppName! Use my invite code: $_effectiveCode\n$_effectiveShareUrl";
+          final shareText = InviteShareHelper.getShareMessage(
+            code: _effectiveCode,
+            referralUrl: _effectiveShareUrl,
+            displayName: widget.userName,
+          );
 
           await SharePlus.instance.share(
             ShareParams(
@@ -232,7 +307,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
                 ),
               ],
               text: shareText,
-              subject: "Join me on $_effectiveAppName",
+              subject: InviteShareHelper.getShareSubject(),
             ),
           );
           return;
@@ -259,6 +334,8 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
 
   @override
   void dispose() {
+    _pressController.dispose();
+    _ambientPulseController.dispose();
     _shutterAudioPlayer.dispose();
     _controller.dispose();
     super.dispose();
@@ -267,21 +344,15 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColor.darkBackground,
+      backgroundColor: Colors.white,
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: BoxDecoration(
-          color: AppColor.darkBackground,
-          gradient: RadialGradient(
-            center: const Alignment(0.0, -0.2),
-            radius: 1.25,
-            colors: [
-              const Color(0xFF1D4ED8).withValues(alpha: 0.20),
-              const Color(0xFF161A26),
-              AppColor.darkBackground,
-            ],
-            stops: const [0.0, 0.60, 1.0],
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.white, Color(0xFFF7F9FF)],
           ),
         ),
         child: Stack(
@@ -297,15 +368,21 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
                   // 2. Reward Info Header
                   _buildRewardHeader(),
 
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
 
                   // 3. Main Center Stage: 3D Camera & Polaroid Card
-                  Expanded(child: Center(child: _buildInteractiveStage())),
+                  // FittedBox keeps everything visible on shorter screens.
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: _buildInteractiveStage(),
+                    ),
+                  ),
 
                   // 4. Bottom Action Area (Shutter Button vs Share Invite)
                   _buildBottomActionSection(),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 26),
                 ],
               ),
             ),
@@ -334,6 +411,82 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
     );
   }
 
+  void _showTermsSheet(BuildContext context) {
+    const terms = [
+      'Only sending an invite does not count as a referral.',
+      'A referral is valid only after the invited person joins.',
+      'You must complete 10 valid referrals to win the free book.',
+      'The company reserves the right to verify referrals and modify or cancel the offer.',
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE2E8F0),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'Terms & Conditions',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1E1B4B),
+                ),
+              ),
+              const SizedBox(height: 14),
+              for (final t in terms)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 2),
+                        child: Icon(
+                          Icons.check_circle_rounded,
+                          size: 16,
+                          color: Color(0xFF1D4ED8),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          t,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            height: 1.4,
+                            color: Color(0xFF475569),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildAppBar(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -347,12 +500,12 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
+                color: const Color(0xFFF1F5F9),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: Colors.white,
+                color: Color(0xFF1E1B4B),
                 size: 18,
               ),
             ),
@@ -362,7 +515,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
           const Text(
             "Refer & Earn",
             style: TextStyle(
-              color: Colors.white,
+              color: Color(0xFF1E1B4B),
               fontSize: 18,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.2,
@@ -371,26 +524,17 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
 
           // Help / Info button
           GestureDetector(
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    "Invite your friends and earn instant rewards for every referral!",
-                  ),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
+            onTap: () => _showTermsSheet(context),
             child: Container(
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
+                color: const Color(0xFFF1F5F9),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.help_outline_rounded,
-                color: Colors.white70,
+                color: Color(0xFF64748B),
                 size: 20,
               ),
             ),
@@ -401,66 +545,158 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
   }
 
   Widget _buildRewardHeader() {
+    final title =
+        _campaignConfig?.rewardTitle ??
+        widget.rewardTitle ??
+        "Refer 10 Friends & Win The Book";
+    final subtitle =
+        _campaignConfig?.rewardSubtitle ??
+        widget.rewardSubtitle ??
+        "Get 'The 5 Levels of Leadership' physical book for your next level of leadership!";
+    final imageUrl = _campaignConfig?.rewardImageUrl ?? widget.rewardImageUrl;
+
+    final bookImage = imageUrl != null && imageUrl.isNotEmpty
+        ? Image.network(
+            imageUrl,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) =>
+                Image.asset('assets/images/book-image.jpg', fit: BoxFit.cover),
+          )
+        : Image.asset('assets/images/book-image.jpg', fit: BoxFit.cover);
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            widget.rewardTitle ?? "Refer 10 Friends & Win The Book",
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.1,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Container(
+        // Gradient border (blue -> pink)
+        padding: const EdgeInsets.all(1.6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFBFD4FF), Color(0xFFFBCFE8)],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF6366F1).withValues(alpha: 0.12),
+              blurRadius: 22,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22.5),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFF6F9FF), Color(0xFFFFF6FB)],
             ),
           ),
-          const SizedBox(height: 10),
-          Container(
-            height: 68,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.35),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child:
-                  widget.rewardImageUrl != null &&
-                      widget.rewardImageUrl!.isNotEmpty
-                  ? Image.network(
-                      widget.rewardImageUrl!,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => Image.asset(
-                        'assets/images/book-image.jpg',
-                        fit: BoxFit.contain,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Book cover with pink "FREE BOOK" badge
+              SizedBox(
+                width: 104,
+                height: 140,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      width: 94,
+                      height: 134,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(6),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.30),
+                            blurRadius: 14,
+                            offset: const Offset(3, 7),
+                          ),
+                        ],
                       ),
-                    )
-                  : Image.asset(
-                      'assets/images/book-image.jpg',
-                      fit: BoxFit.contain,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: bookImage,
+                      ),
                     ),
-            ),
+                    Positioned(
+                      top: -10,
+                      left: -8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF1D4ED8), Color(0xFF3B82F6)],
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(
+                                0xFF1D4ED8,
+                              ).withValues(alpha: 0.35),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: const Text(
+                          "FREE BOOK",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+
+              // Copy
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF1E1B4B),
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      subtitle,
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF8B8FB8),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            widget.rewardSubtitle ??
-                "Get 'The 5 Levels of Leadership' physical book for your next level of leadership!",
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.70),
-              fontSize: 12.5,
-              fontWeight: FontWeight.w400,
-              height: 1.3,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -469,7 +705,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
   Widget _buildInteractiveStage() {
     return SizedBox(
       width: 340,
-      height: 450,
+      height: 410,
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
@@ -556,16 +792,9 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
       width: _cardWidth,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       decoration: BoxDecoration(
-        color: const Color(0xFFEBE6DC), // Authentic warm polaroid card stock
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.45),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-            spreadRadius: 2,
-          ),
-        ],
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFC7D2FE), width: 1.5),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -635,10 +864,10 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
           GestureDetector(
             onTap: _copyReferralCode,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(6),
+                gradient: AppColor.brandGradient,
+                borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -671,7 +900,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w500,
-              color: Color(0xFF4A4A4A),
+              color: Color(0xFF64748B),
             ),
           ),
           const SizedBox(height: 2),
@@ -680,7 +909,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
             style: const TextStyle(
               fontSize: 16.5,
               fontWeight: FontWeight.w900,
-              color: Colors.black,
+              color: Color(0xFF1E1B4B),
               letterSpacing: -0.2,
             ),
           ),
@@ -718,15 +947,213 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
     );
   }
 
+  /// Big pastel 3D push-button (pistachio / mint) with a gentle pitch angle.
+  Widget _buildShutterButton() {
+    const double size = 112;
+
+    return GestureDetector(
+      onTapDown: (_) {
+        _pressController.forward();
+        HapticFeedback.heavyImpact();
+      },
+      onTapUp: (_) {
+        _pressController.reverse();
+        _triggerPrint();
+      },
+      onTapCancel: () {
+        _pressController.reverse();
+      },
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedBuilder(
+        animation: Listenable.merge([
+          _pressController,
+          _ambientPulseController,
+        ]),
+        builder: (context, _) {
+          final pressScaleVal = _pressScale.value;
+          final pressYVal = _pressTranslationY.value * 1.6;
+          final pulseScaleVal = _ambientPulseScale.value;
+          final glowVal = _ambientPulseGlow.value;
+
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.identity()
+                  ..setEntry(3, 2, 0.0018)
+                  ..rotateX(0.30),
+                child: Transform.scale(
+                  scale: pulseScaleVal,
+                  child: SizedBox(
+                    width: size,
+                    height: size,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // Soft pastel glow
+                        Container(
+                          width: size - 6,
+                          height: size - 6,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(
+                                  0xFF6D4AE8,
+                                ).withValues(alpha: glowVal * 0.45),
+                                blurRadius: 28,
+                                spreadRadius: 3,
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // 1. Outer bezel
+                        Container(
+                          width: size - 4,
+                          height: size - 4,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color(0xFF1D4ED8),
+                                Color(0xFF7C3AED),
+                                Color(0xFFE11D48),
+                              ],
+                              stops: [0.0, 0.5, 1.0],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(
+                                  0xFF4C1D95,
+                                ).withValues(alpha: 0.40),
+                                blurRadius: 16,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              width: 2,
+                            ),
+                          ),
+                        ),
+
+                        // 2. Soft recessed socket
+                        Container(
+                          width: size - 22,
+                          height: size - 22,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Color(0xFF1E1B4B), Color(0xFF3B1F7A)],
+                            ),
+                          ),
+                        ),
+
+                        // 3. Pastel plunger dome (sinks on press)
+                        Transform.translate(
+                          offset: Offset(0, pressYVal),
+                          child: Transform.scale(
+                            scale: pressScaleVal,
+                            child: Container(
+                              width: size - 36,
+                              height: size - 36,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFF2F6BFF),
+                                    Color(0xFF1D4ED8),
+                                    Color(0xFFE11D48),
+                                  ],
+                                  stops: [0.0, 0.45, 1.0],
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(
+                                      0xFF1E1B4B,
+                                    ).withValues(alpha: 0.80),
+                                    blurRadius:
+                                        6 - (pressYVal * 0.5).clamp(0.0, 3.0),
+                                    offset: Offset(
+                                      0,
+                                      5 - (pressYVal * 0.6).clamp(0.0, 4.0),
+                                    ),
+                                  ),
+                                  BoxShadow(
+                                    color: Colors.white.withValues(alpha: 0.55),
+                                    blurRadius: 2,
+                                    offset: const Offset(0, -1.5),
+                                  ),
+                                ],
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.45),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Center(
+                                child: Container(
+                                  width: size - 56,
+                                  height: size - 56,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: RadialGradient(
+                                      center: const Alignment(0.0, -0.55),
+                                      radius: 0.65,
+                                      colors: [
+                                        Colors.white.withValues(alpha: 0.30),
+                                        Colors.white.withValues(alpha: 0.0),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              AnimatedOpacity(
+                duration: const Duration(milliseconds: 150),
+                opacity: _pressController.isAnimating ? 0.75 : 1.0,
+                child: const Text(
+                  "TAP TO INVITE",
+                  style: TextStyle(
+                    color: Color(0xFF1E1B4B),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.8,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildBottomActionSection() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: SizedBox(
-        height: 88,
+        height: 150,
         child: Stack(
-          alignment: Alignment.center,
+          alignment: Alignment.bottomCenter,
+          clipBehavior: Clip.none,
           children: [
-            // State 1: Glossy 3D Circular Shutter Button ("TAP TO INVITE") with Brand Gradient
+            // State 1: big pastel shutter button at the bottom
             AnimatedBuilder(
               animation: _controller,
               builder: (context, child) {
@@ -741,72 +1168,10 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
                   ),
                 );
               },
-              child: GestureDetector(
-                onTap: _triggerPrint,
-                behavior: HitTestBehavior.opaque,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // 3D Circular Shutter Button matching app brand
-                    Container(
-                      width: 54,
-                      height: 54,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const RadialGradient(
-                          center: Alignment(0.0, -0.3),
-                          radius: 0.9,
-                          colors: [
-                            Color(0xFF60A5FA),
-                            AppColor.primaryBlue,
-                            AppColor.primaryPink,
-                          ],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColor.primaryBlue.withValues(alpha: 0.55),
-                            blurRadius: 16,
-                            spreadRadius: 2,
-                            offset: const Offset(0, 4),
-                          ),
-                          BoxShadow(
-                            color: AppColor.primaryPink.withValues(alpha: 0.35),
-                            blurRadius: 12,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.40),
-                          width: 2.0,
-                        ),
-                      ),
-                      child: Center(
-                        child: Container(
-                          width: 20,
-                          height: 20,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.40),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    const Text(
-                      "TAP TO INVITE",
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              child: _buildShutterButton(),
             ),
 
-            // State 2: Full-width vibrant "Share Invite" Button with App Brand Gradient
+            // State 2: Share Invite button
             AnimatedBuilder(
               animation: _controller,
               builder: (context, child) {
@@ -818,6 +1183,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
               child: Container(
                 width: double.infinity,
                 height: 54,
+                margin: const EdgeInsets.only(bottom: 4),
                 decoration: BoxDecoration(
                   gradient: AppColor.brandGradient,
                   borderRadius: BorderRadius.circular(28),

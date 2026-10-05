@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:unity_app/core/utils/media_url_utils.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/dio_client.dart';
@@ -16,12 +17,22 @@ abstract class ProfileRemoteDataSource {
   Future<List<Map<String, dynamic>>> getUserPostsRaw({int page = 1});
   Future<List<TimelineItemEntity>> getSavedPosts({int page = 1});
   Future<List<Map<String, dynamic>>> getSavedPostsRaw({int page = 1});
-  Future<String> uploadFile(File file, {void Function(double progress)? onProgress});
-  Future<List<FollowerModel>> getFollowers({String? userId, int page = 1, String? search});
+  Future<String> uploadFile(
+    File file, {
+    void Function(double progress)? onProgress,
+  });
+  Future<List<FollowerModel>> getFollowers({
+    String? userId,
+    int page = 1,
+    String? search,
+  });
   Future<void> followUser(String userId);
   Future<void> unfollowUser(String userId);
   Future<void> recordProfileView(String viewedId);
-  Future<ProfileViewsResultModel> getProfileViews({int page = 1, int perPage = 20});
+  Future<ProfileViewsResultModel> getProfileViews({
+    int page = 1,
+    int perPage = 20,
+  });
 }
 
 class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -44,8 +55,9 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
           if (rawMap['referral_code'] == null ||
               rawMap['referral_code'].toString().trim().isEmpty) {
             try {
-              final refResp =
-                  await dioClient.dio.get(ApiEndpoints.referralsValidate);
+              final refResp = await dioClient.dio.get(
+                ApiEndpoints.referralsValidate,
+              );
               final refData =
                   refResp.data['data'] as Map<String, dynamic>? ?? {};
               if (refData['referral_code'] != null) {
@@ -58,7 +70,8 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
           }
 
           // If bookmark_count is missing in profile payload, fetch real total from bookmarkedPeers endpoint
-          final hasExplicitBookmarkCount = rawMap['bookmark_count'] != null ||
+          final hasExplicitBookmarkCount =
+              rawMap['bookmark_count'] != null ||
               rawMap['bookmarks_count'] != null ||
               rawMap['bookmarksCount'] != null ||
               rawMap['bookmarkCount'] != null ||
@@ -73,14 +86,18 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
               );
               final bmData = bmResp.data;
               if (bmData is Map<String, dynamic>) {
-                final totalVal = bmData['total'] ??
+                final totalVal =
+                    bmData['total'] ??
                     bmData['total_users'] ??
                     bmData['total_user'] ??
                     bmData['meta']?['total'] ??
                     bmData['pagination']?['total'] ??
-                    (bmData['data'] is List ? (bmData['data'] as List).length : null);
+                    (bmData['data'] is List
+                        ? (bmData['data'] as List).length
+                        : null);
                 if (totalVal != null) {
-                  rawMap['bookmark_count'] = int.tryParse(totalVal.toString()) ?? totalVal;
+                  rawMap['bookmark_count'] =
+                      int.tryParse(totalVal.toString()) ?? totalVal;
                 }
               }
             } catch (_) {}
@@ -93,8 +110,11 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
             );
             final viewsData = viewsResp.data;
             if (viewsData is Map<String, dynamic>) {
-              final d = viewsData['data'] is Map ? viewsData['data'] as Map : viewsData;
-              final totalVal = d['total_views'] ??
+              final d = viewsData['data'] is Map
+                  ? viewsData['data'] as Map
+                  : viewsData;
+              final totalVal =
+                  d['total_views'] ??
                   d['total'] ??
                   d['pagination']?['total'] ??
                   viewsData['total_views'] ??
@@ -134,7 +154,8 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final respData = response.data;
         if (respData is Map<String, dynamic>) {
-          if (respData.containsKey('data') && respData['data'] is Map<String, dynamic>) {
+          if (respData.containsKey('data') &&
+              respData['data'] is Map<String, dynamic>) {
             return ProfileModel.fromJson(respData);
           }
           return await getProfile();
@@ -155,6 +176,9 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
 
   @override
   Future<List<Map<String, dynamic>>> getUserPostsRaw({int page = 1}) async {
+    final List<Map<String, dynamic>> allPosts = [];
+    final Set<String> seenIds = {};
+
     try {
       final response = await dioClient.dio.get(
         ApiEndpoints.profilePosts,
@@ -175,23 +199,165 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
           rawItems ??= (data['items'] ?? data['posts']) as List?;
 
           if (rawItems != null) {
-            return rawItems
-                .map((e) => e is Map ? Map<String, dynamic>.from(e) : null)
-                .whereType<Map<String, dynamic>>()
-                .toList();
+            for (final e in rawItems) {
+              if (e is Map) {
+                final map = Map<String, dynamic>.from(e);
+                final id = (map['id'] ?? '').toString();
+                if (id.isNotEmpty) seenIds.add(id);
+                allPosts.add(map);
+              }
+            }
           }
         }
       }
-      return [];
-    } catch (_) {
-      return [];
+    } catch (_) {}
+
+    // On first page, also fetch and blend activity creatives if available
+    if (page == 1) {
+      try {
+        Response? creativesResp;
+        try {
+          creativesResp = await dioClient.dio.get(
+            ApiEndpoints.myActivityCreatives,
+          );
+        } catch (_) {
+          creativesResp = await dioClient.dio.get(
+            ApiEndpoints.activityCreatives,
+          );
+        }
+
+        if (creativesResp.statusCode != null &&
+            creativesResp.statusCode! >= 200 &&
+            creativesResp.statusCode! < 300) {
+          final cData = creativesResp.data;
+          if (cData is Map) {
+            final dynamic inner = cData['data'] ?? cData;
+            List? cItems;
+            if (inner is Map) {
+              cItems = (inner['items'] ?? inner['data']) as List?;
+            } else if (inner is List) {
+              cItems = inner;
+            }
+            cItems ??= cData['items'] as List?;
+
+            if (cItems != null) {
+              for (final item in cItems) {
+                if (item is Map) {
+                  final cMap = Map<String, dynamic>.from(item);
+                  final cId = (cMap['id'] ?? '').toString();
+                  final postId = (cMap['post_id'] ?? '').toString();
+
+                  final rawCreativeUrl =
+                      cMap['creative_url'] ??
+                      cMap['creative_image'] ??
+                      cMap['creative_image_url'] ??
+                      cMap['image_url'] ??
+                      cMap['image'] ??
+                      (cMap['creative_file_id'] != null
+                          ? '${ApiEndpoints.baseUrl}/files/${cMap['creative_file_id']}'
+                          : (cMap['file_id'] != null
+                                ? '${ApiEndpoints.baseUrl}/files/${cMap['file_id']}'
+                                : null));
+                  final creativeUrl = rawCreativeUrl != null
+                      ? MediaUrlUtils.resolve(rawCreativeUrl.toString())
+                      : null;
+
+                  // 1. If an existing post in allPosts matches this postId or cId, enrich its media!
+                  bool matchedExisting = false;
+                  if (postId.isNotEmpty) {
+                    for (int i = 0; i < allPosts.length; i++) {
+                      final pId = (allPosts[i]['id'] ?? '').toString();
+                      if (pId == postId) {
+                        matchedExisting = true;
+                        if (creativeUrl != null && creativeUrl.isNotEmpty) {
+                          allPosts[i]['creative_url'] = creativeUrl;
+                          allPosts[i]['creative_file_id'] =
+                              cMap['creative_file_id'];
+                          final existingMedia = allPosts[i]['media'];
+                          if (existingMedia == null ||
+                              (existingMedia is List &&
+                                  existingMedia.isEmpty)) {
+                            allPosts[i]['media'] = [
+                              {'url': creativeUrl, 'type': 'image'},
+                            ];
+                          }
+                        }
+                        break;
+                      }
+                    }
+                  }
+
+                  if (matchedExisting) {
+                    continue;
+                  }
+
+                  // 2. Avoid duplicate creative items
+                  if (cId.isNotEmpty && seenIds.contains(cId)) {
+                    continue;
+                  }
+                  if (cId.isNotEmpty) seenIds.add(cId);
+
+                  // 3. Normalize creative item as a timeline item map
+                  final title = (cMap['title'] ?? 'Activity Creative')
+                      .toString();
+                  final desc = (cMap['description'] ?? '').toString();
+                  final contentText =
+                      (desc.isNotEmpty &&
+                          desc != 'Creative generated from Flutter')
+                      ? '$title\n$desc'
+                      : title;
+
+                  final normalizedMap = <String, dynamic>{
+                    'id': cId,
+                    'post_id': postId,
+                    'type': 'activity_creative',
+                    'post_type': 'creative',
+                    'content_text': contentText,
+                    'creative_url': creativeUrl,
+                    'creative_file_id': cMap['creative_file_id'],
+                    'media': (creativeUrl != null && creativeUrl.isNotEmpty)
+                        ? [
+                            {'url': creativeUrl, 'type': 'image'},
+                          ]
+                        : [],
+                    'likes_count': cMap['likes_count'] ?? 0,
+                    'comments_count': cMap['comments_count'] ?? 0,
+                    'created_at':
+                        cMap['created_at'] ?? DateTime.now().toIso8601String(),
+                    'is_verified': true,
+                  };
+
+                  allPosts.add(normalizedMap);
+                }
+              }
+            }
+          }
+        }
+      } catch (_) {}
+
+      // Sort combined posts chronologically by created_at descending
+      allPosts.sort((a, b) {
+        final aDateStr = (a['created_at'] ?? a['createdAt'] ?? '').toString();
+        final bDateStr = (b['created_at'] ?? b['createdAt'] ?? '').toString();
+        final aDate =
+            DateTime.tryParse(aDateStr) ??
+            DateTime.fromMillisecondsSinceEpoch(0);
+        final bDate =
+            DateTime.tryParse(bDateStr) ??
+            DateTime.fromMillisecondsSinceEpoch(0);
+        return bDate.compareTo(aDate);
+      });
     }
+
+    return allPosts;
   }
 
   @override
   Future<List<TimelineItemEntity>> getUserPosts({int page = 1}) async {
     final raw = await getUserPostsRaw(page: page);
-    return raw.map((json) => TimelineItemModel.fromJson(json).toEntity()).toList();
+    return raw
+        .map((json) => TimelineItemModel.fromJson(json).toEntity())
+        .toList();
   }
 
   @override
@@ -240,14 +406,14 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   }
 
   @override
-  Future<String> uploadFile(File file, {void Function(double progress)? onProgress}) async {
+  Future<String> uploadFile(
+    File file, {
+    void Function(double progress)? onProgress,
+  }) async {
     try {
       final fileName = file.path.split(RegExp(r'[/\\]')).last;
       final formData = FormData.fromMap({
-        'file': await MultipartFile.fromFile(
-          file.path,
-          filename: fileName,
-        ),
+        'file': await MultipartFile.fromFile(file.path, filename: fileName),
       });
 
       final response = await dioClient.dio.post(
@@ -267,7 +433,11 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = response.data;
         if (data is Map<String, dynamic>) {
-          final fileId = data['data']?['id'] ?? data['id'] ?? data['file_id'] ?? data['data']?['file_id'];
+          final fileId =
+              data['data']?['id'] ??
+              data['id'] ??
+              data['file_id'] ??
+              data['data']?['file_id'];
           if (fileId != null) {
             return fileId.toString();
           }
@@ -310,7 +480,13 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
           if (inner is List) {
             raw = inner;
           } else if (inner is Map<String, dynamic>) {
-            raw = (inner['items'] ?? inner['data'] ?? inner['followers'] ?? inner['users']) as List? ?? [];
+            raw =
+                (inner['items'] ??
+                        inner['data'] ??
+                        inner['followers'] ??
+                        inner['users'])
+                    as List? ??
+                [];
           } else if (data['items'] is List) {
             raw = data['items'] as List;
           } else if (data['followers'] is List) {
@@ -322,7 +498,9 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
 
         return raw
             .whereType<Map>()
-            .map((item) => FollowerModel.fromJson(Map<String, dynamic>.from(item)))
+            .map(
+              (item) => FollowerModel.fromJson(Map<String, dynamic>.from(item)),
+            )
             .where((f) => f.id.isNotEmpty)
             .toList();
       }
@@ -338,7 +516,9 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   @override
   Future<void> followUser(String userId) async {
     try {
-      final response = await dioClient.dio.post(ApiEndpoints.followUser(userId));
+      final response = await dioClient.dio.post(
+        ApiEndpoints.followUser(userId),
+      );
       if (response.statusCode != 200 && response.statusCode != 201) {
         throw ApiException(
           message: 'Failed to follow user',
@@ -356,7 +536,9 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   @override
   Future<void> unfollowUser(String userId) async {
     try {
-      final response = await dioClient.dio.delete(ApiEndpoints.unfollowUser(userId));
+      final response = await dioClient.dio.delete(
+        ApiEndpoints.unfollowUser(userId),
+      );
       if (response.statusCode != 200 && response.statusCode != 204) {
         throw ApiException(
           message: 'Failed to unfollow user',
@@ -376,11 +558,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     try {
       final response = await dioClient.dio.post(
         ApiEndpoints.profileView,
-        data: {
-          'viewed_id': viewedId,
-          'user_id': viewedId,
-          'peer_id': viewedId,
-        },
+        data: {'viewed_id': viewedId, 'user_id': viewedId, 'peer_id': viewedId},
       );
       if (response.statusCode != 200 && response.statusCode != 201) {
         throw ApiException(
@@ -404,10 +582,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     try {
       final response = await dioClient.dio.get(
         ApiEndpoints.profileViews,
-        queryParameters: {
-          'page': page,
-          'per_page': perPage,
-        },
+        queryParameters: {'page': page, 'per_page': perPage},
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {

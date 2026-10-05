@@ -150,6 +150,7 @@ class _AskExpressInterestScreenState extends State<AskExpressInterestScreen> {
     final selected = await CommonPeerSelectorSheet.show(
       context,
       title: 'Select Peer to Introduce',
+      actionName: 'introduce',
     );
     if (selected != null) {
       setState(() {

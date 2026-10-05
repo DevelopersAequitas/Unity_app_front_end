@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
+import 'package:unity_app/core/utils/media_url_utils.dart';
 import '../cache/app_cache_keys.dart';
 import '../cache/cache_store.dart';
 import '../cache/hive_cache_store.dart';
@@ -54,6 +55,7 @@ class DioClient {
             );
             if (token != null && token.isNotEmpty) {
               options.headers['Authorization'] = 'Bearer $token';
+              MediaUrlUtils.setAuthToken(token);
             }
           } catch (_) {}
           return handler.next(options);
@@ -75,7 +77,8 @@ class DioClient {
         InterceptorsWrapper(
           onRequest: (options, handler) {
             final p = options.path;
-            final isMuted = p.contains('/chats') ||
+            final isMuted =
+                p.contains('/chats') ||
                 p.contains('/members/online-heartbeat') ||
                 p.contains('/me/connection-requests');
             if (!isMuted) {
@@ -85,7 +88,8 @@ class DioClient {
           },
           onResponse: (response, handler) {
             final p = response.requestOptions.path;
-            final isMuted = p.contains('/chats') ||
+            final isMuted =
+                p.contains('/chats') ||
                 p.contains('/members/online-heartbeat') ||
                 p.contains('/me/connection-requests');
             if (!isMuted) {
@@ -97,7 +101,8 @@ class DioClient {
           },
           onError: (DioException error, handler) {
             final p = error.requestOptions.path;
-            final isMuted = p.contains('/chats') ||
+            final isMuted =
+                p.contains('/chats') ||
                 p.contains('/members/online-heartbeat') ||
                 p.contains('/me/connection-requests');
             if (!isMuted) {

@@ -25,6 +25,17 @@ class CircleMemberModel extends CircleMemberEntity {
     super.isRequested = false,
     super.isBookmark = false,
     super.isOnline = false,
+    super.p2pMeetingsCount = 0,
+    super.businessDealsCount = 0,
+    super.businessDealsGiven = 0,
+    super.testimonialsCount = 0,
+    super.testimonialsGiven = 0,
+    super.referralsCount = 0,
+    super.referralsGiven = 0,
+    super.referralsAsks = 0,
+    super.collaborationsCount = 0,
+    super.getHelpCount = 0,
+    super.badgesCount = 0,
   });
 
   factory CircleMemberModel.fromJson(Map<String, dynamic> json) {
@@ -145,6 +156,103 @@ class CircleMemberModel extends CircleMemberEntity {
         json['is_online']?.toString() == 'true' ||
         json['online'] == true;
 
+    int parseCount(List<dynamic> candidates, [int fallback = 0]) {
+      for (final c in candidates) {
+        if (c is num) return c.toInt();
+        if (c is String) {
+          final p = int.tryParse(c);
+          if (p != null) return p;
+        }
+      }
+      return fallback;
+    }
+
+    final p2pCount = parseCount([
+      userMap['p2p_meetings_count'],
+      userMap['p2p_meetings'],
+      userMap['p2p_count'],
+      userMap['meetings_count'],
+      json['p2p_meetings_count'],
+      json['p2p_meetings'],
+      json['p2p_count'],
+    ]);
+
+    final dealsCount = parseCount([
+      userMap['business_deals_count'],
+      userMap['business_deals'],
+      userMap['deals_count'],
+      json['business_deals_count'],
+      json['business_deals'],
+    ]);
+
+    final dealsGiv = parseCount([
+      userMap['business_deals_given'],
+      userMap['deals_given'],
+      json['business_deals_given'],
+    ], dealsCount);
+
+    final testCount = parseCount([
+      userMap['testimonials_count'],
+      userMap['testimonials'],
+      json['testimonials_count'],
+      json['testimonials'],
+    ]);
+
+    final testGiv = parseCount([
+      userMap['testimonials_given'],
+      json['testimonials_given'],
+    ], testCount);
+
+    final refCount = parseCount([
+      userMap['referrals_count'],
+      userMap['referrals'],
+      json['referrals_count'],
+      json['referrals'],
+    ]);
+
+    final refGiv = parseCount([
+      userMap['referrals_given_count'],
+      userMap['referrals_given'],
+      json['referrals_given_count'],
+      json['referrals_given'],
+    ], refCount);
+
+    final refAsks = parseCount([
+      userMap['referrals_asks_count'],
+      userMap['referral_asks_count'],
+      userMap['referral_asks'],
+      userMap['referrals_asks'],
+      userMap['asks_count'],
+      json['referrals_asks_count'],
+      json['referral_asks_count'],
+    ]);
+
+    final collabCount = parseCount([
+      userMap['collaborations_count'],
+      userMap['collaboration_count'],
+      userMap['collaborations'],
+      json['collaborations_count'],
+      json['collaboration_count'],
+    ]);
+
+    final getHelp = parseCount([
+      userMap['get_help_count'],
+      userMap['help_count'],
+      userMap['listed_requirements'],
+      userMap['requirements_count'],
+      json['get_help_count'],
+      json['help_count'],
+    ]);
+
+    final badges = parseCount([
+      userMap['badges_count'],
+      userMap['badges_got'],
+      userMap['badges'],
+      json['badges_count'],
+      json['badges_got'],
+      json['badges'],
+    ]);
+
     return CircleMemberModel(
       id: json['id']?.toString() ?? userMap['id']?.toString() ?? '',
       userId: userMap['id']?.toString() ?? json['user_id']?.toString(),
@@ -168,6 +276,17 @@ class CircleMemberModel extends CircleMemberEntity {
       isRequested: isRequested,
       isBookmark: isBookmark,
       isOnline: isOnline,
+      p2pMeetingsCount: p2pCount,
+      businessDealsCount: dealsCount,
+      businessDealsGiven: dealsGiv,
+      testimonialsCount: testCount,
+      testimonialsGiven: testGiv,
+      referralsCount: refCount,
+      referralsGiven: refGiv,
+      referralsAsks: refAsks,
+      collaborationsCount: collabCount,
+      getHelpCount: getHelp,
+      badgesCount: badges,
     );
   }
 
@@ -195,6 +314,17 @@ class CircleMemberModel extends CircleMemberEntity {
       'is_requested': isRequested,
       'is_bookmark': isBookmark,
       'is_online': isOnline,
+      'p2p_meetings_count': p2pMeetingsCount,
+      'business_deals_count': businessDealsCount,
+      'business_deals_given': businessDealsGiven,
+      'testimonials_count': testimonialsCount,
+      'testimonials_given': testimonialsGiven,
+      'referrals_count': referralsCount,
+      'referrals_given': referralsGiven,
+      'referrals_asks': referralsAsks,
+      'collaborations_count': collaborationsCount,
+      'get_help_count': getHelpCount,
+      'badges_count': badgesCount,
     };
   }
 }

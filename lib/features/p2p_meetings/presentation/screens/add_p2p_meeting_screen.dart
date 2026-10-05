@@ -139,6 +139,7 @@ class _AddP2pMeetingViewState extends State<_AddP2pMeetingView> {
     final selected = await CommonPeerSelectorSheet.show(
       context,
       title: 'Select Peer for 1-to-1 Meeting',
+      actionName: 'schedule a 1-to-1 meeting with',
     );
     if (selected != null && context.mounted) {
       context.read<AddP2pMeetingBloc>().add(

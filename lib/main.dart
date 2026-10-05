@@ -38,14 +38,11 @@ void main() async {
       debugPrint('Bearer $token');
       debugPrint('====================================================\n');
     } else {
-      debugPrint('\n🔑 [AUTH] BEARER TOKEN: (No active session / not logged in)\n');
+      debugPrint(
+        '\n🔑 [AUTH] BEARER TOKEN: (No active session / not logged in)\n',
+      );
     }
   } catch (_) {}
 
-  runApp(
-    MyApp(
-      dependencies: dependencies,
-      config: AppConfig.current,
-    ),
-  );
+  runApp(MyApp(dependencies: dependencies, config: AppConfig.current));
 }

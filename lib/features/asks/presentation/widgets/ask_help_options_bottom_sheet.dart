@@ -152,6 +152,7 @@ class AskHelpOptionsBottomSheet extends StatelessWidget {
     final selectedPeer = await CommonPeerSelectorSheet.show(
       context,
       title: 'Select Peer to Introduce',
+      actionName: 'introduce',
     );
 
     if (selectedPeer != null && context.mounted) {

@@ -174,21 +174,30 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
             }
             final rawPost = state.posts[index];
             final myProfile = context.read<ProfileBloc>().state.profile;
+            final authorName = rawPost.author?.displayName.trim() ?? '';
             final isPlaceholder =
                 rawPost.author == null ||
-                rawPost.author!.displayName.trim().isEmpty ||
-                rawPost.author!.displayName.toLowerCase() == 'peer member';
-            final post = (isPlaceholder && myProfile != null)
+                authorName.isEmpty ||
+                authorName.toLowerCase() == 'peer member' ||
+                authorName.toLowerCase() == 'peers member';
+            final post = (myProfile != null &&
+                    (isPlaceholder ||
+                        rawPost.author == null ||
+                        rawPost.author!.id.isEmpty ||
+                        rawPost.author!.id == myProfile.id))
                 ? rawPost.copyWith(
                     author: TimelineAuthorEntity(
                       id: myProfile.id,
                       displayName: myProfile.displayName.isNotEmpty
                           ? myProfile.displayName
-                          : (rawPost.author?.displayName ?? 'Peer Member'),
+                          : (authorName.isNotEmpty &&
+                                  authorName.toLowerCase() != 'peers member' &&
+                                  authorName.toLowerCase() != 'peer member'
+                              ? authorName
+                              : 'Peers Member'),
                       firstName: myProfile.firstName,
                       lastName: myProfile.lastName,
                       profilePhotoUrl:
-                          myProfile.profilePhotoUrl ??
                           myProfile.profilePhotoUrl ??
                           rawPost.author?.profilePhotoUrl,
                       isVerified: myProfile.isVerified,
@@ -196,6 +205,8 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
                           myProfile.designation ?? rawPost.author?.designation,
                       companyName:
                           myProfile.companyName ?? rawPost.author?.companyName,
+                      level4Category: myProfile.mainBusinessCategory ??
+                          rawPost.author?.level4Category,
                     ),
                   )
                 : rawPost;

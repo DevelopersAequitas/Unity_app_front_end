@@ -206,11 +206,22 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
         _videoProcessingStatus = 'Compressing video (optimized for upload)...';
       });
 
+      int? durationToPass;
+      if (totalSeconds > 60 || startSecond > 0) {
+        if (Platform.isAndroid) {
+          final endSec = (startSecond + 60).clamp(0, totalSeconds);
+          final trimEndFromBack = totalSeconds - endSec;
+          durationToPass = trimEndFromBack > 0 ? trimEndFromBack : null;
+        } else {
+          durationToPass = 60;
+        }
+      }
+
       final info = await VideoCompress.compressVideo(
         rawVideo.path,
         quality: VideoQuality.MediumQuality,
         startTime: startSecond > 0 ? startSecond : null,
-        duration: (totalSeconds > 60 || startSecond > 0) ? 60 : null,
+        duration: durationToPass,
         deleteOrigin: false,
         includeAudio: true,
       );

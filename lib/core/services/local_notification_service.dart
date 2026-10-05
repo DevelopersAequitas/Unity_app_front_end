@@ -25,10 +25,11 @@ class LocalNotificationService {
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
 
-  static const String _channelId = 'peers_unity_notifications';
+  static const String _channelId = 'peers_unity_notifications_woodblock';
   static const String _channelName = 'Peers Global Notifications';
   static const String _channelDescription =
       'Real-time updates, messages, connections, and meeting alerts';
+  static const String _soundName = 'peers_woodblock';
 
   bool _isInitialized = false;
 
@@ -61,13 +62,15 @@ class LocalNotificationService {
           notificationTapBackgroundHandler,
     );
 
-    // 4. Create High-Importance Android Notification Channel
+    // 4. Create High-Importance Android Notification Channel with custom sound
     final androidNotificationPlugin = _localNotifications
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
 
     if (androidNotificationPlugin != null) {
+      const customSound = RawResourceAndroidNotificationSound(_soundName);
+
       await androidNotificationPlugin.createNotificationChannel(
         const AndroidNotificationChannel(
           _channelId,
@@ -75,6 +78,7 @@ class LocalNotificationService {
           description: _channelDescription,
           importance: Importance.max,
           playSound: true,
+          sound: customSound,
           enableVibration: true,
         ),
       );
@@ -86,6 +90,7 @@ class LocalNotificationService {
           description: 'Used for important alerts and messages',
           importance: Importance.max,
           playSound: true,
+          sound: customSound,
           enableVibration: true,
         ),
       );
@@ -132,6 +137,8 @@ class LocalNotificationService {
     final notifId =
         id ?? DateTime.now().millisecondsSinceEpoch.remainder(100000);
 
+    const customSound = RawResourceAndroidNotificationSound(_soundName);
+
     const androidDetails = AndroidNotificationDetails(
       _channelId,
       _channelName,
@@ -139,6 +146,7 @@ class LocalNotificationService {
       importance: Importance.max,
       priority: Priority.high,
       playSound: true,
+      sound: customSound,
       enableVibration: true,
       icon: '@mipmap/ic_launcher',
     );
@@ -147,6 +155,7 @@ class LocalNotificationService {
       presentAlert: true,
       presentBadge: true,
       presentSound: true,
+      sound: '$_soundName.wav',
     );
 
     const notificationDetails = NotificationDetails(

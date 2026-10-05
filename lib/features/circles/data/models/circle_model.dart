@@ -31,6 +31,15 @@ class CircleModel extends CircleEntity {
     super.leadership,
     super.focusAreas = const [],
     super.type,
+    super.p2pMeetingsCount = 0,
+    super.businessDealsGiven = 0,
+    super.testimonialsGiven = 0,
+    super.collaborationsCount = 0,
+    super.getHelpCount = 0,
+    super.referralsAsksCount = 0,
+    super.referralsGivenCount = 0,
+    super.badgesCount = 0,
+    super.lifeImpactedCount = 0,
   });
 
   factory CircleModel.fromJson(Map<String, dynamic> rawJson) {
@@ -455,6 +464,74 @@ class CircleModel extends CircleEntity {
         json['industry_tags'] ?? json['focus_areas'] ?? json['categories'],
       ),
       type: json['type']?.toString() ?? json['circle_type']?.toString(),
+      p2pMeetingsCount: parseInt(
+        json['p2p_meetings_count'] ??
+            json['p2p_meetings'] ??
+            json['total_p2p_meetings'] ??
+            json['p2p_count'],
+        0,
+      ),
+      businessDealsGiven: parseInt(
+        json['business_deals_given'] ??
+            json['business_deals_count'] ??
+            json['deals_given'] ??
+            json['total_business_deals_given'] ??
+            json['business_deals'],
+        0,
+      ),
+      testimonialsGiven: parseInt(
+        json['testimonials_given'] ??
+            json['testimonials_count'] ??
+            json['total_testimonials_given'] ??
+            json['testimonials'],
+        0,
+      ),
+      collaborationsCount: parseInt(
+        json['collaborations_count'] ??
+            json['collaboration_count'] ??
+            json['total_collaborations'] ??
+            json['collaborations'],
+        0,
+      ),
+      getHelpCount: parseInt(
+        json['get_help_count'] ??
+            json['help_count'] ??
+            json['total_get_help'] ??
+            json['total_requirements'] ??
+            json['requirements_count'] ??
+            json['listed_requirements'],
+        0,
+      ),
+      referralsAsksCount: parseInt(
+        json['referrals_asks_count'] ??
+            json['referral_asks_count'] ??
+            json['referral_asks'] ??
+            json['referrals_asks'] ??
+            json['total_referrals_asks'] ??
+            json['asks_count'],
+        0,
+      ),
+      referralsGivenCount: parseInt(
+        json['referrals_given_count'] ??
+            json['referrals_given'] ??
+            json['total_referrals_given'] ??
+            json['referrals_count'] ??
+            json['referrals'],
+        0,
+      ),
+      badgesCount: parseInt(
+        json['badges_count'] ??
+            json['badges_got'] ??
+            json['total_badges'] ??
+            json['badges'],
+        0,
+      ),
+      lifeImpactedCount: parseInt(
+        json['life_impacted_count'] ??
+            json['total_life_impacted'] ??
+            json['life_impacted'],
+        0,
+      ),
     );
   }
 
@@ -496,6 +573,15 @@ class CircleModel extends CircleEntity {
           .toList(),
       'focus_areas': focusAreas,
       'type': type,
+      'p2p_meetings_count': p2pMeetingsCount,
+      'business_deals_given': businessDealsGiven,
+      'testimonials_given': testimonialsGiven,
+      'collaborations_count': collaborationsCount,
+      'get_help_count': getHelpCount,
+      'referrals_asks_count': referralsAsksCount,
+      'referrals_given_count': referralsGivenCount,
+      'badges_count': badgesCount,
+      'life_impacted_count': lifeImpactedCount,
     };
   }
 

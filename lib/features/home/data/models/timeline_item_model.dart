@@ -117,7 +117,10 @@ class TimelineItemModel {
           json['image_url'] ??
           json['imageUrl'] ??
           json['file_url'] ??
-          json['media_url'];
+          json['media_url'] ??
+          json['creative_url'] ??
+          json['creative_image'] ??
+          json['creative_image_url'];
       if (directImage != null) {
         addMediaCandidate(directImage);
       }

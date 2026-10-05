@@ -1,13 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/router/app_router.dart';
 import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../../circles/domain/entities/circle_entity.dart';
-import '../../../circles/presentation/bloc/circles_bloc.dart';
-import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/chat_message_entity.dart';
 import '../bloc/circle_chat/circle_chat_bloc.dart';
 import '../bloc/circle_chat/circle_chat_event.dart';
@@ -24,11 +19,7 @@ class CircleChatScreen extends StatefulWidget {
   final String circleId;
   final String? circleName;
 
-  const CircleChatScreen({
-    super.key,
-    required this.circleId,
-    this.circleName,
-  });
+  const CircleChatScreen({super.key, required this.circleId, this.circleName});
 
   @override
   State<CircleChatScreen> createState() => _CircleChatScreenState();
@@ -42,19 +33,21 @@ class _CircleChatScreenState extends State<CircleChatScreen> {
   void initState() {
     super.initState();
     PushNotificationService.instance.setActiveCircleChat(widget.circleId);
-    context.read<CircleChatBloc>().add(InitCircleChatEvent(
-          circleId: widget.circleId,
-          circleName: widget.circleName,
-        ));
+    context.read<CircleChatBloc>().add(
+      InitCircleChatEvent(
+        circleId: widget.circleId,
+        circleName: widget.circleName,
+      ),
+    );
     _scrollController.addListener(_onScroll);
   }
 
   void _onScroll() {
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 200) {
-      context
-          .read<CircleChatBloc>()
-          .add(const LoadCircleMessagesEvent(isInitial: false));
+      context.read<CircleChatBloc>().add(
+        const LoadCircleMessagesEvent(isInitial: false),
+      );
     }
   }
 
@@ -70,9 +63,9 @@ class _CircleChatScreenState extends State<CircleChatScreen> {
     final text = _inputController.text.trim();
     if (text.isEmpty) return;
     _inputController.clear();
-    context
-        .read<CircleChatBloc>()
-        .add(SendCircleMessageEvent(messageText: text));
+    context.read<CircleChatBloc>().add(
+      SendCircleMessageEvent(messageText: text),
+    );
   }
 
   @override
@@ -123,60 +116,61 @@ class _CircleChatScreenState extends State<CircleChatScreen> {
                 ),
               ],
             ),
-            actions: [
-              Builder(
-                builder: (context) {
-                  final profile = context.watch<ProfileBloc>().state.profile;
-                  final authUser = context.watch<AuthBloc>().state.user;
+            // actions: [
+            //   Builder(
+            //     builder: (context) {
+            //       final profile = context.watch<ProfileBloc>().state.profile;
+            //       final authUser = context.watch<AuthBloc>().state.user;
 
-                  final circlesState = context.watch<CirclesBloc>().state;
-                  final myCircle = circlesState.myCircles
-                      .cast<CircleEntity?>()
-                      .firstWhere(
-                        (c) => c?.id == widget.circleId,
-                        orElse: () => CircleEntity(
-                          id: widget.circleId,
-                          name: widget.circleName ?? 'Circle',
-                        ),
-                      );
-                  final userIds = <String?>[
-                    profile?.id,
-                    profile?.userId,
-                    profile?.peerId,
-                    authUser?.id,
-                  ];
-                  final isLeader = myCircle?.isUserLeader(
-                        profile?.id ?? authUser?.id,
-                        userIds: userIds,
-                        memberships: profile?.circleMemberships,
-                      ) ==
-                      true;
+            //       final circlesState = context.watch<CirclesBloc>().state;
+            //       final myCircle = circlesState.myCircles
+            //           .cast<CircleEntity?>()
+            //           .firstWhere(
+            //             (c) => c?.id == widget.circleId,
+            //             orElse: () => CircleEntity(
+            //               id: widget.circleId,
+            //               name: widget.circleName ?? 'Circle',
+            //             ),
+            //           );
+            //       final userIds = <String?>[
+            //         profile?.id,
+            //         profile?.userId,
+            //         profile?.peerId,
+            //         authUser?.id,
+            //       ];
+            //       final isLeader = myCircle?.isUserLeader(
+            //             profile?.id ?? authUser?.id,
+            //             userIds: userIds,
+            //             memberships: profile?.circleMemberships,
+            //           ) ==
+            //           true;
 
-                  if (!isLeader) return const SizedBox.shrink();
+            //       if (!isLeader) return const SizedBox.shrink();
 
-                  return IconButton(
-                    icon: const Icon(Icons.workspace_premium_rounded,
-                        color: AppColor.primaryBlue),
-                    tooltip: 'Circle Leadership Chat',
-                    onPressed: () {
-                      Navigator.pushNamed(
-                        context,
-                        AppRoutes.circleLeadershipChat,
-                        arguments: {
-                          'circle_id': widget.circleId,
-                          'circle_name': widget.circleName,
-                        },
-                      );
-                    },
-                  );
-                },
-              ),
-            ],
+            //       return IconButton(
+            //         icon: const Icon(Icons.workspace_premium_rounded,
+            //             color: AppColor.primaryBlue),
+            //         tooltip: 'Circle Leadership Chat',
+            //         onPressed: () {
+            //           Navigator.pushNamed(
+            //             context,
+            //             AppRoutes.circleLeadershipChat,
+            //             arguments: {
+            //               'circle_id': widget.circleId,
+            //               'circle_name': widget.circleName,
+            //             },
+            //           );
+            //         },
+            //       );
+            //     },
+            //   ),
+            // ],
           ),
           body: Column(
             children: [
               Expanded(
-                child: state.status == CircleChatStatus.loading &&
+                child:
+                    state.status == CircleChatStatus.loading &&
                         state.messages.isEmpty
                     ? const ChatShimmerLoading()
                     : ListView.builder(
@@ -186,9 +180,12 @@ class _CircleChatScreenState extends State<CircleChatScreen> {
                         itemCount: state.messages.length,
                         itemBuilder: (context, index) {
                           final msg = state.messages[index];
-                          final showDate = index == state.messages.length - 1 ||
-                              !_isSameDay(msg.createdAt,
-                                  state.messages[index + 1].createdAt);
+                          final showDate =
+                              index == state.messages.length - 1 ||
+                              !_isSameDay(
+                                msg.createdAt,
+                                state.messages[index + 1].createdAt,
+                              );
 
                           return Column(
                             children: [
@@ -206,19 +203,21 @@ class _CircleChatScreenState extends State<CircleChatScreen> {
               if (state.quotedReply != null)
                 QuotedMessagePreview(
                   quotedMessage: state.quotedReply!,
-                  onClose: () => context
-                      .read<CircleChatBloc>()
-                      .add(const SetQuotedReplyEvent(null)),
+                  onClose: () => context.read<CircleChatBloc>().add(
+                    const SetQuotedReplyEvent(null),
+                  ),
                 ),
               ChatInputBar(
                 controller: _inputController,
                 onSend: _handleSend,
                 onSendAttachment: (path, type) {
-                  context.read<CircleChatBloc>().add(SendCircleMessageEvent(
-                        messageText: '',
-                        messageType: type,
-                        filePath: path,
-                      ));
+                  context.read<CircleChatBloc>().add(
+                    SendCircleMessageEvent(
+                      messageText: '',
+                      messageType: type,
+                      filePath: path,
+                    ),
+                  );
                 },
                 isSending: state.isSending,
               ),
@@ -240,21 +239,22 @@ class _CircleChatScreenState extends State<CircleChatScreen> {
         message: msg,
         onReply: () =>
             context.read<CircleChatBloc>().add(SetQuotedReplyEvent(msg)),
-        onViewReads: () => context
-            .read<CircleChatBloc>()
-            .add(FetchMessageReadersEvent(msg.id)),
+        onViewReads: () => context.read<CircleChatBloc>().add(
+          FetchMessageReadersEvent(msg.id),
+        ),
         onDeleteForMe: () {
-          context.read<CircleChatBloc>().add(DeleteCircleMessageItemEvent(
-                messageId: msg.id,
-                forEveryone: false,
-              ));
+          context.read<CircleChatBloc>().add(
+            DeleteCircleMessageItemEvent(messageId: msg.id, forEveryone: false),
+          );
         },
         onDeleteForEveryone: msg.isMine
             ? () {
-                context.read<CircleChatBloc>().add(DeleteCircleMessageItemEvent(
-                      messageId: msg.id,
-                      forEveryone: true,
-                    ));
+                context.read<CircleChatBloc>().add(
+                  DeleteCircleMessageItemEvent(
+                    messageId: msg.id,
+                    forEveryone: true,
+                  ),
+                );
               }
             : null,
       ),

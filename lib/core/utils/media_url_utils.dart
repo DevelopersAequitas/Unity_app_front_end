@@ -15,14 +15,28 @@ class MediaUrlUtils {
     }
   }
 
+  static String? _inMemoryToken;
+  static void setAuthToken(String? token) {
+    if (token != null && token.isNotEmpty) {
+      _inMemoryToken = token;
+    }
+  }
+
   /// Returns authentication headers for network image/video loaders
   static Map<String, String>? get authHeaders {
     try {
-      if (Hive.isBoxOpen(AppCacheBoxes.authBox)) {
-        final token = Hive.box(AppCacheBoxes.authBox).get(AppCacheKeys.authToken);
-        if (token != null && token.toString().isNotEmpty) {
-          return {'Authorization': 'Bearer $token'};
+      String? token = _inMemoryToken;
+      if ((token == null || token.isEmpty) &&
+          Hive.isBoxOpen(AppCacheBoxes.authBox)) {
+        token = Hive.box(
+          AppCacheBoxes.authBox,
+        ).get(AppCacheKeys.authToken)?.toString();
+        if (token != null && token.isNotEmpty) {
+          _inMemoryToken = token;
         }
+      }
+      if (token != null && token.isNotEmpty) {
+        return {'Authorization': 'Bearer $token'};
       }
     } catch (_) {}
     return null;

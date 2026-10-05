@@ -8,6 +8,8 @@ import 'package:syncfusion_flutter_pdf/pdf.dart' as sync_pdf;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:unity_app/features/circles/domain/entities/circle_leader_entity.dart';
+import '../../../../core/constants/app_environment.dart';
 import '../domain/entities/circle_entity.dart';
 import '../domain/entities/circle_member_entity.dart';
 
@@ -22,6 +24,15 @@ class _PdfCardData {
   final bool isPro;
   final String? avatarUrl;
   Uint8List? avatarBytes;
+  final String? deepLinkUrl;
+  final int p2pMeetings;
+  final int businessDeals;
+  final int testimonials;
+  final int referrals;
+  final int collaborations;
+  final int getHelp;
+  final int badges;
+  final int lifeImpacted;
 
   _PdfCardData({
     required this.name,
@@ -33,6 +44,15 @@ class _PdfCardData {
     this.isVerified = false,
     this.isPro = false,
     this.avatarUrl,
+    this.deepLinkUrl,
+    this.p2pMeetings = 0,
+    this.businessDeals = 0,
+    this.testimonials = 0,
+    this.referrals = 0,
+    this.collaborations = 0,
+    this.getHelp = 0,
+    this.badges = 0,
+    this.lifeImpacted = 0,
   });
 }
 
@@ -75,6 +95,41 @@ class CircleDirectoryPdfGenerator {
       );
     }
     return pw.RichText(text: pw.TextSpan(children: spans), maxLines: 1);
+  }
+
+  static String _formatLeaderRole(String? rawRole, String? designation) {
+    final r = (rawRole != null && rawRole.trim().isNotEmpty)
+        ? rawRole.trim()
+        : (designation ?? '');
+    final lower = r.toLowerCase().replaceAll('_', ' ');
+    if (lower == 'ded' || lower == 'district executive director') {
+      return 'District Executive Director (DED)';
+    }
+    if (lower == 'eed' || lower == 'executive extension director') {
+      return 'Executive Extension Director (EED)';
+    }
+    if (lower == 'id' || lower == 'industry director') {
+      return 'Industry Director (ID)';
+    }
+    if (lower == 'founder') {
+      return 'Circle Founder';
+    }
+    if (lower == 'director') {
+      return 'Circle Director';
+    }
+    if (lower.contains('business growth')) {
+      return 'Chair - Business Growth Committee';
+    }
+    if (lower.contains('membership growth')) {
+      return 'Chair - Membership Growth Committee';
+    }
+    if (lower.contains('events') && lower.contains('impact')) {
+      return 'Chair - Events & Impacts Committee';
+    }
+    if (lower == 'chair') {
+      return 'Circle Chair';
+    }
+    return r;
   }
 
   static Future<Uint8List> generateDirectoryPdfBytes(
@@ -155,64 +210,126 @@ class CircleDirectoryPdfGenerator {
       return !isIdMatch && !isNameMatch;
     }).toList();
 
-    // Prepare lists for Leaders
+    // Prepare lists for Leaders (Filter out Global Admin, Super Admin, Admin, and EED from Regional Leaders)
+    bool isExcludedRegionalLeader(CircleLeaderEntity leader) {
+      final role = (leader.roleName ?? leader.role).trim().toLowerCase();
+      final desig = (leader.designation ?? '').trim().toLowerCase();
+      final checkStrings = [role, desig];
+      for (final s in checkStrings) {
+        if (s.contains('global admin') ||
+            s.contains('global_admin') ||
+            s.contains('super admin') ||
+            s.contains('super_admin') ||
+            s == 'admin' ||
+            s.contains('admin') ||
+            s == 'eed' ||
+            s.contains('executive extension director')) {
+          return true;
+        }
+      }
+      return false;
+    }
+
     final cl = circle.circleLeaders;
-    final rl = circle.regionalLeaders;
+    final rl = circle.regionalLeaders.where((l) => !isExcludedRegionalLeader(l)).toList();
 
     // Build data objects
     final allCardData = <_PdfCardData>[];
 
     final clData = cl
         .map(
-          (l) => _PdfCardData(
-            name: l.effectiveName,
-            circleRole: (l.roleName != null && l.roleName!.isNotEmpty)
-                ? l.roleName!
-                : l.role,
-            designation: l.designation,
-            company: l.companyName,
-            city: l.city,
-            category: l.level4Category,
-            isVerified: l.isVerified,
-            isPro: l.isPro,
-            avatarUrl: l.avatarUrl,
-          ),
+          (l) {
+            final leaderPeerId =
+                (l.userId != null && l.userId!.trim().isNotEmpty)
+                    ? l.userId!.trim()
+                    : l.id.trim();
+            final deepLink = leaderPeerId.isNotEmpty
+                ? AppEnvironment.getPeerProfileDeepLink(leaderPeerId)
+                : null;
+            return _PdfCardData(
+              name: l.effectiveName,
+              circleRole: _formatLeaderRole(
+                (l.roleName != null && l.roleName!.isNotEmpty)
+                    ? l.roleName!
+                    : l.role,
+                l.designation,
+              ),
+              designation: l.designation,
+              company: l.companyName,
+              city: l.city,
+              category: l.level4Category,
+              isVerified: l.isVerified,
+              isPro: l.isPro,
+              avatarUrl: l.avatarUrl,
+              deepLinkUrl: deepLink,
+            );
+          },
         )
         .toList();
     allCardData.addAll(clData);
 
     final rlData = rl
         .map(
-          (l) => _PdfCardData(
-            name: l.effectiveName,
-            circleRole: (l.roleName != null && l.roleName!.isNotEmpty)
-                ? l.roleName!
-                : l.role,
-            designation: l.designation,
-            company: l.companyName,
-            city: l.city,
-            category: l.level4Category,
-            isVerified: l.isVerified,
-            isPro: l.isPro,
-            avatarUrl: l.avatarUrl,
-          ),
+          (l) {
+            final leaderPeerId =
+                (l.userId != null && l.userId!.trim().isNotEmpty)
+                    ? l.userId!.trim()
+                    : l.id.trim();
+            final deepLink = leaderPeerId.isNotEmpty
+                ? AppEnvironment.getPeerProfileDeepLink(leaderPeerId)
+                : null;
+            return _PdfCardData(
+              name: l.effectiveName,
+              circleRole: _formatLeaderRole(
+                (l.roleName != null && l.roleName!.isNotEmpty)
+                    ? l.roleName!
+                    : l.role,
+                l.designation,
+              ),
+              designation: l.designation,
+              company: l.companyName,
+              city: l.city,
+              category: l.level4Category,
+              isVerified: l.isVerified,
+              isPro: l.isPro,
+              avatarUrl: l.avatarUrl,
+              deepLinkUrl: deepLink,
+            );
+          },
         )
         .toList();
     allCardData.addAll(rlData);
 
     final peerCardDataList = filteredPeers
         .map(
-          (p) => _PdfCardData(
-            name: p.effectiveName,
-            circleRole: p.effectiveRoleLabel,
-            designation: p.designation,
-            company: p.companyName,
-            city: p.city,
-            category: p.effectiveCategoryTag,
-            isVerified: p.isLeader,
-            isPro: p.isPro,
-            avatarUrl: p.avatarUrl,
-          ),
+          (p) {
+            final peerId = (p.userId != null && p.userId!.trim().isNotEmpty)
+                ? p.userId!.trim()
+                : p.id.trim();
+            final deepLink = peerId.isNotEmpty
+                ? AppEnvironment.getPeerProfileDeepLink(peerId)
+                : null;
+            return _PdfCardData(
+              name: p.effectiveName,
+              circleRole: p.effectiveRoleLabel,
+              designation: p.designation,
+              company: p.companyName,
+              city: p.city,
+              category: p.effectiveCategoryTag,
+              isVerified: p.isLeader,
+              isPro: p.isPro,
+              avatarUrl: p.avatarUrl,
+              deepLinkUrl: deepLink,
+              p2pMeetings: p.p2pMeetingsCount,
+              businessDeals: max(p.businessDealsGiven, p.businessDealsCount),
+              testimonials: max(p.testimonialsGiven, p.testimonialsCount),
+              referrals: max(p.referralsGiven, p.referralsCount),
+              collaborations: p.collaborationsCount,
+              getHelp: p.getHelpCount,
+              badges: p.badgesCount,
+              lifeImpacted: p.lifeImpactedCount ?? 0,
+            );
+          },
         )
         .toList();
     allCardData.addAll(peerCardDataList);
@@ -253,6 +370,71 @@ class CircleDirectoryPdfGenerator {
       return rows;
     }
 
+    // --- AGGREGATE TOTAL ACTIVITY COUNTS FOR ALL PEERS & LEADERS ---
+    int aggregateSum(
+      dynamic circleVal,
+      num? Function(CircleMemberEntity) peerVal,
+    ) {
+      int circleCount = 0;
+      if (circleVal is num) {
+        circleCount = circleVal.toInt();
+      } else if (circleVal is String) {
+        circleCount = int.tryParse(circleVal) ?? 0;
+      }
+
+      int membersSum = 0;
+      for (final p in peers) {
+        try {
+          final v = peerVal(p);
+          if (v != null) {
+            membersSum += v.toInt();
+          }
+        } catch (_) {}
+      }
+      return max(circleCount, membersSum);
+    }
+
+    final totalP2pMeetings = aggregateSum(
+      circle.p2pMeetingsCount,
+      (p) => p.p2pMeetingsCount,
+    );
+    final totalBusinessDeals = aggregateSum(
+      circle.businessDealsGiven,
+      (p) => max(p.businessDealsGiven, p.businessDealsCount),
+    );
+    final totalTestimonials = aggregateSum(
+      circle.testimonialsGiven,
+      (p) => max(p.testimonialsGiven, p.testimonialsCount),
+    );
+    final totalCollaborations = aggregateSum(
+      circle.collaborationsCount,
+      (p) => p.collaborationsCount,
+    );
+    final totalGetHelp = aggregateSum(
+      circle.getHelpCount,
+      (p) => p.getHelpCount,
+    );
+    final totalReferralsAsks = aggregateSum(
+      circle.referralsAsksCount,
+      (p) => p.referralsAsks,
+    );
+    final totalReferralsGiven = aggregateSum(
+      circle.referralsGivenCount,
+      (p) => max(p.referralsGiven, p.referralsCount),
+    );
+    final totalBadges = aggregateSum(
+      circle.badgesCount,
+      (p) => p.badgesCount,
+    );
+    final totalLifeImpacted = aggregateSum(
+      circle.lifeImpactedCount,
+      (p) => p.lifeImpactedCount,
+    );
+    final totalPeersCount = max(
+      circle.membersCount,
+      max(circle.peersCount, filteredPeers.length + cl.length + rl.length),
+    );
+
     pdf.addPage(
       pw.MultiPage(
         pageTheme: pageTheme,
@@ -263,26 +445,58 @@ class CircleDirectoryPdfGenerator {
               padding: const pw.EdgeInsets.only(bottom: 16),
               decoration: pw.BoxDecoration(
                 border: pw.Border(
-                  bottom: pw.BorderSide(color: PdfColors.grey300, width: 1.5),
+                  bottom: pw.BorderSide(
+                    color: PdfColor.fromHex('#CBD5E1'),
+                    width: 1.5,
+                  ),
                 ),
               ),
               child: pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Text(
-                    'PEERS GLOBAL DIRECTORY',
-                    style: pw.TextStyle(
-                      fontSize: 11,
-                      color: PdfColor.fromHex('#64748B'),
-                      letterSpacing: 1.2,
-                      fontWeight: pw.FontWeight.bold,
-                    ),
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(
+                        'PEERS GLOBAL COMMUNITY DIRECTORY',
+                        style: pw.TextStyle(
+                          fontSize: 10,
+                          color: PdfColor.fromHex('#64748B'),
+                          letterSpacing: 1.2,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
+                      ),
+                      if (circle.stage != null && circle.stage!.isNotEmpty)
+                        pw.Container(
+                          padding: const pw.EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: pw.BoxDecoration(
+                            color: PdfColor.fromHex('#EFF6FF'),
+                            borderRadius: const pw.BorderRadius.all(
+                              pw.Radius.circular(4),
+                            ),
+                            border: pw.Border.all(
+                              color: PdfColor.fromHex('#BFDBFE'),
+                            ),
+                          ),
+                          child: pw.Text(
+                            circle.stage!,
+                            style: pw.TextStyle(
+                              fontSize: 9,
+                              fontWeight: pw.FontWeight.bold,
+                              color: PdfColor.fromHex('#1D4ED8'),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                   pw.SizedBox(height: 8),
                   pw.Text(
                     circle.name.toUpperCase(),
                     style: pw.TextStyle(
-                      fontSize: 26,
+                      fontSize: 24,
                       fontWeight: pw.FontWeight.bold,
                       color: PdfColor.fromHex('#0F172A'),
                     ),
@@ -290,66 +504,203 @@ class CircleDirectoryPdfGenerator {
                   pw.SizedBox(height: 8),
                   pw.Row(
                     children: [
-                      pw.Text(
-                        circle.formattedLocation,
-                        style: pw.TextStyle(
-                          fontSize: 13,
-                          color: PdfColor.fromHex('#475569'),
-                        ),
-                      ),
-                      if (circle.category != null) ...[
+                      if (circle.formattedLocation.isNotEmpty) ...[
                         pw.Text(
-                          ' | ',
+                          circle.formattedLocation,
                           style: pw.TextStyle(
-                            fontSize: 13,
-                            color: PdfColor.fromHex('#94A3B8'),
+                            fontSize: 12,
+                            color: PdfColor.fromHex('#475569'),
+                            fontWeight: pw.FontWeight.bold,
                           ),
                         ),
+                      ],
+                      if (circle.category != null &&
+                          circle.category!.isNotEmpty) ...[
+                        if (circle.formattedLocation.isNotEmpty)
+                          pw.Text(
+                            '  |  ',
+                            style: pw.TextStyle(
+                              fontSize: 12,
+                              color: PdfColor.fromHex('#94A3B8'),
+                            ),
+                          ),
                         pw.Text(
                           circle.category!,
                           style: pw.TextStyle(
-                            fontSize: 13,
-                            color: PdfColor.fromHex('#475569'),
+                            fontSize: 12,
+                            color: PdfColor.fromHex('#1D4ED8'),
+                            fontWeight: pw.FontWeight.bold,
                           ),
                         ),
                       ],
                     ],
                   ),
+                  pw.SizedBox(height: 10),
+                  // Metadata Badges (Rank, Meeting Frequency & Mode)
+                  pw.Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      if (circle.rank != null && circle.rank!.isNotEmpty)
+                        _buildMetaBadge(
+                          'RANK',
+                          circle.rank!,
+                          PdfColor.fromHex('#FEF3C7'),
+                          PdfColor.fromHex('#92400E'),
+                        ),
+                      _buildMetaBadge(
+                        'FREQUENCY',
+                        circle.meetingFrequency,
+                        PdfColor.fromHex('#F1F5F9'),
+                        PdfColor.fromHex('#334155'),
+                      ),
+                      _buildMetaBadge(
+                        'MODE',
+                        circle.meetingMode,
+                        PdfColor.fromHex('#F1F5F9'),
+                        PdfColor.fromHex('#334155'),
+                      ),
+                      _buildMetaBadge(
+                        'TOTAL PEERS',
+                        '$totalPeersCount Peers',
+                        PdfColor.fromHex('#EFF6FF'),
+                        PdfColor.fromHex('#1E3A8A'),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
-            pw.SizedBox(height: 24),
+            pw.SizedBox(height: 14),
 
-            // 2. Leaders
+            // About Circle Section
+            if (circle.description != null &&
+                circle.description!.trim().isNotEmpty) ...[
+              pw.Container(
+                width: double.infinity,
+                padding: const pw.EdgeInsets.all(12),
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromHex('#F8FAFC'),
+                  borderRadius: const pw.BorderRadius.all(
+                    pw.Radius.circular(8),
+                  ),
+                  border: pw.Border.all(
+                    color: PdfColor.fromHex('#E2E8F0'),
+                    width: 1,
+                  ),
+                ),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      'ABOUT CIRCLE',
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColor.fromHex('#1E3A8A'),
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    pw.SizedBox(height: 4),
+                    pw.Text(
+                      circle.description!.trim(),
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        color: PdfColor.fromHex('#334155'),
+                        lineSpacing: 2.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              pw.SizedBox(height: 14),
+            ],
+
+            // Focus Areas / Sectors Tags
+            if (circle.focusAreas.isNotEmpty) ...[
+              pw.Container(
+                width: double.infinity,
+                padding: const pw.EdgeInsets.all(10),
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromHex('#FAFAFA'),
+                  borderRadius: const pw.BorderRadius.all(
+                    pw.Radius.circular(8),
+                  ),
+                  border: pw.Border.all(
+                    color: PdfColor.fromHex('#E5E7EB'),
+                    width: 1,
+                  ),
+                ),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      'FOCUS AREAS & SECTORS',
+                      style: pw.TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColor.fromHex('#4B5563'),
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    pw.SizedBox(height: 6),
+                    pw.Wrap(
+                      spacing: 5,
+                      runSpacing: 5,
+                      children: circle.focusAreas.map((tag) {
+                        return pw.Container(
+                          padding: const pw.EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
+                          ),
+                          decoration: pw.BoxDecoration(
+                            color: PdfColors.white,
+                            borderRadius: const pw.BorderRadius.all(
+                              pw.Radius.circular(4),
+                            ),
+                            border: pw.Border.all(
+                              color: PdfColor.fromHex('#CBD5E1'),
+                              width: 0.75,
+                            ),
+                          ),
+                          child: pw.Text(
+                            tag,
+                            style: pw.TextStyle(
+                              fontSize: 8.5,
+                              fontWeight: pw.FontWeight.bold,
+                              color: PdfColor.fromHex('#1E293B'),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
+              ),
+              pw.SizedBox(height: 16),
+            ],
+
+            // 2. Leadership Section
             if (clData.isNotEmpty && rlData.isNotEmpty) ...[
-              // Both present: Side by side matching
               pw.Row(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   pw.Expanded(
-                    child: pw.Text(
+                    child: _buildSectionHeader(
                       'CIRCLE LEADERS',
-                      style: pw.TextStyle(
-                        fontSize: 14,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColor.fromHex('#1E3A8A'),
-                      ),
+                      '(${clData.length})',
                     ),
                   ),
                   pw.SizedBox(width: 12),
                   pw.Expanded(
-                    child: pw.Text(
+                    child: _buildSectionHeader(
                       'REGIONAL LEADERS',
-                      style: pw.TextStyle(
-                        fontSize: 14,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColor.fromHex('#1E3A8A'),
-                      ),
+                      '(${rlData.length})',
                     ),
                   ),
                 ],
               ),
-              pw.SizedBox(height: 12),
+              pw.SizedBox(height: 10),
               for (int i = 0; i < max(clData.length, rlData.length); i++) ...[
                 pw.Row(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -370,73 +721,242 @@ class CircleDirectoryPdfGenerator {
                 pw.SizedBox(height: 12),
               ],
             ] else if (clData.isNotEmpty) ...[
-              // Only Circle Leaders
-              pw.Text(
-                'CIRCLE LEADERS',
-                style: pw.TextStyle(
-                  fontSize: 14,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColor.fromHex('#1E3A8A'),
-                ),
-              ),
-              pw.SizedBox(height: 12),
+              _buildSectionHeader('CIRCLE LEADERS', '(${clData.length})'),
+              pw.SizedBox(height: 10),
               ...buildGridRows(clData),
             ] else if (rlData.isNotEmpty) ...[
-              // Only Regional Leaders
-              pw.Text(
-                'REGIONAL LEADERS',
-                style: pw.TextStyle(
-                  fontSize: 14,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColor.fromHex('#1E3A8A'),
-                ),
-              ),
-              pw.SizedBox(height: 12),
+              _buildSectionHeader('REGIONAL LEADERS', '(${rlData.length})'),
+              pw.SizedBox(height: 10),
               ...buildGridRows(rlData),
             ],
 
             if (clData.isNotEmpty || rlData.isNotEmpty) pw.SizedBox(height: 12),
 
-            // 3. Peers Rows
+            // 3. All Peers Directory
             if (peerCardDataList.isNotEmpty) ...[
-              pw.Text(
+              _buildSectionHeader(
                 'ALL PEERS',
-                style: pw.TextStyle(
-                  fontSize: 14,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColor.fromHex('#1E3A8A'),
-                ),
+                '(${peerCardDataList.length} Peers)',
               ),
-              pw.SizedBox(height: 12),
+              pw.SizedBox(height: 10),
               ...buildGridRows(peerCardDataList),
             ],
 
-            // Footer Info
-            pw.SizedBox(height: 20),
+            pw.SizedBox(height: 18),
+
+            // 4. Circle Activity & Community Impact Summary Section (After Peers)
             pw.Container(
-              padding: const pw.EdgeInsets.all(12),
+              padding: const pw.EdgeInsets.all(16),
               decoration: pw.BoxDecoration(
                 color: PdfColor.fromHex('#F8FAFC'),
-                borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
-                border: pw.Border.all(color: PdfColor.fromHex('#E2E8F0')),
+                borderRadius: const pw.BorderRadius.all(
+                  pw.Radius.circular(12),
+                ),
+                border: pw.Border.all(
+                  color: PdfColor.fromHex('#CBD5E1'),
+                  width: 1.2,
+                ),
               ),
-              child: pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Text(
-                    'Total Peers:',
-                    style: pw.TextStyle(
-                      fontSize: 12,
-                      fontWeight: pw.FontWeight.bold,
-                      color: PdfColor.fromHex('#334155'),
-                    ),
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: pw.CrossAxisAlignment.center,
+                    children: [
+                      pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text(
+                            'CIRCLE ACTIVITY & COMMUNITY IMPACT',
+                            style: pw.TextStyle(
+                              fontSize: 13,
+                              fontWeight: pw.FontWeight.bold,
+                              color: PdfColor.fromHex('#1E3A8A'),
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                          pw.SizedBox(height: 2),
+                          pw.Text(
+                            'Total combined contributions & collaboration activities of all peers in this circle:',
+                            style: pw.TextStyle(
+                              fontSize: 9.5,
+                              color: PdfColor.fromHex('#64748B'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      pw.Container(
+                        padding: const pw.EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: pw.BoxDecoration(
+                          gradient: const pw.LinearGradient(
+                            colors: [
+                              PdfColor(0.114, 0.306, 0.847),
+                              PdfColor(0.882, 0.114, 0.282),
+                            ],
+                          ),
+                          borderRadius: const pw.BorderRadius.all(
+                            pw.Radius.circular(6),
+                          ),
+                        ),
+                        child: pw.Text(
+                          'COMMUNITY STATS',
+                          style: pw.TextStyle(
+                            fontSize: 8.5,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColors.white,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  pw.Text(
-                    '${filteredPeers.length}',
-                    style: pw.TextStyle(
-                      fontSize: 14,
-                      fontWeight: pw.FontWeight.bold,
-                      color: PdfColor.fromHex('#1E3A8A'),
+                  pw.SizedBox(height: 14),
+
+                  // 3-Column Metric Cards Grid
+                  pw.Row(
+                    children: [
+                      pw.Expanded(
+                        child: _buildMetricCard(
+                          'P2P MEETINGS',
+                          '$totalP2pMeetings',
+                          '1-on-1 Peer Meetings',
+                          PdfColor.fromHex('#EFF6FF'),
+                          PdfColor.fromHex('#1D4ED8'),
+                        ),
+                      ),
+                      pw.SizedBox(width: 8),
+                      pw.Expanded(
+                        child: _buildMetricCard(
+                          'BUSINESS DEALS',
+                          '$totalBusinessDeals',
+                          'Deals & Business Given',
+                          PdfColor.fromHex('#ECFDF5'),
+                          PdfColor.fromHex('#059669'),
+                        ),
+                      ),
+                      pw.SizedBox(width: 8),
+                      pw.Expanded(
+                        child: _buildMetricCard(
+                          'TESTIMONIALS',
+                          '$totalTestimonials',
+                          'Testimonials Given',
+                          PdfColor.fromHex('#FFFBEB'),
+                          PdfColor.fromHex('#D97706'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  pw.SizedBox(height: 8),
+
+                  pw.Row(
+                    children: [
+                      pw.Expanded(
+                        child: _buildMetricCard(
+                          'COLLABORATIONS',
+                          '$totalCollaborations',
+                          'Projects & Ventures',
+                          PdfColor.fromHex('#FAF5FF'),
+                          PdfColor.fromHex('#7E22CE'),
+                        ),
+                      ),
+                      pw.SizedBox(width: 8),
+                      pw.Expanded(
+                        child: _buildMetricCard(
+                          'GET HELP / ASKS',
+                          '$totalGetHelp',
+                          'Help & Requirements',
+                          PdfColor.fromHex('#FFF1F2'),
+                          PdfColor.fromHex('#E11D48'),
+                        ),
+                      ),
+                      pw.SizedBox(width: 8),
+                      pw.Expanded(
+                        child: _buildMetricCard(
+                          'REFERRAL ASKS',
+                          '$totalReferralsAsks',
+                          'Business Referral Asks',
+                          PdfColor.fromHex('#F0FDF4'),
+                          PdfColor.fromHex('#16A34A'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  pw.SizedBox(height: 8),
+
+                  pw.Row(
+                    children: [
+                      pw.Expanded(
+                        child: _buildMetricCard(
+                          'REFERRALS GIVEN',
+                          '$totalReferralsGiven',
+                          'Referrals Connected',
+                          PdfColor.fromHex('#EFF6FF'),
+                          PdfColor.fromHex('#2563EB'),
+                        ),
+                      ),
+                      pw.SizedBox(width: 8),
+                      pw.Expanded(
+                        child: _buildMetricCard(
+                          'BADGES EARNED',
+                          '$totalBadges',
+                          'Milestones & Badges',
+                          PdfColor.fromHex('#FEF3C7'),
+                          PdfColor.fromHex('#B45309'),
+                        ),
+                      ),
+                      pw.SizedBox(width: 8),
+                      pw.Expanded(
+                        child: _buildMetricCard(
+                          'LIVES IMPACTED',
+                          '$totalLifeImpacted',
+                          'Peers & Communities',
+                          PdfColor.fromHex('#F1F5F9'),
+                          PdfColor.fromHex('#0F172A'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  pw.SizedBox(height: 12),
+
+                  // Bottom Summary Banner
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: pw.BoxDecoration(
+                      color: PdfColors.white,
+                      borderRadius: const pw.BorderRadius.all(
+                        pw.Radius.circular(6),
+                      ),
+                      border: pw.Border.all(
+                        color: PdfColor.fromHex('#E2E8F0'),
+                      ),
+                    ),
+                    child: pw.Row(
+                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                      children: [
+                        pw.Text(
+                          'Total Active Peers: $totalPeersCount Peers',
+                          style: pw.TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColor.fromHex('#334155'),
+                          ),
+                        ),
+                        pw.Text(
+                          'Peers Global Unity · Community of Collaboration',
+                          style: pw.TextStyle(
+                            fontSize: 9.5,
+                            fontStyle: pw.FontStyle.italic,
+                            color: PdfColor.fromHex('#64748B'),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -487,6 +1007,128 @@ class CircleDirectoryPdfGenerator {
     newDocument.dispose();
 
     return Uint8List.fromList(mergedBytes);
+  }
+
+  static pw.Widget _buildSectionHeader(String title, String countLabel) {
+    return pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.center,
+      children: [
+        pw.Text(
+          title,
+          style: pw.TextStyle(
+            fontSize: 13,
+            fontWeight: pw.FontWeight.bold,
+            color: PdfColor.fromHex('#1E3A8A'),
+            letterSpacing: 0.6,
+          ),
+        ),
+        if (countLabel.isNotEmpty) ...[
+          pw.SizedBox(width: 6),
+          pw.Text(
+            countLabel,
+            style: pw.TextStyle(
+              fontSize: 11,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColor.fromHex('#64748B'),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  static pw.Widget _buildMetaBadge(
+    String label,
+    String value,
+    PdfColor bgColor,
+    PdfColor textColor,
+  ) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+      decoration: pw.BoxDecoration(
+        color: bgColor,
+        borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+        border: pw.Border.all(
+          color: textColor.isLight ? PdfColor.fromHex('#CBD5E1') : textColor,
+          width: 0.6,
+        ),
+      ),
+      child: pw.Row(
+        mainAxisSize: pw.MainAxisSize.min,
+        children: [
+          pw.Text(
+            '$label: ',
+            style: pw.TextStyle(
+              fontSize: 8.5,
+              fontWeight: pw.FontWeight.bold,
+              color: textColor,
+            ),
+          ),
+          pw.Text(
+            value,
+            style: pw.TextStyle(
+              fontSize: 8.5,
+              fontWeight: pw.FontWeight.bold,
+              color: textColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static pw.Widget _buildMetricCard(
+    String label,
+    String count,
+    String subtitle,
+    PdfColor bgColor,
+    PdfColor accentColor,
+  ) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: pw.BoxDecoration(
+        color: bgColor,
+        borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8)),
+        border: pw.Border.all(
+          color: PdfColor.fromHex('#E2E8F0'),
+          width: 1,
+        ),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        mainAxisAlignment: pw.MainAxisAlignment.center,
+        children: [
+          pw.Text(
+            count,
+            style: pw.TextStyle(
+              fontSize: 16,
+              fontWeight: pw.FontWeight.bold,
+              color: accentColor,
+            ),
+          ),
+          pw.SizedBox(height: 2),
+          pw.Text(
+            label,
+            style: pw.TextStyle(
+              fontSize: 8.5,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColor.fromHex('#1E293B'),
+              letterSpacing: 0.3,
+            ),
+            maxLines: 1,
+          ),
+          pw.SizedBox(height: 1),
+          pw.Text(
+            subtitle,
+            style: pw.TextStyle(
+              fontSize: 7.5,
+              color: PdfColor.fromHex('#64748B'),
+            ),
+            maxLines: 1,
+          ),
+        ],
+      ),
+    );
   }
 
   static pw.Widget _buildAvatarInitial(String initial) {
@@ -542,7 +1184,7 @@ class CircleDirectoryPdfGenerator {
     }
     final designationCompany = designationCompanyParts.join(' · ');
 
-    return pw.Container(
+    final cardContent = pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: pw.BoxDecoration(
         color: PdfColors.white,
@@ -552,8 +1194,14 @@ class CircleDirectoryPdfGenerator {
       child: pw.Row(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          // Avatar
-          avatarWidget,
+          // Avatar (Clickable link)
+          if (data.deepLinkUrl != null && data.deepLinkUrl!.isNotEmpty)
+            pw.UrlLink(
+              destination: data.deepLinkUrl!,
+              child: avatarWidget,
+            )
+          else
+            avatarWidget,
           pw.SizedBox(width: 10),
           // Details
           pw.Expanded(
@@ -563,6 +1211,7 @@ class CircleDirectoryPdfGenerator {
                 // Circle Role (e.g. Chair Business Growth Committee) - ONLY IF LEADER
                 if (data.circleRole.isNotEmpty &&
                     data.circleRole.toLowerCase() != 'member' &&
+                    data.circleRole.toLowerCase() != 'peer' &&
                     data.circleRole.toLowerCase() != 'none') ...[
                   pw.Text(
                     data.circleRole,
@@ -583,7 +1232,7 @@ class CircleDirectoryPdfGenerator {
                       child: pw.Text(
                         data.name.toUpperCase(),
                         style: pw.TextStyle(
-                          fontSize: 12,
+                          fontSize: 11.5,
                           fontWeight: pw.FontWeight.bold,
                           color: PdfColor.fromHex('#0F172A'),
                         ),
@@ -646,7 +1295,7 @@ class CircleDirectoryPdfGenerator {
                       fontSize: 9.5,
                       color: PdfColor.fromHex('#64748B'),
                     ),
-                    maxLines: 1,
+                    maxLines: 2,
                   ),
                 ],
                 // Category Tag (Gradient Text)
@@ -663,5 +1312,14 @@ class CircleDirectoryPdfGenerator {
         ],
       ),
     );
+
+    if (data.deepLinkUrl != null && data.deepLinkUrl!.isNotEmpty) {
+      return pw.UrlLink(
+        destination: data.deepLinkUrl!,
+        child: cardContent,
+      );
+    }
+
+    return cardContent;
   }
 }

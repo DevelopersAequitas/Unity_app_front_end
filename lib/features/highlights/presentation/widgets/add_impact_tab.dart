@@ -41,6 +41,7 @@ class _AddImpactTabState extends State<AddImpactTab> {
       context,
       title: 'Select Peer for Life Impact',
       selectedPeerId: _selectedPeer?.id,
+      actionName: 'record life impact with',
     );
     if (peer != null && mounted) {
       setState(() => _selectedPeer = peer);
