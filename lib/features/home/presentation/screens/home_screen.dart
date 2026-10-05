@@ -9,8 +9,6 @@ import '../../../peers/presentation/bloc/peers_state.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_event.dart';
 import '../../../profile/presentation/bloc/profile_state.dart';
-import '../../../profile/presentation/bloc/profile_posts_bloc.dart';
-import '../../../profile/presentation/bloc/profile_posts_event.dart';
 import '../../../circles/presentation/bloc/circles_bloc.dart';
 import '../../../circles/presentation/bloc/circles_event.dart';
 import '../../../circles/presentation/bloc/circles_state.dart';
@@ -42,6 +40,7 @@ import '../widgets/home_quick_actions.dart';
 import '../widgets/home_skeleton_loader.dart';
 import '../widgets/home_timeline_header.dart';
 import '../widgets/timeline_card.dart';
+import '../utils/timeline_post_sync_helper.dart';
 import '../../../asks/presentation/widgets/home_ask_flows_section.dart';
 import '../../../asks/presentation/widgets/ask_flow_selection_overlay.dart';
 import '../../../asks/presentation/bloc/ask_flows_bloc.dart';
@@ -686,46 +685,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                   );
                                 }
                               },
-                              onLikeTap: () {
-                                final currentLiked = item.isLikedByMe;
-                                final newLiked = !currentLiked;
-                                final newCount =
-                                    (item.likesCount + (newLiked ? 1 : -1))
-                                        .clamp(0, 9999999);
-                                context.read<HomeBloc>().add(
-                                  HomePostLikeToggled(
-                                    postId: item.id,
-                                    isCurrentlyLiked: currentLiked,
+                              onLikeTap: () =>
+                                  TimelinePostSyncHelper.toggleLike(
+                                    context,
+                                    item,
                                   ),
-                                );
-                                try {
-                                  context.read<ProfilePostsBloc>().add(
-                                    ProfilePostLikeSyncRequested(
-                                      postId: item.id,
-                                      isLiked: newLiked,
-                                      likesCount: newCount,
-                                    ),
-                                  );
-                                } catch (_) {}
-                              },
-                              onSaveTap: () {
-                                final currentSaved = item.isSaved;
-                                final newSaved = !currentSaved;
-                                context.read<HomeBloc>().add(
-                                  HomePostSaveToggled(
-                                    postId: item.id,
-                                    isCurrentlySaved: currentSaved,
+                              onSaveTap: () =>
+                                  TimelinePostSyncHelper.toggleSave(
+                                    context,
+                                    item,
                                   ),
-                                );
-                                try {
-                                  context.read<ProfilePostsBloc>().add(
-                                    ProfilePostSaveSyncRequested(
-                                      postId: item.id,
-                                      isSaved: newSaved,
-                                    ),
-                                  );
-                                } catch (_) {}
-                              },
                             ),
                           );
 

@@ -64,6 +64,34 @@ class PeerProfilePostCommentCountIncremented extends PeerProfileEvent {
   List<Object?> get props => [postId];
 }
 
+class PeerProfilePostLikeSyncRequested extends PeerProfileEvent {
+  final String postId;
+  final bool isLiked;
+  final int likesCount;
+
+  const PeerProfilePostLikeSyncRequested({
+    required this.postId,
+    required this.isLiked,
+    required this.likesCount,
+  });
+
+  @override
+  List<Object?> get props => [postId, isLiked, likesCount];
+}
+
+class PeerProfilePostSaveSyncRequested extends PeerProfileEvent {
+  final String postId;
+  final bool isSaved;
+
+  const PeerProfilePostSaveSyncRequested({
+    required this.postId,
+    required this.isSaved,
+  });
+
+  @override
+  List<Object?> get props => [postId, isSaved];
+}
+
 class PeerProfileEventBusUpdateReceived extends PeerProfileEvent {
   final String peerId;
   final bool? isFollowing;

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/profile/domain/entities/profile_entity.dart';
 import '../../../../core/events/peers_event_bus.dart';
+import '../../../home/domain/entities/timeline_item_entity.dart';
 import '../../../home/domain/usecases/toggle_post_like_usecase.dart';
 import '../../../home/domain/usecases/toggle_post_save_usecase.dart';
 import '../../domain/usecases/block_peer_usecase.dart';
@@ -62,6 +63,8 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
     on<PeerProfilePostLikeToggled>(_onPostLikeToggled);
     on<PeerProfilePostSaveToggled>(_onPostSaveToggled);
     on<PeerProfilePostCommentCountIncremented>(_onPostCommentCountIncremented);
+    on<PeerProfilePostLikeSyncRequested>(_onPostLikeSyncRequested);
+    on<PeerProfilePostSaveSyncRequested>(_onPostSaveSyncRequested);
     on<PeerProfileEventBusUpdateReceived>(_onEventBusUpdateReceived);
     on<PeerProfileBlockRequested>(_onBlockPeer);
     on<PeerProfileUnblockRequested>(_onUnblockPeer);
@@ -175,20 +178,6 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
   Future<void> close() {
     _busSubscription?.cancel();
     return super.close();
-  }
-
-
-  void _onPostCommentCountIncremented(
-    PeerProfilePostCommentCountIncremented event,
-    Emitter<PeerProfileState> emit,
-  ) {
-    final updatedPosts = state.posts.map((post) {
-      if (post.id == event.postId) {
-        return post.copyWith(commentsCount: post.commentsCount + 1);
-      }
-      return post;
-    }).toList();
-    emit(state.copyWith(posts: updatedPosts));
   }
 
   Future<void> _onFetch(
@@ -440,13 +429,35 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
     }
   }
 
+  bool _isMatch(TimelineItemEntity post, String targetId) {
+    if (post.id.toString() == targetId) return true;
+    if (post.askData != null) {
+      if (post.askData!['id']?.toString() == targetId) return true;
+      if (post.askData!['post_id']?.toString() == targetId) return true;
+    }
+    return false;
+  }
+
+  void _onPostCommentCountIncremented(
+    PeerProfilePostCommentCountIncremented event,
+    Emitter<PeerProfileState> emit,
+  ) {
+    final targetId = event.postId.toString();
+    final updatedPosts = state.posts.map((p) {
+      if (!_isMatch(p, targetId)) return p;
+      return p.copyWith(commentsCount: p.commentsCount + 1);
+    }).toList();
+    emit(state.copyWith(posts: updatedPosts));
+  }
+
   Future<void> _onPostLikeToggled(
     PeerProfilePostLikeToggled event,
     Emitter<PeerProfileState> emit,
   ) async {
+    final targetId = event.postId.toString();
     bool wasLiked = false;
     final updatedPosts = state.posts.map((post) {
-      if (post.id == event.postId) {
+      if (_isMatch(post, targetId)) {
         wasLiked = post.isLikedByMe;
         final newIsLiked = !post.isLikedByMe;
         final newCount = newIsLiked
@@ -464,7 +475,7 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
       } catch (_) {
         // Revert on error
         final reverted = state.posts.map((post) {
-          if (post.id == event.postId) {
+          if (_isMatch(post, targetId)) {
             final prevCount = wasLiked
                 ? post.likesCount + 1
                 : (post.likesCount > 0 ? post.likesCount - 1 : 0);
@@ -481,9 +492,10 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
     PeerProfilePostSaveToggled event,
     Emitter<PeerProfileState> emit,
   ) async {
+    final targetId = event.postId.toString();
     bool wasSaved = false;
     final updatedPosts = state.posts.map((post) {
-      if (post.id == event.postId) {
+      if (_isMatch(post, targetId)) {
         wasSaved = post.isSaved;
         final newIsSaved = !post.isSaved;
         final newCount = newIsSaved
@@ -501,7 +513,7 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
       } catch (_) {
         // Revert on error
         final reverted = state.posts.map((post) {
-          if (post.id == event.postId) {
+          if (_isMatch(post, targetId)) {
             final prevCount = wasSaved
                 ? post.savesCount + 1
                 : (post.savesCount > 0 ? post.savesCount - 1 : 0);
@@ -512,6 +524,37 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
         emit(state.copyWith(posts: reverted));
       }
     }
+  }
+
+  void _onPostLikeSyncRequested(
+    PeerProfilePostLikeSyncRequested event,
+    Emitter<PeerProfileState> emit,
+  ) {
+    final targetId = event.postId.toString();
+    final updatedPosts = state.posts.map((p) {
+      if (!_isMatch(p, targetId)) return p;
+      return p.copyWith(
+        isLikedByMe: event.isLiked,
+        likesCount: event.likesCount,
+      );
+    }).toList();
+    emit(state.copyWith(posts: updatedPosts));
+  }
+
+  void _onPostSaveSyncRequested(
+    PeerProfilePostSaveSyncRequested event,
+    Emitter<PeerProfileState> emit,
+  ) {
+    final targetId = event.postId.toString();
+    final updatedPosts = state.posts.map((p) {
+      if (!_isMatch(p, targetId)) return p;
+      final isSaved = event.isSaved;
+      return p.copyWith(
+        isSaved: isSaved,
+        savesCount: (p.savesCount + (isSaved ? 1 : -1)).clamp(0, 9999999),
+      );
+    }).toList();
+    emit(state.copyWith(posts: updatedPosts));
   }
 
   Future<void> _onFollowToggle(
