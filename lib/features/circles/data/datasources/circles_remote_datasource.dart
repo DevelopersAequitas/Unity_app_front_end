@@ -9,6 +9,7 @@ import '../models/circle_member_model.dart';
 import '../models/circle_model.dart';
 import '../models/circle_open_category_model.dart';
 import '../models/circle_package_model.dart';
+import '../models/circle_payment_order_model.dart';
 
 abstract class CirclesRemoteDataSource {
   Future<List<CircleModel>> getMyCircles();
@@ -32,6 +33,7 @@ abstract class CirclesRemoteDataSource {
     String circleId,
   );
   Future<CircleJoinRequestModel> submitJoinRequest({
+    String? circleId,
     required String reason,
     dynamic categoryId,
     dynamic level4CategoryId,
@@ -41,10 +43,14 @@ abstract class CirclesRemoteDataSource {
   Future<List<CircleJoinRequestModel>> getMyJoinRequests();
   Future<CircleJoinRequestModel> getCircleJoinRequestStatus(String requestId);
   Future<bool> cancelCircleJoinRequest(String requestId);
+  Future<CirclePaymentOrderModel> createCircleJoinPaymentOrder(String requestId);
   Future<String> getCircleCheckoutUrl(String circleId);
   Future<CircleJoinRequestModel> markCircleJoinRequestPaid(String requestId);
   Future<CircleJoinRequestModel> verifyPaymentCircleJoinRequest(
     String requestId, {
+    String? razorpayPaymentId,
+    String? razorpayOrderId,
+    String? razorpaySignature,
     String? hostedPageId,
   });
   Future<bool> leaveCircle(String circleId);
@@ -411,6 +417,7 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
 
   @override
   Future<CircleJoinRequestModel> submitJoinRequest({
+    String? circleId,
     required String reason,
     dynamic categoryId,
     dynamic level4CategoryId,
@@ -428,8 +435,23 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
     }
 
     final body = <String, dynamic>{
+      'reason': reason,
       'reason_for_joining': reason,
     };
+
+    final cleanCircleId = circleId?.trim();
+    final isCircleIdUuid = cleanCircleId != null &&
+        cleanCircleId.isNotEmpty &&
+        RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
+            .hasMatch(cleanCircleId);
+
+    if (isCircleIdUuid) {
+      body['circle_id'] = cleanCircleId;
+    } else if (parsedCatId == null &&
+        cleanCircleId != null &&
+        cleanCircleId.isNotEmpty) {
+      parsedCatId = int.tryParse(cleanCircleId) ?? cleanCircleId;
+    }
 
     if (parsedCatId != null) {
       body['category_id'] = parsedCatId;
@@ -443,6 +465,7 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
       body['is_other_category'] = true;
       if (customCategoryName != null && customCategoryName.trim().isNotEmpty) {
         body['other_category_name'] = customCategoryName.trim();
+        body['custom_category_name'] = customCategoryName.trim();
       }
     }
 
@@ -588,28 +611,79 @@ class CirclesRemoteDataSourceImpl implements CirclesRemoteDataSource {
   }
 
   @override
-  Future<CircleJoinRequestModel> verifyPaymentCircleJoinRequest(
-    String requestId, {
-    String? hostedPageId,
-  }) async {
-    final Map<String, dynamic> body = {};
-    if (hostedPageId != null && hostedPageId.isNotEmpty) {
-      body['hostedpage_id'] = hostedPageId;
-    }
+  Future<CirclePaymentOrderModel> createCircleJoinPaymentOrder(
+    String requestId,
+  ) async {
     final response = await dioClient.dio.post(
-      ApiEndpoints.verifyPaymentCircleJoinRequest(requestId),
-      data: body,
+      ApiEndpoints.circleJoinRequestPaymentOrder(requestId),
+      data: <String, dynamic>{},
     );
     final data = response.data;
     if (data is Map<String, dynamic>) {
-      final paymentConfirmed = data['payment_confirmed'] == true;
-      final rawJson =
-          data['data'] is Map<String, dynamic> ? data['data'] : data;
-      final Map<String, dynamic> json = Map<String, dynamic>.from(rawJson as Map);
-      if (!json.containsKey('payment_confirmed')) {
-        json['payment_confirmed'] = paymentConfirmed;
+      final json = data['data'] is Map<String, dynamic>
+          ? data['data'] as Map<String, dynamic>
+          : data;
+      return CirclePaymentOrderModel.fromJson(json);
+    }
+    throw Exception('Failed to create circle join payment order');
+  }
+
+  @override
+  Future<CircleJoinRequestModel> verifyPaymentCircleJoinRequest(
+    String requestId, {
+    String? razorpayPaymentId,
+    String? razorpayOrderId,
+    String? razorpaySignature,
+    String? hostedPageId,
+  }) async {
+    final Map<String, dynamic> body = {};
+    if (razorpayPaymentId != null && razorpayPaymentId.isNotEmpty) {
+      body['razorpay_payment_id'] = razorpayPaymentId;
+    }
+    if (razorpayOrderId != null && razorpayOrderId.isNotEmpty) {
+      body['razorpay_order_id'] = razorpayOrderId;
+    }
+    if (razorpaySignature != null && razorpaySignature.isNotEmpty) {
+      body['razorpay_signature'] = razorpaySignature;
+    }
+    if (hostedPageId != null && hostedPageId.isNotEmpty) {
+      body['hostedpage_id'] = hostedPageId;
+    }
+
+    try {
+      final response = await dioClient.dio.post(
+        ApiEndpoints.verifyPaymentCircleJoinRequest(requestId),
+        data: body,
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic>) {
+        final paymentConfirmed = data['payment_confirmed'] == true;
+        final rawJson =
+            data['data'] is Map<String, dynamic> ? data['data'] : data;
+        final Map<String, dynamic> json =
+            Map<String, dynamic>.from(rawJson as Map);
+        if (!json.containsKey('payment_confirmed')) {
+          json['payment_confirmed'] = paymentConfirmed;
+        }
+        return CircleJoinRequestModel.fromJson(json);
       }
-      return CircleJoinRequestModel.fromJson(json);
+    } catch (_) {
+      try {
+        final responseAlt = await dioClient.dio.post(
+          ApiEndpoints.verifyPaymentCircleJoinRequestAlt(requestId),
+          data: body,
+        );
+        final dataAlt = responseAlt.data;
+        if (dataAlt is Map<String, dynamic>) {
+          final rawJson = dataAlt['data'] is Map<String, dynamic>
+              ? dataAlt['data']
+              : dataAlt;
+          return CircleJoinRequestModel.fromJson(
+              Map<String, dynamic>.from(rawJson as Map));
+        }
+      } catch (_) {
+        rethrow;
+      }
     }
     throw Exception('Failed to verify circle payment');
   }

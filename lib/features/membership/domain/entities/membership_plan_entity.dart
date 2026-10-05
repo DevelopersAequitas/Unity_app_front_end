@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 class MembershipPlanEntity extends Equatable {
+  final String id;
   final String planCode;
   final String name;
   final double price;
@@ -14,6 +15,7 @@ class MembershipPlanEntity extends Equatable {
   final List<String> features;
 
   const MembershipPlanEntity({
+    String? id,
     required this.planCode,
     required this.name,
     required this.price,
@@ -25,7 +27,7 @@ class MembershipPlanEntity extends Equatable {
     required this.tier,
     this.isPopular = false,
     this.features = const [],
-  });
+  }) : id = id ?? planCode;
 
   String get durationLabel {
     final lower = name.toLowerCase();
@@ -121,6 +123,7 @@ class MembershipPlanEntity extends Equatable {
 
   @override
   List<Object?> get props => [
+    id,
     planCode,
     name,
     price,

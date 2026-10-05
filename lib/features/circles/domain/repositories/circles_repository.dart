@@ -8,6 +8,8 @@ import '../entities/circle_open_category_entity.dart';
 import '../entities/circle_package_entity.dart';
 import '../entities/circle_subcategories_result.dart';
 
+import '../entities/circle_payment_order_entity.dart';
+
 abstract class CirclesRepository {
   Future<List<CircleEntity>> getMyCircles();
   Future<List<CircleEntity>> getJoinedCircles();
@@ -26,6 +28,7 @@ abstract class CirclesRepository {
   Future<List<CircleOpenCategoryEntity>> getCircleOpenCategories(String circleId);
   Future<List<CircleClosedCategoryEntity>> getCircleClosedCategories(String circleId);
   Future<CircleJoinRequestEntity> submitJoinRequest({
+    String? circleId,
     required String reason,
     dynamic categoryId,
     dynamic level4CategoryId,
@@ -35,10 +38,14 @@ abstract class CirclesRepository {
   Future<List<CircleJoinRequestEntity>> getMyJoinRequests();
   Future<CircleJoinRequestEntity> getCircleJoinRequestStatus(String requestId);
   Future<bool> cancelCircleJoinRequest(String requestId);
+  Future<CirclePaymentOrderEntity> createCircleJoinPaymentOrder(String requestId);
   Future<String> getCircleCheckoutUrl(String circleId);
   Future<CircleJoinRequestEntity> markCircleJoinRequestPaid(String requestId);
   Future<CircleJoinRequestEntity> verifyPaymentCircleJoinRequest(
     String requestId, {
+    String? razorpayPaymentId,
+    String? razorpayOrderId,
+    String? razorpaySignature,
     String? hostedPageId,
   });
   Future<bool> leaveCircle(String circleId);

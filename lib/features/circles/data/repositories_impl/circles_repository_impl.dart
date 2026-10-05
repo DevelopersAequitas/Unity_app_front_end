@@ -6,6 +6,7 @@ import '../../domain/entities/circle_leader_entity.dart';
 import '../../domain/entities/circle_member_entity.dart';
 import '../../domain/entities/circle_open_category_entity.dart';
 import '../../domain/entities/circle_package_entity.dart';
+import '../../domain/entities/circle_payment_order_entity.dart';
 import '../../domain/entities/circle_subcategories_result.dart';
 import '../../domain/repositories/circles_repository.dart';
 import '../datasources/circles_local_datasource.dart';
@@ -110,6 +111,7 @@ class CirclesRepositoryImpl implements CirclesRepository {
 
   @override
   Future<CircleJoinRequestEntity> submitJoinRequest({
+    String? circleId,
     required String reason,
     dynamic categoryId,
     dynamic level4CategoryId,
@@ -117,6 +119,7 @@ class CirclesRepositoryImpl implements CirclesRepository {
     String? customCategoryName,
   }) async {
     return await remoteDataSource.submitJoinRequest(
+      circleId: circleId,
       reason: reason,
       categoryId: categoryId,
       level4CategoryId: level4CategoryId,
@@ -141,6 +144,13 @@ class CirclesRepositoryImpl implements CirclesRepository {
   }
 
   @override
+  Future<CirclePaymentOrderEntity> createCircleJoinPaymentOrder(
+    String requestId,
+  ) async {
+    return await remoteDataSource.createCircleJoinPaymentOrder(requestId);
+  }
+
+  @override
   Future<String> getCircleCheckoutUrl(String circleId) async {
     return await remoteDataSource.getCircleCheckoutUrl(circleId);
   }
@@ -155,10 +165,16 @@ class CirclesRepositoryImpl implements CirclesRepository {
   @override
   Future<CircleJoinRequestEntity> verifyPaymentCircleJoinRequest(
     String requestId, {
+    String? razorpayPaymentId,
+    String? razorpayOrderId,
+    String? razorpaySignature,
     String? hostedPageId,
   }) async {
     return await remoteDataSource.verifyPaymentCircleJoinRequest(
       requestId,
+      razorpayPaymentId: razorpayPaymentId,
+      razorpayOrderId: razorpayOrderId,
+      razorpaySignature: razorpaySignature,
       hostedPageId: hostedPageId,
     );
   }

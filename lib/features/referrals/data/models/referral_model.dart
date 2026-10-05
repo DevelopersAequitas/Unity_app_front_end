@@ -76,8 +76,8 @@ class ReferralModel extends ReferralEntity {
         toUserId ??= otherUserId;
       } else if (toUserId != null && toUserId != otherUserId) {
         fromUserId ??= otherUserId;
-      } else if (toUserId == null) {
-        toUserId = otherUserId;
+      } else {
+        toUserId ??= otherUserId;
       }
     }
 

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import '../../domain/entities/circle_join_request_entity.dart';
+import '../../domain/entities/circle_payment_order_entity.dart';
 
 enum CircleJoinRequestStatusStateStatus {
   initial,
@@ -13,6 +14,7 @@ enum CircleJoinRequestStatusStateStatus {
 class CircleJoinRequestStatusState extends Equatable {
   final CircleJoinRequestStatusStateStatus status;
   final CircleJoinRequestEntity? request;
+  final CirclePaymentOrderEntity? paymentOrder;
   final bool isGeneratingCheckout;
   final String? paymentLaunchUrl;
   final String? errorMessage;
@@ -20,6 +22,7 @@ class CircleJoinRequestStatusState extends Equatable {
   const CircleJoinRequestStatusState({
     this.status = CircleJoinRequestStatusStateStatus.initial,
     this.request,
+    this.paymentOrder,
     this.isGeneratingCheckout = false,
     this.paymentLaunchUrl,
     this.errorMessage,
@@ -28,6 +31,8 @@ class CircleJoinRequestStatusState extends Equatable {
   CircleJoinRequestStatusState copyWith({
     CircleJoinRequestStatusStateStatus? status,
     CircleJoinRequestEntity? request,
+    CirclePaymentOrderEntity? paymentOrder,
+    bool clearPaymentOrder = false,
     bool? isGeneratingCheckout,
     String? paymentLaunchUrl,
     bool clearPaymentLaunchUrl = false,
@@ -36,6 +41,7 @@ class CircleJoinRequestStatusState extends Equatable {
     return CircleJoinRequestStatusState(
       status: status ?? this.status,
       request: request ?? this.request,
+      paymentOrder: clearPaymentOrder ? null : (paymentOrder ?? this.paymentOrder),
       isGeneratingCheckout: isGeneratingCheckout ?? this.isGeneratingCheckout,
       paymentLaunchUrl: clearPaymentLaunchUrl
           ? null
@@ -48,8 +54,10 @@ class CircleJoinRequestStatusState extends Equatable {
   List<Object?> get props => [
         status,
         request,
+        paymentOrder,
         isGeneratingCheckout,
         paymentLaunchUrl,
         errorMessage,
       ];
 }
+

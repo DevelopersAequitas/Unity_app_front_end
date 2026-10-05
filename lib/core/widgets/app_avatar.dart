@@ -113,12 +113,10 @@ class AppAvatar extends StatelessWidget {
 
     final gradient = getGradientForName(name);
 
-    final avatarBorder = isPro
-        ? Border.all(color: const Color(0xFFF59E0B), width: 1.6)
-        : Border.all(
-            color: AppColor.white.withValues(alpha: 0.9),
-            width: 1.2,
-          );
+    final avatarBorder = Border.all(
+      color: AppColor.white.withValues(alpha: 0.9),
+      width: 1.2,
+    );
 
     final avatarImage = Container(
       width: size,

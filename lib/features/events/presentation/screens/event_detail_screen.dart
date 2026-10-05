@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/events/domain/entities/event_registration_entity.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/razorpay_service.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
@@ -90,6 +91,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   @override
   void dispose() {
     _realtimePollTimer?.cancel();
+    RazorpayService.instance.clear();
     super.dispose();
   }
 
@@ -376,6 +378,48 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   Future<void> _handlePayment(EventDetailState state, EventEntity currentEvent) async {
+    final regId = state.registration?.registrationId ?? currentEvent.userRegistration?.registrationId ?? '';
+    final rzPayload = state.registration?.razorpayPayload;
+
+    if (rzPayload != null && rzPayload['key'] != null && rzPayload['order_id'] != null) {
+      final key = rzPayload['key']?.toString() ?? '';
+      final orderId = rzPayload['order_id']?.toString() ?? '';
+      final amount = rzPayload['amount'] ??
+          ((double.tryParse(currentEvent.ticketPrice ?? '') ?? 0) * 100);
+      final name = rzPayload['name']?.toString() ?? 'Peers Global';
+      final description = rzPayload['description']?.toString() ?? currentEvent.title;
+      final prefill = rzPayload['prefill'] as Map<String, dynamic>? ?? {};
+      final notes = rzPayload['notes'] as Map<String, dynamic>?;
+
+      RazorpayService.instance.openCheckout(
+        key: key,
+        amount: amount,
+        name: name,
+        description: description,
+        orderId: orderId,
+        prefillName: prefill['name']?.toString(),
+        prefillEmail: prefill['email']?.toString(),
+        prefillContact: prefill['contact']?.toString(),
+        notes: notes,
+        onSuccess: (response) {
+          if (!mounted) return;
+          context.read<EventDetailBloc>().add(
+                VerifyEventPaymentEvent(
+                  registrationId: regId,
+                  orderId: response.orderId ?? orderId,
+                  paymentId: response.paymentId ?? '',
+                  signature: response.signature ?? '',
+                ),
+              );
+        },
+        onError: (response) {
+          if (!mounted) return;
+          AppSnackBar.showError(context, 'Payment was not completed. You can retry payment anytime.');
+        },
+      );
+      return;
+    }
+
     final url = state.registration?.paymentUrl ??
         state.registration?.checkoutUrl ??
         currentEvent.userRegistration?.checkoutUrl;
@@ -399,8 +443,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         }
       }
 
-      final regId = state.registration?.registrationId ?? currentEvent.userRegistration?.registrationId;
-      if (regId != null && regId.isNotEmpty && mounted) {
+      if (regId.isNotEmpty && mounted) {
         context.read<EventDetailBloc>().add(
               PollPaymentStatusEvent(regId),
             );

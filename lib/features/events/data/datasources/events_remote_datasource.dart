@@ -32,7 +32,20 @@ abstract class EventsRemoteDataSource {
     String? couponCode,
   });
 
+  Future<EventRegistrationModel> registerVisitorEventAsUser({
+    required String eventId,
+    required String occurrenceId,
+    String? couponCode,
+  });
+
   Future<EventRegistrationModel> checkPaymentStatus(String registrationId);
+
+  Future<EventRegistrationModel> verifyRazorpayPayment({
+    required String registrationId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  });
 
   Future<List<EventRegistrationModel>> getMyEventsWithQr();
 
@@ -524,6 +537,42 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
   }
 
   @override
+  Future<EventRegistrationModel> registerVisitorEventAsUser({
+    required String eventId,
+    required String occurrenceId,
+    String? couponCode,
+  }) async {
+    final effectiveOccurrenceId =
+        await _resolveOccurrenceId(eventId, occurrenceId);
+    final payload = <String, dynamic>{
+      'source': 'app',
+    };
+    if (couponCode != null && couponCode.trim().isNotEmpty) {
+      payload['coupon_code'] = couponCode.trim();
+    }
+
+    final response = await dioClient.dio.post(
+      ApiEndpoints.eventVisitorRegisterAsUser(eventId, effectiveOccurrenceId),
+      data: payload,
+    );
+
+    final data = response.data;
+    if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+      final regData =
+          Map<String, dynamic>.from(data['data'] as Map<String, dynamic>);
+      regData['event_id'] ??= eventId;
+      regData['occurrence_id'] ??= effectiveOccurrenceId;
+      return EventRegistrationModel.fromJson(regData);
+    }
+    final map = data is Map<String, dynamic>
+        ? Map<String, dynamic>.from(data)
+        : <String, dynamic>{};
+    map['event_id'] ??= eventId;
+    map['occurrence_id'] ??= effectiveOccurrenceId;
+    return EventRegistrationModel.fromJson(map);
+  }
+
+  @override
   Future<EventRegistrationModel> checkPaymentStatus(String registrationId) async {
     final response = await dioClient.dio.get(
       ApiEndpoints.eventPaymentStatus(registrationId),
@@ -536,6 +585,36 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
       requestOptions: response.requestOptions,
       error: 'Invalid response format for payment status.',
     );
+  }
+
+  @override
+  Future<EventRegistrationModel> verifyRazorpayPayment({
+    required String registrationId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    final payload = <String, dynamic>{
+      'razorpay_order_id': razorpayOrderId,
+      'razorpay_payment_id': razorpayPaymentId,
+      'razorpay_signature': razorpaySignature,
+    };
+
+    final response = await dioClient.dio.post(
+      ApiEndpoints.eventRazorpayVerify(registrationId),
+      data: payload,
+    );
+
+    final data = response.data;
+    if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+      final regData =
+          Map<String, dynamic>.from(data['data'] as Map<String, dynamic>);
+      return EventRegistrationModel.fromJson(regData);
+    }
+    final map = data is Map<String, dynamic>
+        ? Map<String, dynamic>.from(data)
+        : <String, dynamic>{};
+    return EventRegistrationModel.fromJson(map);
   }
 
   @override

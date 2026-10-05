@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/circle_join_request_entity.dart';
 import '../../domain/usecases/cancel_circle_join_request_usecase.dart';
+import '../../domain/usecases/create_circle_join_payment_order_usecase.dart';
 import '../../domain/usecases/get_circle_checkout_url_usecase.dart';
 import '../../domain/usecases/get_circle_join_request_status_usecase.dart';
 import '../../domain/usecases/get_my_join_requests_usecase.dart';
@@ -17,6 +18,7 @@ class CircleJoinRequestStatusBloc
   final GetCircleCheckoutUrlUseCase? getCircleCheckoutUrlUseCase;
   final MarkCircleJoinRequestPaidUseCase? markCircleJoinRequestPaidUseCase;
   final VerifyCircleJoinPaymentUseCase? verifyCircleJoinPaymentUseCase;
+  final CreateCircleJoinPaymentOrderUseCase? createCircleJoinPaymentOrderUseCase;
 
   CircleJoinRequestStatusBloc({
     required this.getCircleJoinRequestStatusUseCase,
@@ -25,10 +27,12 @@ class CircleJoinRequestStatusBloc
     this.getCircleCheckoutUrlUseCase,
     this.markCircleJoinRequestPaidUseCase,
     this.verifyCircleJoinPaymentUseCase,
+    this.createCircleJoinPaymentOrderUseCase,
   }) : super(const CircleJoinRequestStatusState()) {
     on<CircleJoinRequestStatusFetchRequested>(_onFetchStatus);
     on<CircleJoinRequestCancelRequested>(_onCancelRequest);
     on<CircleJoinRequestPayRequested>(_onPayRequested);
+    on<CircleJoinRequestCreatePaymentOrderRequested>(_onCreatePaymentOrder);
     on<CircleJoinRequestMarkPaidRequested>(_onMarkPaidRequested);
     on<CircleJoinRequestVerifyPaymentRequested>(_onVerifyPaymentRequested);
     on<CircleJoinRequestClearPaymentLaunchUrl>(_onClearPaymentLaunchUrl);
@@ -55,13 +59,13 @@ class CircleJoinRequestStatusBloc
           final fromList = list.where((r) {
             return (event.requestId.isNotEmpty && r.id == event.requestId) ||
                 (event.circleName.isNotEmpty &&
-                    (r.circleName.trim().toLowerCase() == event.circleName.trim().toLowerCase() ||
-                        r.categoryName.trim().toLowerCase() == event.circleName.trim().toLowerCase()));
+                    (r.circleName.trim().toLowerCase() ==
+                            event.circleName.trim().toLowerCase() ||
+                        r.categoryName.trim().toLowerCase() ==
+                            event.circleName.trim().toLowerCase()));
           }).firstOrNull;
 
-          if (fromList != null) {
-            req = fromList;
-          }
+          if (fromList != null) req = fromList;
         } catch (_) {}
       }
 
@@ -107,13 +111,32 @@ class CircleJoinRequestStatusBloc
           err.contains('not found') ||
           err.contains('already cancelled') ||
           err.contains('success')) {
-        // Request already removed or cancelled on server
         emit(state.copyWith(status: CircleJoinRequestStatusStateStatus.cancelled));
         return;
       }
       emit(state.copyWith(
         status: CircleJoinRequestStatusStateStatus.error,
         errorMessage: 'Unable to cancel join request. Please try again.',
+      ));
+    }
+  }
+
+  Future<void> _onCreatePaymentOrder(
+    CircleJoinRequestCreatePaymentOrderRequested event,
+    Emitter<CircleJoinRequestStatusState> emit,
+  ) async {
+    if (createCircleJoinPaymentOrderUseCase == null || event.requestId.isEmpty) return;
+    emit(state.copyWith(isGeneratingCheckout: true));
+    try {
+      final order = await createCircleJoinPaymentOrderUseCase!(event.requestId);
+      emit(state.copyWith(
+        isGeneratingCheckout: false,
+        paymentOrder: order,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isGeneratingCheckout: false,
+        errorMessage: 'Failed to create payment order: ${e.toString().replaceFirst('Exception: ', '')}',
       ));
     }
   }
@@ -138,7 +161,8 @@ class CircleJoinRequestStatusBloc
       } catch (e) {
         emit(state.copyWith(
           isGeneratingCheckout: false,
-          errorMessage: 'Failed to generate checkout link: ${e.toString().replaceFirst('Exception: ', '')}',
+          errorMessage:
+              'Failed to generate checkout link: ${e.toString().replaceFirst('Exception: ', '')}',
         ));
       }
     }
@@ -160,14 +184,14 @@ class CircleJoinRequestStatusBloc
     }
 
     CircleJoinRequestEntity? req;
-
-    final hostedId = event.hostedPageId ?? state.request?.hostedpageId;
-
     if (verifyCircleJoinPaymentUseCase != null && event.requestId.isNotEmpty) {
       try {
         req = await verifyCircleJoinPaymentUseCase!(
           event.requestId,
-          hostedPageId: hostedId,
+          razorpayOrderId: event.orderId,
+          razorpayPaymentId: event.paymentId,
+          razorpaySignature: event.signature,
+          hostedPageId: event.hostedPageId,
         );
       } catch (_) {}
     }
@@ -200,16 +224,13 @@ class CircleJoinRequestStatusBloc
     }
 
     CircleJoinRequestEntity? req;
-
     final currentStatus = state.request?.status.toLowerCase() ?? '';
-    final isInPaymentStage =
-        event.forceMarkPaid ||
+    final isInPaymentStage = event.forceMarkPaid ||
         currentStatus == 'pending_circle_fee' ||
         (state.request?.canPay == true);
 
     final hostedId = state.request?.hostedpageId;
 
-    // 1. Try verify-payment directly (Zoho hosted page verification)
     if (verifyCircleJoinPaymentUseCase != null &&
         event.requestId.isNotEmpty &&
         isInPaymentStage) {
@@ -221,7 +242,6 @@ class CircleJoinRequestStatusBloc
       } catch (_) {}
     }
 
-    // 2. Fallback to mark-paid if verifyPayment didn't run or wasn't confirmed
     if ((req == null || !req.isPaid) &&
         markCircleJoinRequestPaidUseCase != null &&
         event.requestId.isNotEmpty &&
@@ -231,11 +251,9 @@ class CircleJoinRequestStatusBloc
       } catch (_) {}
     }
 
-    // 3. Always fetch latest real-time status as source of truth if not yet resolved
     if (req == null || !req.isPaid) {
       try {
-        final latest = await getCircleJoinRequestStatusUseCase(event.requestId);
-        req = latest;
+        req = await getCircleJoinRequestStatusUseCase(event.requestId);
       } catch (_) {}
     }
 

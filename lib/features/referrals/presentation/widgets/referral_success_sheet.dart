@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/in_app_review_service.dart';
 import '../../../../core/widgets/common_reward_sheet.dart';
 
 /// Referral specific wrapper for [CommonRewardSheet].
@@ -31,7 +32,10 @@ class ReferralSuccessSheet extends StatelessWidget {
       impactEarned: impactEarned,
       primaryButtonText: 'Back to Referrals',
       secondaryButtonText: 'Give Another Referral',
-      onPrimaryTap: onDone,
+      onPrimaryTap: () {
+        onDone();
+        InAppReviewService.requestReview();
+      },
       onSecondaryTap: onAddAnother,
       showSkyline: true,
     );

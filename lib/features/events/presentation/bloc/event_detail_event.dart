@@ -58,6 +58,40 @@ class RegisterVisitorEventEvent extends EventDetailEvent {
   List<Object?> get props => [eventId, occurrenceId, visitorData, couponCode];
 }
 
+class RegisterVisitorEventAsUserEvent extends EventDetailEvent {
+  final String eventId;
+  final String occurrenceId;
+  final Map<String, dynamic> visitorData;
+  final String? couponCode;
+
+  const RegisterVisitorEventAsUserEvent({
+    required this.eventId,
+    required this.occurrenceId,
+    required this.visitorData,
+    this.couponCode,
+  });
+
+  @override
+  List<Object?> get props => [eventId, occurrenceId, visitorData, couponCode];
+}
+
+class VerifyEventPaymentEvent extends EventDetailEvent {
+  final String registrationId;
+  final String orderId;
+  final String paymentId;
+  final String signature;
+
+  const VerifyEventPaymentEvent({
+    required this.registrationId,
+    required this.orderId,
+    required this.paymentId,
+    required this.signature,
+  });
+
+  @override
+  List<Object?> get props => [registrationId, orderId, paymentId, signature];
+}
+
 class PollPaymentStatusEvent extends EventDetailEvent {
   final String registrationId;
 
@@ -66,3 +100,4 @@ class PollPaymentStatusEvent extends EventDetailEvent {
   @override
   List<Object?> get props => [registrationId];
 }
+

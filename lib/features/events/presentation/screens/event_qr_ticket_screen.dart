@@ -214,7 +214,7 @@ class _EventQrTicketScreenState extends State<EventQrTicketScreen> {
                                 _isSharing ? 'Sharing...' : 'Share Pass',
                                 style: const TextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                   color: Color(0xFF2563EB),
                                 ),
                               ),
@@ -260,7 +260,7 @@ class _EventQrTicketScreenState extends State<EventQrTicketScreen> {
                                 _isDownloading ? 'Saving...' : 'Download',
                                 style: const TextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                   color: Color(0xFF2563EB),
                                 ),
                               ),

@@ -57,13 +57,21 @@ class CircleJoinBloc extends Bloc<CircleJoinEvent, CircleJoinState> {
   ) async {
     emit(state.copyWith(status: CircleJoinStatus.submitting));
     try {
-      final selectedCatId = state.selectedSubcategory?.id;
-      final parentCatId = (event.defaultSectorId != null && event.defaultSectorId!.trim().isNotEmpty)
+      final cleanCircleId = event.circleId.trim();
+      final isUuid = RegExp(
+              r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
+          .hasMatch(cleanCircleId);
+
+      final parentCatId = (event.defaultSectorId != null &&
+              event.defaultSectorId!.trim().isNotEmpty)
           ? event.defaultSectorId!.trim()
-          : event.circleId.trim();
+          : (!isUuid && cleanCircleId.isNotEmpty ? cleanCircleId : null);
+
+      final selectedCatId = state.selectedSubcategory?.id;
       final level4Id = state.isOtherSelected ? null : selectedCatId;
 
       final req = await submitCircleJoinUseCase(
+        circleId: isUuid ? cleanCircleId : null,
         reason: event.reason,
         categoryId: parentCatId,
         level4CategoryId: level4Id,

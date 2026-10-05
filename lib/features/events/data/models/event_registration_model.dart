@@ -27,7 +27,10 @@ class EventRegistrationModel extends EventRegistrationEntity {
     super.ticketPrice,
     super.currency,
     super.zohoInvoiceNumber,
+    super.invoiceNumber,
+    super.invoiceDate,
     super.invoicePdfUrl,
+    super.razorpayPayload,
   });
 
   factory EventRegistrationModel.fromJson(Map<String, dynamic> json) {
@@ -98,12 +101,20 @@ class EventRegistrationModel extends EventRegistrationEntity {
         json['payment_url']?.toString() ??
         json['zoho_payment_link_url']?.toString() ??
         json['zoho_checkout_url']?.toString();
-    final razorpayOrderId = json['razorpay_order_id']?.toString();
+
+    Map<String, dynamic>? razorpayPayload;
+    if (json['razorpay'] is Map<String, dynamic>) {
+      razorpayPayload = Map<String, dynamic>.from(json['razorpay'] as Map);
+    }
+
+    final razorpayOrderId = json['razorpay_order_id']?.toString() ??
+        razorpayPayload?['order_id']?.toString();
 
     final paymentRequired = !isPaidFlag &&
         (json['payment_required'] == true ||
             json['requires_payment'] == true ||
             effectivePaymentStatus == 'pending' ||
+            razorpayPayload != null ||
             (checkoutUrl != null &&
                 checkoutUrl.isNotEmpty &&
                 effectivePaymentStatus != 'paid' &&
@@ -113,7 +124,7 @@ class EventRegistrationModel extends EventRegistrationEntity {
     String status;
     if (isPaidFlag) {
       status = 'confirmed';
-    } else if (paymentRequired && (effectivePaymentStatus == 'pending' || effectivePaymentStatus != 'paid') && checkoutUrl != null && checkoutUrl.isNotEmpty) {
+    } else if (paymentRequired && (effectivePaymentStatus == 'pending' || effectivePaymentStatus != 'paid') && (checkoutUrl != null || razorpayOrderId != null)) {
       status = 'pending_payment';
     } else if (rawStatus is bool) {
       status = rawStatus ? 'confirmed' : 'pending_approval';
@@ -149,7 +160,11 @@ class EventRegistrationModel extends EventRegistrationEntity {
     final currency = json['currency']?.toString() ?? 'INR';
 
     final zohoInvoiceNumber = json['zoho_invoice_number']?.toString();
-    final invoicePdfUrl = json['zoho_invoice_pdf_url']?.toString() ?? json['invoice_pdf_url']?.toString();
+    final invoiceNumber = json['invoice_number']?.toString() ?? zohoInvoiceNumber;
+    final invoiceDate = json['invoice_date']?.toString();
+    final invoicePdfUrl = json['zoho_invoice_pdf_url']?.toString() ??
+        json['invoice_pdf_url']?.toString() ??
+        json['invoice_url']?.toString();
 
     return EventRegistrationModel(
       registrationId: registrationId,
@@ -176,7 +191,10 @@ class EventRegistrationModel extends EventRegistrationEntity {
       ticketPrice: ticketPrice,
       currency: currency,
       zohoInvoiceNumber: zohoInvoiceNumber,
+      invoiceNumber: invoiceNumber,
+      invoiceDate: invoiceDate,
       invoicePdfUrl: invoicePdfUrl,
+      razorpayPayload: razorpayPayload,
     );
   }
 }

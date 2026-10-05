@@ -25,7 +25,7 @@ class _AddImpactTabState extends State<AddImpactTab> {
   PeerEntity? _selectedPeer;
   String? _selectedAction;
   DateTime _selectedDate = DateTime.now();
-  int _lifeImpacted = 1;
+  final int _lifeImpacted = 1;
   final _storyController = TextEditingController();
   final _remarksController = TextEditingController();
 

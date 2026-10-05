@@ -6,7 +6,7 @@ class CircleJoinRequestEntity extends Equatable {
   final String categoryName;
   final String? level4CategoryId;
   final String? level4CategoryName;
-  final String circleId;
+  final String? circleId;
   final String circleName;
   final String reasonForJoining;
   final String status;
@@ -39,6 +39,9 @@ class CircleJoinRequestEntity extends Equatable {
   final bool? paymentConfirmed;
   final bool isPro;
   final bool canPay;
+  final String? planId;
+  final String? planName;
+  final String? circleSlug;
 
   const CircleJoinRequestEntity({
     required this.id,
@@ -46,7 +49,7 @@ class CircleJoinRequestEntity extends Equatable {
     required this.categoryName,
     this.level4CategoryId,
     this.level4CategoryName,
-    required this.circleId,
+    this.circleId,
     required this.circleName,
     required this.reasonForJoining,
     required this.status,
@@ -79,6 +82,9 @@ class CircleJoinRequestEntity extends Equatable {
     this.paymentConfirmed,
     this.isPro = false,
     this.canPay = false,
+    this.planId,
+    this.planName,
+    this.circleSlug,
   });
 
   bool get isPendingCdApproval => status.toLowerCase() == 'pending_cd_approval';

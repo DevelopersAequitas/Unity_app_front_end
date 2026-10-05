@@ -8,11 +8,13 @@ import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../domain/usecases/cancel_circle_join_request_usecase.dart';
+import '../../domain/usecases/create_circle_join_payment_order_usecase.dart';
 import '../../domain/usecases/get_circle_checkout_url_usecase.dart';
 import '../../domain/usecases/get_circle_join_request_status_usecase.dart';
 import '../../domain/usecases/get_my_join_requests_usecase.dart';
 import '../../domain/usecases/mark_circle_join_request_paid_usecase.dart';
 import '../../domain/usecases/verify_circle_join_payment_usecase.dart';
+import '../../../../core/services/razorpay_service.dart';
 import '../bloc/circle_join_request_status_bloc.dart';
 import '../bloc/circle_join_request_status_event.dart';
 import '../bloc/circle_join_request_status_state.dart';
@@ -49,6 +51,8 @@ class JoinRequestStatusScreen extends StatelessWidget {
                 .read<MarkCircleJoinRequestPaidUseCase>(),
             verifyCircleJoinPaymentUseCase: context
                 .read<VerifyCircleJoinPaymentUseCase>(),
+            createCircleJoinPaymentOrderUseCase: context
+                .read<CreateCircleJoinPaymentOrderUseCase>(),
           )..add(
             CircleJoinRequestStatusFetchRequested(
               requestId: requestId,
@@ -143,6 +147,7 @@ class _JoinRequestStatusViewState extends State<_JoinRequestStatusView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _realtimeTimer?.cancel();
+    RazorpayService.instance.clear();
     super.dispose();
   }
 
@@ -161,11 +166,11 @@ class _JoinRequestStatusViewState extends State<_JoinRequestStatusView>
   void _handlePaymentTap(CircleJoinRequestStatusState state) {
     final req = state.request;
     if (req == null) return;
-    _isPaymentInProgress = true;
     context.read<CircleJoinRequestStatusBloc>().add(
-      CircleJoinRequestPayRequested(
+      CircleJoinRequestCreatePaymentOrderRequested(
+        requestId: req.id,
         circleId: req.circleId,
-        paymentUrl: req.paymentUrl,
+        circleName: widget.circleName,
       ),
     );
   }
@@ -200,11 +205,37 @@ class _JoinRequestStatusViewState extends State<_JoinRequestStatusView>
     >(
       listenWhen: (prev, curr) =>
           prev.status != curr.status ||
+          prev.paymentOrder != curr.paymentOrder ||
           prev.paymentLaunchUrl != curr.paymentLaunchUrl ||
           prev.errorMessage != curr.errorMessage ||
           prev.request?.status != curr.request?.status,
       listener: (context, state) {
-        if (state.status == CircleJoinRequestStatusStateStatus.cancelled) {
+        if (state.paymentOrder != null) {
+          final order = state.paymentOrder!;
+          RazorpayService.instance.openCheckout(
+            key: order.keyId,
+            amount: order.amount,
+            name: 'Peers Global',
+            description: '${widget.circleName} Circle Membership',
+            orderId: order.orderId,
+            onSuccess: (response) {
+              if (!mounted) return;
+              context.read<CircleJoinRequestStatusBloc>().add(
+                CircleJoinRequestVerifyPaymentRequested(
+                  requestId: widget.requestId,
+                  circleName: widget.circleName,
+                  orderId: response.orderId ?? order.orderId,
+                  paymentId: response.paymentId ?? '',
+                  signature: response.signature ?? '',
+                ),
+              );
+            },
+            onError: (response) {
+              if (!mounted) return;
+              AppSnackBar.showError(context, 'Payment was not completed. You can retry payment anytime.');
+            },
+          );
+        } else if (state.status == CircleJoinRequestStatusStateStatus.cancelled) {
           _realtimeTimer?.cancel();
           AppSnackBar.showSuccess(
             context,

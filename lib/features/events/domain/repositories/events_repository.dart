@@ -27,7 +27,20 @@ abstract class EventsRepository {
     String? couponCode,
   });
 
+  Future<EventRegistrationEntity> registerVisitorEventAsUser({
+    required String eventId,
+    required String occurrenceId,
+    String? couponCode,
+  });
+
   Future<EventRegistrationEntity> checkPaymentStatus(String registrationId);
+
+  Future<EventRegistrationEntity> verifyRazorpayPayment({
+    required String registrationId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  });
 
   Future<List<EventRegistrationEntity>> getMyEventsWithQr();
 }

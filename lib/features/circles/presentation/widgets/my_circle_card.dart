@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/app_date_formatter.dart';
 import '../../domain/entities/circle_entity.dart';
 import '../../domain/usecases/get_circle_members_usecase.dart';
 import 'circle_icon_helper.dart';
@@ -411,8 +412,12 @@ class _MyCircleCardState extends State<MyCircleCard> {
   }
 
   Widget _buildBottomRow(BuildContext context, bool isDark) {
-    final nextMeetingText =
-        circle.nextMeeting?.formattedDateTime ?? '25 Sep, 6:30 PM';
+    final nextMeetingText = circle.nextMeeting?.formattedDateTime ??
+        AppDateFormatter.formatCircleMeetingSchedule(
+          frequency: circle.meetingFrequency,
+          dayOfWeek: circle.nextMeeting?.meetingDay,
+          defaultValue: 'Scheduled Monthly',
+        );
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [

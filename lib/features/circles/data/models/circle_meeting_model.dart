@@ -1,3 +1,4 @@
+import '../../../../core/utils/app_date_formatter.dart';
 import '../../domain/entities/circle_meeting_entity.dart';
 
 class CircleMeetingModel extends CircleMeetingEntity {
@@ -13,12 +14,36 @@ class CircleMeetingModel extends CircleMeetingEntity {
   });
 
   factory CircleMeetingModel.fromJson(Map<String, dynamic> json) {
+    final rawDate =
+        json['date']?.toString() ?? json['meeting_date']?.toString();
+    final rawTime = json['time']?.toString() ??
+        json['meeting_time']?.toString() ??
+        json['default_meet_time']?.toString();
+    final rawFormatted = json['formatted_date_time']?.toString() ??
+        json['next_meeting_text']?.toString() ??
+        json['formatted_date']?.toString();
+    final freq = json['frequency']?.toString() ??
+        json['meeting_frequency']?.toString();
+    final day = json['meeting_day']?.toString() ??
+        json['day_of_week']?.toString() ??
+        json['day_time']?.toString();
+    final week = json['week_of_month'] ??
+        json['occurrence'] ??
+        json['week_number'];
+
+    final formatted = AppDateFormatter.formatCircleMeetingSchedule(
+      rawDate: rawDate,
+      rawTime: rawTime,
+      frequency: freq,
+      dayOfWeek: day,
+      weekOfMonth: week,
+      rawFormattedText: rawFormatted,
+    );
+
     return CircleMeetingModel(
-      date: json['date']?.toString() ?? json['meeting_date']?.toString(),
-      time: json['time']?.toString() ?? json['meeting_time']?.toString(),
-      formattedDateTime: json['formatted_date_time']?.toString() ??
-          json['next_meeting_text']?.toString() ??
-          json['formatted_date']?.toString(),
+      date: rawDate,
+      time: rawTime,
+      formattedDateTime: formatted,
       mode: json['mode']?.toString() ??
           json['meeting_mode']?.toString() ??
           'Offline',
@@ -28,10 +53,8 @@ class CircleMeetingModel extends CircleMeetingEntity {
       venue: json['venue']?.toString() ??
           json['address']?.toString() ??
           json['meeting_link']?.toString(),
-      frequency: json['frequency']?.toString() ??
-          json['meeting_frequency']?.toString(),
-      meetingDay: json['meeting_day']?.toString() ??
-          json['day_time']?.toString(),
+      frequency: freq,
+      meetingDay: day,
     );
   }
 

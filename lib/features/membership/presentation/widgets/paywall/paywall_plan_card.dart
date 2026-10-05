@@ -112,7 +112,7 @@ class PaywallPlanCard extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: AppTypography.labelSmall.copyWith(
                         color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         fontSize: 9.5,
                         letterSpacing: 0.3,
                       ),
@@ -155,7 +155,7 @@ class PaywallPlanCard extends StatelessWidget {
                       Text(
                         plan.displayTitle.replaceAll(' Pro', ''),
                         style: AppTypography.titleSmall.copyWith(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           fontSize: 13,
                           color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
                         ),
@@ -181,7 +181,7 @@ class PaywallPlanCard extends StatelessWidget {
                       Text(
                         priceFormatted,
                         style: AppTypography.titleMedium.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           fontSize: 14.5,
                           color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
                         ),
@@ -212,7 +212,7 @@ class PaywallPlanCard extends StatelessWidget {
                             savingsTag,
                             style: AppTypography.labelSmall.copyWith(
                               color: themeColor,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               fontSize: 9,
                             ),
                           ),

@@ -7,6 +7,7 @@ import 'core/services/deep_link_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_screenshot_manager.dart';
 import 'core/widgets/connectivity_overlay.dart';
+import 'core/widgets/shorebird_update_overlay.dart';
 
 class MyApp extends StatelessWidget {
   final AppDependencies dependencies;
@@ -40,7 +41,11 @@ class MyApp extends StatelessWidget {
         navigatorObservers: [AppRouter.routeObserver],
         builder: (context, child) => RepaintBoundary(
           key: AppScreenshotManager.rootRepaintKey,
-          child: ConnectivityOverlay(child: child ?? const SizedBox.shrink()),
+          child: ConnectivityOverlay(
+            child: ShorebirdUpdateOverlay(
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
         ),
       ),
     );

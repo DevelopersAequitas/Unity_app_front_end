@@ -25,7 +25,10 @@ class EventRegistrationEntity extends Equatable {
   final String? ticketPrice;
   final String? currency;
   final String? zohoInvoiceNumber;
+  final String? invoiceNumber;
+  final String? invoiceDate;
   final String? invoicePdfUrl;
+  final Map<String, dynamic>? razorpayPayload;
 
   const EventRegistrationEntity({
     required this.registrationId,
@@ -52,7 +55,10 @@ class EventRegistrationEntity extends Equatable {
     this.ticketPrice,
     this.currency,
     this.zohoInvoiceNumber,
+    this.invoiceNumber,
+    this.invoiceDate,
     this.invoicePdfUrl,
+    this.razorpayPayload,
   });
 
   EventRegistrationEntity copyWith({
@@ -80,7 +86,10 @@ class EventRegistrationEntity extends Equatable {
     String? ticketPrice,
     String? currency,
     String? zohoInvoiceNumber,
+    String? invoiceNumber,
+    String? invoiceDate,
     String? invoicePdfUrl,
+    Map<String, dynamic>? razorpayPayload,
   }) {
     return EventRegistrationEntity(
       registrationId: registrationId ?? this.registrationId,
@@ -107,7 +116,10 @@ class EventRegistrationEntity extends Equatable {
       ticketPrice: ticketPrice ?? this.ticketPrice,
       currency: currency ?? this.currency,
       zohoInvoiceNumber: zohoInvoiceNumber ?? this.zohoInvoiceNumber,
+      invoiceNumber: invoiceNumber ?? this.invoiceNumber,
+      invoiceDate: invoiceDate ?? this.invoiceDate,
       invoicePdfUrl: invoicePdfUrl ?? this.invoicePdfUrl,
+      razorpayPayload: razorpayPayload ?? this.razorpayPayload,
     );
   }
 

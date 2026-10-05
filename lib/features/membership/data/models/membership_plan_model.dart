@@ -2,6 +2,7 @@ import '../../domain/entities/membership_plan_entity.dart';
 
 class MembershipPlanModel extends MembershipPlanEntity {
   const MembershipPlanModel({
+    super.id,
     required super.planCode,
     required super.name,
     required super.price,
@@ -16,7 +17,15 @@ class MembershipPlanModel extends MembershipPlanEntity {
   });
 
   factory MembershipPlanModel.fromJson(Map<String, dynamic> json) {
-    final code = json['plan_code']?.toString() ?? json['id']?.toString() ?? json['code']?.toString() ?? '012';
+    final id = json['id']?.toString() ??
+        json['membership_plan_id']?.toString() ??
+        json['plan_id']?.toString() ??
+        json['plan_code']?.toString() ??
+        json['code']?.toString() ??
+        '';
+    final code = json['plan_code']?.toString() ??
+        json['code']?.toString() ??
+        id;
     final name = json['name']?.toString() ?? json['plan_name']?.toString() ?? 'Pro Plan';
     final price = double.tryParse(json['price']?.toString() ?? json['amount']?.toString() ?? '0') ?? 0.0;
     final currency = json['currency']?.toString() ?? json['currency_code']?.toString() ?? 'INR';
@@ -39,7 +48,9 @@ class MembershipPlanModel extends MembershipPlanEntity {
     final isPopular = json['is_popular'] == true ||
         json['popular'] == true ||
         description.toLowerCase().contains('popul') ||
-        code == '013';
+        code == '013' ||
+        name.toLowerCase().contains('1-year') ||
+        name.toLowerCase().contains('1 year');
 
     List<String> features = [];
     if (json['features'] is List) {
@@ -47,7 +58,8 @@ class MembershipPlanModel extends MembershipPlanEntity {
     }
 
     return MembershipPlanModel(
-      planCode: code,
+      id: id.isNotEmpty ? id : code,
+      planCode: code.isNotEmpty ? code : id,
       name: name,
       price: price,
       currency: currency,

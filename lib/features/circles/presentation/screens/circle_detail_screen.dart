@@ -12,6 +12,7 @@ import '../widgets/circle_detail/circle_detail_header.dart';
 import '../widgets/circle_detail/circle_detail_leadership.dart';
 import '../widgets/circle_detail/circle_detail_meeting_cards.dart';
 import '../widgets/circle_detail/circle_detail_peers_preview.dart';
+import 'circle_directory_pdf_preview_screen.dart';
 
 class CircleDetailScreen extends StatefulWidget {
   final CircleEntity? circle;
@@ -96,6 +97,17 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
         showProfile: false,
         onBackTap: () => Navigator.of(context).pop(),
         actions: [
+          IconButton(
+            icon: Icon(Icons.picture_as_pdf_rounded, size: 20, color: iconColor),
+            tooltip: 'Preview Directory',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => CircleDirectoryPdfPreviewScreen(circle: entity),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: Icon(
               Icons.chat_bubble_outline_rounded,

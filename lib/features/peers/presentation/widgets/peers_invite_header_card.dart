@@ -9,6 +9,8 @@ import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_state.dart';
 import '../../../qr/presentation/screens/peers_qr_screen.dart';
+import '../../../referrals/presentation/screens/invite_contacts_screen.dart';
+import '../../../../core/models/referral_campaign_config.dart';
 
 class PeersInviteHeaderCard extends StatefulWidget {
   const PeersInviteHeaderCard({super.key});
@@ -19,6 +21,24 @@ class PeersInviteHeaderCard extends StatefulWidget {
 
 class _PeersInviteHeaderCardState extends State<PeersInviteHeaderCard> {
   bool _isSharing = false;
+  bool _showSendInviteButton = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadConfig();
+  }
+
+  Future<void> _loadConfig() async {
+    try {
+      final config = await DummyReferralCampaignService.fetchConfig();
+      if (mounted) {
+        setState(() => _showSendInviteButton = config.showSendInviteButton);
+      }
+    } catch (e) {
+      debugPrint("Failed to load referral config: $e");
+    }
+  }
 
   String _resolveReferralCode(ProfileState profileState) {
     return InviteShareHelper.resolveReferralCode(profile: profileState.profile);
@@ -207,52 +227,53 @@ class _PeersInviteHeaderCardState extends State<PeersInviteHeaderCard> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  // InkWell(
-                  //   onTap: () {
-                  //     Navigator.of(context).push(
-                  //       MaterialPageRoute(
-                  //         builder: (_) => const InviteContactsScreen(),
-                  //       ),
-                  //     );
-                  //   },
-                  //   borderRadius: BorderRadius.circular(16),
-                  //   child: Container(
-                  //     padding: const EdgeInsets.symmetric(
-                  //       horizontal: 8,
-                  //       vertical: 3.5,
-                  //     ),
-                  //     decoration: BoxDecoration(
-                  //       gradient: AppColor.brandGradient,
-                  //       borderRadius: BorderRadius.circular(16),
-                  //       boxShadow: [
-                  //         BoxShadow(
-                  //           color: AppColor.primaryBlue.withValues(alpha: 0.25),
-                  //           blurRadius: 4,
-                  //           offset: const Offset(0, 1),
-                  //         ),
-                  //       ],
-                  //     ),
-                  //     child: Row(
-                  //       mainAxisSize: MainAxisSize.min,
-                  //       children: [
-                  //         const Icon(
-                  //           Icons.send_rounded,
-                  //           size: 10,
-                  //           color: Colors.white,
-                  //         ),
-                  //         const SizedBox(width: 3.5),
-                  //         Text(
-                  //           'Send Invite',
-                  //           style: AppTypography.labelSmall.copyWith(
-                  //             fontSize: 10,
-                  //             fontWeight: FontWeight.w600,
-                  //             color: Colors.white,
-                  //           ),
-                  //         ),
-                  //       ],
-                  //     ),
-                  //   ),
-                  // ),
+                  if (_showSendInviteButton)
+                    InkWell(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const InviteContactsScreen(),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3.5,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: AppColor.brandGradient,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColor.primaryBlue.withValues(alpha: 0.25),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.send_rounded,
+                              size: 10,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 3.5),
+                            Text(
+                              'Send Invite',
+                              style: AppTypography.labelSmall.copyWith(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
               ),
               const SizedBox(height: 8),

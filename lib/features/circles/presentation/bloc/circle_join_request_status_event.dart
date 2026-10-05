@@ -62,23 +62,56 @@ class CircleJoinRequestMarkPaidRequested extends CircleJoinRequestStatusEvent {
   List<Object?> get props => [requestId, circleName, silent, forceMarkPaid];
 }
 
-class CircleJoinRequestVerifyPaymentRequested extends CircleJoinRequestStatusEvent {
+class CircleJoinRequestCreatePaymentOrderRequested
+    extends CircleJoinRequestStatusEvent {
+  final String requestId;
+  final String? circleId;
+  final String circleName;
+
+  const CircleJoinRequestCreatePaymentOrderRequested({
+    required this.requestId,
+    this.circleId,
+    required this.circleName,
+  });
+
+  @override
+  List<Object?> get props => [requestId, circleId, circleName];
+}
+
+class CircleJoinRequestVerifyPaymentRequested
+    extends CircleJoinRequestStatusEvent {
   final String requestId;
   final String circleName;
+  final String orderId;
+  final String paymentId;
+  final String signature;
   final String? hostedPageId;
   final bool silent;
 
   const CircleJoinRequestVerifyPaymentRequested({
     required this.requestId,
     required this.circleName,
+    required this.orderId,
+    required this.paymentId,
+    required this.signature,
     this.hostedPageId,
     this.silent = false,
   });
 
   @override
-  List<Object?> get props => [requestId, circleName, hostedPageId, silent];
+  List<Object?> get props => [
+        requestId,
+        circleName,
+        orderId,
+        paymentId,
+        signature,
+        hostedPageId,
+        silent,
+      ];
 }
 
-class CircleJoinRequestClearPaymentLaunchUrl extends CircleJoinRequestStatusEvent {
+class CircleJoinRequestClearPaymentLaunchUrl
+    extends CircleJoinRequestStatusEvent {
   const CircleJoinRequestClearPaymentLaunchUrl();
 }
+

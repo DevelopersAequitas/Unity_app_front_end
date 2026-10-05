@@ -21,6 +21,7 @@ import 'package:unity_app/features/circles/domain/usecases/get_joined_circles_us
 import 'package:unity_app/features/circles/domain/usecases/leave_circle_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/mark_circle_join_request_paid_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/verify_circle_join_payment_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/create_circle_join_payment_order_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_my_join_requests_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/submit_circle_join_usecase.dart';
 import '../../features/events/data/datasources/events_remote_datasource.dart';
@@ -32,6 +33,8 @@ import '../../features/events/domain/usecases/get_events_usecase.dart' as events
 import '../../features/events/domain/usecases/get_my_events_with_qr_usecase.dart';
 import '../../features/events/domain/usecases/register_event_usecase.dart';
 import '../../features/events/domain/usecases/register_visitor_event_usecase.dart';
+import '../../features/events/domain/usecases/register_visitor_event_as_user_usecase.dart';
+import '../../features/events/domain/usecases/verify_event_payment_usecase.dart';
 import '../../features/highlights/data/datasources/highlights_local_datasource.dart';
 import '../../features/highlights/data/repositories_impl/highlights_repository_impl.dart';
 import '../../features/highlights/domain/repositories/highlights_repository.dart';
@@ -220,6 +223,8 @@ import '../../features/membership/data/datasources/membership_remote_datasource.
 import '../../features/membership/data/repositories_impl/membership_repository_impl.dart';
 import '../../features/membership/domain/repositories/membership_repository.dart';
 import '../../features/membership/domain/usecases/get_membership_plans_usecase.dart';
+import '../../features/membership/domain/usecases/create_membership_payment_order_usecase.dart';
+import '../../features/membership/domain/usecases/verify_membership_payment_usecase.dart';
 import '../../features/membership/domain/usecases/get_subscription_history_usecase.dart';
 import '../../features/membership/domain/usecases/initiate_plan_checkout_usecase.dart';
 import '../../features/membership/domain/usecases/verify_checkout_status_usecase.dart';
@@ -432,6 +437,8 @@ class AppDependencies {
   final GetEventDetailUseCase getEventDetailUseCase;
   final RegisterEventUseCase registerEventUseCase;
   final RegisterVisitorEventUseCase registerVisitorEventUseCase;
+  final RegisterVisitorEventAsUserUseCase registerVisitorEventAsUserUseCase;
+  final VerifyEventPaymentUseCase verifyEventPaymentUseCase;
   final CheckPaymentStatusUseCase checkPaymentStatusUseCase;
   final GetMyEventsWithQrUseCase getMyEventsWithQrUseCase;
 
@@ -443,6 +450,8 @@ class AppDependencies {
 
   // Membership UseCases
   final GetMembershipPlansUseCase getMembershipPlansUseCase;
+  final CreateMembershipPaymentOrderUseCase createMembershipPaymentOrderUseCase;
+  final VerifyMembershipPaymentUseCase verifyMembershipPaymentUseCase;
   final InitiatePlanCheckoutUseCase initiatePlanCheckoutUseCase;
   final VerifyCheckoutStatusUseCase verifyCheckoutStatusUseCase;
   final GetSubscriptionHistoryUseCase getSubscriptionHistoryUseCase;
@@ -467,6 +476,7 @@ class AppDependencies {
   final GetJoinedCirclesUseCase getJoinedCirclesUseCase;
   final MarkCircleJoinRequestPaidUseCase markCircleJoinRequestPaidUseCase;
   final VerifyCircleJoinPaymentUseCase verifyCircleJoinPaymentUseCase;
+  final CreateCircleJoinPaymentOrderUseCase createCircleJoinPaymentOrderUseCase;
   final LeaveCircleUseCase leaveCircleUseCase;
 
   // Notifications UseCases
@@ -701,6 +711,8 @@ class AppDependencies {
     required this.shortsRepository,
     required this.getIntroVideosUseCase,
     required this.getMembershipPlansUseCase,
+    required this.createMembershipPaymentOrderUseCase,
+    required this.verifyMembershipPaymentUseCase,
     required this.initiatePlanCheckoutUseCase,
     required this.verifyCheckoutStatusUseCase,
     required this.getSubscriptionHistoryUseCase,
@@ -723,6 +735,7 @@ class AppDependencies {
     required this.getJoinedCirclesUseCase,
     required this.markCircleJoinRequestPaidUseCase,
     required this.verifyCircleJoinPaymentUseCase,
+    required this.createCircleJoinPaymentOrderUseCase,
     required this.leaveCircleUseCase,
     required this.getNotificationsUseCase,
 
@@ -863,6 +876,8 @@ class AppDependencies {
     required this.getEventDetailUseCase,
     required this.registerEventUseCase,
     required this.registerVisitorEventUseCase,
+    required this.registerVisitorEventAsUserUseCase,
+    required this.verifyEventPaymentUseCase,
     required this.checkPaymentStatusUseCase,
     required this.getMyEventsWithQrUseCase,
     required this.chatRepository,
@@ -1047,6 +1062,8 @@ class AppDependencies {
         MarkCircleJoinRequestPaidUseCase(circlesRepository);
     final verifyCircleJoinPaymentUseCase =
         VerifyCircleJoinPaymentUseCase(circlesRepository);
+    final createCircleJoinPaymentOrderUseCase =
+        CreateCircleJoinPaymentOrderUseCase(circlesRepository);
     final leaveCircleUseCase = LeaveCircleUseCase(circlesRepository);
 
     // Highlights Data Sources & Repositories
@@ -1162,6 +1179,8 @@ class AppDependencies {
     final getEventDetailUseCase = GetEventDetailUseCase(eventsRepository);
     final registerEventUseCase = RegisterEventUseCase(eventsRepository);
     final registerVisitorEventUseCase = RegisterVisitorEventUseCase(eventsRepository);
+    final registerVisitorEventAsUserUseCase = RegisterVisitorEventAsUserUseCase(eventsRepository);
+    final verifyEventPaymentUseCase = VerifyEventPaymentUseCase(eventsRepository);
     final checkPaymentStatusUseCase = CheckPaymentStatusUseCase(eventsRepository);
     final getMyEventsWithQrUseCase = GetMyEventsWithQrUseCase(eventsRepository);
 
@@ -1198,6 +1217,13 @@ class AppDependencies {
       remoteDataSource: membershipRemoteDataSource,
     );
     final getMembershipPlansUseCase = GetMembershipPlansUseCase(
+      membershipRepository,
+    );
+    final createMembershipPaymentOrderUseCase =
+        CreateMembershipPaymentOrderUseCase(
+      membershipRepository,
+    );
+    final verifyMembershipPaymentUseCase = VerifyMembershipPaymentUseCase(
       membershipRepository,
     );
     final initiatePlanCheckoutUseCase = InitiatePlanCheckoutUseCase(
@@ -1638,6 +1664,15 @@ class AppDependencies {
       getCircleClosedCategoriesUseCase: getCircleClosedCategoriesUseCase,
       submitCircleJoinUseCase: submitCircleJoinUseCase,
       getMyJoinRequestsUseCase: getMyJoinRequestsUseCase,
+      getCircleJoinRequestStatusUseCase: getCircleJoinRequestStatusUseCase,
+      cancelCircleJoinRequestUseCase: cancelCircleJoinRequestUseCase,
+      getCirclePackageUseCase: getCirclePackageUseCase,
+      getCircleCheckoutUrlUseCase: getCircleCheckoutUrlUseCase,
+      getJoinedCirclesUseCase: getJoinedCirclesUseCase,
+      verifyCircleJoinPaymentUseCase: verifyCircleJoinPaymentUseCase,
+      createCircleJoinPaymentOrderUseCase: createCircleJoinPaymentOrderUseCase,
+      leaveCircleUseCase: leaveCircleUseCase,
+      markCircleJoinRequestPaidUseCase: markCircleJoinRequestPaidUseCase,
       getNotificationsUseCase: getNotificationsUseCase,
 
       markNotificationReadUseCase: markNotificationReadUseCase,
@@ -1777,21 +1812,17 @@ class AppDependencies {
       getEventDetailUseCase: getEventDetailUseCase,
       registerEventUseCase: registerEventUseCase,
       registerVisitorEventUseCase: registerVisitorEventUseCase,
+      registerVisitorEventAsUserUseCase: registerVisitorEventAsUserUseCase,
+      verifyEventPaymentUseCase: verifyEventPaymentUseCase,
       checkPaymentStatusUseCase: checkPaymentStatusUseCase,
       getMyEventsWithQrUseCase: getMyEventsWithQrUseCase,
       membershipRepository: membershipRepository,
       getMembershipPlansUseCase: getMembershipPlansUseCase,
+      createMembershipPaymentOrderUseCase: createMembershipPaymentOrderUseCase,
+      verifyMembershipPaymentUseCase: verifyMembershipPaymentUseCase,
       initiatePlanCheckoutUseCase: initiatePlanCheckoutUseCase,
       verifyCheckoutStatusUseCase: verifyCheckoutStatusUseCase,
       getSubscriptionHistoryUseCase: getSubscriptionHistoryUseCase,
-      getCircleJoinRequestStatusUseCase: getCircleJoinRequestStatusUseCase,
-      cancelCircleJoinRequestUseCase: cancelCircleJoinRequestUseCase,
-      getCirclePackageUseCase: getCirclePackageUseCase,
-      getCircleCheckoutUrlUseCase: getCircleCheckoutUrlUseCase,
-      getJoinedCirclesUseCase: getJoinedCirclesUseCase,
-      markCircleJoinRequestPaidUseCase: markCircleJoinRequestPaidUseCase,
-      verifyCircleJoinPaymentUseCase: verifyCircleJoinPaymentUseCase,
-      leaveCircleUseCase: leaveCircleUseCase,
       chatRepository: chatRepository,
       getDirectChatsUseCase: getDirectChatsUseCase,
       getOrCreateDirectChatUseCase: getOrCreateDirectChatUseCase,

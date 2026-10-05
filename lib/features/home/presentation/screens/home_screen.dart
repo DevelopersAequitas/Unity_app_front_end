@@ -47,6 +47,9 @@ import '../../../asks/presentation/widgets/ask_flow_selection_overlay.dart';
 import '../../../asks/presentation/bloc/ask_flows_bloc.dart';
 import '../../../asks/presentation/bloc/ask_flows_event.dart';
 import '../../../asks/presentation/bloc/ask_flows_state.dart';
+import '../../../referrals/presentation/widgets/referral_floating_badge.dart';
+import '../../../referrals/presentation/screens/polaroid_refer_and_earn_screen.dart';
+import '../../../../core/models/referral_campaign_config.dart';
 
 class HomeScreen extends StatefulWidget {
   final String? highlightPostId;
@@ -63,13 +66,23 @@ class _HomeScreenState extends State<HomeScreen> {
   final PageController _pageController = PageController();
   final Map<String, GlobalKey> _postKeys = {};
   Timer? _debounceTimer;
+  Timer? _floatingBadgeTimer;
+  Timer? _autoOpenBadgeTimer;
+  ReferralCampaignConfig? _referralConfig;
+  bool _showReferralBadge = false;
   int _currentNavIndex = 0;
   bool _isSearching = false;
   bool _hasScrolledToTarget = false;
   String? _activeHighlightPostId;
   DateTime? _lastBackPressTime;
 
-  static const _tabTitles = ['Home', 'Peers', 'Highlights', 'Circles', 'Shorts'];
+  static const _tabTitles = [
+    'Home',
+    'Peers',
+    'Highlights',
+    'Circles',
+    'Shorts',
+  ];
 
   @override
   void initState() {
@@ -112,6 +125,67 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       EventPopupService.instance.showEventPopupIfAvailable(context);
     });
+
+    _loadReferralConfig();
+  }
+
+  Future<void> _loadReferralConfig() async {
+    try {
+      final config = await DummyReferralCampaignService.fetchConfig();
+      if (!mounted) return;
+      setState(() => _referralConfig = config);
+
+      if (config.showFloatingBadge) {
+        _floatingBadgeTimer = Timer(Duration(seconds: config.floatingBadgeDelaySeconds), () {
+          if (mounted) setState(() => _showReferralBadge = true);
+        });
+      }
+
+      if (config.autoOpenBadgeScreen) {
+        _autoOpenBadgeTimer = Timer(Duration(seconds: config.autoOpenDelaySeconds), () {
+          if (mounted) {
+             _openReferralBadgeScreen(config);
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint("Failed to load referral config: $e");
+    }
+  }
+
+  void _openReferralBadgeScreen(ReferralCampaignConfig config) {
+    final profile = context.read<ProfileBloc>().state.profile;
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            PolaroidReferAndEarnScreen(
+          referralCode: profile?.referralCode,
+          userName: profile?.displayName ?? profile?.firstName,
+          userImageUrl: profile?.profilePhotoUrl,
+          rewardTitle: config.rewardTitle,
+          rewardSubtitle: config.rewardSubtitle,
+          rewardImageUrl: config.rewardImageUrl,
+        ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(
+            opacity: CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            ),
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.92, end: 1.0).animate(
+                CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                ),
+              ),
+              child: child,
+            ),
+          );
+        },
+        transitionDuration: const Duration(milliseconds: 350),
+      ),
+    );
   }
 
   @override
@@ -164,6 +238,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _floatingBadgeTimer?.cancel();
+    _autoOpenBadgeTimer?.cancel();
     _debounceTimer?.cancel();
     _searchController.dispose();
     _pageController.dispose();
@@ -341,7 +417,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   BlocBuilder<ProfileBloc, ProfileState>(
                     builder: (context, profileState) {
                       final profile = profileState.profile;
-                      final hasMyVideo = profile?.profileVideoUrl != null &&
+                      final hasMyVideo =
+                          profile?.profileVideoUrl != null &&
                           profile!.profileVideoUrl!.isNotEmpty;
                       return GestureDetector(
                         onTap: () => Navigator.pushNamed(
@@ -349,13 +426,18 @@ class _HomeScreenState extends State<HomeScreen> {
                           AppRoutes.editMediaPortfolio,
                         ),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
                           decoration: BoxDecoration(
                             gradient: AppColor.brandGradient,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColor.primaryBlue.withValues(alpha: 0.3),
+                                color: AppColor.primaryBlue.withValues(
+                                  alpha: 0.3,
+                                ),
                                 blurRadius: 4,
                                 offset: const Offset(0, 2),
                               ),
@@ -365,7 +447,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                hasMyVideo ? Icons.edit_rounded : Icons.add_rounded,
+                                hasMyVideo
+                                    ? Icons.edit_rounded
+                                    : Icons.add_rounded,
                                 color: Colors.white,
                                 size: 13,
                               ),
@@ -424,203 +508,237 @@ class _HomeScreenState extends State<HomeScreen> {
           _checkAndScrollToHighlightPost(state.items);
         }
 
-        return RefreshIndicator(
-          color: AppColor.primaryBlue,
-          onRefresh: () async {
-            context.read<HomeBloc>().add(const HomeFeedRefreshRequested());
-            context.read<ProfileBloc>().add(const ProfileRefreshRequested());
-            context.read<AskFlowsBloc>().add(const AskFlowsRefreshRequested());
-          },
-          child: CustomScrollView(
-            controller: _scrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.only(top: 12, bottom: 16),
-                  child: HomeMetricCards(),
-                ),
-              ),
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: 16),
-                  child: HomeAskFlowsSection(),
-                ),
-              ),
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: 16),
-                  child: HomeQuickActions(),
-                ),
-              ),
-              if (state.brandPartners.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: HomeBrandPartnersSection(
-                      brandPartners: state.brandPartners,
-                      onPartnerTap: (partner) {
-                        Navigator.pushNamed(
-                          context,
-                          AppRoutes.brandPartnerDetails,
-                          arguments: partner,
-                        );
-                      },
+        return Stack(
+          children: [
+            RefreshIndicator(
+              color: AppColor.primaryBlue,
+              onRefresh: () async {
+                context.read<HomeBloc>().add(const HomeFeedRefreshRequested());
+                context.read<ProfileBloc>().add(
+                  const ProfileRefreshRequested(),
+                );
+                context.read<AskFlowsBloc>().add(
+                  const AskFlowsRefreshRequested(),
+                );
+              },
+              child: CustomScrollView(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 12, bottom: 16),
+                      child: HomeMetricCards(),
                     ),
                   ),
-                ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: HomeTimelineHeader(
-                    activeFilter: state.activeFilter,
-                    onFilterTap: () {},
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: 16),
+                      child: HomeAskFlowsSection(),
+                    ),
                   ),
-                ),
-              ),
-              if (state.status == HomeFeedStatus.loading &&
-                  state.allItems.isEmpty)
-                const SliverToBoxAdapter(child: HomeSkeletonLoader())
-              else if (state.status == HomeFeedStatus.error &&
-                  state.allItems.isEmpty)
-                SliverToBoxAdapter(
-                  child: AppErrorView(
-                    title: 'Unable to Load Feed',
-                    message: state.errorMessage,
-                    onRetry: () => context
-                        .read<HomeBloc>()
-                        .add(const HomeFeedRefreshRequested()),
-                    screenName: 'Home Feed',
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: 16),
+                      child: HomeQuickActions(),
+                    ),
                   ),
-                )
-              else if (state.items.isEmpty && state.searchQuery.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: _buildSearchEmptyState(state.searchQuery),
-                )
-              else if (state.items.isEmpty)
-                SliverToBoxAdapter(child: _buildEmptyFeedState())
-              else
-                SliverPadding(
-                  padding: EdgeInsets.zero,
-                  sliver: SliverList.separated(
-                    itemCount:
-                        state.items.length + (state.isLoadingMore ? 1 : 0),
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      if (index == state.items.length) {
-                        return const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Center(
-                            child: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          ),
-                        );
-                      }
-                      final item = state.items[index];
-                      final isTargetPost = _activeHighlightPostId != null &&
-                          item.id.toString() == _activeHighlightPostId;
-                      final itemKey = _postKeys.putIfAbsent(
-                        item.id.toString(),
-                        () => GlobalKey(),
-                      );
-
-                      Widget card = Container(
-                        key: itemKey,
-                        child: TimelineCard(
-                          item: item,
-                          autoPlay: _currentNavIndex == 0,
-                          onAuthorTap: () {
-                            final author = item.author;
-                            final authorId = author?.id ?? '';
-                            if (authorId.isEmpty) return;
-                            // Skip system/org accounts (no company, designation or category)
-                            final isSystemAccount =
-                                (author?.companyName == null ||
-                                    author!.companyName!.isEmpty) &&
-                                (author!.designation == null ||
-                                    author.designation!.isEmpty) &&
-                                (author.level4Category == null ||
-                                    author.level4Category!.isEmpty);
-                            if (isSystemAccount) return;
-                            // Determine if this is the current logged-in user
-                            final authUser = context.read<AuthBloc>().state.user;
-                            final myId = authUser?.id ?? '';
-                            if (myId.isNotEmpty && authorId == myId) {
-                              Navigator.of(context).pushNamed(AppRoutes.profile);
-                            } else {
-                              Navigator.of(context).pushNamed(
-                                AppRoutes.peerProfile,
-                                arguments: authorId,
-                              );
-                            }
-                          },
-                          onLikeTap: () {
-                            final currentLiked = item.isLikedByMe;
-                            final newLiked = !currentLiked;
-                            final newCount =
-                                (item.likesCount + (newLiked ? 1 : -1)).clamp(
-                                  0,
-                                  9999999,
-                                );
-                            context.read<HomeBloc>().add(
-                              HomePostLikeToggled(
-                                postId: item.id,
-                                isCurrentlyLiked: currentLiked,
-                              ),
+                  if (state.brandPartners.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: HomeBrandPartnersSection(
+                          brandPartners: state.brandPartners,
+                          onPartnerTap: (partner) {
+                            Navigator.pushNamed(
+                              context,
+                              AppRoutes.brandPartnerDetails,
+                              arguments: partner,
                             );
-                            try {
-                              context.read<ProfilePostsBloc>().add(
-                                ProfilePostLikeSyncRequested(
-                                  postId: item.id,
-                                  isLiked: newLiked,
-                                  likesCount: newCount,
-                                ),
-                              );
-                            } catch (_) {}
-                          },
-                          onSaveTap: () {
-                            final currentSaved = item.isSaved;
-                            final newSaved = !currentSaved;
-                            context.read<HomeBloc>().add(
-                              HomePostSaveToggled(
-                                postId: item.id,
-                                isCurrentlySaved: currentSaved,
-                              ),
-                            );
-                            try {
-                              context.read<ProfilePostsBloc>().add(
-                                ProfilePostSaveSyncRequested(
-                                  postId: item.id,
-                                  isSaved: newSaved,
-                                ),
-                              );
-                            } catch (_) {}
                           },
                         ),
-                      );
-
-                      if (isTargetPost) {
-                        card = AppHighlightWrapper(
-                          isHighlighted: true,
-                          borderRadius: BorderRadius.circular(8),
-                          child: card,
-                        );
-                      }
-
-                      return card;
-                    },
+                      ),
+                    ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: HomeTimelineHeader(
+                        activeFilter: state.activeFilter,
+                        onFilterTap: () {},
+                      ),
+                    ),
                   ),
-                ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 24 + MediaQuery.of(context).padding.bottom,
+                  if (state.status == HomeFeedStatus.loading &&
+                      state.allItems.isEmpty)
+                    const SliverToBoxAdapter(child: HomeSkeletonLoader())
+                  else if (state.status == HomeFeedStatus.error &&
+                      state.allItems.isEmpty)
+                    SliverToBoxAdapter(
+                      child: AppErrorView(
+                        title: 'Unable to Load Feed',
+                        message: state.errorMessage,
+                        onRetry: () => context.read<HomeBloc>().add(
+                          const HomeFeedRefreshRequested(),
+                        ),
+                        screenName: 'Home Feed',
+                      ),
+                    )
+                  else if (state.items.isEmpty && state.searchQuery.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: _buildSearchEmptyState(state.searchQuery),
+                    )
+                  else if (state.items.isEmpty)
+                    SliverToBoxAdapter(child: _buildEmptyFeedState())
+                  else
+                    SliverPadding(
+                      padding: EdgeInsets.zero,
+                      sliver: SliverList.separated(
+                        itemCount:
+                            state.items.length + (state.isLoadingMore ? 1 : 0),
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          if (index == state.items.length) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16),
+                              child: Center(
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                          final item = state.items[index];
+                          final isTargetPost =
+                              _activeHighlightPostId != null &&
+                              item.id.toString() == _activeHighlightPostId;
+                          final itemKey = _postKeys.putIfAbsent(
+                            item.id.toString(),
+                            () => GlobalKey(),
+                          );
+
+                          Widget card = Container(
+                            key: itemKey,
+                            child: TimelineCard(
+                              item: item,
+                              autoPlay: _currentNavIndex == 0,
+                              onAuthorTap: () {
+                                final author = item.author;
+                                final authorId = author?.id ?? '';
+                                if (authorId.isEmpty) return;
+                                // Skip system/org accounts (no company, designation or category)
+                                final isSystemAccount =
+                                    (author?.companyName == null ||
+                                        author!.companyName!.isEmpty) &&
+                                    (author!.designation == null ||
+                                        author.designation!.isEmpty) &&
+                                    (author.level4Category == null ||
+                                        author.level4Category!.isEmpty);
+                                if (isSystemAccount) return;
+                                // Determine if this is the current logged-in user
+                                final authUser = context
+                                    .read<AuthBloc>()
+                                    .state
+                                    .user;
+                                final myId = authUser?.id ?? '';
+                                if (myId.isNotEmpty && authorId == myId) {
+                                  Navigator.of(
+                                    context,
+                                  ).pushNamed(AppRoutes.profile);
+                                } else {
+                                  Navigator.of(context).pushNamed(
+                                    AppRoutes.peerProfile,
+                                    arguments: authorId,
+                                  );
+                                }
+                              },
+                              onLikeTap: () {
+                                final currentLiked = item.isLikedByMe;
+                                final newLiked = !currentLiked;
+                                final newCount =
+                                    (item.likesCount + (newLiked ? 1 : -1))
+                                        .clamp(0, 9999999);
+                                context.read<HomeBloc>().add(
+                                  HomePostLikeToggled(
+                                    postId: item.id,
+                                    isCurrentlyLiked: currentLiked,
+                                  ),
+                                );
+                                try {
+                                  context.read<ProfilePostsBloc>().add(
+                                    ProfilePostLikeSyncRequested(
+                                      postId: item.id,
+                                      isLiked: newLiked,
+                                      likesCount: newCount,
+                                    ),
+                                  );
+                                } catch (_) {}
+                              },
+                              onSaveTap: () {
+                                final currentSaved = item.isSaved;
+                                final newSaved = !currentSaved;
+                                context.read<HomeBloc>().add(
+                                  HomePostSaveToggled(
+                                    postId: item.id,
+                                    isCurrentlySaved: currentSaved,
+                                  ),
+                                );
+                                try {
+                                  context.read<ProfilePostsBloc>().add(
+                                    ProfilePostSaveSyncRequested(
+                                      postId: item.id,
+                                      isSaved: newSaved,
+                                    ),
+                                  );
+                                } catch (_) {}
+                              },
+                            ),
+                          );
+
+                          if (isTargetPost) {
+                            card = AppHighlightWrapper(
+                              isHighlighted: true,
+                              borderRadius: BorderRadius.circular(8),
+                              child: card,
+                            );
+                          }
+
+                          return card;
+                        },
+                      ),
+                    ),
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: 24 + MediaQuery.of(context).padding.bottom,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Floating "Refer & Earn" badge from Frame 00:00 (half-hidden on right edge with higher elevation)
+            if (_showReferralBadge)
+              Positioned(
+                bottom: 95,
+                right: -42,
+                child: BlocBuilder<ProfileBloc, ProfileState>(
+                  builder: (context, profileState) {
+                    final profile = profileState.profile;
+                    return ReferralFloatingBadge(
+                      referralCode: profile?.referralCode,
+                      userName: profile?.displayName ?? profile?.firstName,
+                      userImageUrl: profile?.profilePhotoUrl,
+                      onTap: _referralConfig != null
+                          ? () => _openReferralBadgeScreen(_referralConfig!)
+                          : null,
+                    );
+                  },
                 ),
               ),
-            ],
-          ),
+          ],
         );
       },
     );
@@ -715,7 +833,9 @@ class _HomeScreenState extends State<HomeScreen> {
         shape: const CircleBorder(),
         child: InkWell(
           onTap: () {
-            if (!OfflineGuard.check(context, actionName: 'create posts')) return;
+            if (!OfflineGuard.check(context, actionName: 'create posts')) {
+              return;
+            }
             Navigator.of(context).pushNamed(AppRoutes.createPost);
           },
           customBorder: const CircleBorder(),

@@ -7,6 +7,7 @@ class SubmitCircleJoinUseCase {
   const SubmitCircleJoinUseCase(this.repository);
 
   Future<CircleJoinRequestEntity> call({
+    String? circleId,
     required String reason,
     dynamic categoryId,
     dynamic level4CategoryId,
@@ -14,6 +15,7 @@ class SubmitCircleJoinUseCase {
     String? customCategoryName,
   }) {
     return repository.submitJoinRequest(
+      circleId: circleId,
       reason: reason,
       categoryId: categoryId,
       level4CategoryId: level4CategoryId,

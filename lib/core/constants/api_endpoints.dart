@@ -124,8 +124,12 @@ class ApiEndpoints {
   static const String myCircleJoinRequests = '/circle-join-requests/my';
   static String circleJoinRequestStatus(String id) =>
       '/circle-join-requests/$id/status';
+  static String circleJoinRequestPaymentOrder(String id) =>
+      '/circle-join-requests/$id/payment/order';
   static String verifyPaymentCircleJoinRequest(String id) =>
       '/circle-join-requests/$id/verify-payment';
+  static String verifyPaymentCircleJoinRequestAlt(String id) =>
+      '/circle-join-requests/$id/payment/verify';
   static String cancelCircleJoinRequest(String id) =>
       '/circle-join-requests/$id';
   static String circleCheckout(String circleId) =>
@@ -136,9 +140,12 @@ class ApiEndpoints {
       '/admin/circle-join-requests/$id/mark-paid';
   static String leaveCircle(String circleId) => '/circles/$circleId/leave';
 
-  // Membership & Billing (Zoho)
+  // Membership & Billing (Razorpay)
   static const String zohoPlans = '/zoho/plans';
   static const String membershipPlans = '/membership-plans';
+  static const String paymentsCreateOrder = '/payments/create-order';
+  static const String paymentsVerify = '/payments/verify';
+  static const String paymentsVerifyAlt = '/api/v1/payments/verify';
   static const String billingCheckout = '/billing/checkout';
   static String billingHostedPageSync(String hostedPageId) =>
       '/billing/hostedpages/$hostedPageId/sync';
@@ -263,6 +270,13 @@ class ApiEndpoints {
       return '/events/$eventId/occurrences/$occ/visitor-register';
     }
     return '/events/$eventId/visitor-register';
+  }
+  static String eventVisitorRegisterAsUser(String eventId, String occurrenceId) {
+    final occ = occurrenceId.trim();
+    if (occ.isNotEmpty) {
+      return '/events/$eventId/occurrences/$occ/visitor-register-as-user';
+    }
+    return '/events/$eventId/visitor-register-as-user';
   }
   static String eventPaymentStatus(String registrationId) =>
       '/events/registrations/$registrationId/payment-status';

@@ -65,6 +65,7 @@ import '../../features/referrals/presentation/screens/add_referral_screen.dart';
 import '../../features/referrals/presentation/screens/contact_invitations_history_screen.dart';
 import '../../features/referrals/presentation/screens/invite_contacts_screen.dart';
 import '../../features/referrals/presentation/screens/referrals_screen.dart';
+import '../../features/referrals/presentation/screens/polaroid_refer_and_earn_screen.dart';
 import '../../features/leaderboard/presentation/bloc/leaderboard_event.dart';
 import '../../features/leaderboard/presentation/screens/coin_guidelines_screen.dart';
 import '../../features/leaderboard/presentation/screens/impact_guidelines_screen.dart';
@@ -175,6 +176,8 @@ class AppRoutes {
   static const String peerBusinessDeals = '/peer-business-deals';
   static const String addBusinessDeal = '/add-business-deal';
   static const String referrals = '/referrals';
+  static const String referAndEarn = '/refer-and-earn';
+  static const String polaroidReferAndEarn = '/polaroid-refer-and-earn';
   static const String addReferral = '/add-referral';
   static const String inviteContacts = '/invite-contacts';
   static const String contactInvitationsHistory = '/contact-invitations-history';
@@ -859,6 +862,41 @@ class AppRouter {
         }
         return MaterialPageRoute(
           builder: (_) => ReferralsScreen(initialTab: initialRefTab),
+          settings: settings,
+        );
+      case AppRoutes.polaroidReferAndEarn:
+      case AppRoutes.referAndEarn:
+        String? referralCode;
+        String? userName;
+        String? userImageUrl;
+        String? shareUrl;
+        int rewardCoins = 100;
+
+        if (settings.arguments is String) {
+          referralCode = settings.arguments as String;
+        } else if (settings.arguments is Map) {
+          final map = settings.arguments as Map;
+          referralCode = map['referralCode']?.toString() ??
+              map['ref']?.toString() ??
+              map['code']?.toString();
+          userName = map['userName']?.toString() ?? map['name']?.toString();
+          userImageUrl = map['userImageUrl']?.toString() ??
+              map['avatar']?.toString() ??
+              map['image']?.toString();
+          shareUrl = map['shareUrl']?.toString() ?? map['link']?.toString();
+          if (map['rewardCoins'] is int) {
+            rewardCoins = map['rewardCoins'] as int;
+          }
+        }
+
+        return MaterialPageRoute(
+          builder: (_) => PolaroidReferAndEarnScreen(
+            referralCode: referralCode,
+            userName: userName,
+            userImageUrl: userImageUrl,
+            shareUrl: shareUrl,
+            rewardCoins: rewardCoins,
+          ),
           settings: settings,
         );
       case AppRoutes.addReferral:

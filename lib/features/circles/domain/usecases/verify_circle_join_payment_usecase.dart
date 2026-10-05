@@ -8,10 +8,16 @@ class VerifyCircleJoinPaymentUseCase {
 
   Future<CircleJoinRequestEntity> call(
     String requestId, {
+    String? razorpayPaymentId,
+    String? razorpayOrderId,
+    String? razorpaySignature,
     String? hostedPageId,
   }) {
     return repository.verifyPaymentCircleJoinRequest(
       requestId,
+      razorpayPaymentId: razorpayPaymentId,
+      razorpayOrderId: razorpayOrderId,
+      razorpaySignature: razorpaySignature,
       hostedPageId: hostedPageId,
     );
   }

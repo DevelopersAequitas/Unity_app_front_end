@@ -53,7 +53,8 @@ class EventDetailBottomBar extends StatelessWidget {
         status == 'confirmed' ||
         status == 'attended' ||
         reg?.paymentStatus == 'paid';
-    final hasCheckoutUrl = reg?.checkoutUrl != null && reg!.checkoutUrl!.isNotEmpty;
+    final hasCheckoutUrl = (reg?.checkoutUrl != null && reg!.checkoutUrl!.isNotEmpty) ||
+        (registration?.paymentRequired == true);
 
     String btnText;
     VoidCallback? onTap;
@@ -167,7 +168,7 @@ class EventDetailBottomBar extends StatelessWidget {
                       'Registered',
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: Color(0xFF10B981),
                       ),
                     ),
@@ -185,7 +186,7 @@ class EventDetailBottomBar extends StatelessWidget {
                       'View QR Pass',
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: Colors.white,
                       ),
                     ),

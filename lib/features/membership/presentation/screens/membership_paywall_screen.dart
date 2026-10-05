@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/razorpay_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_common_bar.dart';
@@ -11,11 +12,14 @@ import '../../../../core/widgets/offline_prompt_dialog.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_event.dart';
+import '../../domain/entities/membership_payment_order_entity.dart';
 import '../../domain/entities/membership_plan_entity.dart';
+import '../../domain/usecases/create_membership_payment_order_usecase.dart';
 import '../../domain/usecases/get_membership_plans_usecase.dart';
 import '../../domain/usecases/get_subscription_history_usecase.dart';
 import '../../domain/usecases/initiate_plan_checkout_usecase.dart';
 import '../../domain/usecases/verify_checkout_status_usecase.dart';
+import '../../domain/usecases/verify_membership_payment_usecase.dart';
 import '../bloc/membership_bloc.dart';
 import '../bloc/membership_event.dart';
 import '../bloc/membership_state.dart';
@@ -32,6 +36,10 @@ class MembershipPaywallScreen extends StatelessWidget {
     return BlocProvider(
       create: (ctx) => MembershipBloc(
         getMembershipPlansUseCase: ctx.read<GetMembershipPlansUseCase>(),
+        createMembershipPaymentOrderUseCase:
+            ctx.read<CreateMembershipPaymentOrderUseCase>(),
+        verifyMembershipPaymentUseCase:
+            ctx.read<VerifyMembershipPaymentUseCase>(),
         initiatePlanCheckoutUseCase: ctx.read<InitiatePlanCheckoutUseCase>(),
         verifyCheckoutStatusUseCase: ctx.read<VerifyCheckoutStatusUseCase>(),
         getSubscriptionHistoryUseCase: ctx
@@ -77,6 +85,41 @@ class _PaywallViewState extends State<_PaywallView>
     }
   }
 
+  void _openRazorpayCheckout(
+    MembershipPaymentOrderEntity order,
+    MembershipPlanEntity? selectedPlan,
+  ) {
+    final profile = context.read<ProfileBloc>().state.profile;
+    RazorpayService.instance.openCheckout(
+      key: order.keyId,
+      amount: order.amount,
+      name: order.name ?? 'Peers Unity',
+      description: order.description ?? selectedPlan?.name ?? 'Pro Membership',
+      orderId: order.orderId,
+      prefillName: profile?.displayName ?? order.prefillName,
+      prefillEmail: profile?.email ?? order.prefillEmail,
+      prefillContact: profile?.phone ?? order.prefillContact,
+      onSuccess: (response) {
+        if (!mounted) return;
+        context.read<MembershipBloc>().add(
+          MembershipVerifyPaymentRequested(
+            orderId: response.orderId ?? order.orderId,
+            paymentId: response.paymentId ?? '',
+            signature: response.signature ?? '',
+            gstNumber: order.gstNumber,
+          ),
+        );
+      },
+      onError: (response) {
+        if (!mounted) return;
+        AppSnackBar.showError(
+          context,
+          response.message ?? 'Payment cancelled or failed. Please try again.',
+        );
+      },
+    );
+  }
+
   Future<void> _handleCheckout(String checkoutUrl, String hostedPageId) async {
     if (!OfflineGuard.check(context, actionName: 'open membership checkout')) {
       return;
@@ -94,7 +137,6 @@ class _PaywallViewState extends State<_PaywallView>
       }
     } catch (e) {
       _isWaitingForPayment = false;
-      // Handled gracefully without popping intrusive errors
     }
   }
 
@@ -131,7 +173,10 @@ class _PaywallViewState extends State<_PaywallView>
       ),
       body: BlocConsumer<MembershipBloc, MembershipState>(
         listener: (context, state) {
-          if (state.status == MembershipStatus.checkoutReady &&
+          if (state.status == MembershipStatus.orderReady &&
+              state.paymentOrder != null) {
+            _openRazorpayCheckout(state.paymentOrder!, state.selectedPlan);
+          } else if (state.status == MembershipStatus.checkoutReady &&
               state.checkoutSession != null) {
             _handleCheckout(
               state.checkoutSession!.checkoutUrl,
@@ -183,17 +228,24 @@ class _PaywallViewState extends State<_PaywallView>
             );
           } else if (state.status == MembershipStatus.verificationFailed) {
             _isWaitingForPayment = false;
+            if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
+              AppSnackBar.showError(context, state.errorMessage!);
+            }
           } else if (state.status == MembershipStatus.error) {
             _isWaitingForPayment = false;
-            // Failure is handled in-screen via AppErrorView; no snackbar shown
+            if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
+              AppSnackBar.showError(context, state.errorMessage!);
+            }
           }
         },
         builder: (context, state) {
           final plans = state.plans;
           final isLoading =
               state.status == MembershipStatus.loading && plans.isEmpty;
+          final isCreatingOrder =
+              state.status == MembershipStatus.creatingOrder;
           final isCheckoutLoading =
-              state.status == MembershipStatus.checkoutLoading;
+              state.status == MembershipStatus.checkoutLoading || isCreatingOrder;
           final isVerifying = state.status == MembershipStatus.verifying;
           final selectedPlan =
               state.selectedPlan ??
@@ -250,6 +302,7 @@ class _PaywallViewState extends State<_PaywallView>
                             selectedPlan,
                             userPlanCode,
                             isPro,
+                            isCreatingOrder: isCreatingOrder,
                           ),
                           const SizedBox(height: 72),
                           const PaywallFooterSkyline(),
@@ -320,10 +373,10 @@ class _PaywallViewState extends State<_PaywallView>
               const SizedBox(height: 16),
               Text(
                 isCheckoutLoading
-                    ? 'Opening Checkout...'
+                    ? 'Preparing Order...'
                     : 'Verifying Payment...',
                 style: AppTypography.titleMedium.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   fontSize: 16,
                   color: isDark
                       ? AppColor.darkTextPrimary
@@ -333,7 +386,7 @@ class _PaywallViewState extends State<_PaywallView>
               const SizedBox(height: 6),
               Text(
                 isCheckoutLoading
-                    ? 'Securely connecting to Zoho Billing...'
+                    ? 'Securely connecting to Razorpay payment gateway...'
                     : 'Confirming your transaction in real-time. Please wait...',
                 textAlign: TextAlign.center,
                 style: AppTypography.bodySmall.copyWith(
@@ -356,7 +409,7 @@ class _PaywallViewState extends State<_PaywallView>
                     'Cancel / Check Later',
                     style: AppTypography.labelSmall.copyWith(
                       color: AppColor.primaryBlue,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -375,7 +428,7 @@ class _PaywallViewState extends State<_PaywallView>
       child: Text(
         'Select Pro Membership',
         style: AppTypography.titleSmall.copyWith(
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
           fontSize: 15.5,
           color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
         ),
@@ -395,10 +448,12 @@ class _PaywallViewState extends State<_PaywallView>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: plans.map((plan) {
-          final isSelected = selectedPlan?.planCode == plan.planCode;
+          final isSelected = selectedPlan?.planCode == plan.planCode ||
+              (selectedPlan?.id.isNotEmpty == true && selectedPlan?.id == plan.id);
           final isCurrentPlan =
               isPro &&
               (userPlanCode == plan.planCode ||
+                  userPlanCode == plan.id ||
                   (userPlanCode == null && plan.planCode == '012'));
           return Expanded(
             child: Padding(
@@ -424,12 +479,14 @@ class _PaywallViewState extends State<_PaywallView>
     BuildContext context,
     MembershipPlanEntity? selectedPlan,
     String? userPlanCode,
-    bool isPro,
-  ) {
+    bool isPro, {
+    bool isCreatingOrder = false,
+  }) {
     if (selectedPlan == null) return const SizedBox.shrink();
     final isCurrent =
         isPro &&
         (userPlanCode == selectedPlan.planCode ||
+            userPlanCode == selectedPlan.id ||
             (userPlanCode == null && selectedPlan.planCode == '012'));
 
     final buttonText = isCurrent
@@ -444,14 +501,18 @@ class _PaywallViewState extends State<_PaywallView>
         width: double.infinity,
         height: 46,
         child: ElevatedButton(
-          onPressed: () {
-            if (!OfflineGuard.check(context, actionName: 'upgrade or renew membership')) {
-              return;
-            }
-            context.read<MembershipBloc>().add(
-              MembershipCheckoutInitiated(selectedPlan.planCode),
-            );
-          },
+          onPressed: isCreatingOrder
+              ? null
+              : () {
+                  if (!OfflineGuard.check(context, actionName: 'upgrade or renew membership')) {
+                    return;
+                  }
+                  context.read<MembershipBloc>().add(
+                    MembershipCreatePaymentOrderRequested(
+                      membershipPlanId: selectedPlan.id,
+                    ),
+                  );
+                },
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColor.primaryBlue,
             foregroundColor: Colors.white,
@@ -460,27 +521,36 @@ class _PaywallViewState extends State<_PaywallView>
               borderRadius: BorderRadius.circular(14),
             ),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (isCurrent) ...[
-                const Icon(
-                  Icons.autorenew_rounded,
-                  size: 18,
-                  color: Colors.white,
+          child: isCreatingOrder
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (isCurrent) ...[
+                      const Icon(
+                        Icons.autorenew_rounded,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Text(
+                      buttonText,
+                      style: AppTypography.labelLarge.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-              ],
-              Text(
-                buttonText,
-                style: AppTypography.labelLarge.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13.5,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

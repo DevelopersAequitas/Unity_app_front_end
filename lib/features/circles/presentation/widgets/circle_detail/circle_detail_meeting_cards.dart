@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_color.dart';
 import '../../../../../core/theme/app_typography.dart';
+import '../../../../../core/utils/app_date_formatter.dart';
 import '../../../domain/entities/circle_entity.dart';
 import '../circle_icon_helper.dart';
 
@@ -19,7 +20,12 @@ class CircleDetailMeetingCards extends StatelessWidget {
         : config.tintColor.withValues(alpha: 0.18);
 
     final meeting = circle.nextMeeting;
-    final nextDate = meeting?.formattedDateTime ?? 'Scheduled Monthly';
+    final nextDate = meeting?.formattedDateTime ??
+        AppDateFormatter.formatCircleMeetingSchedule(
+          frequency: circle.meetingFrequency,
+          dayOfWeek: meeting?.meetingDay,
+          defaultValue: 'Scheduled Monthly',
+        );
     final location = meeting?.location ?? circle.city ?? 'Ahmedabad';
     final mode = meeting?.mode ?? circle.meetingMode;
     final freq = circle.meetingFrequency;

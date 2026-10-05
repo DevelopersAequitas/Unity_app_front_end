@@ -41,6 +41,9 @@ class CircleJoinRequestModel extends CircleJoinRequestEntity {
     super.paymentConfirmed,
     super.isPro = false,
     super.canPay = false,
+    super.planId,
+    super.planName,
+    super.circleSlug,
   });
 
   factory CircleJoinRequestModel.fromJson(Map<String, dynamic> json) {
@@ -158,18 +161,28 @@ class CircleJoinRequestModel extends CircleJoinRequestEntity {
     String? curr;
     String? payUrl;
     String? hostedId;
+    String? planId;
+    String? planName;
     if (json['payment'] is Map<String, dynamic>) {
       final p = json['payment'] as Map<String, dynamic>;
       amt = double.tryParse(p['amount']?.toString() ?? p['fee']?.toString() ?? '');
       curr = p['currency']?.toString();
       payUrl = p['payment_url']?.toString() ?? p['payment_link']?.toString() ?? p['checkout_url']?.toString() ?? p['url']?.toString();
       hostedId = p['hostedpage_id']?.toString() ?? p['hosted_page_id']?.toString();
+      planId = p['plan_id']?.toString();
+      planName = p['plan_name']?.toString() ?? p['name']?.toString();
     }
 
     amt ??= double.tryParse(json['fee_amount']?.toString() ?? json['amount']?.toString() ?? json['fee']?.toString() ?? '');
     curr ??= json['currency']?.toString() ?? 'INR';
     payUrl ??= json['payment_url']?.toString() ?? json['payment_link']?.toString() ?? json['checkout_url']?.toString() ?? json['pay_url']?.toString();
     hostedId ??= json['hostedpage_id']?.toString() ?? json['hosted_page_id']?.toString();
+
+    String? circleSlug;
+    if (json['circle'] is Map<String, dynamic>) {
+      final c = json['circle'] as Map<String, dynamic>;
+      circleSlug = c['slug']?.toString();
+    }
 
     final isPro = json['is_pro'] == true || json['is_pro'] == 1 || json['is_pro'] == '1' || json['is_pro'] == 'true';
     final canPay = json['can_pay'] == true || json['can_pay'] == 1 || json['can_pay'] == '1' || json['can_pay'] == 'true';
@@ -224,6 +237,9 @@ class CircleJoinRequestModel extends CircleJoinRequestEntity {
       paymentConfirmed: paymentConfirmed,
       isPro: isPro,
       canPay: canPay,
+      planId: planId,
+      planName: planName,
+      circleSlug: circleSlug,
     );
   }
 

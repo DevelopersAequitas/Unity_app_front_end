@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/in_app_review_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../home/presentation/bloc/home_bloc.dart';
@@ -77,6 +78,7 @@ class _AskStep3PreviewScreenState extends State<AskStep3PreviewScreen> {
               duration: Duration(seconds: 2),
             ),
           );
+          InAppReviewService.requestReview();
           Navigator.of(context).popUntil((route) => route.isFirst);
         } else if (state.status == AskSubmissionStatus.error) {
           ScaffoldMessenger.of(context).showSnackBar(

@@ -36,7 +36,7 @@ class CirclesState extends Equatable {
       if (req.isCancelled || req.isRejected) return false;
       if (req.categoryId.isNotEmpty && req.categoryId == catId) return true;
       if (req.categoryName.trim().toLowerCase() == catName) return true;
-      if (req.circleId.isNotEmpty && req.circleId == catId) return true;
+      if (req.circleId != null && req.circleId!.isNotEmpty && req.circleId == catId) return true;
       if (req.circleName.trim().toLowerCase() == catName) return true;
       if (catSlug.isNotEmpty) {
         if (req.categoryName.trim().toLowerCase() == catSlug ||
@@ -98,7 +98,7 @@ class CirclesState extends Equatable {
     for (final req in active) {
       final key = req.categoryId.isNotEmpty
           ? req.categoryId
-          : (req.categoryName.isNotEmpty ? req.categoryName.toLowerCase() : req.circleId);
+          : (req.categoryName.isNotEmpty ? req.categoryName.toLowerCase() : (req.circleId ?? ''));
       if (key.isNotEmpty) {
         if (seen.add(key)) {
           result.add(req);

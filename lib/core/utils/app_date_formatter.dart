@@ -1,7 +1,17 @@
 class AppDateFormatter {
   static const List<String> _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   /// Parses any incoming date representation from backend/socket (UTC)
@@ -28,7 +38,8 @@ class AppDateFormatter {
 
     try {
       // If it has timezone offset indicator ('Z', '+HH:MM', '-HH:MM' at end)
-      final hasTz = rawStr.endsWith('Z') ||
+      final hasTz =
+          rawStr.endsWith('Z') ||
           rawStr.endsWith('z') ||
           RegExp(r'[+-]\d{2}(:?\d{2})?$').hasMatch(rawStr);
 
@@ -71,7 +82,8 @@ class AppDateFormatter {
     }
 
     try {
-      final hasTz = rawStr.endsWith('Z') ||
+      final hasTz =
+          rawStr.endsWith('Z') ||
           rawStr.endsWith('z') ||
           RegExp(r'[+-]\d{2}(:?\d{2})?$').hasMatch(rawStr);
 
@@ -87,7 +99,11 @@ class AppDateFormatter {
         final d = int.tryParse(textDateMatch.group(1)!);
         final monthName = textDateMatch.group(2)!.toLowerCase();
         final y = int.tryParse(textDateMatch.group(3)!);
-        var m = _months.indexWhere((mon) => monthName.startsWith(mon.toLowerCase())) + 1;
+        var m =
+            _months.indexWhere(
+              (mon) => monthName.startsWith(mon.toLowerCase()),
+            ) +
+            1;
         if (m == 0) m = 1;
         var h = int.tryParse(textDateMatch.group(4) ?? '0') ?? 0;
         final min = int.tryParse(textDateMatch.group(5) ?? '0') ?? 0;
@@ -131,22 +147,38 @@ class AppDateFormatter {
     final fromUtc = parseUtc(str);
     if (fromUtc != null) return fromUtc;
 
-    final dmy = RegExp(r'^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$').firstMatch(str);
+    final dmy = RegExp(
+      r'^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$',
+    ).firstMatch(str);
     if (dmy != null) {
       final d = int.tryParse(dmy.group(1)!);
       final m = int.tryParse(dmy.group(2)!);
       final y = int.tryParse(dmy.group(3)!);
-      if (d != null && m != null && y != null && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      if (d != null &&
+          m != null &&
+          y != null &&
+          m >= 1 &&
+          m <= 12 &&
+          d >= 1 &&
+          d <= 31) {
         return DateTime(y, m, d);
       }
     }
 
-    final ymd = RegExp(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$').firstMatch(str);
+    final ymd = RegExp(
+      r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$',
+    ).firstMatch(str);
     if (ymd != null) {
       final y = int.tryParse(ymd.group(1)!);
       final m = int.tryParse(ymd.group(2)!);
       final d = int.tryParse(ymd.group(3)!);
-      if (d != null && m != null && y != null && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      if (d != null &&
+          m != null &&
+          y != null &&
+          m >= 1 &&
+          m <= 12 &&
+          d >= 1 &&
+          d <= 31) {
         return DateTime(y, m, d);
       }
     }
@@ -181,24 +213,41 @@ class AppDateFormatter {
   }
 
   /// Format local Date (e.g. "01 Oct 2026")
-  static String format(dynamic dateStr, {String defaultValue = '—', bool padDay = true}) {
+  static String format(
+    dynamic dateStr, {
+    String defaultValue = '—',
+    bool padDay = true,
+  }) {
     final parsed = parseEventDateTime(dateStr) ?? parseUtc(dateStr);
     if (parsed == null) return dateStr?.toString() ?? defaultValue;
-    final dayStr = padDay ? parsed.day.toString().padLeft(2, '0') : parsed.day.toString();
+    final dayStr = padDay
+        ? parsed.day.toString().padLeft(2, '0')
+        : parsed.day.toString();
     return '$dayStr ${_months[parsed.month - 1]} ${parsed.year}';
   }
 
   /// Alias for format
-  static String formatDate(dynamic dateStr, {String defaultValue = '—', bool padDay = true}) {
+  static String formatDate(
+    dynamic dateStr, {
+    String defaultValue = '—',
+    bool padDay = true,
+  }) {
     return format(dateStr, defaultValue: defaultValue, padDay: padDay);
   }
 
   /// Format local Date and Time (e.g. "01 Oct 2026 · 09:05 AM")
-  static String formatDateTime(dynamic dateStr,
-      {String defaultValue = '—', String separator = ' · ', bool padHour = true, bool padDay = true}) {
+  static String formatDateTime(
+    dynamic dateStr, {
+    String defaultValue = '—',
+    String separator = ' · ',
+    bool padHour = true,
+    bool padDay = true,
+  }) {
     final dt = parseEventDateTime(dateStr) ?? parseUtc(dateStr);
     if (dt == null) return dateStr?.toString() ?? defaultValue;
-    final dayStr = padDay ? dt.day.toString().padLeft(2, '0') : dt.day.toString();
+    final dayStr = padDay
+        ? dt.day.toString().padLeft(2, '0')
+        : dt.day.toString();
     final hour = dt.hour == 0 ? 12 : (dt.hour > 12 ? dt.hour - 12 : dt.hour);
     final hourStr = padHour ? hour.toString().padLeft(2, '0') : hour.toString();
     final ampm = dt.hour >= 12 ? 'PM' : 'AM';
@@ -207,7 +256,11 @@ class AppDateFormatter {
   }
 
   /// Formats date and time range for an event (e.g. "01 Oct 2026 · 09:05 AM - 10:05 AM")
-  static String formatEventDateTime(dynamic start, dynamic end, {String separator = ' · '}) {
+  static String formatEventDateTime(
+    dynamic start,
+    dynamic end, {
+    String separator = ' · ',
+  }) {
     final dateStr = format(start);
     final timeRangeStr = formatTimeRange(start, end);
     if (dateStr.isNotEmpty && timeRangeStr.isNotEmpty && dateStr != '—') {
@@ -218,21 +271,26 @@ class AppDateFormatter {
   }
 
   /// Format local Time only (e.g. "09:05 AM")
-  static String formatTime(dynamic dateStr,
-      {String defaultValue = '—', bool padHour = true}) {
+  static String formatTime(
+    dynamic dateStr, {
+    String defaultValue = '—',
+    bool padHour = true,
+  }) {
     final dt = parseEventDateTime(dateStr) ?? parseUtc(dateStr);
     if (dt == null) return dateStr?.toString() ?? defaultValue;
     final hour = dt.hour == 0 ? 12 : (dt.hour > 12 ? dt.hour - 12 : dt.hour);
-    final hourStr =
-        padHour ? hour.toString().padLeft(2, '0') : hour.toString();
+    final hourStr = padHour ? hour.toString().padLeft(2, '0') : hour.toString();
     final ampm = dt.hour >= 12 ? 'PM' : 'AM';
     final minute = dt.minute.toString().padLeft(2, '0');
     return '$hourStr:$minute $ampm';
   }
 
   /// Format start and end time range (e.g. "09:05 AM - 10:05 AM")
-  static String formatTimeRange(dynamic start, dynamic end,
-      {String defaultValue = ''}) {
+  static String formatTimeRange(
+    dynamic start,
+    dynamic end, {
+    String defaultValue = '',
+  }) {
     if (start == null && end == null) return defaultValue;
     if (start != null && end != null) {
       final s = formatTime(start);
@@ -283,13 +341,17 @@ class AppDateFormatter {
   }
 
   /// Format date range (e.g. "21 Sep 2026 – 25 Sep 2026")
-  static String formatRange(dynamic start, dynamic end,
-      {String defaultValue = '—'}) {
+  static String formatRange(
+    dynamic start,
+    dynamic end, {
+    String defaultValue = '—',
+  }) {
     final startFmt = (start != null && start.toString().isNotEmpty)
         ? format(start)
         : null;
-    final endFmt =
-        (end != null && end.toString().isNotEmpty) ? format(end) : null;
+    final endFmt = (end != null && end.toString().isNotEmpty)
+        ? format(end)
+        : null;
 
     if (startFmt != null && endFmt != null) {
       return '$startFmt – $endFmt';
@@ -298,6 +360,277 @@ class AppDateFormatter {
     } else if (endFmt != null) {
       return 'Valid till $endFmt';
     }
+    return defaultValue;
+  }
+
+  static const List<String> _weekdaysShort = [
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
+  static const List<String> _ordinals = ['1st', '2nd', '3rd', '4th', '5th'];
+
+  /// Calculates the next upcoming DateTime for a circle based on its schedule.
+  /// Handles monthly weekday occurrences (e.g. 2nd Tuesday), weekly cadences, explicit dates, and local times.
+  static DateTime? calculateNextMeetingDateTime({
+    dynamic rawDate,
+    dynamic rawTime,
+    String? frequency,
+    String? dayOfWeek,
+    dynamic weekOfMonth,
+    String? rawFormattedText,
+  }) {
+    final now = DateTime.now();
+
+    // 1. If an explicit valid date/time is provided
+    if (rawDate != null && rawDate.toString().trim().isNotEmpty) {
+      final parsedExplicit =
+          parseEventDateTime(rawDate) ??
+          parseUtc(rawDate) ??
+          parseFlexible(rawDate);
+      if (parsedExplicit != null) {
+        return parsedExplicit;
+      }
+    }
+
+    // 2. Extract and parse time (hours, minutes)
+    int meetHour = 8;
+    int meetMinute = 0;
+    bool hasParsedTime = false;
+
+    if (rawTime != null && rawTime.toString().trim().isNotEmpty) {
+      final timeStr = rawTime.toString().trim();
+      final timeRegex = RegExp(
+        r'^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM|am|pm))?$',
+      );
+      final match = timeRegex.firstMatch(timeStr);
+      if (match != null) {
+        int h = int.tryParse(match.group(1)!) ?? 8;
+        final m = int.tryParse(match.group(2)!) ?? 0;
+        final ampm = match.group(4)?.toUpperCase();
+        if (ampm == 'PM' && h < 12) h += 12;
+        if (ampm == 'AM' && h == 12) h = 0;
+        meetHour = h;
+        meetMinute = m;
+        hasParsedTime = true;
+      } else {
+        final parsedTimeDt = parseUtc(timeStr);
+        if (parsedTimeDt != null) {
+          meetHour = parsedTimeDt.hour;
+          meetMinute = parsedTimeDt.minute;
+          hasParsedTime = true;
+        }
+      }
+    }
+
+    // 3. Fallback time/day extraction from rawFormattedText if needed (e.g. "Monthly, Tuesday • 08:00:00")
+    String? targetDayStr = dayOfWeek;
+    String? targetFreqStr = frequency;
+    dynamic targetWeek = weekOfMonth;
+
+    if (rawFormattedText != null && rawFormattedText.trim().isNotEmpty) {
+      final text = rawFormattedText.trim();
+      final match = RegExp(
+        r'(?:(Monthly|Weekly|Fortnightly|Daily)[,\s]+)?(?:(?:(\d)(?:st|nd|rd|th)?|(first|second|third|fourth|fifth))\s+)?([A-Za-z]+)\s*[•·-]\s*(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AaPp][Mm])?)',
+        caseSensitive: false,
+      ).firstMatch(text);
+
+      if (match != null) {
+        targetFreqStr ??= match.group(1);
+        final weekNumStr = match.group(2) ?? match.group(3);
+        if (weekNumStr != null && targetWeek == null) targetWeek = weekNumStr;
+        targetDayStr ??= match.group(4);
+        if (!hasParsedTime && match.group(5) != null) {
+          final tMatch = RegExp(
+            r'^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM|am|pm))?$',
+          ).firstMatch(match.group(5)!);
+          if (tMatch != null) {
+            int h = int.tryParse(tMatch.group(1)!) ?? 8;
+            final m = int.tryParse(tMatch.group(2)!) ?? 0;
+            final ampm = tMatch.group(4)?.toUpperCase();
+            if (ampm == 'PM' && h < 12) h += 12;
+            if (ampm == 'AM' && h == 12) h = 0;
+            meetHour = h;
+            meetMinute = m;
+            hasParsedTime = true;
+          }
+        }
+      } else {
+        // Maybe it's a parseable date string like "25 Sep, 6:30 PM"
+        final dt =
+            parseEventDateTime(text) ?? parseUtc(text) ?? parseFlexible(text);
+        if (dt != null) return dt;
+      }
+    }
+
+    // 4. Resolve Day of Week (1 = Monday, 7 = Sunday)
+    int? targetWeekday;
+    if (targetDayStr != null && targetDayStr.trim().isNotEmpty) {
+      final clean = targetDayStr.trim().toLowerCase();
+      if (clean.startsWith('mon') || clean == '1') {
+        targetWeekday = 1;
+      } else if (clean.startsWith('tue') || clean == '2') {
+        targetWeekday = 2;
+      } else if (clean.startsWith('wed') || clean == '3') {
+        targetWeekday = 3;
+      } else if (clean.startsWith('thu') || clean == '4') {
+        targetWeekday = 4;
+      } else if (clean.startsWith('fri') || clean == '5') {
+        targetWeekday = 5;
+      } else if (clean.startsWith('sat') || clean == '6') {
+        targetWeekday = 6;
+      } else if (clean.startsWith('sun') || clean == '7' || clean == '0') {
+        targetWeekday = 7;
+      }
+    }
+
+    if (targetWeekday == null) {
+      return null;
+    }
+
+    // 5. Resolve Week Number (1..5) if given
+    int? weekNum;
+    if (targetWeek != null) {
+      if (targetWeek is int) {
+        weekNum = targetWeek;
+      } else {
+        final wStr = targetWeek.toString().trim().toLowerCase();
+        if (wStr == '1' || wStr.contains('first') || wStr.contains('1st')) {
+          weekNum = 1;
+        } else if (wStr == '2' ||
+            wStr.contains('second') ||
+            wStr.contains('2nd')) {
+          weekNum = 2;
+        } else if (wStr == '3' ||
+            wStr.contains('third') ||
+            wStr.contains('3rd')) {
+          weekNum = 3;
+        } else if (wStr == '4' ||
+            wStr.contains('fourth') ||
+            wStr.contains('4th')) {
+          weekNum = 4;
+        } else if (wStr == '5' ||
+            wStr.contains('fifth') ||
+            wStr.contains('5th') ||
+            wStr.contains('last')) {
+          weekNum = 5;
+        }
+      }
+    }
+
+    final freq = (targetFreqStr ?? 'Monthly').toLowerCase();
+
+    // 6. Calculate Next Date
+    if (freq.contains('week')) {
+      // Weekly / Fortnightly / Bi-weekly
+      int daysAhead = (targetWeekday - now.weekday + 7) % 7;
+      DateTime candidate = DateTime(
+        now.year,
+        now.month,
+        now.day + daysAhead,
+        meetHour,
+        meetMinute,
+      );
+      if (daysAhead == 0 && candidate.isBefore(now)) {
+        candidate = candidate.add(const Duration(days: 7));
+      }
+      return candidate;
+    }
+
+    // Monthly
+    if (weekNum != null) {
+      // Specific week of month (e.g. 2nd Tuesday)
+      final firstDayOfMonth = DateTime(
+        now.year,
+        now.month,
+        1,
+        meetHour,
+        meetMinute,
+      );
+      final firstOffset = (targetWeekday - firstDayOfMonth.weekday + 7) % 7;
+      final dayOfMonth = 1 + firstOffset + (weekNum - 1) * 7;
+      DateTime candidate = DateTime(
+        now.year,
+        now.month,
+        dayOfMonth,
+        meetHour,
+        meetMinute,
+      );
+
+      if (candidate.isBefore(now)) {
+        // Move to next month
+        final nextMonthFirst = DateTime(
+          now.year,
+          now.month + 1,
+          1,
+          meetHour,
+          meetMinute,
+        );
+        final nextOffset = (targetWeekday - nextMonthFirst.weekday + 7) % 7;
+        final nextDay = 1 + nextOffset + (weekNum - 1) * 7;
+        candidate = DateTime(
+          now.year,
+          now.month + 1,
+          nextDay,
+          meetHour,
+          meetMinute,
+        );
+      }
+      return candidate;
+    } else {
+      // Next upcoming occurrence of that weekday
+      int daysAhead = (targetWeekday - now.weekday + 7) % 7;
+      DateTime candidate = DateTime(
+        now.year,
+        now.month,
+        now.day + daysAhead,
+        meetHour,
+        meetMinute,
+      );
+      if (daysAhead == 0 && candidate.isBefore(now)) {
+        candidate = candidate.add(const Duration(days: 7));
+      }
+      return candidate;
+    }
+  }
+
+  /// Formats circle meeting schedule into human readable local format:
+  /// e.g. "2nd Tue, 13 Oct • 8:00 AM" or "Tue, 6 Oct • 8:00 AM"
+  static String formatCircleMeetingSchedule({
+    dynamic rawDate,
+    dynamic rawTime,
+    String? frequency,
+    String? dayOfWeek,
+    dynamic weekOfMonth,
+    String? rawFormattedText,
+    String defaultValue = 'Scheduled Monthly',
+  }) {
+    final nextDt = calculateNextMeetingDateTime(
+      rawDate: rawDate,
+      rawTime: rawTime,
+      frequency: frequency,
+      dayOfWeek: dayOfWeek,
+      weekOfMonth: weekOfMonth,
+      rawFormattedText: rawFormattedText,
+    );
+
+    if (nextDt != null) {
+      final occ = ((nextDt.day - 1) ~/ 7) + 1;
+      final ord = _ordinals[(occ - 1).clamp(0, 4)];
+      final dayName = _weekdaysShort[nextDt.weekday - 1];
+      final monthName = _months[nextDt.month - 1];
+      final timeStr = formatTime(nextDt);
+      return '$ord $dayName, ${nextDt.day} $monthName • $timeStr';
+    }
+
+    if (rawFormattedText != null && rawFormattedText.trim().isNotEmpty) {
+      return rawFormattedText.trim();
+    }
+
     return defaultValue;
   }
 }

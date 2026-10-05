@@ -1,3 +1,4 @@
+import '../../../../core/utils/app_date_formatter.dart';
 import '../../../../core/utils/media_url_utils.dart';
 import '../../domain/entities/circle_entity.dart';
 import 'circle_leader_model.dart';
@@ -218,8 +219,9 @@ class CircleModel extends CircleEntity {
           settings?['meeting_frequency']?.toString() ??
           json['meeting_frequency']?.toString() ??
           'Monthly';
-      final day = sched?['day_of_week']?.toString();
-      final time = sched?['default_meet_time']?.toString();
+      final day = sched?['day_of_week']?.toString() ?? json['meeting_day']?.toString();
+      final time = sched?['default_meet_time']?.toString() ?? json['meeting_time']?.toString();
+      final weekOfMonth = sched?['week_of_month'] ?? sched?['occurrence'] ?? sched?['week_number'];
       final mode =
           settings?['meeting_mode']?.toString() ??
           json['meeting_mode']?.toString() ??
@@ -230,9 +232,14 @@ class CircleModel extends CircleEntity {
       final formattedFreq = freq.isNotEmpty
           ? '${freq[0].toUpperCase()}${freq.substring(1)}'
           : 'Monthly';
-      final dateTimeText = (formattedDay.isNotEmpty && time != null)
-          ? '$formattedFreq, $formattedDay • $time'
-          : formattedFreq;
+
+      final dateTimeText = AppDateFormatter.formatCircleMeetingSchedule(
+        rawDate: sched?['date'] ?? sched?['meeting_date'],
+        rawTime: time,
+        frequency: formattedFreq,
+        dayOfWeek: formattedDay,
+        weekOfMonth: weekOfMonth,
+      );
 
       nextMeetingModel = CircleMeetingModel(
         formattedDateTime: dateTimeText,
@@ -243,15 +250,28 @@ class CircleModel extends CircleEntity {
         time: time,
       );
     } else if (json['next_meeting_text'] != null ||
-        json['next_meeting_date'] != null) {
+        json['next_meeting_date'] != null ||
+        json['meeting_day'] != null) {
+      final freq = json['meeting_frequency']?.toString() ?? 'Monthly';
+      final day = json['meeting_day']?.toString();
+      final time = json['meeting_time']?.toString() ?? json['default_meet_time']?.toString();
+      final rawText = json['next_meeting_text']?.toString() ?? json['next_meeting_date']?.toString();
+
+      final dateTimeText = AppDateFormatter.formatCircleMeetingSchedule(
+        rawDate: json['next_meeting_date'],
+        rawTime: time,
+        frequency: freq,
+        dayOfWeek: day,
+        rawFormattedText: rawText,
+      );
+
       nextMeetingModel = CircleMeetingModel(
-        formattedDateTime:
-            json['next_meeting_text']?.toString() ??
-            json['next_meeting_date']?.toString(),
+        formattedDateTime: dateTimeText,
         mode: json['meeting_mode']?.toString() ?? 'Offline',
         location: parsedCity ?? json['location']?.toString(),
-        frequency: json['meeting_frequency']?.toString(),
-        meetingDay: json['meeting_day']?.toString(),
+        frequency: freq,
+        meetingDay: day,
+        time: time,
       );
     }
 

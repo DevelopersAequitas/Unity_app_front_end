@@ -39,6 +39,36 @@ class MembershipCheckoutStatusVerified extends MembershipEvent {
   List<Object?> get props => [hostedPageId];
 }
 
+class MembershipCreatePaymentOrderRequested extends MembershipEvent {
+  final String membershipPlanId;
+  final String? gstNumber;
+
+  const MembershipCreatePaymentOrderRequested({
+    required this.membershipPlanId,
+    this.gstNumber,
+  });
+
+  @override
+  List<Object?> get props => [membershipPlanId, gstNumber];
+}
+
+class MembershipVerifyPaymentRequested extends MembershipEvent {
+  final String orderId;
+  final String paymentId;
+  final String signature;
+  final String? gstNumber;
+
+  const MembershipVerifyPaymentRequested({
+    required this.orderId,
+    required this.paymentId,
+    required this.signature,
+    this.gstNumber,
+  });
+
+  @override
+  List<Object?> get props => [orderId, paymentId, signature, gstNumber];
+}
+
 class MembershipHistoryFetchRequested extends MembershipEvent {
   const MembershipHistoryFetchRequested();
 }

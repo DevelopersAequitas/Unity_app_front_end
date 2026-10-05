@@ -304,7 +304,7 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
         body: ResponsiveContainer(
           child: Column(
             children: [
-              _buildHeaderRewardCard(),
+              // _buildHeaderRewardCard(),
               _buildMessagePreviewBox(),
               _buildSearchAndSelectionHeader(),
               Expanded(child: _buildContactsList()),
@@ -312,69 +312,6 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeaderRewardCard() {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColor.primary.withValues(alpha: 0.12),
-            const Color(0xFF6366F1).withValues(alpha: 0.06),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColor.primary.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColor.primary.withValues(alpha: 0.15),
-              shape: BoxShape.circle,
-            ),
-            child: Image.asset(
-              'assets/images/coin.png',
-              width: 28,
-              height: 28,
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.monetization_on_rounded,
-                color: Color(0xFFF59E0B),
-                size: 28,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Earn 1,000 Coins per invite!',
-                  style: AppTypography.titleSmall.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColor.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Select contacts below to dispatch WhatsApp invites with your referral link.',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColor.textSecondary,
-                    height: 1.3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -590,10 +527,6 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
   Widget _buildSearchAndSelectionHeader() {
     return BlocBuilder<ContactInvitationsBloc, ContactInvitationsState>(
       builder: (context, state) {
-        final totalCount = state.filteredContacts.length;
-        final selectedCount = state.selectedContactIds.length;
-        final isAllSelected = state.isAllSelected;
-
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Column(
@@ -642,89 +575,89 @@ class _InviteContactsViewState extends State<_InviteContactsView> {
                 ),
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  InkWell(
-                    onTap: state.filteredContacts.isEmpty
-                        ? null
-                        : () {
-                            context.read<ContactInvitationsBloc>().add(
-                              SelectAllContactsEvent(!isAllSelected),
-                            );
-                          },
-                    borderRadius: BorderRadius.circular(6),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 4,
-                        horizontal: 4,
-                      ),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: Checkbox(
-                              value: isAllSelected,
-                              activeColor: AppColor.primary,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              onChanged: state.filteredContacts.isEmpty
-                                  ? null
-                                  : (val) {
-                                      context
-                                          .read<ContactInvitationsBloc>()
-                                          .add(
-                                            SelectAllContactsEvent(
-                                              val ?? false,
-                                            ),
-                                          );
-                                    },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            isAllSelected ? 'Deselect All' : 'Select All',
-                            style: AppTypography.labelMedium.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: AppColor.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selectedCount > 0
-                          ? AppColor.primary.withValues(alpha: 0.12)
-                          : AppColor.lightSurfaceSubtle,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: selectedCount > 0
-                            ? AppColor.primary.withValues(alpha: 0.3)
-                            : AppColor.lightBorder,
-                      ),
-                    ),
-                    child: Text(
-                      selectedCount > 0
-                          ? '$selectedCount selected ($totalCount total)'
-                          : '$totalCount contacts',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: selectedCount > 0
-                            ? AppColor.primary
-                            : AppColor.textSecondary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              // Row(
+              //   children: [
+              //     InkWell(
+              //       onTap: state.filteredContacts.isEmpty
+              //           ? null
+              //           : () {
+              //               context.read<ContactInvitationsBloc>().add(
+              //                 SelectAllContactsEvent(!isAllSelected),
+              //               );
+              //             },
+              //       borderRadius: BorderRadius.circular(6),
+              //       child: Padding(
+              //         padding: const EdgeInsets.symmetric(
+              //           vertical: 4,
+              //           horizontal: 4,
+              //         ),
+              //         child: Row(
+              //           children: [
+              //             SizedBox(
+              //               width: 20,
+              //               height: 20,
+              //               child: Checkbox(
+              //                 value: isAllSelected,
+              //                 activeColor: AppColor.primary,
+              //                 shape: RoundedRectangleBorder(
+              //                   borderRadius: BorderRadius.circular(4),
+              //                 ),
+              //                 onChanged: state.filteredContacts.isEmpty
+              //                     ? null
+              //                     : (val) {
+              //                         context
+              //                             .read<ContactInvitationsBloc>()
+              //                             .add(
+              //                               SelectAllContactsEvent(
+              //                                 val ?? false,
+              //                               ),
+              //                             );
+              //                       },
+              //               ),
+              //             ),
+              //             const SizedBox(width: 8),
+              //             Text(
+              //               isAllSelected ? 'Deselect All' : 'Select All',
+              //               style: AppTypography.labelMedium.copyWith(
+              //                 fontWeight: FontWeight.w600,
+              //                 color: AppColor.textPrimary,
+              //               ),
+              //             ),
+              //           ],
+              //         ),
+              //       ),
+              //     ),
+              //     const Spacer(),
+              //     Container(
+              //       padding: const EdgeInsets.symmetric(
+              //         horizontal: 10,
+              //         vertical: 4,
+              //       ),
+              //       decoration: BoxDecoration(
+              //         color: selectedCount > 0
+              //             ? AppColor.primary.withValues(alpha: 0.12)
+              //             : AppColor.lightSurfaceSubtle,
+              //         borderRadius: BorderRadius.circular(12),
+              //         border: Border.all(
+              //           color: selectedCount > 0
+              //               ? AppColor.primary.withValues(alpha: 0.3)
+              //               : AppColor.lightBorder,
+              //         ),
+              //       ),
+              //       child: Text(
+              //         selectedCount > 0
+              //             ? '$selectedCount selected ($totalCount total)'
+              //             : '$totalCount contacts',
+              //         style: AppTypography.bodySmall.copyWith(
+              //           color: selectedCount > 0
+              //               ? AppColor.primary
+              //               : AppColor.textSecondary,
+              //           fontWeight: FontWeight.w600,
+              //         ),
+              //       ),
+              //     ),
+              //   ],
+              // ),
             ],
           ),
         );

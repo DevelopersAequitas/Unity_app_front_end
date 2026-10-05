@@ -10,6 +10,7 @@ import 'package:unity_app/features/circles/domain/usecases/get_joined_circles_us
 import 'package:unity_app/features/circles/domain/usecases/leave_circle_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/mark_circle_join_request_paid_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/verify_circle_join_payment_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/create_circle_join_payment_order_usecase.dart';
 import 'package:unity_app/features/profile/domain/usecases/get_followers_usecase.dart';
 import 'package:unity_app/features/profile/domain/usecases/record_profile_view_usecase.dart';
 import 'package:unity_app/features/profile/domain/usecases/get_profile_views_usecase.dart';
@@ -21,12 +22,16 @@ import '../../features/events/domain/usecases/get_events_usecase.dart' as events
 import '../../features/events/domain/usecases/get_my_events_with_qr_usecase.dart';
 import '../../features/events/domain/usecases/register_event_usecase.dart';
 import '../../features/events/domain/usecases/register_visitor_event_usecase.dart';
+import '../../features/events/domain/usecases/register_visitor_event_as_user_usecase.dart';
+import '../../features/events/domain/usecases/verify_event_payment_usecase.dart';
 import '../../features/events/presentation/bloc/events_bloc.dart';
 import '../../features/events/presentation/bloc/events_event.dart';
 import '../../features/events/presentation/bloc/event_detail_bloc.dart';
 import '../../features/events/presentation/bloc/my_events_bloc.dart';
 import '../../features/events/presentation/bloc/my_events_event.dart';
 import '../../features/membership/domain/usecases/get_membership_plans_usecase.dart';
+import '../../features/membership/domain/usecases/create_membership_payment_order_usecase.dart';
+import '../../features/membership/domain/usecases/verify_membership_payment_usecase.dart';
 import '../../features/menu/domain/repositories/menu_repository.dart';
 import '../../features/menu/domain/usecases/get_menu_summary_usecase.dart';
 import '../../features/menu/presentation/bloc/menu_bloc.dart';
@@ -375,14 +380,23 @@ class AppProviders extends StatelessWidget {
         RepositoryProvider<MarkCircleJoinRequestPaidUseCase>.value(
           value: dependencies.markCircleJoinRequestPaidUseCase,
         ),
-        RepositoryProvider<VerifyCircleJoinPaymentUseCase>.value(
+         RepositoryProvider<VerifyCircleJoinPaymentUseCase>.value(
           value: dependencies.verifyCircleJoinPaymentUseCase,
+        ),
+        RepositoryProvider<CreateCircleJoinPaymentOrderUseCase>.value(
+          value: dependencies.createCircleJoinPaymentOrderUseCase,
         ),
         RepositoryProvider<LeaveCircleUseCase>.value(
           value: dependencies.leaveCircleUseCase,
         ),
         RepositoryProvider<GetMembershipPlansUseCase>.value(
           value: dependencies.getMembershipPlansUseCase,
+        ),
+        RepositoryProvider<CreateMembershipPaymentOrderUseCase>.value(
+          value: dependencies.createMembershipPaymentOrderUseCase,
+        ),
+        RepositoryProvider<VerifyMembershipPaymentUseCase>.value(
+          value: dependencies.verifyMembershipPaymentUseCase,
         ),
         RepositoryProvider<MenuRepository>.value(
           value: dependencies.menuRepository,
@@ -548,6 +562,12 @@ class AppProviders extends StatelessWidget {
         ),
         RepositoryProvider<RegisterVisitorEventUseCase>.value(
           value: dependencies.registerVisitorEventUseCase,
+        ),
+        RepositoryProvider<RegisterVisitorEventAsUserUseCase>.value(
+          value: dependencies.registerVisitorEventAsUserUseCase,
+        ),
+        RepositoryProvider<VerifyEventPaymentUseCase>.value(
+          value: dependencies.verifyEventPaymentUseCase,
         ),
         RepositoryProvider<CheckPaymentStatusUseCase>.value(
           value: dependencies.checkPaymentStatusUseCase,
@@ -931,6 +951,8 @@ class AppProviders extends StatelessWidget {
               getEventDetailUseCase: dependencies.getEventDetailUseCase,
               registerEventUseCase: dependencies.registerEventUseCase,
               registerVisitorEventUseCase: dependencies.registerVisitorEventUseCase,
+              registerVisitorEventAsUserUseCase: dependencies.registerVisitorEventAsUserUseCase,
+              verifyEventPaymentUseCase: dependencies.verifyEventPaymentUseCase,
               checkPaymentStatusUseCase: dependencies.checkPaymentStatusUseCase,
             ),
           ),

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import '../../domain/entities/checkout_session_entity.dart';
+import '../../domain/entities/membership_payment_order_entity.dart';
 import '../../domain/entities/membership_plan_entity.dart';
 import '../../domain/entities/subscription_history_entity.dart';
 import '../../domain/entities/subscription_status_entity.dart';
@@ -8,6 +9,8 @@ enum MembershipStatus {
   initial,
   loading,
   loaded,
+  creatingOrder,
+  orderReady,
   checkoutLoading,
   checkoutReady,
   verifying,
@@ -20,6 +23,7 @@ class MembershipState extends Equatable {
   final MembershipStatus status;
   final List<MembershipPlanEntity> plans;
   final MembershipPlanEntity? selectedPlan;
+  final MembershipPaymentOrderEntity? paymentOrder;
   final CheckoutSessionEntity? checkoutSession;
   final SubscriptionStatusEntity? subscriptionStatus;
   final List<SubscriptionHistoryEntity> history;
@@ -29,6 +33,7 @@ class MembershipState extends Equatable {
     this.status = MembershipStatus.initial,
     this.plans = const [],
     this.selectedPlan,
+    this.paymentOrder,
     this.checkoutSession,
     this.subscriptionStatus,
     this.history = const [],
@@ -39,6 +44,7 @@ class MembershipState extends Equatable {
     MembershipStatus? status,
     List<MembershipPlanEntity>? plans,
     MembershipPlanEntity? selectedPlan,
+    MembershipPaymentOrderEntity? paymentOrder,
     CheckoutSessionEntity? checkoutSession,
     SubscriptionStatusEntity? subscriptionStatus,
     List<SubscriptionHistoryEntity>? history,
@@ -48,6 +54,7 @@ class MembershipState extends Equatable {
       status: status ?? this.status,
       plans: plans ?? this.plans,
       selectedPlan: selectedPlan ?? this.selectedPlan,
+      paymentOrder: paymentOrder ?? this.paymentOrder,
       checkoutSession: checkoutSession ?? this.checkoutSession,
       subscriptionStatus: subscriptionStatus ?? this.subscriptionStatus,
       history: history ?? this.history,
@@ -60,6 +67,7 @@ class MembershipState extends Equatable {
         status,
         plans,
         selectedPlan,
+        paymentOrder,
         checkoutSession,
         subscriptionStatus,
         history,

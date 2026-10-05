@@ -422,7 +422,7 @@ class EventQrCard extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: primaryTextColor,
                       ),
                     ),
@@ -481,7 +481,7 @@ class EventQrCard extends StatelessWidget {
                             attendeeName,
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: primaryTextColor,
                             ),
                           ),
@@ -549,7 +549,7 @@ class EventQrCard extends StatelessWidget {
                                 'Confirmed',
                                 style: TextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                   color: Color(0xFF10B981),
                                 ),
                               ),
@@ -611,7 +611,7 @@ class EventQrCard extends StatelessWidget {
           value,
           style: TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: primaryColor,
           ),
         ),

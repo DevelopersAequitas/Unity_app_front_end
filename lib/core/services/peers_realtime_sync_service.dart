@@ -28,9 +28,8 @@ class PeersRealtimeSyncService with WidgetsBindingObserver {
 
   void startSync() {
     _pollingTimer?.cancel();
-    _pollingTimer = Timer.periodic(const Duration(seconds: 20), (_) {
-      syncNow();
-    });
+    // Polling removed to avoid excessive continuous API calls.
+    // Sync will now only happen when the app resumes.
   }
 
   void stopSync() {

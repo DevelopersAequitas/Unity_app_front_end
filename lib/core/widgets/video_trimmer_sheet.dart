@@ -47,6 +47,7 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
 
   int _totalDurationSeconds = 0;
   double _startSecond = 0.0;
+  double _endSecond = 60.0;
 
   @override
   void initState() {
@@ -69,6 +70,9 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
         _isInitialized = true;
         _totalDurationSeconds = totalSec;
         _startSecond = 0.0;
+        _endSecond = totalSec < widget.maxDurationSeconds
+            ? totalSec.toDouble()
+            : widget.maxDurationSeconds.toDouble();
       });
 
       _controller!.addListener(_onPlayerTick);
@@ -81,11 +85,12 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
   }
 
   void _onPlayerTick() {
-    if (!mounted || _controller == null || !_controller!.value.isInitialized)
+    if (!mounted || _controller == null || !_controller!.value.isInitialized) {
       return;
+    }
 
     final currentPos = _controller!.value.position.inMilliseconds / 1000.0;
-    final endSecond = (_startSecond + widget.maxDurationSeconds).clamp(
+    final endSecond = _endSecond.clamp(
       0.0,
       _totalDurationSeconds.toDouble(),
     );
@@ -119,20 +124,23 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
   Future<void> _trimAndConfirm() async {
     if (_isProcessing) return;
 
+    final startSecInt = _startSecond.round();
+    final endSecInt = _endSecond.round();
+    final durationSecInt = endSecInt - startSecInt;
+
     setState(() {
       _isProcessing = true;
-      _processingStatus = 'Trimming video to ${widget.maxDurationSeconds}s...';
+      _processingStatus = 'Trimming video to ${durationSecInt}s...';
     });
 
     _controller?.pause();
 
     try {
-      final startSecInt = _startSecond.round();
       final info = await VideoCompress.compressVideo(
         widget.videoFile.path,
         quality: VideoQuality.MediumQuality,
         startTime: startSecInt > 0 ? startSecInt : null,
-        duration: widget.maxDurationSeconds,
+        duration: durationSecInt > 0 ? durationSecInt : null,
         deleteOrigin: false,
         includeAudio: true,
       );
@@ -155,13 +163,8 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final maxStart = (_totalDurationSeconds - widget.maxDurationSeconds)
-        .clamp(0, _totalDurationSeconds)
-        .toDouble();
-    final endSecond = (_startSecond + widget.maxDurationSeconds).clamp(
-      0.0,
-      _totalDurationSeconds.toDouble(),
-    );
+    final maxTotal = _totalDurationSeconds.toDouble();
+    final endSecond = _endSecond.clamp(0.0, maxTotal);
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.88,
@@ -404,7 +407,7 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
 
                         // Timeline Slider
                         Text(
-                          'Drag slider to choose the 60s starting point:',
+                          'Drag sliders to choose a segment (max ${widget.maxDurationSeconds}s):',
                           style: TextStyle(
                             fontSize: 12,
                             color: isDark
@@ -425,26 +428,52 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
                               alpha: 0.15,
                             ),
                             trackHeight: 6,
-                            thumbShape: const RoundSliderThumbShape(
+                            rangeThumbShape: const RoundRangeSliderThumbShape(
                               enabledThumbRadius: 10,
                             ),
                           ),
-                          child: Slider(
-                            value: _startSecond.clamp(
-                              0.0,
-                              maxStart > 0 ? maxStart : 0.0,
+                          child: RangeSlider(
+                            values: RangeValues(
+                              _startSecond.clamp(0.0, maxTotal),
+                              _endSecond.clamp(0.0, maxTotal),
                             ),
                             min: 0.0,
-                            max: maxStart > 0 ? maxStart : 0.0,
-                            divisions: maxStart > 0 ? maxStart.toInt() : null,
-                            onChanged: maxStart > 0
+                            max: maxTotal > 0 ? maxTotal : 1.0,
+                            divisions: maxTotal > 0 ? maxTotal.toInt() : 1,
+                            onChanged: maxTotal > 0
                                 ? (val) {
+                                    double newStart = val.start;
+                                    double newEnd = val.end;
+                                    
+                                    // Enforce minimum distance of 1s
+                                    if (newEnd - newStart < 1.0) {
+                                      if (newStart != _startSecond) {
+                                        newStart = newEnd - 1.0;
+                                      } else {
+                                        newEnd = newStart + 1.0;
+                                      }
+                                    }
+
+                                    // Enforce max duration limit
+                                    if (newEnd - newStart > widget.maxDurationSeconds) {
+                                      if (newStart != _startSecond) {
+                                        newEnd = newStart + widget.maxDurationSeconds.toDouble();
+                                      } else {
+                                        newStart = newEnd - widget.maxDurationSeconds.toDouble();
+                                      }
+                                    }
+
+                                    // Clamp again just in case
+                                    newStart = newStart.clamp(0.0, maxTotal);
+                                    newEnd = newEnd.clamp(0.0, maxTotal);
+
                                     setState(() {
-                                      _startSecond = val;
+                                      _startSecond = newStart;
+                                      _endSecond = newEnd;
                                     });
                                     _controller?.seekTo(
                                       Duration(
-                                        milliseconds: (val * 1000).round(),
+                                        milliseconds: (newStart * 1000).round(),
                                       ),
                                     );
                                   }

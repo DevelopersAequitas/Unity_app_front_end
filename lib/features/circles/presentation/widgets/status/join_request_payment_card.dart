@@ -58,7 +58,7 @@ class JoinRequestPaymentCard extends StatelessWidget {
                   Text(
                     'Active Circle Member',
                     style: AppTypography.titleSmall.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: AppColor.success,
                     ),
                   ),
@@ -109,7 +109,7 @@ class JoinRequestPaymentCard extends StatelessWidget {
                             ? 'Rejected by Industry Director'
                             : 'Application Not Approved'),
                   style: AppTypography.titleSmall.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: AppColor.error,
                   ),
                 ),
@@ -176,7 +176,7 @@ class JoinRequestPaymentCard extends StatelessWidget {
                       Text(
                         'Application Approved — Fee Required',
                         style: AppTypography.titleSmall.copyWith(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: primaryText,
                         ),
                       ),
@@ -233,7 +233,7 @@ class JoinRequestPaymentCard extends StatelessWidget {
                       : const Icon(Icons.lock_outline_rounded, size: 18),
                   label: Text(
                     isPaying ? 'Generating Checkout...' : 'Pay Circle Fee Now',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
                 ),
               ),
