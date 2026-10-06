@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/cache/app_cache_keys.dart';
+import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/datasources/location_remote_datasource.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/auth_ambient_background.dart';
 import '../../../../core/widgets/image_source_picker_sheet.dart';
 import '../../../../core/widgets/location_picker_sheet.dart';
 import '../../../../core/widgets/responsive_container.dart';
+import '../../../events/domain/entities/event_entity.dart';
 import '../../domain/entities/register_params.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
 import '../bloc/register_bloc.dart';
 import '../bloc/register_event.dart';
 import '../bloc/register_state.dart';
@@ -55,23 +61,51 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _pageController = PageController();
     _setupDraftAutoSave();
 
-    if (widget.initialReferralCode != null &&
-        widget.initialReferralCode!.trim().isNotEmpty) {
-      _form.referral.text = widget.initialReferralCode!.trim().toUpperCase();
+    final queuedRef = DeepLinkService.instance.queuedReferralCode;
+    final initialRef = (widget.initialReferralCode != null &&
+            widget.initialReferralCode!.trim().isNotEmpty)
+        ? widget.initialReferralCode!.trim()
+        : queuedRef;
+
+    if (initialRef != null && initialRef.trim().isNotEmpty) {
+      _form.referral.text = initialRef.trim().toUpperCase();
+    } else {
+      _loadCachedReferralCode();
     }
 
     final bloc = context.read<RegisterBloc>();
     bloc.add(const RegisterDraftLoadRequested());
     bloc.add(const RegisterMainCategoriesRequested());
 
-    if (widget.initialReferralCode != null &&
-        widget.initialReferralCode!.trim().isNotEmpty) {
+    if (initialRef != null && initialRef.trim().isNotEmpty) {
       bloc.add(
         RegisterReferralCodeValidationRequested(
-          widget.initialReferralCode!.trim(),
+          initialRef.trim().toUpperCase(),
         ),
       );
     }
+  }
+
+  Future<void> _loadCachedReferralCode() async {
+    try {
+      final code = await HiveCacheStore().get<String>(
+        AppCacheBoxes.authBox,
+        'pending_event_referral_code',
+      ) ?? await HiveCacheStore().get<String>(
+        AppCacheBoxes.authBox,
+        'pending_referral_code',
+      );
+      if (code != null && code.trim().isNotEmpty && mounted) {
+        final cleanCode = code.trim().toUpperCase();
+        if (_form.referral.text.trim().isEmpty) {
+          _form.referral.text = cleanCode;
+          context.read<RegisterBloc>().add(
+            RegisterReferralCodeValidationRequested(cleanCode),
+          );
+        }
+      }
+    } catch (_) {}
+
   }
 
   void _setupDraftAutoSave() {
@@ -353,9 +387,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
         context,
         state.successMessage ?? 'Registration successful.',
       );
-      Navigator.of(
-        context,
-      ).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
+      final pendingEventId = DeepLinkService.instance.queuedEventId;
+      final pendingOccurrenceId =
+          DeepLinkService.instance.queuedOccurrenceId ?? '';
+      DeepLinkService.instance.clearQueue();
+
+      context.read<AuthBloc>().add(const AuthCheckRequested());
+
+      if (pendingEventId != null && pendingEventId.trim().isNotEmpty) {
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          AppRoutes.home,
+          (route) => false,
+        );
+        Navigator.of(context).pushNamed(
+          AppRoutes.eventDetail,
+          arguments: EventEntity(
+            eventId: pendingEventId.trim(),
+            occurrenceId: pendingOccurrenceId.trim(),
+            title: '',
+            description: '',
+            eventType: '',
+            eventCategory: '',
+            mode: '',
+          ),
+        );
+      } else {
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
+      }
     } else if (state.status == RegisterStatus.error &&
         state.errorMessage != null) {
       AppSnackBar.showError(context, state.errorMessage!);

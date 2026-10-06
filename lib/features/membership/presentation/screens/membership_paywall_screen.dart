@@ -8,6 +8,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
+import '../../../../core/widgets/gst_prompt_sheet.dart';
 import '../../../../core/widgets/offline_prompt_dialog.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
@@ -60,6 +61,7 @@ class _PaywallView extends StatefulWidget {
 class _PaywallViewState extends State<_PaywallView>
     with WidgetsBindingObserver {
   String? _activeHostedPageId;
+  String? _openedPaymentOrderId;
   bool _isWaitingForPayment = false;
 
   @override
@@ -89,6 +91,11 @@ class _PaywallViewState extends State<_PaywallView>
     MembershipPaymentOrderEntity order,
     MembershipPlanEntity? selectedPlan,
   ) {
+    if (_openedPaymentOrderId == order.orderId) {
+      return;
+    }
+    _openedPaymentOrderId = order.orderId;
+
     final profile = context.read<ProfileBloc>().state.profile;
     RazorpayService.instance.openCheckout(
       key: order.keyId,
@@ -112,6 +119,7 @@ class _PaywallViewState extends State<_PaywallView>
       },
       onError: (response) {
         if (!mounted) return;
+        _openedPaymentOrderId = null;
         AppSnackBar.showError(
           context,
           response.message ?? 'Payment cancelled or failed. Please try again.',
@@ -507,10 +515,17 @@ class _PaywallViewState extends State<_PaywallView>
                   if (!OfflineGuard.check(context, actionName: 'upgrade or renew membership')) {
                     return;
                   }
-                  context.read<MembershipBloc>().add(
-                    MembershipCreatePaymentOrderRequested(
-                      membershipPlanId: selectedPlan.id,
-                    ),
+                  GstPromptSheet.ensureGstNumber(
+                    context,
+                    onProceed: (effectiveGst) {
+                      if (!context.mounted) return;
+                      context.read<MembershipBloc>().add(
+                        MembershipCreatePaymentOrderRequested(
+                          membershipPlanId: selectedPlan.id,
+                          gstNumber: effectiveGst,
+                        ),
+                      );
+                    },
                   );
                 },
           style: ElevatedButton.styleFrom(

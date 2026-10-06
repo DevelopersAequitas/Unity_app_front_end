@@ -58,6 +58,7 @@ class EventModel extends EventEntity {
     super.ticketPrice,
     super.currency = 'INR',
     super.visitorRegistrationEnabled = true,
+    super.allowFreePeers = true,
     super.userRegistration,
     super.displayDate,
     super.displayTime,
@@ -95,6 +96,7 @@ class EventModel extends EventEntity {
     String? ticketPrice,
     String? currency,
     bool? visitorRegistrationEnabled,
+    bool? allowFreePeers,
     UserRegistrationInfo? userRegistration,
     String? displayDate,
     String? displayTime,
@@ -130,6 +132,7 @@ class EventModel extends EventEntity {
       ticketPrice: ticketPrice ?? this.ticketPrice,
       currency: currency ?? this.currency,
       visitorRegistrationEnabled: visitorRegistrationEnabled ?? this.visitorRegistrationEnabled,
+      allowFreePeers: allowFreePeers ?? this.allowFreePeers,
       userRegistration: userRegistration ?? this.userRegistration,
       displayDate: displayDate ?? this.displayDate,
       displayTime: displayTime ?? this.displayTime,
@@ -270,6 +273,16 @@ class EventModel extends EventEntity {
     final ticketPrice = json['ticket_price']?.toString() ?? json['price']?.toString() ?? eventObj?['ticket_price']?.toString();
     final currency = json['currency']?.toString() ?? eventObj?['currency']?.toString() ?? 'INR';
     final visitorRegistrationEnabled = json['visitor_registration_enabled'] != false;
+    final allowFreePeersRaw = json['allow_free_peers'] ??
+        json['is_open_for_free_peers'] ??
+        eventObj?['allow_free_peers'] ??
+        eventObj?['is_open_for_free_peers'];
+    final bool allowFreePeers = allowFreePeersRaw != null
+        ? (allowFreePeersRaw == true ||
+            allowFreePeersRaw == 1 ||
+            allowFreePeersRaw == '1' ||
+            allowFreePeersRaw == 'true')
+        : true;
 
     final userRegistrationJson = json['user_registration'] ?? json['registration'] ?? json['my_registration'];
     final userRegistration = userRegistrationJson is Map<String, dynamic>
@@ -364,6 +377,7 @@ class EventModel extends EventEntity {
       ticketPrice: ticketPrice,
       currency: currency,
       visitorRegistrationEnabled: visitorRegistrationEnabled,
+      allowFreePeers: allowFreePeers,
       userRegistration: userRegistration,
       displayDate: displayDate,
       displayTime: displayTime,

@@ -145,7 +145,7 @@ class ApiEndpoints {
   static const String membershipPlans = '/membership-plans';
   static const String paymentsCreateOrder = '/payments/create-order';
   static const String paymentsVerify = '/payments/verify';
-  static const String paymentsVerifyAlt = '/api/v1/payments/verify';
+  static const String paymentsVerifyAlt = '/payments/verify';
   static const String billingCheckout = '/billing/checkout';
   static String billingHostedPageSync(String hostedPageId) =>
       '/billing/hostedpages/$hostedPageId/sync';
@@ -197,6 +197,8 @@ class ApiEndpoints {
   static const String givenReferrals = '/activities/referrals?filter=given';
   static const String sendContactInvitations = '/contact-invitations/send';
   static const String contactInvitationHistory = '/contact-invitations/history';
+  static const String referralVisitors = '/referrals/visitors';
+  static const String referralMembers = '/referrals/members';
   static const String referralInvitationStats = '/referrals/invitation-stats';
   static const String referralCampaignConfig = '/referral/campaign-config';
 
@@ -259,6 +261,7 @@ class ApiEndpoints {
     }
     return '/events/$eventId/register';
   }
+
   static String eventRegistrationRequest(String eventId, String occurrenceId) {
     final occ = occurrenceId.trim();
     if (occ.isNotEmpty) {
@@ -266,6 +269,7 @@ class ApiEndpoints {
     }
     return '/events/$eventId/registration-request';
   }
+
   static String eventVisitorRegister(String eventId, String occurrenceId) {
     final occ = occurrenceId.trim();
     if (occ.isNotEmpty) {
@@ -273,13 +277,18 @@ class ApiEndpoints {
     }
     return '/events/$eventId/visitor-register';
   }
-  static String eventVisitorRegisterAsUser(String eventId, String occurrenceId) {
+
+  static String eventVisitorRegisterAsUser(
+    String eventId,
+    String occurrenceId,
+  ) {
     final occ = occurrenceId.trim();
     if (occ.isNotEmpty) {
       return '/events/$eventId/occurrences/$occ/visitor-register-as-user';
     }
     return '/events/$eventId/visitor-register-as-user';
   }
+
   static String eventPaymentStatus(String registrationId) =>
       '/events/registrations/$registrationId/payment-status';
   static String eventRazorpayVerify(String registrationId) =>
@@ -579,7 +588,6 @@ class ApiEndpoints {
       '$_askApiBase/asks/referral/$referralId/status';
 
   // Highlights & Impact Sub-Features
-  static const String referralMembers = '/referrals/members';
   static const String generateReferralCode = '/referrals/generate';
   static const String topIntroducers = '/members/top-introducers';
   static const String introducedPeers = '/profile/introduced-peers';

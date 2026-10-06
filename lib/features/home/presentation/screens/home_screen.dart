@@ -76,6 +76,8 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _activeHighlightPostId;
   DateTime? _lastBackPressTime;
 
+  bool _hasQueuedOrDeepLinkEvent = false;
+
   static const _tabTitles = [
     'Home',
     'Peers',
@@ -102,27 +104,46 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     // Dispatch any pending notification or deep link routes when HomeScreen mounts
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final hasPendingEvent =
+          await DeepLinkService.instance.hasPendingQueuedEvent();
+      if (!mounted) return;
+      if (hasPendingEvent || DeepLinkService.instance.hasPendingDeepLink) {
+        _hasQueuedOrDeepLinkEvent = true;
+      }
       PushNotificationService.instance.onAppReadyForNavigation();
       DeepLinkService.instance.onAppReadyForNavigation();
+      DeepLinkService.instance.checkAndDispatchPendingEvent(context);
     });
 
-    // Check and display Ask Flows overlay on restart / first launch (only if not navigating via push notification)
+    // Check and display Ask Flows overlay on restart / first launch (only if not navigating via push notification or deep link)
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final hasPendingEvent =
+          await DeepLinkService.instance.hasPendingQueuedEvent();
       if (!PushNotificationService.instance.hasPendingNotification &&
+          !DeepLinkService.instance.hasPendingDeepLink &&
+          !hasPendingEvent &&
+          !_hasQueuedOrDeepLinkEvent &&
           !AskFlowSelectionOverlay.hasShownInSession) {
         AskFlowSelectionOverlay.hasShownInSession = true;
         await Future.delayed(const Duration(milliseconds: 600));
-        if (!mounted) return;
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
         AskFlowSelectionOverlay.show(context);
       }
     });
 
-    // Check and display active event popup from /events/all-with-live-status (only if not navigating via push notification)
+    // Check and display active event popup from /events/all-with-live-status (only if not navigating via push notification or deep link)
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (PushNotificationService.instance.hasPendingNotification) return;
+      final hasPendingEvent =
+          await DeepLinkService.instance.hasPendingQueuedEvent();
+      if (PushNotificationService.instance.hasPendingNotification ||
+          DeepLinkService.instance.hasPendingDeepLink ||
+          hasPendingEvent ||
+          _hasQueuedOrDeepLinkEvent) {
+        return;
+      }
       await Future.delayed(const Duration(milliseconds: 1500));
-      if (!mounted) return;
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       EventPopupService.instance.showEventPopupIfAvailable(context);
     });
 
@@ -135,16 +156,27 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       setState(() => _referralConfig = config);
 
-      if (config.showFloatingBadge) {
-        _floatingBadgeTimer = Timer(Duration(seconds: config.floatingBadgeDelaySeconds), () {
-          if (mounted) setState(() => _showReferralBadge = true);
+      final hasPendingEvent =
+          await DeepLinkService.instance.hasPendingQueuedEvent();
+      final isDeepLinking =
+          DeepLinkService.instance.hasPendingDeepLink ||
+          hasPendingEvent ||
+          _hasQueuedOrDeepLinkEvent;
+
+      if (config.showFloatingBadge && !isDeepLinking) {
+        _floatingBadgeTimer =
+            Timer(Duration(seconds: config.floatingBadgeDelaySeconds), () {
+          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+            setState(() => _showReferralBadge = true);
+          }
         });
       }
 
-      if (config.autoOpenBadgeScreen) {
-        _autoOpenBadgeTimer = Timer(Duration(seconds: config.autoOpenDelaySeconds), () {
-          if (mounted) {
-             _openReferralBadgeScreen(config);
+      if (config.autoOpenBadgeScreen && !isDeepLinking) {
+        _autoOpenBadgeTimer =
+            Timer(Duration(seconds: config.autoOpenDelaySeconds), () {
+          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+            _openReferralBadgeScreen(config);
           }
         });
       }
@@ -154,6 +186,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openReferralBadgeScreen(ReferralCampaignConfig config) {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true || _hasQueuedOrDeepLinkEvent) return;
     final profile = context.read<ProfileBloc>().state.profile;
     Navigator.of(context).push(
       PageRouteBuilder(

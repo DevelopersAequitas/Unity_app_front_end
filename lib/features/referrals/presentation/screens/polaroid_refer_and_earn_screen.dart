@@ -15,6 +15,7 @@ import '../../../../core/network/dio_client.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/utils/invite_share_helper.dart';
 import '../../domain/entities/referral_campaign_config.dart';
+import '../../../../features/profile/presentation/bloc/profile_bloc.dart';
 
 /// Production-ready 3D Polaroid Refer & Earn Screen matching the reference video frame-by-frame.
 class PolaroidReferAndEarnScreen extends StatefulWidget {
@@ -291,10 +292,14 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
           final file = await File(filePath).create();
           await file.writeAsBytes(pngBytes, flush: true);
 
+          final effectiveName = _effectiveUserName.isNotEmpty
+              ? _effectiveUserName
+              : widget.userName;
+
           final shareText = InviteShareHelper.getShareMessage(
             code: _effectiveCode,
             referralUrl: _effectiveShareUrl,
-            displayName: widget.userName,
+            displayName: effectiveName,
           );
 
           await SharePlus.instance.share(
@@ -314,18 +319,25 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
         }
       }
 
+      final effectiveName = _effectiveUserName.isNotEmpty
+          ? _effectiveUserName
+          : widget.userName;
+
       // Fallback text share
       await InviteShareHelper.shareInvite(
         code: _effectiveCode,
         referralUrl: _effectiveShareUrl,
-        displayName: widget.userName,
+        displayName: effectiveName,
       );
     } catch (e) {
       debugPrint("[PolaroidReferAndEarn] Share error: $e");
+      final effectiveName = _effectiveUserName.isNotEmpty
+          ? _effectiveUserName
+          : widget.userName;
       await InviteShareHelper.shareInvite(
         code: _effectiveCode,
         referralUrl: _effectiveShareUrl,
-        displayName: widget.userName,
+        displayName: effectiveName,
       );
     } finally {
       if (mounted) setState(() => _isSharing = false);
@@ -786,8 +798,83 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
     );
   }
 
+  String get _effectiveUserName {
+    if (widget.userName != null && widget.userName!.trim().isNotEmpty) {
+      return widget.userName!.trim();
+    }
+    try {
+      final profile = context.read<ProfileBloc>().state.profile;
+      if (profile != null) {
+        if (profile.displayName.trim().isNotEmpty) {
+          return profile.displayName.trim();
+        }
+        final fn = profile.firstName?.trim() ?? '';
+        final ln = profile.lastName?.trim() ?? '';
+        final full = '$fn $ln'.trim();
+        if (full.isNotEmpty) return full;
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  String? get _effectiveUserImageUrl {
+    final rawUrl = widget.userImageUrl?.trim();
+    if (rawUrl != null &&
+        rawUrl.isNotEmpty &&
+        rawUrl != 'null' &&
+        !rawUrl.contains('peersuser.png')) {
+      return rawUrl;
+    }
+    try {
+      final profile = context.read<ProfileBloc>().state.profile;
+      final pUrl = profile?.profilePhotoUrl?.trim();
+      if (pUrl != null &&
+          pUrl.isNotEmpty &&
+          pUrl != 'null' &&
+          !pUrl.contains('peersuser.png')) {
+        return pUrl;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  String _getInitials(String name) {
+    final clean = name.trim();
+    if (clean.isEmpty) {
+      try {
+        final profile = context.read<ProfileBloc>().state.profile;
+        final first = (profile?.firstName?.trim().isNotEmpty == true)
+            ? profile!.firstName!.trim()[0].toUpperCase()
+            : null;
+        final last = (profile?.lastName?.trim().isNotEmpty == true)
+            ? profile!.lastName!.trim()[0].toUpperCase()
+            : null;
+        if (first != null && last != null) return '$first$last';
+        if (first != null) return first;
+      } catch (_) {}
+      return 'P';
+    }
+
+    final parts = clean
+        .split(RegExp(r'\s+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'P';
+    if (parts.length == 1) {
+      final word = parts[0];
+      return word.length >= 2
+          ? word.substring(0, 2).toUpperCase()
+          : word[0].toUpperCase();
+    }
+    // 1st and last name's initial letters (e.g. "Chirag Mali" -> "CM", "Chirag Kumar Mali" -> "CM")
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
   /// The Polaroid Printout Card matching the video screenshot
   Widget _buildPolaroidCard() {
+    final effectiveImageUrl = _effectiveUserImageUrl;
+    final effectiveName = _effectiveUserName;
+
     return Container(
       width: _cardWidth,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
@@ -799,7 +886,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Photo Area with Profile image
+          // Photo Area with Profile image or Initials Placeholder
           Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.bottomCenter,
@@ -809,17 +896,16 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
                 child: Container(
                   height: 180,
                   width: double.infinity,
-                  color: const Color(0xFFD4CEC3),
-                  child:
-                      widget.userImageUrl != null &&
-                          widget.userImageUrl!.isNotEmpty
+                  color: const Color(0xFF1E1B4B),
+                  child: effectiveImageUrl != null
                       ? Image.network(
-                          widget.userImageUrl!,
+                          effectiveImageUrl,
                           fit: BoxFit.cover,
                           alignment: Alignment.topCenter,
-                          errorBuilder: (_, _, _) => _buildPlaceholderPhoto(),
+                          errorBuilder: (_, _, _) =>
+                              _buildInitialsPlaceholder(effectiveName),
                         )
-                      : _buildPlaceholderPhoto(),
+                      : _buildInitialsPlaceholder(effectiveName),
                 ),
               ),
 
@@ -919,30 +1005,172 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
     );
   }
 
-  Widget _buildPlaceholderPhoto() {
-    return Image.network(
-      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&auto=format&fit=crop&q=80',
-      fit: BoxFit.cover,
-      alignment: Alignment.topCenter,
-      errorBuilder: (_, _, _) => Container(
-        color: const Color(0xFF2E3D23),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.person, size: 36, color: Colors.white70),
-              const SizedBox(height: 4),
-              Text(
-                widget.userName ?? "Peer Member",
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
+  Widget _buildInitialsPlaceholder(String name) {
+    final cleanName = name.trim();
+    final hasName = cleanName.isNotEmpty;
+    final initials = _getInitials(cleanName);
+
+    return Container(
+      width: double.infinity,
+      height: 180,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF1E1B4B), // Deep Indigo
+            Color(0xFF2E1065), // Deep Purple
+            Color(0xFF1D4ED8), // Royal Blue
+          ],
         ),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Background soft ambient glow rings
+          Positioned(
+            top: -20,
+            right: -20,
+            child: Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.06),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 20,
+            left: -30,
+            child: Container(
+              width: 90,
+              height: 90,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF6366F1).withValues(alpha: 0.15),
+              ),
+            ),
+          ),
+
+          // Content shifted slightly upwards to leave space for overlapping QR code
+          Padding(
+            padding: const EdgeInsets.only(bottom: 28),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Initials Circle or App Icon
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: AppColor.brandGradient,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      width: 2.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.35),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: hasName
+                      ? Center(
+                          child: Text(
+                            initials,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                        )
+                      : Container(
+                          margin: const EdgeInsets.all(2),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                          ),
+                          padding: const EdgeInsets.all(6),
+                          child: Image.asset(
+                            'assets/images/icon.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.hub_rounded,
+                              color: AppColor.primaryBlue,
+                              size: 24,
+                            ),
+                          ),
+                        ),
+                ),
+                const SizedBox(height: 8),
+                // Display Name or App Icon Branding
+                if (hasName)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      cleanName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.2,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black45,
+                            blurRadius: 4,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: Image.asset(
+                          'assets/images/icon.png',
+                          width: 14,
+                          height: 14,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        _effectiveAppName,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.2,
+                          shadows: [
+                            Shadow(
+                              color: Colors.black45,
+                              blurRadius: 4,
+                              offset: Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

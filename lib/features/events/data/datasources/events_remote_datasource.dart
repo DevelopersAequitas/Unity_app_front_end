@@ -1,7 +1,11 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:unity_app/features/events/domain/entities/user_registration_info.dart';
+import '../../../../core/cache/app_cache_keys.dart';
+import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../models/event_model.dart';
 import '../models/event_registration_model.dart';
@@ -376,6 +380,26 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
     return trimmed;
   }
 
+  Future<String?> _getPendingEventReferralCode() async {
+    final queued = DeepLinkService.instance.queuedReferralCode;
+    if (queued != null && queued.trim().isNotEmpty) {
+      return queued.trim().toUpperCase();
+    }
+    try {
+      final code = await HiveCacheStore().get<String>(
+        AppCacheBoxes.authBox,
+        'pending_event_referral_code',
+      ) ?? await HiveCacheStore().get<String>(
+        AppCacheBoxes.authBox,
+        'pending_referral_code',
+      );
+      if (code != null && code.trim().isNotEmpty) {
+        return code.trim().toUpperCase();
+      }
+    } catch (_) {}
+    return null;
+  }
+
   @override
   Future<EventRegistrationModel> registerEvent({
     required String eventId,
@@ -385,6 +409,7 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
     String? categoryId,
   }) async {
     final effectiveOccurrenceId = await _resolveOccurrenceId(eventId, occurrenceId);
+    final refCode = await _getPendingEventReferralCode();
     final payload = <String, dynamic>{
       'source': 'app',
     };
@@ -399,14 +424,32 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
       payload['category_id'] = categoryId.trim();
       payload['visitor_business_category_id'] = categoryId.trim();
     }
+    if (refCode != null && refCode.trim().isNotEmpty) {
+      final trimmed = refCode.trim().toUpperCase();
+      payload['inviter_code'] = trimmed;
+      payload['invited_by_referral_code'] = trimmed;
+      final isUuid = RegExp(r'^[0-9a-fA-F\-]{36}$').hasMatch(trimmed);
+      if (isUuid) {
+        payload['invited_by_user_id'] = trimmed;
+        payload['invited_by_type'] = 'circle_member_peer';
+      }
+    }
+
+    final endpoint = ApiEndpoints.eventRegister(eventId, effectiveOccurrenceId);
+    debugPrint('\n====================================================');
+    debugPrint('🚀 [SUBMIT REQUEST / EVENT REGISTRATION]');
+    debugPrint('📍 URL: $endpoint');
+    debugPrint('📦 Payload: $payload');
+    debugPrint('====================================================\n');
 
     try {
       final response = await dioClient.dio.post(
-        ApiEndpoints.eventRegister(eventId, effectiveOccurrenceId),
+        endpoint,
         data: payload,
       );
 
       final data = response.data;
+      debugPrint('✅ [SUBMIT REQUEST RESPONSE]: ${response.statusCode} -> $data');
       if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
         final regData = Map<String, dynamic>.from(data['data'] as Map<String, dynamic>);
         regData['event_id'] ??= eventId;
@@ -420,6 +463,36 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
     } on DioException catch (e) {
       final resData = e.response?.data;
       final statusCode = e.response?.statusCode;
+      final errorStr = (resData is Map ? resData['message']?.toString() : e.message) ?? '';
+      debugPrint('⚠️ [SUBMIT REQUEST ERROR]: Status $statusCode | Response: $resData');
+
+      // If backend threw a 500 SQLSTATE / referral_code column error, retry with sanitized payload
+      if (statusCode == 500 && (errorStr.contains('referral_code') || errorStr.contains('SQLSTATE'))) {
+        try {
+          final cleanPayload = Map<String, dynamic>.from(payload)
+            ..remove('referral_code')
+            ..remove('invited_by')
+            ..remove('invited_by_type')
+            ..remove('invited_by_user_id');
+
+          debugPrint('🔄 [RETRYING SANITIZED SUBMIT REQUEST]: $cleanPayload');
+          final retryResponse = await dioClient.dio.post(
+            endpoint,
+            data: cleanPayload,
+          );
+          final rData = retryResponse.data;
+          if (rData is Map<String, dynamic> && rData['data'] is Map<String, dynamic>) {
+            final regData = Map<String, dynamic>.from(rData['data'] as Map<String, dynamic>);
+            regData['event_id'] ??= eventId;
+            regData['occurrence_id'] ??= effectiveOccurrenceId;
+            return EventRegistrationModel.fromJson(regData);
+          }
+          final rMap = rData is Map<String, dynamic> ? Map<String, dynamic>.from(rData) : <String, dynamic>{};
+          rMap['event_id'] ??= eventId;
+          rMap['occurrence_id'] ??= effectiveOccurrenceId;
+          return EventRegistrationModel.fromJson(rMap);
+        } catch (_) {}
+      }
 
       if (statusCode == 403 || statusCode == 422) {
         // Fallback: Submit cross-circle registration request directly if supported
@@ -437,12 +510,25 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
             reqPayload['category_id'] = categoryId.trim();
             reqPayload['visitor_business_category_id'] = categoryId.trim();
           }
+          if (refCode != null && refCode.trim().isNotEmpty) {
+            reqPayload['referral_code'] = refCode.trim();
+            reqPayload['invited_by'] = refCode.trim();
+            reqPayload['invited_by_type'] = 'circle_member_peer';
+          }
+
+          final reqEndpoint = ApiEndpoints.eventRegistrationRequest(eventId, effectiveOccurrenceId);
+          debugPrint('\n====================================================');
+          debugPrint('🚀 [SUBMIT CROSS-CIRCLE ATTENDANCE REQUEST]');
+          debugPrint('📍 URL: $reqEndpoint');
+          debugPrint('📦 Payload: $reqPayload');
+          debugPrint('====================================================\n');
 
           final reqResponse = await dioClient.dio.post(
-            ApiEndpoints.eventRegistrationRequest(eventId, effectiveOccurrenceId),
+            reqEndpoint,
             data: reqPayload,
           );
           final reqData = reqResponse.data;
+          debugPrint('✅ [CROSS-CIRCLE REQUEST RESPONSE]: ${reqResponse.statusCode} -> $reqData');
           if (reqData is Map<String, dynamic> && reqData['data'] is Map<String, dynamic>) {
             final inner = Map<String, dynamic>.from(reqData['data'] as Map<String, dynamic>);
             inner['event_id'] ??= eventId;
@@ -457,7 +543,9 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
             status: 'pending_approval',
             eventTitle: reqData?['message']?.toString() ?? 'Registration request submitted for admin approval.',
           );
-        } catch (_) {}
+        } catch (reqErr) {
+          debugPrint('⚠️ [CROSS-CIRCLE REQUEST FAILED]: $reqErr');
+        }
 
         if (resData is Map<String, dynamic>) {
           final inner = resData['data'] is Map<String, dynamic>
@@ -496,25 +584,44 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
     String? couponCode,
   }) async {
     final effectiveOccurrenceId = await _resolveOccurrenceId(eventId, occurrenceId);
+    final refCode = await _getPendingEventReferralCode();
     final payload = Map<String, dynamic>.from(visitorData);
     payload['source'] = 'app';
     if (couponCode != null && couponCode.trim().isNotEmpty) {
       payload['coupon_code'] = couponCode.trim();
     }
+    if (refCode != null && refCode.trim().isNotEmpty) {
+      final trimmed = refCode.trim();
+      final isUuid = RegExp(r'^[0-9a-fA-F\-]{36}$').hasMatch(trimmed);
+      if (isUuid) {
+        payload['invited_by_user_id'] ??= trimmed;
+        payload['invited_by_type'] ??= 'circle_member_peer';
+      }
+    }
+
+    final endpoint = ApiEndpoints.eventVisitorRegister(eventId, effectiveOccurrenceId);
+    debugPrint('\n====================================================');
+    debugPrint('🚀 [SUBMIT REQUEST / VISITOR EVENT REGISTRATION]');
+    debugPrint('📍 URL: $endpoint');
+    debugPrint('📦 Payload: $payload');
+    debugPrint('====================================================\n');
 
     try {
       final response = await dioClient.dio.post(
-        ApiEndpoints.eventVisitorRegister(eventId, effectiveOccurrenceId),
+        endpoint,
         data: payload,
       );
 
       final data = response.data;
+      debugPrint('✅ [VISITOR REGISTRATION RESPONSE]: ${response.statusCode} -> $data');
       if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
         return EventRegistrationModel.fromJson(data['data'] as Map<String, dynamic>);
       }
       return EventRegistrationModel.fromJson(data is Map<String, dynamic> ? data : {});
     } on DioException catch (e) {
       final resData = e.response?.data;
+      final statusCode = e.response?.statusCode;
+      debugPrint('⚠️ [VISITOR REGISTRATION ERROR]: Status $statusCode | Response: $resData');
       if (e.response?.statusCode == 403 && resData is Map<String, dynamic>) {
         final inner = resData['data'] is Map<String, dynamic>
             ? resData['data']
@@ -544,11 +651,20 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
   }) async {
     final effectiveOccurrenceId =
         await _resolveOccurrenceId(eventId, occurrenceId);
+    final refCode = await _getPendingEventReferralCode();
     final payload = <String, dynamic>{
       'source': 'app',
     };
     if (couponCode != null && couponCode.trim().isNotEmpty) {
       payload['coupon_code'] = couponCode.trim();
+    }
+    if (refCode != null && refCode.trim().isNotEmpty) {
+      final trimmed = refCode.trim();
+      final isUuid = RegExp(r'^[0-9a-fA-F\-]{36}$').hasMatch(trimmed);
+      if (isUuid) {
+        payload['invited_by_user_id'] = trimmed;
+        payload['invited_by_type'] = 'circle_member_peer';
+      }
     }
 
     final response = await dioClient.dio.post(
@@ -600,12 +716,20 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
       'razorpay_signature': razorpaySignature,
     };
 
+    final endpoint = ApiEndpoints.eventRazorpayVerify(registrationId);
+    debugPrint('\n====================================================');
+    debugPrint('🚀 [VERIFY RAZORPAY PAYMENT REQUEST]');
+    debugPrint('📍 URL: $endpoint');
+    debugPrint('📦 Payload: $payload');
+    debugPrint('====================================================\n');
+
     final response = await dioClient.dio.post(
-      ApiEndpoints.eventRazorpayVerify(registrationId),
+      endpoint,
       data: payload,
     );
 
     final data = response.data;
+    debugPrint('✅ [VERIFY PAYMENT RESPONSE]: ${response.statusCode} -> $data');
     if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
       final regData =
           Map<String, dynamic>.from(data['data'] as Map<String, dynamic>);

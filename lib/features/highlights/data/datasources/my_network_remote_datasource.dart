@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/network_member_model.dart';
@@ -49,36 +50,66 @@ class MyNetworkRemoteDataSourceImpl implements MyNetworkRemoteDataSource {
   @override
   Future<NetworkMembersResult> getNetworkMembers({int page = 1}) async {
     try {
-      final response = await dioClient.dio.get(
+      final membersFuture = dioClient.dio.get(
         ApiEndpoints.referralMembers,
         queryParameters: {'per_page': 20, 'page': page},
-      );
-      final data = response.data['data'];
-      List<dynamic> items = [];
-      int total = 0;
+      ).then((r) => r as Response?).catchError((_) => null as Response?);
 
-      if (data is Map<String, dynamic>) {
-        if (data['items'] is List) {
-          items = data['items'] as List;
+      final visitorsFuture = dioClient.dio.get(
+        ApiEndpoints.referralVisitors,
+        queryParameters: {'per_page': 20, 'page': page},
+      ).then((r) => r as Response?).catchError((_) => null as Response?);
+
+      final results = await Future.wait([membersFuture, visitorsFuture]);
+      final membersResponse = results[0];
+      final visitorsResponse = results[1];
+
+      List<NetworkMemberModel> allMembers = [];
+      int totalCount = 0;
+
+      void parseList(Response? response, {bool isVisitor = false}) {
+        if (response == null) return;
+        final data = response.data;
+        List<dynamic> items = [];
+        if (data is Map<String, dynamic>) {
+          final d = data['data'];
+          if (d is Map<String, dynamic>) {
+            if (d['items'] is List) {
+              items = d['items'] as List;
+            }
+            final pagination = d['pagination'] as Map<String, dynamic>?;
+            if (pagination != null) {
+              totalCount += (pagination['total'] as num?)?.toInt() ?? items.length;
+            } else {
+              totalCount += items.length;
+            }
+          } else if (d is List) {
+            items = d;
+            totalCount += items.length;
+          }
+        } else if (data is List) {
+          items = data;
+          totalCount += items.length;
         }
-        // Parse pagination.total for accurate count
-        final pagination = data['pagination'] as Map<String, dynamic>?;
-        if (pagination != null) {
-          total = (pagination['total'] as num?)?.toInt() ?? items.length;
-        } else {
-          total = items.length;
+
+        for (final item in items) {
+          if (item is Map<String, dynamic>) {
+            final map = Map<String, dynamic>.from(item);
+            if (isVisitor) {
+              map['referral_type'] = 'event_visitor';
+            }
+            allMembers.add(NetworkMemberModel.fromJson(map));
+          }
         }
-      } else if (data is List) {
-        items = data;
-        total = items.length;
       }
 
-      final members = items
-          .whereType<Map<String, dynamic>>()
-          .map((e) => NetworkMemberModel.fromJson(e))
-          .toList();
+      parseList(membersResponse, isVisitor: false);
+      parseList(visitorsResponse, isVisitor: true);
 
-      return NetworkMembersResult(members: members, total: total);
+      return NetworkMembersResult(
+        members: allMembers,
+        total: totalCount > 0 ? totalCount : allMembers.length,
+      );
     } catch (_) {
       return const NetworkMembersResult(members: [], total: 0);
     }

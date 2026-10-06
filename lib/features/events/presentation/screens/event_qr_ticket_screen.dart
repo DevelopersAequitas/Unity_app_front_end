@@ -102,9 +102,12 @@ class _EventQrTicketScreenState extends State<EventQrTicketScreen> {
         ? rawOccId
         : null;
 
+    final effectiveRefCode = InviteShareHelper.resolveReferralCode();
+
     final link = AppEnvironment.getEventDeepLink(
       effectiveEventId,
       occurrenceId: effectiveOccId,
+      refCode: effectiveRefCode.isNotEmpty ? effectiveRefCode : null,
     );
 
     final eventName = (widget.ticket.eventTitle != null && widget.ticket.eventTitle!.trim().isNotEmpty)

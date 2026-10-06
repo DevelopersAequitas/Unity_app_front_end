@@ -305,9 +305,14 @@ class AppEnvironment {
   }
 
   /// 14. Event Deep Link
-  static String getEventDeepLink(String eventId, {String? occurrenceId}) {
+  static String getEventDeepLink(
+    String eventId, {
+    String? occurrenceId,
+    String? refCode,
+  }) {
     final cleanEventId = eventId.trim();
     final cleanOccId = occurrenceId?.trim();
+    final cleanRefCode = refCode?.trim();
     final effectiveId = cleanEventId.isNotEmpty
         ? cleanEventId
         : (cleanOccId != null && cleanOccId.isNotEmpty ? cleanOccId : '');
@@ -319,6 +324,8 @@ class AppEnvironment {
           cleanOccId.isNotEmpty &&
           cleanOccId != effectiveId)
         'occurrence_id': cleanOccId,
+      if (cleanRefCode != null && cleanRefCode.isNotEmpty)
+        'ref': cleanRefCode,
     };
     return Uri.https(appDomain, '/share', queryParams).toString();
   }

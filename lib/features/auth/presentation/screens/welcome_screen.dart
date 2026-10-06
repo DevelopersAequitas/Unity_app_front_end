@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/deep_link_service.dart';
+import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/globe_background.dart';
 import '../../../../core/widgets/peers_logo.dart';
@@ -7,8 +9,22 @@ import '../../../../core/widgets/primary_pill_button.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../widgets/welcome_content.dart';
 
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
+
+  @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      PushNotificationService.instance.onAppReadyForNavigation();
+      DeepLinkService.instance.onAppReadyForNavigation();
+    });
+  }
 
   void _navigateToLogin(BuildContext context) {
     Navigator.of(context).pushReplacementNamed(AppRoutes.login);

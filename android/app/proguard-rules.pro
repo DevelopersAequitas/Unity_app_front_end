@@ -159,7 +159,34 @@
 -dontwarn org.slf4j.**
 
 # ------------------------------------------------------------------------------
-# 15. General Suppression for safe release builds
+# 15. Razorpay Payment Gateway & Checkout SDK
+# ------------------------------------------------------------------------------
+-keepattributes *Annotation*
+-keepattributes JavascriptInterface
+-dontwarn com.razorpay.**
+-keep class com.razorpay.** { *; }
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keepclasseswithmembers class * {
+    public <init>(android.app.Activity, com.razorpay.PaymentResultListener);
+}
+-keepclasseswithmembers class * {
+    public <init>(android.app.Activity, com.razorpay.PaymentResultWithDataListener);
+}
+-keep class com.razorpay.PaymentResultListener { *; }
+-keep class com.razorpay.PaymentResultWithDataListener { *; }
+-keep class com.razorpay.ExternalWalletListener { *; }
+-keep class com.razorpay.CheckoutActivity { *; }
+-keep class com.razorpay.BaseCheckoutActivity { *; }
+-keep class com.razorpay.BaseCheckoutOtpelfActivity { *; }
+-keep class com.razorpay.CheckoutPresenterImpl { *; }
+-keep class com.razorpay.RzpInternalCallback { *; }
+-keep class com.razorpay.AnalyticsUtil { *; }
+-keep class com.razorpay.Lumberjack { *; }
+
+# ------------------------------------------------------------------------------
+# 16. General Suppression for safe release builds
 # ------------------------------------------------------------------------------
 -dontwarn sun.misc.Unsafe
 -dontwarn java.lang.invoke.**

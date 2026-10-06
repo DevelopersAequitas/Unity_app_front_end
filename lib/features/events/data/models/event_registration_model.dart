@@ -31,6 +31,9 @@ class EventRegistrationModel extends EventRegistrationEntity {
     super.invoiceDate,
     super.invoicePdfUrl,
     super.razorpayPayload,
+    super.registrationType,
+    super.invitedByUserId,
+    super.invitedByType,
   });
 
   factory EventRegistrationModel.fromJson(Map<String, dynamic> json) {
@@ -105,6 +108,18 @@ class EventRegistrationModel extends EventRegistrationEntity {
     Map<String, dynamic>? razorpayPayload;
     if (json['razorpay'] is Map<String, dynamic>) {
       razorpayPayload = Map<String, dynamic>.from(json['razorpay'] as Map);
+    } else if (json['razorpay_order_id'] != null || json['order_id'] != null) {
+      final rzOrderId = (json['razorpay_order_id'] ?? json['order_id'])?.toString();
+      if (rzOrderId != null && rzOrderId.isNotEmpty) {
+        razorpayPayload = <String, dynamic>{
+          'order_id': rzOrderId,
+          'key': json['key_id'] ?? json['razorpay_key'] ?? json['key'] ?? '',
+          'amount': ((double.tryParse(json['amount']?.toString() ?? '') ?? double.tryParse(json['ticket_price']?.toString() ?? '') ?? 0) * 100).round(),
+          'name': json['name']?.toString() ?? 'Peers Global',
+          'description': json['description']?.toString() ?? json['event_title']?.toString() ?? eventTitle ?? 'Event Registration',
+          'currency': json['currency']?.toString() ?? 'INR',
+        };
+      }
     }
 
     final razorpayOrderId = json['razorpay_order_id']?.toString() ??
@@ -115,6 +130,7 @@ class EventRegistrationModel extends EventRegistrationEntity {
             json['requires_payment'] == true ||
             effectivePaymentStatus == 'pending' ||
             razorpayPayload != null ||
+            razorpayOrderId != null ||
             (checkoutUrl != null &&
                 checkoutUrl.isNotEmpty &&
                 effectivePaymentStatus != 'paid' &&
@@ -166,6 +182,10 @@ class EventRegistrationModel extends EventRegistrationEntity {
         json['invoice_pdf_url']?.toString() ??
         json['invoice_url']?.toString();
 
+    final registrationType = json['registration_type']?.toString();
+    final invitedByUserId = (json['invited_by_user_id'] ?? json['invited_by'])?.toString();
+    final invitedByType = json['invited_by_type']?.toString();
+
     return EventRegistrationModel(
       registrationId: registrationId,
       eventId: eventId,
@@ -195,6 +215,9 @@ class EventRegistrationModel extends EventRegistrationEntity {
       invoiceDate: invoiceDate,
       invoicePdfUrl: invoicePdfUrl,
       razorpayPayload: razorpayPayload,
+      registrationType: registrationType,
+      invitedByUserId: invitedByUserId,
+      invitedByType: invitedByType,
     );
   }
 }

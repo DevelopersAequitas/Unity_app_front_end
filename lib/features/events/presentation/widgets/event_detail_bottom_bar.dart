@@ -41,6 +41,7 @@ class EventDetailBottomBar extends StatelessWidget {
                 isRegistered: registration!.isConfirmed,
                 registrationId: registration!.registrationId,
                 status: registration!.status,
+                paymentStatus: registration!.paymentStatus,
                 checkoutUrl: registration!.paymentUrl ?? registration!.checkoutUrl,
                 qrToken: registration!.qrToken,
                 qrCodeUrl: registration!.qrCodeUrl,
@@ -48,13 +49,27 @@ class EventDetailBottomBar extends StatelessWidget {
             : null);
 
     final status = reg?.status?.toLowerCase() ?? '';
+    final paymentStatus = reg?.paymentStatus?.toLowerCase() ?? registration?.paymentStatus?.toLowerCase() ?? '';
     final isPaidOrConfirmed = reg?.isRegistered == true ||
+        registration?.isConfirmed == true ||
         status == 'registered' ||
         status == 'confirmed' ||
         status == 'attended' ||
+        paymentStatus == 'paid' ||
         reg?.paymentStatus == 'paid';
+
     final hasCheckoutUrl = (reg?.checkoutUrl != null && reg!.checkoutUrl!.isNotEmpty) ||
-        (registration?.paymentRequired == true);
+        (registration?.checkoutUrl != null && registration!.checkoutUrl!.isNotEmpty) ||
+        (registration?.paymentUrl != null && registration!.paymentUrl!.isNotEmpty);
+
+    final isPendingPayment = !isPaidOrConfirmed &&
+        (status == 'pending_payment' ||
+            paymentStatus == 'pending' ||
+            registration?.paymentRequired == true ||
+            registration?.status == 'pending_payment' ||
+            hasCheckoutUrl ||
+            (registration?.razorpayPayload != null && registration!.razorpayPayload!.isNotEmpty) ||
+            (registration?.razorpayOrderId != null && registration!.razorpayOrderId!.isNotEmpty));
 
     String btnText;
     VoidCallback? onTap;
@@ -74,9 +89,7 @@ class EventDetailBottomBar extends StatelessWidget {
       icon = Icons.cancel_outlined;
     }
     // 3. PRIORITY 1: PAYMENT PENDING (Highest Active Priority)
-    else if (!isPaidOrConfirmed &&
-        (status == 'pending_payment' || reg?.paymentStatus == 'pending' || hasCheckoutUrl) &&
-        hasCheckoutUrl) {
+    else if (isPendingPayment) {
       btnText = 'Pay Fees';
       onTap = onProceedToPay;
       icon = Icons.payment_rounded;
@@ -93,7 +106,7 @@ class EventDetailBottomBar extends StatelessWidget {
     }
     // 5. PRIORITY 3: ADMIN APPROVED (Proceed to Pay/Register)
     else if (!isPaidOrConfirmed && status == 'approved') {
-      if (hasCheckoutUrl) {
+      if (isPendingPayment || event.isPaid || (event.ticketPrice != null && (double.tryParse(event.ticketPrice!) ?? 0) > 0)) {
         btnText = 'Pay Fees';
         onTap = onProceedToPay;
         icon = Icons.payment_rounded;
@@ -112,8 +125,8 @@ class EventDetailBottomBar extends StatelessWidget {
         colors: [Color(0xFF059669), Color(0xFF10B981)],
       );
     }
-    // 7. PRO MEMBERSHIP CHECK
-    else if (!isPro) {
+    // 7. PRO MEMBERSHIP CHECK (Only if the event explicitly blocks free peers)
+    else if (!isPro && !event.allowFreePeers) {
       btnText = 'Upgrade to Pro to Attend';
       onTap = onUpgradeToPro;
       icon = Icons.workspace_premium_rounded;

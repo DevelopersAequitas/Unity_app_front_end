@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/auth_response_model.dart';
@@ -291,10 +292,18 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         payload = map;
       }
 
+      debugPrint('\n====================================================');
+      debugPrint('🚀 [SUBMIT REQUEST / USER REGISTRATION]');
+      debugPrint('📍 URL: ${ApiEndpoints.register}');
+      debugPrint('📦 Payload: ${payload is FormData ? map : payload}');
+      debugPrint('====================================================\n');
+
       final response = await _dio.post(
         ApiEndpoints.register,
         data: payload,
       );
+
+      debugPrint('✅ [USER REGISTRATION RESPONSE]: ${response.statusCode} -> ${response.data}');
 
       if (response.statusCode != null &&
           response.statusCode! >= 200 &&
@@ -306,9 +315,13 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
       throw Exception('Invalid registration response');
     } on DioException catch (e) {
-      if (e.response?.data is Map<String, dynamic>) {
-        final resData = e.response!.data as Map<String, dynamic>;
-        final errors = resData['errors'];
+      final resMap = e.response?.data is Map<String, dynamic>
+          ? e.response!.data as Map<String, dynamic>
+          : <String, dynamic>{};
+      final msg = resMap['message'] as String?;
+
+      if (resMap.isNotEmpty) {
+        final errors = resMap['errors'];
         if (errors is Map<String, dynamic> && errors.isNotEmpty) {
           final firstVal = errors.values.first;
           if (firstVal is List && firstVal.isNotEmpty) {
@@ -317,7 +330,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
             throw Exception(firstVal);
           }
         }
-        final msg = resData['message'] as String?;
         if (msg != null && msg.isNotEmpty) {
           throw Exception(msg);
         }

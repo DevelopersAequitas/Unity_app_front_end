@@ -229,21 +229,12 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColor.primaryBlue.withValues(alpha: 0.3),
-                    width: 1.5,
-                  ),
-                ),
-                child: AppAvatar(
-                  imageUrl: profile?.profilePhotoUrl,
-                  name: name,
-                  size: 50,
-                  isPro: profile?.isPro ?? false,
-                  showOnlineBadge: false,
-                ),
+              AppAvatar(
+                imageUrl: profile?.profilePhotoUrl,
+                name: name,
+                size: 50,
+                isPro: profile?.isPro ?? false,
+                showOnlineBadge: false,
               ),
               const SizedBox(width: 10),
               Expanded(

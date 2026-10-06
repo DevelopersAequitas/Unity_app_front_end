@@ -26,6 +26,58 @@ class DeepLinkService {
   Uri? _pendingDeepLink;
   bool _isAppReadyForNavigation = false;
 
+  String? _queuedEventId;
+  String? _queuedOccurrenceId;
+  String? _queuedReferralCode;
+
+  String? get queuedReferralCode => _queuedReferralCode;
+  String? get queuedEventId => _queuedEventId;
+  String? get queuedOccurrenceId => _queuedOccurrenceId;
+
+  bool get hasPendingDeepLink => _pendingDeepLink != null;
+
+  Future<bool> hasPendingQueuedEvent() async {
+    return _queuedEventId != null && _queuedEventId!.trim().isNotEmpty;
+  }
+
+  void queueReferralCode(String? code) {
+    if (code != null && code.trim().isNotEmpty) {
+      _queuedReferralCode = code.trim().toUpperCase();
+    }
+  }
+
+  void queueEvent(
+    String? eventId, {
+    String? occurrenceId,
+    String? referralCode,
+  }) {
+    if (eventId != null && eventId.trim().isNotEmpty) {
+      _queuedEventId = eventId.trim();
+    }
+    if (occurrenceId != null && occurrenceId.trim().isNotEmpty) {
+      _queuedOccurrenceId = occurrenceId.trim();
+    }
+    if (referralCode != null && referralCode.trim().isNotEmpty) {
+      _queuedReferralCode = referralCode.trim().toUpperCase();
+    }
+  }
+
+  void queuePendingEvent({
+    required String eventId,
+    String occurrenceId = '',
+    String? referralCode,
+  }) {
+    queueEvent(eventId, occurrenceId: occurrenceId, referralCode: referralCode);
+  }
+
+  void clearQueue() {
+    _queuedEventId = null;
+    _queuedOccurrenceId = null;
+    _queuedReferralCode = null;
+  }
+
+  void clearPendingQueuedEvent() => clearQueue();
+
   /// Called by SplashScreen / Base navigation once initial route (Home) is mounted
   void onAppReadyForNavigation() {
     _isAppReadyForNavigation = true;
@@ -36,21 +88,85 @@ class DeepLinkService {
       Future.delayed(const Duration(milliseconds: 350), () {
         _handleUriWithRetry(uri);
       });
+    } else {
+      Future.delayed(const Duration(milliseconds: 350), () {
+        final navContext = navigatorKey.currentContext;
+        if (navContext != null && navContext.mounted) {
+          checkAndDispatchPendingEvent(navContext);
+        }
+      });
+    }
+  }
+
+  bool _hasConsumedInitialLink = false;
+
+  /// Checks if an event was queued for deferred navigation before authentication/registration.
+  Future<void> checkAndDispatchPendingEvent(BuildContext context) async {
+    try {
+      final token = await HiveCacheStore().get<String>(
+        AppCacheBoxes.authBox,
+        AppCacheKeys.authToken,
+      );
+      if (!context.mounted) return;
+      final authState = context.read<AuthBloc>().state;
+      final isAuthenticated = (token != null && token.trim().isNotEmpty) ||
+          (authState is AuthAuthenticated || authState is AuthVerifySuccess);
+
+      // Do not navigate unauthenticated users to the event screen; keep queued until they register/login
+      if (!isAuthenticated) return;
+
+      final eventId = _queuedEventId;
+      if (eventId != null && eventId.trim().isNotEmpty) {
+        final occId = _queuedOccurrenceId ?? '';
+
+        // Clear the pending event cache so it only triggers once during this session
+        clearPendingQueuedEvent();
+
+        // Also clean up any legacy Hive keys if present
+        try {
+          await HiveCacheStore().delete(AppCacheBoxes.authBox, 'pending_event_id');
+          await HiveCacheStore().delete(AppCacheBoxes.authBox, 'pending_event_occurrence_id');
+          await HiveCacheStore().delete(AppCacheBoxes.authBox, 'pending_event_referral_code');
+        } catch (_) {}
+
+        debugPrint(
+          '[DeepLinkService] 🚀 Navigating to queued pending event: $eventId (occ: $occId)',
+        );
+        final nav = navigatorKey.currentState ??
+            (context.mounted ? Navigator.of(context) : null);
+        nav?.pushNamed(
+          AppRoutes.eventDetail,
+          arguments: EventEntity(
+            eventId: eventId.trim(),
+            occurrenceId: occId.trim(),
+            title: '',
+            description: '',
+            eventType: '',
+            eventCategory: '',
+            mode: '',
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('[DeepLinkService] Error dispatching pending event: $e');
     }
   }
 
   Future<void> init() async {
     _appLinks = AppLinks();
 
-    // 1. Handle app launch from terminated state
+    // 1. Handle app launch from terminated state (only once per session)
     try {
-      final initialUri = await _appLinks.getInitialLink();
-      if (initialUri != null) {
-        debugPrint('[DeepLinkService] Initial URI received: $initialUri');
-        if (_isAppReadyForNavigation) {
-          _handleUriWithRetry(initialUri);
-        } else {
-          _pendingDeepLink = initialUri;
+      if (!_hasConsumedInitialLink) {
+        final initialUri = await _appLinks.getInitialLink();
+        if (initialUri != null) {
+          _hasConsumedInitialLink = true;
+          debugPrint('[DeepLinkService] Initial URI received: $initialUri');
+          if (_isAppReadyForNavigation) {
+            _handleUriWithRetry(initialUri);
+          } else {
+            _pendingDeepLink = initialUri;
+          }
         }
       }
     } catch (e) {
@@ -186,11 +302,38 @@ class DeepLinkService {
     final cleanId = id?.replaceAll('/', '').trim();
     final cleanType = type.toLowerCase().replaceAll('-', '_').trim();
 
+    final token = await HiveCacheStore().get<String>(
+      AppCacheBoxes.authBox,
+      AppCacheKeys.authToken,
+    );
     final navContext = navigatorKey.currentContext ?? context;
+    if (!navContext.mounted) return;
+    final authState = navContext.read<AuthBloc>().state;
+    final isAuthenticated = (token != null && token.trim().isNotEmpty) ||
+        (authState is AuthAuthenticated || authState is AuthVerifySuccess);
+
+    void routeToRegister({String? referralCode}) {
+      try {
+        final nav = navigatorKey.currentState ??
+            (navContext.mounted ? Navigator.of(navContext) : null);
+        nav?.pushNamedAndRemoveUntil(
+          AppRoutes.welcome,
+          (route) => false,
+        );
+        nav?.pushNamed(
+          AppRoutes.register,
+          arguments: referralCode,
+        );
+      } catch (e) {
+        debugPrint('[DeepLinkService] Navigation error for register: $e');
+      }
+    }
 
     void safePush(String routeName, {Object? arguments}) {
       try {
-        Navigator.pushNamed(navContext, routeName, arguments: arguments);
+        final nav = navigatorKey.currentState ??
+            (navContext.mounted ? Navigator.of(navContext) : null);
+        nav?.pushNamed(routeName, arguments: arguments);
       } catch (e) {
         debugPrint('[DeepLinkService] Navigation error for $routeName: $e');
       }
@@ -239,9 +382,9 @@ class DeepLinkService {
       case 'user':
       case 'user_profile':
         if (cleanId != null && cleanId.isNotEmpty) {
-          final currentProfile = context.read<ProfileBloc>().state.profile;
+          final currentProfile = navContext.read<ProfileBloc>().state.profile;
           final currentUserId =
-              currentProfile?.id ?? context.read<AuthBloc>().state.user?.id;
+              currentProfile?.id ?? navContext.read<AuthBloc>().state.user?.id;
           final currentRefCode = currentProfile?.referralCode?.trim();
           if (cleanId == currentUserId ||
               (currentRefCode != null &&
@@ -259,9 +402,9 @@ class DeepLinkService {
       case 'profile':
       case 'my_profile':
         if (cleanId != null && cleanId.isNotEmpty) {
-          final currentProfile = context.read<ProfileBloc>().state.profile;
+          final currentProfile = navContext.read<ProfileBloc>().state.profile;
           final currentUserId =
-              currentProfile?.id ?? context.read<AuthBloc>().state.user?.id;
+              currentProfile?.id ?? navContext.read<AuthBloc>().state.user?.id;
           final currentRefCode = currentProfile?.referralCode?.trim();
           if (cleanId == currentUserId ||
               (currentRefCode != null &&
@@ -455,6 +598,41 @@ class DeepLinkService {
           final occId = uri.queryParameters['occurrence_id']?.trim() ??
               uri.queryParameters['occurrenceId']?.trim() ??
               '';
+
+          if (ref != null && ref.trim().isNotEmpty) {
+            final cleanRef = ref.trim().toUpperCase();
+            queueReferralCode(cleanRef);
+            try {
+              await HiveCacheStore().set(
+                AppCacheBoxes.authBox,
+                'pending_event_referral_code',
+                cleanRef,
+              );
+              await HiveCacheStore().set(
+                AppCacheBoxes.authBox,
+                'pending_referral_code',
+                cleanRef,
+              );
+            } catch (_) {}
+          }
+
+          if (!isAuthenticated) {
+            queuePendingEvent(
+              eventId: cleanId,
+              occurrenceId: occId,
+              referralCode: ref,
+            );
+
+            debugPrint(
+              '[DeepLinkService] 🔒 User not authenticated -> Queued event $cleanId and redirecting cleanly to Register (ref: $ref)',
+            );
+            routeToRegister(referralCode: ref);
+            return;
+          }
+
+          // User is authenticated -> clear pending event ID (while keeping referral attribution) and navigate directly
+          _queuedEventId = null;
+          _queuedOccurrenceId = null;
           safePush(
             AppRoutes.eventDetail,
             arguments: EventEntity(
@@ -468,7 +646,11 @@ class DeepLinkService {
             ),
           );
         } else {
-          safePush(AppRoutes.events);
+          if (!isAuthenticated) {
+            routeToRegister(referralCode: ref);
+          } else {
+            safePush(AppRoutes.events);
+          }
         }
         break;
 
@@ -636,7 +818,8 @@ class DeepLinkService {
           bool isAuthenticated = false;
           UserEntity? currentUser;
           try {
-            final authState = context.read<AuthBloc>().state;
+            if (!navContext.mounted) return;
+            final authState = navContext.read<AuthBloc>().state;
             currentUser = authState.user;
             isAuthenticated = authState is AuthAuthenticated ||
                 authState is AuthVerifySuccess ||
@@ -721,7 +904,11 @@ class DeepLinkService {
         } catch (e) {
           debugPrint('[DeepLinkService] Error handling invite link: $e');
         }
-        safePush(AppRoutes.register, arguments: ref);
+        if (!isAuthenticated) {
+          routeToRegister(referralCode: ref);
+        } else {
+          safePush(AppRoutes.peers);
+        }
         break;
 
       default:
