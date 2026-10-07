@@ -4,7 +4,10 @@ import '../../../../core/utils/app_date_formatter.dart';
 import '../../../../core/widgets/app_gradient_text.dart';
 import '../../domain/entities/timeline_author_entity.dart';
 
-String _formatTime(String raw) => AppDateFormatter.formatTimeAgo(raw);
+String _formatTime(String raw) {
+  if (raw.trim().isEmpty) return '';
+  return AppDateFormatter.formatDateTime(raw);
+}
 
 class TimelineAuthorRow extends StatelessWidget {
   final TimelineAuthorEntity? author;

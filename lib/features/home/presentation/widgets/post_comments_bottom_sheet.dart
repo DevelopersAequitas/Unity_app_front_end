@@ -11,7 +11,10 @@ import '../../domain/entities/post_comment_entity.dart';
 import '../../domain/usecases/add_post_comment_usecase.dart';
 import '../../domain/usecases/get_post_comments_usecase.dart';
 
-String _formatTimeAgo(String raw) => AppDateFormatter.formatTimeAgo(raw);
+String _formatTimeAgo(String raw) {
+  if (raw.trim().isEmpty) return '';
+  return AppDateFormatter.formatTimeAgo(raw);
+}
 
 class PostCommentsBottomSheet extends StatefulWidget {
   final String postId;
