@@ -136,8 +136,8 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
     final mediaContent = GestureDetector(
       onTap: _openPreview,
       onDoubleTap: widget.onDoubleTap,
-      child: Container(
-        constraints: const BoxConstraints(maxHeight: 480),
+      child: SizedBox(
+        width: double.infinity,
         child: ClipRect(
           clipBehavior: Clip.hardEdge,
           child: AspectRatio(

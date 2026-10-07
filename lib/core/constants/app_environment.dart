@@ -60,6 +60,8 @@ class AppEnvironment {
     '9537639248',
     '919537639248',
     '919724636800',
+    '919265898194',
+    '9265898194',
     '9824811401',
     '919824811401',
     '919537639248',
@@ -324,8 +326,7 @@ class AppEnvironment {
           cleanOccId.isNotEmpty &&
           cleanOccId != effectiveId)
         'occurrence_id': cleanOccId,
-      if (cleanRefCode != null && cleanRefCode.isNotEmpty)
-        'ref': cleanRefCode,
+      if (cleanRefCode != null && cleanRefCode.isNotEmpty) 'ref': cleanRefCode,
     };
     return Uri.https(appDomain, '/share', queryParams).toString();
   }

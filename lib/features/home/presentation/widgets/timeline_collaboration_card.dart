@@ -40,6 +40,7 @@ class TimelineCollaborationCard extends StatelessWidget {
     ].join(' • ');
 
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isDark ? AppColor.darkSurface : Colors.white,
