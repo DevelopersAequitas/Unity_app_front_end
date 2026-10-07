@@ -105,8 +105,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
     // Dispatch any pending notification or deep link routes when HomeScreen mounts
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final hasPendingEvent =
-          await DeepLinkService.instance.hasPendingQueuedEvent();
+      final hasPendingEvent = await DeepLinkService.instance
+          .hasPendingQueuedEvent();
       if (!mounted) return;
       if (hasPendingEvent || DeepLinkService.instance.hasPendingDeepLink) {
         _hasQueuedOrDeepLinkEvent = true;
@@ -118,8 +118,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
     // Check and display Ask Flows overlay on restart / first launch (only if not navigating via push notification or deep link)
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final hasPendingEvent =
-          await DeepLinkService.instance.hasPendingQueuedEvent();
+      final hasPendingEvent = await DeepLinkService.instance
+          .hasPendingQueuedEvent();
       if (!PushNotificationService.instance.hasPendingNotification &&
           !DeepLinkService.instance.hasPendingDeepLink &&
           !hasPendingEvent &&
@@ -134,8 +134,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
     // Check and display active event popup from /events/all-with-live-status (only if not navigating via push notification or deep link)
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final hasPendingEvent =
-          await DeepLinkService.instance.hasPendingQueuedEvent();
+      final hasPendingEvent = await DeepLinkService.instance
+          .hasPendingQueuedEvent();
       if (PushNotificationService.instance.hasPendingNotification ||
           DeepLinkService.instance.hasPendingDeepLink ||
           hasPendingEvent ||
@@ -156,29 +156,33 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       setState(() => _referralConfig = config);
 
-      final hasPendingEvent =
-          await DeepLinkService.instance.hasPendingQueuedEvent();
+      final hasPendingEvent = await DeepLinkService.instance
+          .hasPendingQueuedEvent();
       final isDeepLinking =
           DeepLinkService.instance.hasPendingDeepLink ||
           hasPendingEvent ||
           _hasQueuedOrDeepLinkEvent;
 
       if (config.showFloatingBadge && !isDeepLinking) {
-        _floatingBadgeTimer =
-            Timer(Duration(seconds: config.floatingBadgeDelaySeconds), () {
-          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-            setState(() => _showReferralBadge = true);
-          }
-        });
+        _floatingBadgeTimer = Timer(
+          Duration(seconds: config.floatingBadgeDelaySeconds),
+          () {
+            if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+              setState(() => _showReferralBadge = true);
+            }
+          },
+        );
       }
 
       if (config.autoOpenBadgeScreen && !isDeepLinking) {
-        _autoOpenBadgeTimer =
-            Timer(Duration(seconds: config.autoOpenDelaySeconds), () {
-          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-            _openReferralBadgeScreen(config);
-          }
-        });
+        _autoOpenBadgeTimer = Timer(
+          Duration(seconds: config.autoOpenDelaySeconds),
+          () {
+            if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+              _openReferralBadgeScreen(config);
+            }
+          },
+        );
       }
     } catch (e) {
       debugPrint("Failed to load referral config: $e");
@@ -186,19 +190,23 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openReferralBadgeScreen(ReferralCampaignConfig config) {
-    if (!mounted || ModalRoute.of(context)?.isCurrent != true || _hasQueuedOrDeepLinkEvent) return;
+    if (!mounted ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        _hasQueuedOrDeepLinkEvent) {
+      return;
+    }
     final profile = context.read<ProfileBloc>().state.profile;
     Navigator.of(context).push(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>
             PolaroidReferAndEarnScreen(
-          referralCode: profile?.referralCode,
-          userName: profile?.displayName ?? profile?.firstName,
-          userImageUrl: profile?.profilePhotoUrl,
-          rewardTitle: config.rewardTitle,
-          rewardSubtitle: config.rewardSubtitle,
-          rewardImageUrl: config.rewardImageUrl,
-        ),
+              referralCode: profile?.referralCode,
+              userName: profile?.displayName ?? profile?.firstName,
+              userImageUrl: profile?.profilePhotoUrl,
+              rewardTitle: config.rewardTitle,
+              rewardSubtitle: config.rewardSubtitle,
+              rewardImageUrl: config.rewardImageUrl,
+            ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(
             opacity: CurvedAnimation(
@@ -207,10 +215,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             child: ScaleTransition(
               scale: Tween<double>(begin: 0.92, end: 1.0).animate(
-                CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeOutCubic,
-                ),
+                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
               ),
               child: child,
             ),
@@ -419,102 +424,105 @@ class _HomeScreenState extends State<HomeScreen> {
         if (didPop) return;
         _handleBackPress();
       },
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppCommonBar(
-          title: _currentTitle,
-          showLogo: _currentNavIndex == 0,
-          backgroundColor: _currentNavIndex == 4 ? Colors.black : null,
-          foregroundColor: _currentNavIndex == 4 ? Colors.white : null,
-          showSearch: _currentNavIndex != 4,
-          showQr: _currentNavIndex != 4,
-          showChat: _currentNavIndex != 4,
-          showNotifications: _currentNavIndex != 4,
-          showProfile: _currentNavIndex != 4,
-          isSearching: _isSearching,
-          searchController: _searchController,
-          searchHint: _currentNavIndex == 4
-              ? 'Search shorts...'
-              : 'Search posts by name, content, category...',
-          onSearchTap: () => setState(() => _isSearching = true),
-          onSearchChanged: _onSearchChanged,
-          onSearchClose: _onSearchClose,
-          onNotificationsTap: () {
-            Navigator.of(context).pushNamed(AppRoutes.notifications);
-          },
-          onProfileTap: () {
-            Navigator.of(context).pushNamed(AppRoutes.profile);
-          },
-          actions: _currentNavIndex == 4
-              ? [
-                  BlocBuilder<ProfileBloc, ProfileState>(
-                    builder: (context, profileState) {
-                      final profile = profileState.profile;
-                      final hasMyVideo =
-                          profile?.profileVideoUrl != null &&
-                          profile!.profileVideoUrl!.isNotEmpty;
-                      return GestureDetector(
-                        onTap: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.editMediaPortfolio,
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
+      child: AppGradientBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          extendBody: true,
+          appBar: AppCommonBar(
+            title: _currentTitle,
+            showLogo: _currentNavIndex == 0,
+            backgroundColor: _currentNavIndex == 4 ? Colors.black : null,
+            foregroundColor: _currentNavIndex == 4 ? Colors.white : null,
+            showSearch: _currentNavIndex != 4,
+            showQr: _currentNavIndex != 4,
+            showChat: _currentNavIndex != 4,
+            showNotifications: _currentNavIndex != 4,
+            showProfile: _currentNavIndex != 4,
+            isSearching: _isSearching,
+            searchController: _searchController,
+            searchHint: _currentNavIndex == 4
+                ? 'Search shorts...'
+                : 'Search posts by name, content, category...',
+            onSearchTap: () => setState(() => _isSearching = true),
+            onSearchChanged: _onSearchChanged,
+            onSearchClose: _onSearchClose,
+            onNotificationsTap: () {
+              Navigator.of(context).pushNamed(AppRoutes.notifications);
+            },
+            onProfileTap: () {
+              Navigator.of(context).pushNamed(AppRoutes.profile);
+            },
+            actions: _currentNavIndex == 4
+                ? [
+                    BlocBuilder<ProfileBloc, ProfileState>(
+                      builder: (context, profileState) {
+                        final profile = profileState.profile;
+                        final hasMyVideo =
+                            profile?.profileVideoUrl != null &&
+                            profile!.profileVideoUrl!.isNotEmpty;
+                        return GestureDetector(
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            AppRoutes.editMediaPortfolio,
                           ),
-                          decoration: BoxDecoration(
-                            gradient: AppColor.brandGradient,
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColor.primaryBlue.withValues(
-                                  alpha: 0.3,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: AppColor.brandGradient,
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColor.primaryBlue.withValues(
+                                    alpha: 0.3,
+                                  ),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
                                 ),
-                                blurRadius: 4,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                hasMyVideo
-                                    ? Icons.edit_rounded
-                                    : Icons.add_rounded,
-                                color: Colors.white,
-                                size: 13,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                hasMyVideo ? 'Update Intro' : 'Add Intro',
-                                style: const TextStyle(
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  hasMyVideo
+                                      ? Icons.edit_rounded
+                                      : Icons.add_rounded,
                                   color: Colors.white,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
+                                  size: 13,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 4),
+                                Text(
+                                  hasMyVideo ? 'Update Intro' : 'Add Intro',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 4),
-                ]
-              : null,
-        ),
-        bottomNavigationBar: HomeBottomNavBar(
-          selectedIndex: _currentNavIndex,
-          onItemSelected: _onTabSelected,
-          onCreateTap: () => Navigator.pushNamed(context, AppRoutes.highlights),
-        ),
-        floatingActionButton: _currentNavIndex == 0
-            ? _buildCreatePostFloatingButton(context)
-            : null,
-        body: AppGradientBackground(
-          child: ResponsiveContainer(
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 4),
+                  ]
+                : null,
+          ),
+          bottomNavigationBar: HomeBottomNavBar(
+            selectedIndex: _currentNavIndex,
+            onItemSelected: _onTabSelected,
+            onCreateTap: () {
+              if (!OfflineGuard.check(context, actionName: 'create posts')) {
+                return;
+              }
+              Navigator.of(context).pushNamed(AppRoutes.createPost);
+            },
+          ),
+          body: ResponsiveContainer(
             child: PageView(
               controller: _pageController,
               physics: const NeverScrollableScrollPhysics(),
@@ -632,7 +640,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             : 0;
 
                         final int totalCount =
-                            itemsCount + promoCount + (state.isLoadingMore ? 1 : 0);
+                            itemsCount +
+                            promoCount +
+                            (state.isLoadingMore ? 1 : 0);
 
                         return SliverPadding(
                           padding: EdgeInsets.zero,
@@ -658,7 +668,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               }
 
                               // Determine if current slot is a promotional card (after every 5 posts: index 5, 11, 17...)
-                              final bool isPromoSlot = promoCount > 0 &&
+                              final bool isPromoSlot =
+                                  promoCount > 0 &&
                                   (index % 6 == 5) &&
                                   (index ~/ 6 < promoCount);
 
@@ -667,7 +678,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               }
 
                               // Calculate the actual post index from state.items
-                              final int promosBefore = (index ~/ 6).clamp(0, promoCount);
+                              final int promosBefore = (index ~/ 6).clamp(
+                                0,
+                                promoCount,
+                              );
                               final int postIndex = index - promosBefore;
 
                               if (postIndex >= itemsCount) {
@@ -686,68 +700,68 @@ class _HomeScreenState extends State<HomeScreen> {
                               Widget card = Container(
                                 key: itemKey,
                                 child: TimelineCard(
-                              item: item,
-                              autoPlay: _currentNavIndex == 0,
-                              onAuthorTap: () {
-                                final author = item.author;
-                                final authorId = author?.id ?? '';
-                                if (authorId.isEmpty) return;
-                                // Skip system/org accounts (no company, designation or category)
-                                final isSystemAccount =
-                                    (author?.companyName == null ||
-                                        author!.companyName!.isEmpty) &&
-                                    (author!.designation == null ||
-                                        author.designation!.isEmpty) &&
-                                    (author.level4Category == null ||
-                                        author.level4Category!.isEmpty);
-                                if (isSystemAccount) return;
-                                // Determine if this is the current logged-in user
-                                final authUser = context
-                                    .read<AuthBloc>()
-                                    .state
-                                    .user;
-                                final myId = authUser?.id ?? '';
-                                if (myId.isNotEmpty && authorId == myId) {
-                                  Navigator.of(
-                                    context,
-                                  ).pushNamed(AppRoutes.profile);
-                                } else {
-                                  Navigator.of(context).pushNamed(
-                                    AppRoutes.peerProfile,
-                                    arguments: authorId,
-                                  );
-                                }
-                              },
-                              onLikeTap: () =>
-                                  TimelinePostSyncHelper.toggleLike(
-                                    context,
-                                    item,
-                                  ),
-                              onSaveTap: () =>
-                                  TimelinePostSyncHelper.toggleSave(
-                                    context,
-                                    item,
-                                  ),
-                            ),
-                          );
+                                  item: item,
+                                  autoPlay: _currentNavIndex == 0,
+                                  onAuthorTap: () {
+                                    final author = item.author;
+                                    final authorId = author?.id ?? '';
+                                    if (authorId.isEmpty) return;
+                                    // Skip system/org accounts (no company, designation or category)
+                                    final isSystemAccount =
+                                        (author?.companyName == null ||
+                                            author!.companyName!.isEmpty) &&
+                                        (author!.designation == null ||
+                                            author.designation!.isEmpty) &&
+                                        (author.level4Category == null ||
+                                            author.level4Category!.isEmpty);
+                                    if (isSystemAccount) return;
+                                    // Determine if this is the current logged-in user
+                                    final authUser = context
+                                        .read<AuthBloc>()
+                                        .state
+                                        .user;
+                                    final myId = authUser?.id ?? '';
+                                    if (myId.isNotEmpty && authorId == myId) {
+                                      Navigator.of(
+                                        context,
+                                      ).pushNamed(AppRoutes.profile);
+                                    } else {
+                                      Navigator.of(context).pushNamed(
+                                        AppRoutes.peerProfile,
+                                        arguments: authorId,
+                                      );
+                                    }
+                                  },
+                                  onLikeTap: () =>
+                                      TimelinePostSyncHelper.toggleLike(
+                                        context,
+                                        item,
+                                      ),
+                                  onSaveTap: () =>
+                                      TimelinePostSyncHelper.toggleSave(
+                                        context,
+                                        item,
+                                      ),
+                                ),
+                              );
 
-                          if (isTargetPost) {
-                            card = AppHighlightWrapper(
-                              isHighlighted: true,
-                              borderRadius: BorderRadius.circular(8),
-                              child: card,
-                            );
-                          }
+                              if (isTargetPost) {
+                                card = AppHighlightWrapper(
+                                  isHighlighted: true,
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: card,
+                                );
+                              }
 
-                          return card;
-                        },
-                      ),
-                    );
-                  },
-                ),
+                              return card;
+                            },
+                          ),
+                        );
+                      },
+                    ),
                   SliverToBoxAdapter(
                     child: SizedBox(
-                      height: 24 + MediaQuery.of(context).padding.bottom,
+                      height: 90 + MediaQuery.of(context).padding.bottom,
                     ),
                   ),
                 ],
@@ -850,40 +864,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const ReferralPromotionalFeedCard(),
       ],
-    );
-  }
-
-  Widget _buildCreatePostFloatingButton(BuildContext context) {
-    return Container(
-      width: 52,
-      height: 52,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: AppColor.brandGradient,
-        boxShadow: [
-          BoxShadow(
-            color: AppColor.primaryBlue.withValues(alpha: 0.35),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          onTap: () {
-            if (!OfflineGuard.check(context, actionName: 'create posts')) {
-              return;
-            }
-            Navigator.of(context).pushNamed(AppRoutes.createPost);
-          },
-          customBorder: const CircleBorder(),
-          child: const Center(
-            child: Icon(Icons.add_rounded, color: Colors.white, size: 26),
-          ),
-        ),
-      ),
     );
   }
 }

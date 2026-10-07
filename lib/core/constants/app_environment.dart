@@ -71,7 +71,8 @@ class AppEnvironment {
     if (email == null) return false;
     final normalized = email.trim().toLowerCase();
     if (normalized.isEmpty) return false;
-    return devEmails.any((e) => e.trim().toLowerCase() == normalized);
+    return devEmails.any((e) => e.trim().toLowerCase() == normalized) ||
+        devPasswordEmails.any((e) => e.trim().toLowerCase() == normalized);
   }
 
   static bool isDevPasswordEmail(String? email) {
@@ -94,6 +95,13 @@ class AppEnvironment {
           : pDigits;
       return digits == pDigits || phoneLast10 == pLast10;
     });
+  }
+
+  /// Strictly checks if a user identifier (email or phone) or active environment belongs to a verified dev account.
+  static bool isDevAccount({String? email, String? phone}) {
+    if (flavor == Flavor.dev) return true;
+    if (isDevEmail(email) || isDevPhone(phone)) return true;
+    return false;
   }
 
   /// Strictly adjusts AppEnvironment flavor based ONLY on user identifier (email or phone).

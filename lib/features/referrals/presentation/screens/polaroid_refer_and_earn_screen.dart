@@ -259,13 +259,26 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
 
   void _copyReferralCode() {
     Clipboard.setData(ClipboardData(text: _effectiveCode));
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text("Referral code '$_effectiveCode' copied!"),
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColor.primaryBlue,
         duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _copyReferralLink() {
+    Clipboard.setData(ClipboardData(text: _effectiveShareUrl));
+    HapticFeedback.mediumImpact();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Referral link copied to clipboard!"),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColor.primaryBlue,
+        duration: Duration(seconds: 2),
       ),
     );
   }
@@ -506,13 +519,13 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           // Back button
-          GestureDetector(
+          _BouncyScaleButton(
             onTap: () => Navigator.of(context).pop(),
             child: Container(
               width: 42,
               height: 42,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF1F5F9),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -535,13 +548,13 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
           ),
 
           // Help / Info button
-          GestureDetector(
+          _BouncyScaleButton(
             onTap: () => _showTermsSheet(context),
             child: Container(
               width: 42,
               height: 42,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF1F5F9),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -946,14 +959,22 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
 
           const SizedBox(height: 36),
 
-          // Referral Code Pill (Tap to copy)
-          GestureDetector(
+          // Referral Code Pill (Bouncy interactive tap to copy)
+          _BouncyScaleButton(
             onTap: _copyReferralCode,
+            scaleFactor: 0.90,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
               decoration: BoxDecoration(
                 gradient: AppColor.brandGradient,
                 borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF2563EB).withValues(alpha: 0.35),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -963,15 +984,15 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
-                      fontSize: 12,
+                      fontSize: 12.5,
                       letterSpacing: 1.1,
                     ),
                   ),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 6),
                   const Icon(
                     Icons.copy_rounded,
-                    size: 12,
-                    color: Colors.white70,
+                    size: 13,
+                    color: Colors.white,
                   ),
                 ],
               ),
@@ -1374,7 +1395,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
 
   Widget _buildBottomActionSection() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: SizedBox(
         height: 150,
         child: Stack(
@@ -1399,7 +1420,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
               child: _buildShutterButton(),
             ),
 
-            // State 2: Share Invite button
+            // State 2: Tactile Multi-Action Button Row (Share Invite + Link + Code)
             AnimatedBuilder(
               animation: _controller,
               builder: (context, child) {
@@ -1408,69 +1429,205 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
                 }
                 return Opacity(opacity: _shareBtnOpacity.value, child: child);
               },
-              child: Container(
-                width: double.infinity,
-                height: 54,
-                margin: const EdgeInsets.only(bottom: 4),
-                decoration: BoxDecoration(
-                  gradient: AppColor.brandGradient,
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColor.primaryBlue.withValues(alpha: 0.45),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
-                    ),
-                    BoxShadow(
-                      color: AppColor.primaryPink.withValues(alpha: 0.25),
-                      blurRadius: 12,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(28),
-                    onTap: _isSharing ? null : _shareCardImage,
-                    child: Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (_isSharing)
-                            const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
+              child: Row(
+                children: [
+                  // 1. Share Invite Hero Button
+                  Expanded(
+                    flex: 12,
+                    child: _BouncyScaleButton(
+                      onTap: _isSharing ? null : _shareCardImage,
+                      child: Container(
+                        height: 52,
+                        decoration: BoxDecoration(
+                          gradient: AppColor.brandGradient,
+                          borderRadius: BorderRadius.circular(26),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF2563EB).withValues(alpha: 0.35),
+                              blurRadius: 16,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (_isSharing)
+                              const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            else
+                              const Icon(
+                                Icons.ios_share_rounded,
+                                size: 20,
                                 color: Colors.white,
                               ),
-                            )
-                          else
-                            const Icon(
-                              Icons.ios_share_rounded,
-                              size: 21,
-                              color: Colors.white,
+                            const SizedBox(width: 8),
+                            Text(
+                              _isSharing ? "Preparing..." : "Share Invite",
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.3,
+                                color: Colors.white,
+                              ),
                             ),
-                          const SizedBox(width: 10),
-                          Text(
-                            _isSharing ? "Preparing..." : "Share Invite",
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.3,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+
+                  // 2. Quick Copy Link Pill
+                  _BouncyScaleButton(
+                    onTap: _copyReferralLink,
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(26),
+                        border: Border.all(
+                          color: const Color(0xFFE2E8F0),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.link_rounded,
+                        color: Color(0xFF1D4ED8),
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+
+                  // 3. Quick Copy Code Pill
+                  _BouncyScaleButton(
+                    onTap: _copyReferralCode,
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(26),
+                        border: Border.all(
+                          color: const Color(0xFFE2E8F0),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.copy_rounded,
+                        color: Color(0xFF1D4ED8),
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Tactile spring-scale button that provides instant bouncy feedback and haptics on press
+class _BouncyScaleButton extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scaleFactor;
+
+  const _BouncyScaleButton({
+    required this.child,
+    this.onTap,
+    this.scaleFactor = 0.94,
+  });
+
+  @override
+  State<_BouncyScaleButton> createState() => _BouncyScaleButtonState();
+}
+
+class _BouncyScaleButtonState extends State<_BouncyScaleButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 90),
+      reverseDuration: const Duration(milliseconds: 160),
+    );
+    _scale = Tween<double>(
+      begin: 1.0,
+      end: widget.scaleFactor,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onTapDown(TapDownDetails details) {
+    if (widget.onTap != null) {
+      _controller.forward();
+      HapticFeedback.lightImpact();
+    }
+  }
+
+  void _onTapUp(TapUpDetails details) {
+    if (widget.onTap != null) {
+      _controller.reverse();
+      widget.onTap?.call();
+    }
+  }
+
+  void _onTapCancel() {
+    _controller.reverse();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: _onTapDown,
+      onTapUp: _onTapUp,
+      onTapCancel: _onTapCancel,
+      child: AnimatedBuilder(
+        animation: _scale,
+        builder: (context, child) => Transform.scale(
+          scale: _scale.value,
+          child: child,
+        ),
+        child: widget.child,
       ),
     );
   }

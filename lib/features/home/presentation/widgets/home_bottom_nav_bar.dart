@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import '../../../../core/constants/app_environment.dart';
 import '../../../../core/theme/app_color.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 
+/// Authentic Liquid Glass Bottom Navigation Bar for Home Screen (Dev Accounts)
+/// with fallback to standard Bottom Navigation Bar for regular production users.
 class HomeBottomNavBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int>? onItemSelected;
@@ -15,225 +21,110 @@ class HomeBottomNavBar extends StatelessWidget {
     this.onCreateTap,
   });
 
+  int _mapNavIndexToTabIndex(int navIndex) {
+    switch (navIndex) {
+      case 0:
+        return 0;
+      case 1:
+        return 1;
+      case 3:
+        return 2;
+      case 4:
+        return 3;
+      default:
+        return 0;
+    }
+  }
+
+  int _mapTabIndexToNavIndex(int tabIndex) {
+    switch (tabIndex) {
+      case 0:
+        return 0;
+      case 1:
+        return 1;
+      case 2:
+        return 3;
+      case 3:
+        return 4;
+      default:
+        return 0;
+    }
+  }
+
+  Widget _gradientIcon(Widget icon) {
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (bounds) => AppColor.brandGradient.createShader(
+        Rect.fromLTWH(0, 0, bounds.width, bounds.height),
+      ),
+      child: icon,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isShorts = selectedIndex == 4;
     final isDark = Theme.of(context).brightness == Brightness.dark || isShorts;
-    final bgColor = isShorts ? Colors.black : (isDark ? AppColor.darkSurface : AppColor.lightSurface);
-    final borderColor = isShorts ? Colors.white12 : (isDark ? AppColor.darkBorder : AppColor.lightBorder);
-    final activeColor = isShorts ? Colors.white : AppColor.primaryBlue;
-    final inactiveColor = isShorts
-        ? Colors.white60
-        : (isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary);
+    final unselectedPrimary =
+        isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8);
 
+    final profile = context.watch<ProfileBloc>().state.profile;
+    final authUser = context.watch<AuthBloc>().state.user;
+    final isDev = AppEnvironment.isDevAccount(
+      email: profile?.email ?? authUser?.email,
+      phone: profile?.phone ?? profile?.secondaryMobile ?? authUser?.phone,
+    );
+
+    if (!isDev) {
+      return _buildStandardBottomNav(context, isDark, unselectedPrimary);
+    }
+
+    return _buildLiquidGlassBottomNav(context, isDark, unselectedPrimary);
+  }
+
+  Widget _buildStandardBottomNav(
+    BuildContext context,
+    bool isDark,
+    Color unselectedPrimary,
+  ) {
     return Container(
       decoration: BoxDecoration(
-        color: bgColor,
-        border: Border(top: BorderSide(color: borderColor, width: 0.8)),
+        color: isDark ? const Color(0xFF121826) : Colors.white,
+        border: Border(
+          top: BorderSide(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.10)
+                : const Color(0x15000000),
+            width: 1.0,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, -3),
+          ),
+        ],
       ),
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: SafeArea(
         top: false,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _NavItem(
-              selectedSvg: 'assets/icons-svg/home-filled.svg',
-              unselectedSvg: 'assets/icons-svg/home.svg',
+            _buildStandardNavItem(
+              index: 0,
               label: 'Home',
-              isSelected: selectedIndex == 0,
-              activeColor: activeColor,
-              inactiveColor: inactiveColor,
-              onTap: () => onItemSelected?.call(0),
-            ),
-            _NavItem(
-              selectedIcon: Icons.people_rounded,
-              unselectedIcon: Icons.people_outline_rounded,
-              label: 'Peers',
-              isSelected: selectedIndex == 1,
-              activeColor: activeColor,
-              inactiveColor: inactiveColor,
-              onTap: () => onItemSelected?.call(1),
-            ),
-            _CenterNavButton(onTap: onCreateTap),
-            _NavItem(
-              selectedIcon: Icons.bubble_chart_rounded,
-              unselectedIcon: Icons.bubble_chart_outlined,
-              label: 'Circles',
-              isSelected: selectedIndex == 3,
-              activeColor: activeColor,
-              inactiveColor: inactiveColor,
-              onTap: () => onItemSelected?.call(3),
-            ),
-            _NavItem(
-              selectedIcon: Icons.play_circle_filled_rounded,
-              unselectedIcon: Icons.play_circle_outline_rounded,
-              label: 'Shorts',
-              isSelected: selectedIndex == 4,
-              activeColor: activeColor,
-              inactiveColor: inactiveColor,
-              onTap: () => onItemSelected?.call(4),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CenterNavButton extends StatefulWidget {
-  final VoidCallback? onTap;
-  const _CenterNavButton({this.onTap});
-
-  @override
-  State<_CenterNavButton> createState() => _CenterNavButtonState();
-}
-
-class _CenterNavButtonState extends State<_CenterNavButton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _scaleAnimation;
-  late final Animation<double> _rotationAnimation;
-  bool _isPressed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1600),
-    )..repeat(reverse: true);
-
-    _scaleAnimation = Tween<double>(
-      begin: 0.92,
-      end: 1.06,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-
-    _rotationAnimation = Tween<double>(
-      begin: -0.04,
-      end: 0.04,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Transform.translate(
-      offset: const Offset(0, -22),
-      child: GestureDetector(
-        onTapDown: (_) => setState(() => _isPressed = true),
-        onTapUp: (_) {
-          setState(() => _isPressed = false);
-          widget.onTap?.call();
-        },
-        onTapCancel: () => setState(() => _isPressed = false),
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedScale(
-          scale: _isPressed ? 0.88 : 1.0,
-          duration: const Duration(milliseconds: 120),
-          curve: Curves.easeOut,
-          child: ScaleTransition(
-            scale: _scaleAnimation,
-            child: RotationTransition(
-              turns: _rotationAnimation,
-              child: Container(
-                width: 54,
-                height: 54,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: AppColor.brandGradient,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColor.primaryBlue.withValues(
-                        alpha: 0.35,
-                      ),
-                      blurRadius: 12,
-                      spreadRadius: 0.5,
-                      offset: const Offset(0, 4),
-                    ),
-                    BoxShadow(
-                      color: AppColor.primaryPink.withValues(
-                        alpha: 0.20,
-                      ),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                padding: const EdgeInsets.all(2.0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                  ),
-                  child: Center(
-                    child: Image.asset(
-                      'assets/images/icon-bg.png',
-                      width: 42,
-                      height: 42,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                ),
+              icon: SvgPicture.asset(
+                'assets/icons-svg/home.svg',
+                width: 22,
+                height: 22,
+                colorFilter:
+                    ColorFilter.mode(unselectedPrimary, BlendMode.srcIn),
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  final IconData? selectedIcon;
-  final IconData? unselectedIcon;
-  final String? selectedSvg;
-  final String? unselectedSvg;
-  final String label;
-  final bool isSelected;
-  final Color activeColor;
-  final Color inactiveColor;
-  final VoidCallback onTap;
-
-  const _NavItem({
-    this.selectedIcon,
-    this.unselectedIcon,
-    this.selectedSvg,
-    this.unselectedSvg,
-    required this.label,
-    required this.isSelected,
-    required this.activeColor,
-    required this.inactiveColor,
-    required this.onTap,
-  });
-
-  Widget _buildIcon(Color color) {
-    if (selectedSvg != null && unselectedSvg != null) {
-      return AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
-        switchInCurve: Curves.easeOutBack,
-        switchOutCurve: Curves.easeIn,
-        transitionBuilder: (child, animation) {
-          return ScaleTransition(
-            scale: animation,
-            child: FadeTransition(opacity: animation, child: child),
-          );
-        },
-        child: isSelected
-            ? ShaderMask(
-                key: const ValueKey('selected_gradient_svg'),
-                shaderCallback: (bounds) =>
-                    AppColor.brandGradient.createShader(bounds),
-                blendMode: BlendMode.srcIn,
-                child: SvgPicture.asset(
-                  selectedSvg!,
+              activeIcon: _gradientIcon(
+                SvgPicture.asset(
+                  'assets/icons-svg/home-filled.svg',
                   width: 22,
                   height: 22,
                   colorFilter: const ColorFilter.mode(
@@ -241,88 +132,259 @@ class _NavItem extends StatelessWidget {
                     BlendMode.srcIn,
                   ),
                 ),
-              )
-            : SvgPicture.asset(
-                unselectedSvg!,
-                key: const ValueKey('unselected_svg'),
-                width: 22,
-                height: 22,
-                colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
               ),
-      );
-    }
-
-    return AnimatedScale(
-      scale: isSelected ? 1.15 : 1.0,
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOutBack,
-      child: isSelected
-          ? ShaderMask(
-              shaderCallback: (bounds) =>
-                  AppColor.brandGradient.createShader(bounds),
-              blendMode: BlendMode.srcIn,
-              child: Icon(
-                selectedIcon ?? Icons.circle,
-                size: 22,
-                color: Colors.white,
-              ),
-            )
-          : Icon(
-              unselectedIcon ?? Icons.circle_outlined,
-              size: 22,
-              color: color,
             ),
-    );
-  }
-
-  Widget _buildLabel(Color color) {
-    if (isSelected) {
-      return ShaderMask(
-        shaderCallback: (bounds) =>
-            AppColor.brandGradient.createShader(bounds),
-        blendMode: BlendMode.srcIn,
-        child: Text(
-          label,
-          style: AppTypography.labelSmall.copyWith(
-            color: Colors.white,
-            fontSize: 10,
-            height: 1.1,
-            fontWeight: FontWeight.w600,
-          ),
+            _buildStandardNavItem(
+              index: 1,
+              label: 'Peers',
+              icon: const Icon(Icons.people_outline_rounded, size: 22),
+              activeIcon: _gradientIcon(
+                const Icon(Icons.people_rounded, size: 22, color: Colors.white),
+              ),
+            ),
+            if (onCreateTap != null)
+              GestureDetector(
+                onTap: onCreateTap,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: AppColor.brandGradient,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColor.primaryBlue.withValues(alpha: 0.35),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.add_rounded,
+                      color: Colors.white,
+                      size: 26,
+                    ),
+                  ),
+                ),
+              ),
+            _buildStandardNavItem(
+              index: 3,
+              label: 'Circles',
+              icon: const Icon(Icons.bubble_chart_outlined, size: 22),
+              activeIcon: _gradientIcon(
+                const Icon(
+                  Icons.bubble_chart_rounded,
+                  size: 22,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            _buildStandardNavItem(
+              index: 4,
+              label: 'Shorts',
+              icon: const Icon(Icons.play_circle_outline_rounded, size: 22),
+              activeIcon: _gradientIcon(
+                const Icon(
+                  Icons.play_circle_filled_rounded,
+                  size: 22,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
         ),
-      );
-    }
-
-    return Text(
-      label,
-      style: AppTypography.labelSmall.copyWith(
-        color: color,
-        fontSize: 10,
-        height: 1.1,
-        fontWeight: FontWeight.w400,
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final color = isSelected ? activeColor : inactiveColor;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+  Widget _buildStandardNavItem({
+    required int index,
+    required String label,
+    required Widget icon,
+    required Widget activeIcon,
+  }) {
+    final isSelected = selectedIndex == index;
+    return GestureDetector(
+      onTap: () => onItemSelected?.call(index),
+      behavior: HitTestBehavior.opaque,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-        child: SizedBox(
-          width: 58,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildIcon(color),
-              const SizedBox(height: 1),
-              _buildLabel(color),
-            ],
-          ),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            isSelected ? activeIcon : icon,
+            const SizedBox(height: 3),
+            isSelected
+                ? Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      foreground: Paint()
+                        ..shader = AppColor.brandGradient.createShader(
+                          const Rect.fromLTWH(0, 0, 80, 20),
+                        ),
+                    ),
+                  )
+                : Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildLiquidGlassBottomNav(
+    BuildContext context,
+    bool isDark,
+    Color unselectedPrimary,
+  ) {
+
+    return Material(
+      type: MaterialType.transparency,
+      child: GlassTabBar.bottom(
+        selectedIndex: _mapNavIndexToTabIndex(selectedIndex),
+        onTabSelected: (tabIdx) {
+          final navIdx = _mapTabIndexToNavIndex(tabIdx);
+          onItemSelected?.call(navIdx);
+        },
+        barHeight: 60,
+        horizontalPadding: 14,
+        verticalPadding: 16,
+        iconSize: 22,
+        labelFontSize: 10,
+        iconLabelSpacing: 3,
+        tabPadding: const EdgeInsets.symmetric(horizontal: 4),
+        showIndicator: true,
+        textStyle: TextStyle(
+          decoration: TextDecoration.none,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: unselectedPrimary,
+        ),
+        selectedLabelStyle: TextStyle(
+          decoration: TextDecoration.none,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          foreground: Paint()
+            ..shader = AppColor.brandGradient.createShader(
+              const Rect.fromLTWH(0, 0, 80, 20),
+            ),
+        ),
+        unselectedLabelStyle: TextStyle(
+          decoration: TextDecoration.none,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: unselectedPrimary,
+        ),
+        maskingQuality: MaskingQuality.high,
+        magnification: 1.15,
+        indicatorPinchStrength: 0.45,
+        indicatorColor: isDark
+            ? const Color(0x20FFFFFF)
+            : const Color(0x30FFFFFF),
+        selectedIconColor: AppColor.primaryBlue,
+        selectedLabelColor: AppColor.primaryBlue,
+        unselectedIconColor: unselectedPrimary,
+        unselectedLabelColor: unselectedPrimary,
+        settings: LiquidGlassSettings(
+          thickness: 24,
+          blur: 1.2,
+          refractiveIndex: 1.33,
+          bodyMode: GlassBodyMode.clear,
+          fresnelStrength: 0.65,
+          ambientStrength: 0.25,
+          specularSharpness: GlassSpecularSharpness.sharp,
+          glassColor: isDark
+              ? const Color(0x12FFFFFF)
+              : const Color(0x22FFFFFF),
+        ),
+        indicatorSettings: const LiquidGlassSettings(
+          thickness: 20,
+          blur: 6,
+          refractiveIndex: 1.33,
+          bodyMode: GlassBodyMode.clear,
+          specularSharpness: GlassSpecularSharpness.sharp,
+        ),
+        extraButton: onCreateTap != null
+            ? GlassTabBarExtraButton(
+                icon: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: AppColor.brandGradient,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColor.primaryBlue.withValues(alpha: 0.4),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.add_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                  ),
+                ),
+                label: 'Create',
+                size: 60,
+                onTap: onCreateTap!,
+              )
+            : null,
+        tabs: [
+          GlassTab(
+            icon: SvgPicture.asset(
+              'assets/icons-svg/home.svg',
+              width: 22,
+              height: 22,
+              colorFilter: ColorFilter.mode(unselectedPrimary, BlendMode.srcIn),
+            ),
+            activeIcon: _gradientIcon(
+              SvgPicture.asset(
+                'assets/icons-svg/home-filled.svg',
+                width: 22,
+                height: 22,
+                colorFilter: const ColorFilter.mode(
+                  Colors.white,
+                  BlendMode.srcIn,
+                ),
+              ),
+            ),
+            label: 'Home',
+          ),
+          GlassTab(
+            icon: const Icon(Icons.people_outline_rounded),
+            activeIcon: _gradientIcon(
+              const Icon(Icons.people_rounded, color: Colors.white),
+            ),
+            label: 'Peers',
+          ),
+          GlassTab(
+            icon: const Icon(Icons.bubble_chart_outlined),
+            activeIcon: _gradientIcon(
+              const Icon(Icons.bubble_chart_rounded, color: Colors.white),
+            ),
+            label: 'Circles',
+          ),
+          GlassTab(
+            icon: const Icon(Icons.play_circle_outline_rounded),
+            activeIcon: _gradientIcon(
+              const Icon(Icons.play_circle_filled_rounded, color: Colors.white),
+            ),
+            label: 'Shorts',
+          ),
+        ],
       ),
     );
   }
