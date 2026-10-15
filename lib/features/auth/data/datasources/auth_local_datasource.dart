@@ -66,7 +66,24 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
 
   @override
   Future<void> clearAuthData() async {
-    await cacheStore.clear(AppCacheBoxes.authBox);
+    final boxesToClear = [
+      AppCacheBoxes.authBox,
+      AppCacheBoxes.profileBox,
+      AppCacheBoxes.sessionBox,
+      AppCacheBoxes.appCacheBox,
+      AppCacheBoxes.homeFeedBox,
+      AppCacheBoxes.peersBox,
+      AppCacheBoxes.notificationsBox,
+      AppCacheBoxes.circlesBox,
+      AppCacheBoxes.leaderboardBox,
+      AppCacheBoxes.chatBox,
+      AppCacheBoxes.shortsBox,
+    ];
+    for (final boxName in boxesToClear) {
+      try {
+        await cacheStore.clear(boxName);
+      } catch (_) {}
+    }
   }
 
   @override

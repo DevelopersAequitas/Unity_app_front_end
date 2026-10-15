@@ -23,10 +23,7 @@ import '../widgets/peer_profile/peer_profile_skeleton_loader.dart';
 import '../widgets/peer_profile/peer_profile_social_links_card.dart';
 import '../widgets/peer_profile/peer_profile_stats.dart';
 import '../widgets/report_peer_bottom_sheet.dart';
-import '../../../home/presentation/bloc/home_bloc.dart';
-import '../../../home/presentation/bloc/home_event.dart';
-import '../../../profile/presentation/bloc/profile_posts_bloc.dart';
-import '../../../profile/presentation/bloc/profile_posts_event.dart';
+import '../../../home/presentation/utils/timeline_post_sync_helper.dart';
 import '../../../profile/presentation/widgets/profile_circles_card.dart';
 import '../../../profile/presentation/widgets/profile_media_tab.dart';
 import '../../../profile/presentation/widgets/profile_share_card_sheet.dart';
@@ -480,30 +477,7 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
               onLikeTap: (id) {
                 final matches = state.posts.where((p) => p.id == id);
                 if (matches.isNotEmpty) {
-                  final post = matches.first;
-                  final currentLiked = post.isLikedByMe;
-                  final newLiked = !currentLiked;
-                  final newCount = (post.likesCount + (newLiked ? 1 : -1))
-                      .clamp(0, 9999999);
-                  bloc.add(PeerProfilePostLikeToggled(id));
-                  try {
-                    context.read<HomeBloc>().add(
-                      HomePostLikeSyncRequested(
-                        postId: id,
-                        isLiked: newLiked,
-                        likesCount: newCount,
-                      ),
-                    );
-                  } catch (_) {}
-                  try {
-                    context.read<ProfilePostsBloc>().add(
-                      ProfilePostLikeSyncRequested(
-                        postId: id,
-                        isLiked: newLiked,
-                        likesCount: newCount,
-                      ),
-                    );
-                  } catch (_) {}
+                  TimelinePostSyncHelper.toggleLike(context, matches.first);
                 } else {
                   bloc.add(PeerProfilePostLikeToggled(id));
                 }
@@ -511,22 +485,7 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
               onSaveTap: (id) {
                 final matches = state.posts.where((p) => p.id == id);
                 if (matches.isNotEmpty) {
-                  final post = matches.first;
-                  final newSaved = !post.isSaved;
-                  bloc.add(PeerProfilePostSaveToggled(id));
-                  try {
-                    context.read<HomeBloc>().add(
-                      HomePostSaveSyncRequested(postId: id, isSaved: newSaved),
-                    );
-                  } catch (_) {}
-                  try {
-                    context.read<ProfilePostsBloc>().add(
-                      ProfilePostSaveSyncRequested(
-                        postId: id,
-                        isSaved: newSaved,
-                      ),
-                    );
-                  } catch (_) {}
+                  TimelinePostSyncHelper.toggleSave(context, matches.first);
                 } else {
                   bloc.add(PeerProfilePostSaveToggled(id));
                 }

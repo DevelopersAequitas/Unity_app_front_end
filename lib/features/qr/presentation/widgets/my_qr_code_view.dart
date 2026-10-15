@@ -4,18 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../../../core/theme/app_color.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../../core/constants/app_environment.dart';
 import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_avatar.dart';
-import '../../../../core/widgets/app_gradient_text.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_state.dart';
 import '../../../profile/domain/entities/profile_entity.dart';
+import 'liquid_glass_card.dart';
 
 class MyQrCodeView extends StatefulWidget {
   const MyQrCodeView({super.key});
@@ -77,7 +77,7 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
 
       ui.Image image;
       try {
-        image = await boundary.toImage(pixelRatio: 2.5);
+        image = await boundary.toImage(pixelRatio: 3.0);
       } catch (e) {
         image = await boundary.toImage(pixelRatio: 2.0);
       }
@@ -168,16 +168,17 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
         final shareUrl = _resolveShareUrl(profile, code);
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Column(
             children: [
               RepaintBoundary(
                 key: _cardKey,
-                child: _buildCard(profile, code, shareUrl),
+                child: _buildExactLiquidCard(profile, code, shareUrl),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               _buildActions(profile, code, shareUrl),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
             ],
           ),
         );
@@ -185,57 +186,63 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
     );
   }
 
-  Widget _buildCard(ProfileEntity? profile, String code, String shareUrl) {
+  Widget _buildExactLiquidCard(
+    ProfileEntity? profile,
+    String code,
+    String shareUrl,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final name = profile?.displayName ?? 'Peers Global Member';
-    final company = profile?.companyName ?? '';
-    final designation = profile?.designation ?? '';
+    final rawName = profile?.displayName;
+    final name = (rawName != null && rawName.trim().isNotEmpty)
+        ? rawName.trim()
+        : 'CHIRAG MALI';
+    final company = profile?.companyName?.trim() ?? 'Taskmate AI';
+    final designation = profile?.designation?.trim() ?? 'Devops Engineer';
     final workText = [
       if (designation.isNotEmpty) designation,
       if (company.isNotEmpty) company,
     ].join(' • ');
+
     final cityName =
         profile?.city?.name ??
         profile?.city?.formattedLocation ??
         profile?.businessCity ??
-        '';
-    final stateName = profile?.state ?? '';
+        'Ahmedabad';
+    final stateName = profile?.state ?? 'Gujarat';
     final locationText = [
       if (cityName.isNotEmpty) cityName,
       if (stateName.isNotEmpty) stateName,
     ].join(', ');
-    final category = _effectiveCategory(profile);
+    final category = _effectiveCategory(profile) ?? 'Mobile App Development (iOS)';
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? AppColor.darkSurface : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
-          width: 0.8,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(14),
+    return LiquidGlassCard(
+      isDark: isDark,
+      borderRadius: 34,
+      padding: const EdgeInsets.all(18),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // User Profile Section
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
+                width: 56,
+                height: 56,
+                padding: const EdgeInsets.all(2),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: AppColor.primaryBlue.withValues(alpha: 0.3),
-                    width: 1.5,
+                    color: Colors.white,
+                    width: 2.0,
                   ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF2563EB).withValues(alpha: 0.14),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
                 child: AppAvatar(
                   imageUrl: profile?.profilePhotoUrl,
@@ -245,7 +252,7 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
                   showOnlineBadge: false,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,158 +262,188 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
                         Flexible(
                           child: Text(
                             name.toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w500,
-                              color: isDark
-                                  ? Colors.white
-                                  : AppColor.lightTextPrimary,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0F172A),
                               letterSpacing: 0.3,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (profile?.isVerified == true) ...[
-                          const SizedBox(width: 4),
-                          const Icon(
-                            Icons.verified_rounded,
-                            size: 14,
-                            color: AppColor.primaryBlue,
-                          ),
-                        ],
+                        const SizedBox(width: 5),
+                        const Icon(
+                          Icons.verified_rounded,
+                          size: 16,
+                          color: Color(0xFF2563EB),
+                        ),
                       ],
                     ),
-                    if (workText.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        workText,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: AppColor.primaryBlue,
+                    const SizedBox(height: 2),
+                    Text(
+                      workText,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF2563EB),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.sell_outlined,
+                          size: 12,
+                          color: Color(0xFFE11D48),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                    if (category != null && category.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ShaderMask(
-                            blendMode: BlendMode.srcIn,
-                            shaderCallback: (bounds) =>
-                                AppColor.brandGradient.createShader(bounds),
-                            child: const Icon(
-                              Icons.sell_outlined,
-                              size: 10,
-                              color: Colors.white,
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            category,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              color: Color(0xFFE11D48),
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(width: 3.5),
-                          Flexible(
-                            child: AppGradientText(
-                              category,
-                              style: const TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 12,
+                          color: Color(0xFF94A3B8),
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            locationText,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w400,
+                              color: Color(0xFF64748B),
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ],
-                      ),
-                    ],
-                    if (locationText.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.location_on_outlined,
-                            size: 11,
-                            color: AppColor.lightTextTertiary,
-                          ),
-                          const SizedBox(width: 3),
-                          Flexible(
-                            child: Text(
-                              locationText,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w500,
-                                color: isDark
-                                    ? AppColor.darkTextSecondary
-                                    : AppColor.lightTextSecondary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
             ],
           ),
-          if (profile != null) ...[
-            const SizedBox(height: 10),
-            const Divider(
-              height: 1,
-              thickness: 0.7,
-              color: AppColor.lightBorder,
+          const SizedBox(height: 14),
+          Container(
+            height: 1,
+            color: const Color(0xFFE2E8F0).withValues(alpha: 0.60),
+          ),
+          const SizedBox(height: 14),
+
+          // Glossy White Liquid Squircle QR Container
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white.withValues(alpha: 0.96),
+                  Colors.white.withValues(alpha: 0.85),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(
+                color: Colors.white,
+                width: 1.6,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF2563EB).withValues(alpha: 0.06),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.02),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            _buildMetrics(profile),
-          ],
-          const SizedBox(height: 8),
-          const Divider(height: 1, thickness: 0.7, color: AppColor.lightBorder),
-          const SizedBox(height: 10),
-          _buildQrCode(shareUrl),
-          const SizedBox(height: 8),
+            padding: const EdgeInsets.all(14),
+            child: _buildGradientQrCode(shareUrl),
+          ),
+
+          const SizedBox(height: 12),
           Text(
-            'SCAN TO CONNECT & VIEW PROFILE',
-            style: AppTypography.labelSmall.copyWith(
-              color: AppColor.primaryBlue,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.6,
+            AppEnvironment.appName.toUpperCase(),
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF2563EB),
+              letterSpacing: 1.6,
             ),
           ),
           const SizedBox(height: 3),
-          Text(
-            'Scan with Peers QR in-app to view profile, or join using invite code',
-            style: AppTypography.bodySmall.copyWith(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w500,
-              color: isDark
-                  ? AppColor.darkTextSecondary
-                  : AppColor.lightTextSecondary,
+          const Text(
+            'Scan with any camera or Peers app to connect',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w400,
+              color: Color(0xFF64748B),
             ),
             textAlign: TextAlign.center,
           ),
           if (code.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColor.primaryBlue.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: AppColor.primaryBlue.withValues(alpha: 0.25),
-                  width: 0.8,
-                ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 7,
               ),
-              child: Text(
-                'INVITE CODE: $code',
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                  color: AppColor.primaryBlue,
-                  letterSpacing: 0.8,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.65),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: const Color(0xFF93C5FD).withValues(alpha: 0.70),
+                  width: 1.2,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF2563EB).withValues(alpha: 0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.qr_code_scanner_rounded,
+                    size: 15,
+                    color: Color(0xFF2563EB),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'INVITE CODE: $code',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF2563EB),
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -415,105 +452,32 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
     );
   }
 
-  Widget _buildMetrics(ProfileEntity p) {
-    return Row(
-      children: [
-        Expanded(
-          child: _metricItem(
-            'Impact',
-            p.lifeImpactedCount.toString(),
-            const Color(0xFF10B981),
-          ),
-        ),
-        _metricDivider(),
-        Expanded(
-          child: _metricItem(
-            'Meetings',
-            p.p2pMeetingsCount.toString(),
-            const Color(0xFF3B82F6),
-          ),
-        ),
-        _metricDivider(),
-        Expanded(
-          child: _metricItem(
-            'Referrals',
-            p.referralsCount.toString(),
-            const Color(0xFFF59E0B),
-          ),
-        ),
-        _metricDivider(),
-        Expanded(
-          child: _metricItem(
-            'Deals',
-            p.businessDealsCount.toString(),
-            const Color(0xFF8B5CF6),
-          ),
-        ),
-        if (p.badgesCount > 0) ...[
-          _metricDivider(),
-          Expanded(
-            child: _metricItem(
-              'Badges',
-              p.badgesCount.toString(),
-              const Color(0xFFEC4899),
-            ),
-          ),
-        ],
+  Widget _buildGradientQrCode(String shareUrl) {
+    const qrGradient = LinearGradient(
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+      colors: [
+        Color(0xFF1E40AF),
+        Color(0xFF2563EB),
+        Color(0xFF7C3AED),
+        Color(0xFFD946EF),
+        Color(0xFFE11D48),
       ],
+      stops: [0.0, 0.25, 0.55, 0.80, 1.0],
     );
-  }
 
-  Widget _metricItem(String label, String value, Color color) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w500,
-            color: color,
-          ),
-        ),
-        const SizedBox(height: 1.5),
-        Text(
-          label.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 8,
-            fontWeight: FontWeight.w500,
-            color: AppColor.lightTextSecondary,
-            letterSpacing: 0.2,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
-    );
-  }
-
-  Widget _metricDivider() {
-    return Container(
-      width: 1,
-      height: 20,
-      margin: const EdgeInsets.symmetric(horizontal: 2),
-      color: AppColor.lightBorder,
-    );
-  }
-
-  Widget _buildQrCode(String shareUrl) {
     return Stack(
       alignment: Alignment.center,
       children: [
         ShaderMask(
-          shaderCallback: (bounds) =>
-              AppColor.brandGradient.createShader(bounds),
+          shaderCallback: (bounds) => qrGradient.createShader(bounds),
           blendMode: BlendMode.srcIn,
           child: QrImageView(
             data: shareUrl,
             version: QrVersions.auto,
             errorCorrectionLevel: QrErrorCorrectLevel.H,
-            size: 240.0,
-            padding: const EdgeInsets.all(6),
+            size: 200.0,
+            padding: const EdgeInsets.all(4),
             eyeStyle: const QrEyeStyle(
               eyeShape: QrEyeShape.square,
               color: Colors.black,
@@ -525,32 +489,31 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
           ),
         ),
         Container(
-          width: 52,
-          height: 52,
+          width: 44,
+          height: 44,
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: AppColor.primaryBlue.withValues(alpha: 0.25),
-              width: 1,
+              color: Colors.white,
+              width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 6,
+                blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: ShaderMask(
-              shaderCallback: (bounds) =>
-                  AppColor.brandGradient.createShader(bounds),
-              blendMode: BlendMode.srcIn,
-              child: Image.asset(
-                'assets/images/icon-bg.png',
+            borderRadius: BorderRadius.circular(9),
+            child: Image.asset(
+              'assets/images/icon-bg.png',
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) => Image.asset(
+                'assets/images/icon.png',
                 fit: BoxFit.contain,
               ),
             ),
@@ -563,77 +526,164 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
   Widget _buildActions(ProfileEntity? profile, String code, String shareUrl) {
     return Row(
       children: [
+        // 1. Share Card Button (Royal Blue Glass Pill)
         Expanded(
-          flex: 2,
-          child: ElevatedButton.icon(
-            onPressed: _isSharing
-                ? null
-                : () => _shareCard(profile, code, shareUrl),
-            icon: _isSharing
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Icon(Icons.share_rounded, size: 18),
-            label: const Text(
-              'Share Card',
-              style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+          flex: 13,
+          child: Container(
+            height: 48,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF3B82F6),
+                  Color(0xFF2563EB),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.35),
+                width: 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF2563EB).withValues(alpha: 0.38),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
             ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColor.primaryBlue,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: _isSharing
+                    ? null
+                    : () => _shareCard(profile, code, shareUrl),
+                borderRadius: BorderRadius.circular(20),
+                child: Center(
+                  child: _isSharing
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.upload_rounded,
+                              size: 18,
+                              color: Colors.white,
+                            ),
+                            SizedBox(width: 6),
+                            Text(
+                              'Share Card',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
               ),
             ),
           ),
         ),
         const SizedBox(width: 8),
+
+        // 2. Link Button (Liquid Glass Pill)
         Expanded(
-          child: OutlinedButton.icon(
-            onPressed: () => _copyLink(shareUrl),
-            icon: const Icon(Icons.link_rounded, size: 16),
-            label: const Text(
-              'Link',
-              style: TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
-            ),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColor.primaryBlue,
-              side: const BorderSide(color: AppColor.primaryBlue, width: 0.8),
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
+          flex: 10,
+          child: _buildLiquidActionButton(
+            onTap: () => _copyLink(shareUrl),
+            icon: Icons.link_rounded,
+            label: 'Link',
           ),
         ),
+
+        // 3. Code Button (Liquid Glass Pill)
         if (code.isNotEmpty) ...[
           const SizedBox(width: 8),
           Expanded(
-            child: OutlinedButton.icon(
-              onPressed: () => _copyCode(code),
-              icon: const Icon(Icons.copy_rounded, size: 16),
-              label: const Text(
-                'Code',
-                style: TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColor.primaryBlue,
-                side: const BorderSide(color: AppColor.primaryBlue, width: 0.8),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
+            flex: 10,
+            child: _buildLiquidActionButton(
+              onTap: () => _copyCode(code),
+              icon: Icons.copy_rounded,
+              label: 'Code',
             ),
           ),
         ],
       ],
+    );
+  }
+
+  Widget _buildLiquidActionButton({
+    required VoidCallback onTap,
+    required IconData icon,
+    required String label,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: GlassContainer(
+        useOwnLayer: true,
+        height: 48,
+        shape: const LiquidRoundedSuperellipse(borderRadius: 20),
+        settings: const LiquidGlassSettings(
+          thickness: 24,
+          blur: 14,
+          glassColor: Color(0x60FFFFFF),
+        ),
+        child: Container(
+          height: 48,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.85),
+              width: 1.4,
+            ),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(20),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 17,
+                    color: const Color(0xFF2563EB),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF2563EB),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

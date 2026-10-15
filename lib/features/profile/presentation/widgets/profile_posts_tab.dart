@@ -5,16 +5,13 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_highlight_wrapper.dart';
 import '../../../home/domain/entities/timeline_author_entity.dart';
-import '../../../home/presentation/bloc/home_bloc.dart';
-import '../../../home/presentation/bloc/home_event.dart';
 import '../../../home/presentation/widgets/post_comments_bottom_sheet.dart';
 import '../../../home/presentation/widgets/timeline_card.dart';
+import '../../../home/presentation/utils/timeline_post_sync_helper.dart';
 import '../bloc/profile_bloc.dart';
 import '../bloc/profile_posts_bloc.dart';
 import '../bloc/profile_posts_event.dart';
 import '../bloc/profile_posts_state.dart';
-import '../bloc/profile_saved_posts_bloc.dart';
-import '../bloc/profile_saved_posts_event.dart';
 
 class ProfilePostsTab extends StatefulWidget {
   final ScrollController? scrollController;
@@ -79,16 +76,8 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
           PostCommentsBottomSheet.show(
             context,
             postId: targetPost.id,
-            totalComments: targetPost.commentsCount,
             onCommentAdded: () {
-              context.read<ProfilePostsBloc>().add(
-                ProfilePostCommentCountIncremented(targetPost.id),
-              );
-              try {
-                context.read<ProfileSavedPostsBloc>().add(
-                  ProfileSavedPostCommentCountIncremented(targetPost.id),
-                );
-              } catch (_) {}
+              TimelinePostSyncHelper.incrementCommentCount(context, targetPost.id);
             },
           );
         }
@@ -224,69 +213,15 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
               child: TimelineCard(
                 item: post,
                 autoPlay: false,
-                onLikeTap: () {
-                  final currentLiked = post.isLikedByMe;
-                  final newLiked = !currentLiked;
-                  final newCount = (post.likesCount + (newLiked ? 1 : -1))
-                      .clamp(0, 9999999);
-                  context.read<ProfilePostsBloc>().add(
-                    ProfilePostLikeToggled(post.id),
-                  );
-                  try {
-                    context.read<HomeBloc>().add(
-                      HomePostLikeSyncRequested(
-                        postId: post.id,
-                        isLiked: newLiked,
-                        likesCount: newCount,
-                      ),
-                    );
-                  } catch (_) {}
-                  try {
-                    context.read<ProfileSavedPostsBloc>().add(
-                      ProfileSavedPostLikeSyncRequested(
-                        postId: post.id,
-                        isLiked: newLiked,
-                        likesCount: newCount,
-                      ),
-                    );
-                  } catch (_) {}
-                },
-                onSaveTap: () {
-                  final newSaved = !post.isSaved;
-                  context.read<ProfilePostsBloc>().add(
-                    ProfilePostSaveToggled(post.id),
-                  );
-                  try {
-                    context.read<HomeBloc>().add(
-                      HomePostSaveSyncRequested(
-                        postId: post.id,
-                        isSaved: newSaved,
-                      ),
-                    );
-                  } catch (_) {}
-                  try {
-                    context.read<ProfileSavedPostsBloc>().add(
-                      ProfileSavedPostSaveSyncRequested(
-                        postId: post.id,
-                        isSaved: newSaved,
-                      ),
-                    );
-                  } catch (_) {}
-                },
+                onLikeTap: () => TimelinePostSyncHelper.toggleLike(context, post),
+                onSaveTap: () => TimelinePostSyncHelper.toggleSave(context, post),
                 onCommentTap: () {
                   PostCommentsBottomSheet.show(
                     context,
                     postId: post.id,
                     totalComments: post.commentsCount,
                     onCommentAdded: () {
-                      context.read<ProfilePostsBloc>().add(
-                        ProfilePostCommentCountIncremented(post.id),
-                      );
-                      try {
-                        context.read<ProfileSavedPostsBloc>().add(
-                          ProfileSavedPostCommentCountIncremented(post.id),
-                        );
-                      } catch (_) {}
+                      TimelinePostSyncHelper.incrementCommentCount(context, post.id);
                     },
                   );
                 },

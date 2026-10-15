@@ -85,6 +85,10 @@ class PushNotificationService {
     return 'unknown';
   }
 
+  String? _lastSyncedFcmToken;
+  String? _lastSyncedAuthToken;
+  DateTime? _lastSyncTime;
+
   /// Sends the FCM token to BOTH backend endpoints:
   /// 1. /user/push-token (includes app_version)
   /// 2. /push-tokens (central endpoint)
@@ -105,6 +109,19 @@ class PushNotificationService {
         debugPrint('[PushNotificationService] User not logged in, skipping token backend registration');
         return;
       }
+
+      final now = DateTime.now();
+      if (_lastSyncedFcmToken == fcmToken &&
+          _lastSyncedAuthToken == authToken &&
+          _lastSyncTime != null &&
+          now.difference(_lastSyncTime!).inMilliseconds < 3000) {
+        debugPrint('[PushNotificationService] Skipping duplicate token sync (already synced in last 3s)');
+        return;
+      }
+
+      _lastSyncedFcmToken = fcmToken;
+      _lastSyncedAuthToken = authToken;
+      _lastSyncTime = now;
 
       final deviceId = await _getDeviceId();
       final platform = _getPlatform();
@@ -147,8 +164,8 @@ class PushNotificationService {
     }
   }
 
-  /// Ensures fresh token update on restart / login
-  Future<void> updateFcmTokenOnRestartOrLogin() async {
+  /// Ensures a fresh new token is generated and updated on restart / login
+  Future<void> updateFcmTokenOnRestartOrLogin({bool forceNewToken = true}) async {
     if (_isRegenerating) return;
     _isRegenerating = true;
 
@@ -157,17 +174,49 @@ class PushNotificationService {
         await _ensureAPNSTokenAvailable();
       }
 
-      String? fcmToken = await _messaging.getToken();
-      if (fcmToken != null && fcmToken.isNotEmpty) {
-        debugPrint('[PushNotificationService] Current FCM Token: $fcmToken');
-        await sendTokenToBackend(fcmToken);
-      } else {
-        debugPrint('[PushNotificationService] FCM token is null, waiting and retrying...');
-        await Future.delayed(const Duration(milliseconds: 1000));
-        fcmToken = await _messaging.getToken();
-        if (fcmToken != null && fcmToken.isNotEmpty) {
-          await sendTokenToBackend(fcmToken);
+      final store = _cacheStore ?? HiveCacheStore();
+      final oldToken = await store.get<String>(
+        AppCacheBoxes.authBox,
+        'last_fcm_token',
+      );
+
+      if (forceNewToken) {
+        try {
+          debugPrint('[PushNotificationService] 🔄 Deleting previous cached FCM token to force generation of a new token...');
+          await _messaging.deleteToken();
+          // Give Firebase & Google Play Services a brief moment to clear cache
+          await Future.delayed(const Duration(milliseconds: 300));
+        } catch (e) {
+          debugPrint('[PushNotificationService] ⚠️ Note on deleting FCM token: $e');
         }
+      }
+
+      String? fcmToken = await _messaging.getToken();
+      if (fcmToken == null || fcmToken.isEmpty) {
+        debugPrint('[PushNotificationService] FCM token is null, waiting and retrying...');
+        await Future.delayed(const Duration(milliseconds: 800));
+        fcmToken = await _messaging.getToken();
+      }
+
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        await store.set(
+          AppCacheBoxes.authBox,
+          'last_fcm_token',
+          fcmToken,
+        );
+
+        final isDifferent = oldToken != null && oldToken != fcmToken;
+
+        debugPrint('\n====================================================');
+        debugPrint('🔄 [FCM TOKEN REFRESH ON RESTART / LOGIN]');
+        debugPrint('📦 PREVIOUS (OLD) TOKEN:');
+        debugPrint('   ${oldToken ?? "None (First Time / Fresh Install)"}');
+        debugPrint('✨ FRESH (NEW) TOKEN:');
+        debugPrint('   $fcmToken');
+        debugPrint('🔁 STRING CHANGED: $isDifferent');
+        debugPrint('====================================================\n');
+
+        await sendTokenToBackend(fcmToken);
       }
     } catch (e) {
       debugPrint('[PushNotificationService] Error updating FCM token on restart/login: $e');
@@ -451,6 +500,8 @@ class PushNotificationService {
       // 5. On Token Refresh listener
       _messaging.onTokenRefresh.listen((newToken) {
         debugPrint('[PushNotificationService] FCM token refreshed: $newToken');
+        final store = _cacheStore ?? HiveCacheStore();
+        store.set(AppCacheBoxes.authBox, 'last_fcm_token', newToken);
         sendTokenToBackend(newToken);
       });
 

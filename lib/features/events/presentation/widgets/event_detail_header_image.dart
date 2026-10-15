@@ -178,10 +178,10 @@ class EventDetailHeaderImage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.share_outlined,
                       size: 19,
-                      color: Color(0xFF1E293B),
+                      color: isDark ? AppColor.darkTextPrimary : const Color(0xFF1E293B),
                     ),
                   ),
                 ),

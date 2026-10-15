@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
@@ -21,6 +20,7 @@ import 'package:geolocator/geolocator.dart';
 import '../bloc/near_me_bloc.dart';
 import '../bloc/near_me_event.dart';
 import 'peer_requests_screen.dart';
+import '../widgets/peers_bottom_nav_bar.dart';
 
 class MyPeersScreen extends StatefulWidget {
   final int initialTabIndex;
@@ -148,34 +148,38 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppCommonBar(
-        title: _currentTitle,
-        showBack: Navigator.canPop(context),
-        showSearch: _activeTab == 0,
-        showChat: true,
-        showNotifications: true,
-        showProfile: true,
-        isSearching: _isSearching,
-        searchController: _searchController,
-        searchHint: 'Search peers by name, company, city...',
-        onSearchTap: () => setState(() => _isSearching = true),
-        onSearchClose: _onSearchClose,
-        onSearchChanged: (query) {
-          context.read<PeersBloc>().add(PeersSearchChanged(query));
-        },
-        onNotificationsTap: () {
-          Navigator.of(context).pushNamed(AppRoutes.notifications);
-        },
-        onProfileTap: () {
-          Navigator.of(context).pushNamed(AppRoutes.profile);
-        },
-        onBackTap: () => Navigator.of(context).pop(),
-      ),
-      bottomNavigationBar: _buildBottomNavBar(context),
-      body: AppGradientBackground(
-        child: ResponsiveContainer(
+    return AppGradientBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        extendBody: true,
+        appBar: AppCommonBar(
+          title: _currentTitle,
+          showBack: Navigator.canPop(context),
+          showSearch: _activeTab == 0,
+          showChat: true,
+          showNotifications: true,
+          showProfile: true,
+          isSearching: _isSearching,
+          searchController: _searchController,
+          searchHint: 'Search peers by name, company, city...',
+          onSearchTap: () => setState(() => _isSearching = true),
+          onSearchClose: _onSearchClose,
+          onSearchChanged: (query) {
+            context.read<PeersBloc>().add(PeersSearchChanged(query));
+          },
+          onNotificationsTap: () {
+            Navigator.of(context).pushNamed(AppRoutes.notifications);
+          },
+          onProfileTap: () {
+            Navigator.of(context).pushNamed(AppRoutes.profile);
+          },
+          onBackTap: () => Navigator.of(context).pop(),
+        ),
+        bottomNavigationBar: PeersBottomNavBar(
+          selectedIndex: _activeTab,
+          onItemSelected: _onTabSelected,
+        ),
+        body: ResponsiveContainer(
           child: Column(
             children: [
               const PeersInviteHeaderCard(),
@@ -334,86 +338,13 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                 ),
               SliverToBoxAdapter(
                 child: SizedBox(
-                  height: 16 + MediaQuery.of(context).padding.bottom,
+                  height: 80 + MediaQuery.of(context).padding.bottom,
                 ),
               ),
             ],
           ),
         );
       },
-    );
-  }
-
-  Widget _buildBottomNavBar(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? AppColor.darkSurface : AppColor.lightSurface;
-    final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: bgColor,
-        border: Border(top: BorderSide(color: borderColor, width: 1)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            Expanded(
-              child: _PeersBottomTabItem(
-                label: 'All Peers',
-                icon: Icons.people_outline_rounded,
-                activeIcon: Icons.people_rounded,
-                isSelected: _activeTab == 0,
-                onTap: () => _onTabSelected(0),
-              ),
-            ),
-            Expanded(
-              child: _PeersBottomTabItem(
-                label: 'Connections',
-                icon: Icons.link_rounded,
-                activeIcon: Icons.link_rounded,
-                isSelected: _activeTab == 1,
-                onTap: () => _onTabSelected(1),
-              ),
-            ),
-            Expanded(
-              child: _PeersBottomTabItem(
-                label: 'Requests',
-                icon: Icons.person_add_outlined,
-                activeIcon: Icons.person_add_rounded,
-                isSelected: _activeTab == 2,
-                onTap: () => _onTabSelected(2),
-              ),
-            ),
-            Expanded(
-              child: _PeersBottomTabItem(
-                label: 'Matches',
-                icon: Icons.auto_awesome_outlined,
-                activeIcon: Icons.auto_awesome_rounded,
-                isSelected: _activeTab == 3,
-                onTap: () => _onTabSelected(3),
-              ),
-            ),
-            Expanded(
-              child: _PeersBottomTabItem(
-                label: 'Near Me',
-                icon: Icons.location_on_outlined,
-                activeIcon: Icons.location_on_rounded,
-                isSelected: _activeTab == 4,
-                onTap: () => _onTabSelected(4),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -450,83 +381,6 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _PeersBottomTabItem extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final IconData activeIcon;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _PeersBottomTabItem({
-    required this.label,
-    required this.icon,
-    required this.activeIcon,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color = isSelected
-        ? AppColor.primaryBlue
-        : (isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedScale(
-              scale: isSelected ? 1.12 : 1.0,
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutBack,
-              child: isSelected
-                  ? ShaderMask(
-                      shaderCallback: (bounds) =>
-                          AppColor.brandGradient.createShader(bounds),
-                      blendMode: BlendMode.srcIn,
-                      child: Icon(activeIcon, size: 20, color: Colors.white),
-                    )
-                  : Icon(icon, size: 20, color: color),
-            ),
-            const SizedBox(height: 2),
-            isSelected
-                ? ShaderMask(
-                    shaderCallback: (bounds) =>
-                        AppColor.brandGradient.createShader(bounds),
-                    blendMode: BlendMode.srcIn,
-                    child: Text(
-                      label,
-                      style: AppTypography.labelSmall.copyWith(
-                        color: Colors.white,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  )
-                : Text(
-                    label,
-                    style: AppTypography.labelSmall.copyWith(
-                      color: color,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w400,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-          ],
-        ),
       ),
     );
   }

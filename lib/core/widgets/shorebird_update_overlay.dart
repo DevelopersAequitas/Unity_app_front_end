@@ -50,7 +50,7 @@ class _ShorebirdUpdateOverlayState extends State<ShorebirdUpdateOverlay>
 
   void _checkInitialState() {
     final state = ShorebirdUpdateService.instance.currentState;
-    if (state.isRestartRequired && !_isDismissedForSession) {
+    if ((state.isRestartRequired || state.isDownloading) && !_isDismissedForSession) {
       _animController.forward();
     }
   }
@@ -59,9 +59,12 @@ class _ShorebirdUpdateOverlayState extends State<ShorebirdUpdateOverlay>
     if (!mounted) return;
     final state = ShorebirdUpdateService.instance.currentState;
 
-    if (state.isRestartRequired && !_isDismissedForSession) {
-      _animController.forward();
-    } else if (!state.isRestartRequired && !state.isDownloading) {
+    if (state.isRestartRequired || state.isDownloading) {
+      if (!_isDismissedForSession) {
+        _animController.forward();
+      }
+    } else {
+      _isDismissedForSession = false;
       _animController.reverse();
     }
   }

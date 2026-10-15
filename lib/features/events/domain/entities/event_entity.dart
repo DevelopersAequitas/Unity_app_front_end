@@ -82,6 +82,7 @@ class EventEntity extends Equatable {
     this.ticketPrice,
     this.currency = 'INR',
     this.visitorRegistrationEnabled = true,
+    this.allowFreePeers = true,
     this.userRegistration,
     // Rich display data
     this.displayDate,
@@ -91,6 +92,8 @@ class EventEntity extends Equatable {
     this.speakers = const [],
     this.organizerName,
   });
+
+  final bool allowFreePeers;
 
   bool get isInPerson => mode == 'in_person';
   bool get isOnline => mode == 'online';
@@ -122,6 +125,7 @@ class EventEntity extends Equatable {
     String? ticketPrice,
     String? currency,
     bool? visitorRegistrationEnabled,
+    bool? allowFreePeers,
     UserRegistrationInfo? userRegistration,
     String? displayDate,
     String? displayTime,
@@ -157,6 +161,7 @@ class EventEntity extends Equatable {
       ticketPrice: ticketPrice ?? this.ticketPrice,
       currency: currency ?? this.currency,
       visitorRegistrationEnabled: visitorRegistrationEnabled ?? this.visitorRegistrationEnabled,
+      allowFreePeers: allowFreePeers ?? this.allowFreePeers,
       userRegistration: userRegistration ?? this.userRegistration,
       displayDate: displayDate ?? this.displayDate,
       displayTime: displayTime ?? this.displayTime,
@@ -187,6 +192,8 @@ class EventEntity extends Equatable {
         groupStatus,
         isPaid,
         ticketPrice,
+        visitorRegistrationEnabled,
+        allowFreePeers,
         userRegistration,
       ];
 }

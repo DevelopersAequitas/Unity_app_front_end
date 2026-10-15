@@ -15,6 +15,7 @@ import '../../domain/usecases/get_my_join_requests_usecase.dart';
 import '../../domain/usecases/mark_circle_join_request_paid_usecase.dart';
 import '../../domain/usecases/verify_circle_join_payment_usecase.dart';
 import '../../../../core/services/razorpay_service.dart';
+import '../../../../core/widgets/gst_prompt_sheet.dart';
 import '../bloc/circle_join_request_status_bloc.dart';
 import '../bloc/circle_join_request_status_event.dart';
 import '../bloc/circle_join_request_status_state.dart';
@@ -166,13 +167,15 @@ class _JoinRequestStatusViewState extends State<_JoinRequestStatusView>
   void _handlePaymentTap(CircleJoinRequestStatusState state) {
     final req = state.request;
     if (req == null) return;
-    context.read<CircleJoinRequestStatusBloc>().add(
-      CircleJoinRequestCreatePaymentOrderRequested(
-        requestId: req.id,
-        circleId: req.circleId,
-        circleName: widget.circleName,
-      ),
-    );
+    GstPromptSheet.ensureGstNumber(context, onProceed: (_) {
+      context.read<CircleJoinRequestStatusBloc>().add(
+        CircleJoinRequestCreatePaymentOrderRequested(
+          requestId: req.id,
+          circleId: req.circleId,
+          circleName: widget.circleName,
+        ),
+      );
+    });
   }
 
   void _handleCheckStatusTap() {
@@ -197,6 +200,8 @@ class _JoinRequestStatusViewState extends State<_JoinRequestStatusView>
     );
   }
 
+  String? _openedPaymentOrderId;
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<
@@ -210,8 +215,10 @@ class _JoinRequestStatusViewState extends State<_JoinRequestStatusView>
           prev.errorMessage != curr.errorMessage ||
           prev.request?.status != curr.request?.status,
       listener: (context, state) {
-        if (state.paymentOrder != null) {
+        if (state.paymentOrder != null &&
+            _openedPaymentOrderId != state.paymentOrder!.orderId) {
           final order = state.paymentOrder!;
+          _openedPaymentOrderId = order.orderId;
           RazorpayService.instance.openCheckout(
             key: order.keyId,
             amount: order.amount,
@@ -219,6 +226,7 @@ class _JoinRequestStatusViewState extends State<_JoinRequestStatusView>
             description: '${widget.circleName} Circle Membership',
             orderId: order.orderId,
             onSuccess: (response) {
+              _openedPaymentOrderId = null;
               if (!mounted) return;
               context.read<CircleJoinRequestStatusBloc>().add(
                 CircleJoinRequestVerifyPaymentRequested(
@@ -231,6 +239,7 @@ class _JoinRequestStatusViewState extends State<_JoinRequestStatusView>
               );
             },
             onError: (response) {
+              _openedPaymentOrderId = null;
               if (!mounted) return;
               AppSnackBar.showError(context, 'Payment was not completed. You can retry payment anytime.');
             },

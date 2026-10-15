@@ -29,6 +29,9 @@ class EventRegistrationEntity extends Equatable {
   final String? invoiceDate;
   final String? invoicePdfUrl;
   final Map<String, dynamic>? razorpayPayload;
+  final String? registrationType; // 'member', 'visitor', 'app_user_visitor', 'cross_circle_member'
+  final String? invitedByUserId;
+  final String? invitedByType;
 
   const EventRegistrationEntity({
     required this.registrationId,
@@ -59,6 +62,9 @@ class EventRegistrationEntity extends Equatable {
     this.invoiceDate,
     this.invoicePdfUrl,
     this.razorpayPayload,
+    this.registrationType,
+    this.invitedByUserId,
+    this.invitedByType,
   });
 
   EventRegistrationEntity copyWith({
@@ -90,6 +96,9 @@ class EventRegistrationEntity extends Equatable {
     String? invoiceDate,
     String? invoicePdfUrl,
     Map<String, dynamic>? razorpayPayload,
+    String? registrationType,
+    String? invitedByUserId,
+    String? invitedByType,
   }) {
     return EventRegistrationEntity(
       registrationId: registrationId ?? this.registrationId,
@@ -120,6 +129,9 @@ class EventRegistrationEntity extends Equatable {
       invoiceDate: invoiceDate ?? this.invoiceDate,
       invoicePdfUrl: invoicePdfUrl ?? this.invoicePdfUrl,
       razorpayPayload: razorpayPayload ?? this.razorpayPayload,
+      registrationType: registrationType ?? this.registrationType,
+      invitedByUserId: invitedByUserId ?? this.invitedByUserId,
+      invitedByType: invitedByType ?? this.invitedByType,
     );
   }
 

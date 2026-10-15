@@ -26,7 +26,7 @@ class AppDateFormatter {
       final ms = raw < 10000000000 ? raw * 1000 : raw;
       return DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).toLocal();
     }
-    final rawStr = raw.toString().trim();
+    var rawStr = raw.toString().trim();
     if (rawStr.isEmpty) return null;
 
     // Check if it is a numeric epoch string
@@ -37,14 +37,9 @@ class AppDateFormatter {
     }
 
     try {
-      // If it has timezone offset indicator ('Z', '+HH:MM', '-HH:MM' at end)
-      final hasTz =
-          rawStr.endsWith('Z') ||
-          rawStr.endsWith('z') ||
-          RegExp(r'[+-]\d{2}(:?\d{2})?$').hasMatch(rawStr);
-
-      if (hasTz) {
-        return DateTime.tryParse(rawStr)?.toLocal();
+      // Strip trailing timezone names like " UTC", " GMT"
+      if (rawStr.endsWith(' UTC') || rawStr.endsWith(' GMT')) {
+        rawStr = rawStr.substring(0, rawStr.length - 4).trim();
       }
 
       // If it's a date-only string like "YYYY-MM-DD", treat as local calendar date
@@ -52,15 +47,49 @@ class AppDateFormatter {
         return DateTime.tryParse(rawStr);
       }
 
+      // Normalize spaces before timezone offset (e.g. "2026-10-07 08:00:00 +00:00" -> "2026-10-07 08:00:00+00:00")
+      rawStr = rawStr.replaceAllMapped(
+        RegExp(r'\s+([+-]\d{2}(?::?\d{2})?)$'),
+        (m) => m.group(1)!,
+      );
+
+      // Replace space between date and time with 'T' (e.g. "2026-10-07 08:00:00" -> "2026-10-07T08:00:00")
+      if (rawStr.contains(' ') && !rawStr.contains('T')) {
+        rawStr = rawStr.replaceFirst(' ', 'T');
+      }
+
+      // Truncate fractional seconds to max 6 digits (Dart DateTime.parse fails if > 6 digits)
+      rawStr = rawStr.replaceAllMapped(
+        RegExp(r'\.(\d{6})\d+'),
+        (m) => '.${m.group(1)}',
+      );
+
+      // If it has timezone offset indicator ('Z', '+HH:MM', '-HH:MM' at end)
+      final hasTz =
+          rawStr.endsWith('Z') ||
+          rawStr.endsWith('z') ||
+          RegExp(r'[+-]\d{2}(:?\d{2})?$').hasMatch(rawStr);
+
+      if (hasTz) {
+        final parsed = DateTime.tryParse(rawStr);
+        if (parsed != null) {
+          return parsed.toLocal();
+        }
+      }
+
       // For standard backend UTC datetime without explicit 'Z' (e.g. "YYYY-MM-DD HH:mm:ss" or "YYYY-MM-DDTHH:mm:ss")
-      final formattedIso = '${rawStr.replaceAll(' ', 'T')}Z';
+      final formattedIso = '${rawStr}Z';
       final parsedUtc = DateTime.tryParse(formattedIso);
       if (parsedUtc != null) {
         return parsedUtc.toLocal();
       }
 
       // Fallback
-      return DateTime.tryParse(rawStr)?.toLocal();
+      final fallback = DateTime.tryParse(rawStr);
+      if (fallback != null) {
+        return fallback.isUtc ? fallback.toLocal() : fallback;
+      }
+      return null;
     } catch (_) {
       return null;
     }
@@ -243,7 +272,7 @@ class AppDateFormatter {
     bool padHour = true,
     bool padDay = true,
   }) {
-    final dt = parseEventDateTime(dateStr) ?? parseUtc(dateStr);
+    final dt = parseUtc(dateStr) ?? parseEventDateTime(dateStr);
     if (dt == null) return dateStr?.toString() ?? defaultValue;
     final dayStr = padDay
         ? dt.day.toString().padLeft(2, '0')
@@ -304,21 +333,42 @@ class AppDateFormatter {
     return formatTime(end);
   }
 
-  /// Format relative time (e.g. "Just now", "5m ago", "2h ago", "3d ago", "21 Sep 2026")
+  /// Format relative time elapsed (e.g. "Just now", "5m ago", "2h ago", "3d ago", "2w ago", "3mo ago", "1y ago").
+  /// Parses any UTC timestamp representation and converts to device's local timezone.
   static String formatTimeAgo(dynamic raw, {String defaultValue = '—'}) {
+    if (raw == null) return defaultValue;
+    final rawStr = raw.toString().trim();
+    if (rawStr.isEmpty) return defaultValue;
+
     final dt = parseUtc(raw);
-    if (dt == null) return raw?.toString() ?? defaultValue;
+    if (dt == null) return defaultValue;
     final now = DateTime.now();
     final diff = now.difference(dt);
 
-    if (diff.isNegative) {
-      return format(dt);
+    // Negative diff occurs if device clock is slightly behind server clock (clock skew).
+    // Treat as "Just now" instead of falling back to date.
+    if (diff.isNegative || diff.inSeconds < 60) {
+      return 'Just now';
     }
-    if (diff.inSeconds < 60) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
-    return '${dt.day} ${_months[dt.month - 1]} ${dt.year}';
+    if (diff.inMinutes < 60) {
+      return '${diff.inMinutes}m ago';
+    }
+    if (diff.inHours < 24) {
+      return '${diff.inHours}h ago';
+    }
+    if (diff.inDays < 7) {
+      return '${diff.inDays}d ago';
+    }
+    if (diff.inDays < 30) {
+      final weeks = (diff.inDays / 7).floor();
+      return '${weeks <= 0 ? 1 : weeks}w ago';
+    }
+    if (diff.inDays < 365) {
+      final months = (diff.inDays / 30).floor();
+      return '${months <= 0 ? 1 : months}mo ago';
+    }
+    final years = (diff.inDays / 365).floor();
+    return '${years <= 0 ? 1 : years}y ago';
   }
 
   /// Format Chat date header ("Today", "Yesterday", or "21 Sep 2026")

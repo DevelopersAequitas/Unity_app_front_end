@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_environment.dart';
 import '../../../../core/services/app_update_service.dart';
+import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/services/location_sync_service.dart';
 import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/services/user_presence_service.dart';
@@ -204,6 +205,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } catch (_) {}
     AppEnvironment.resetToDefault();
     UserPresenceService.instance.markOfflineAndStop();
+    DeepLinkService.instance.clearPendingQueuedEvent();
     emit(const AuthUnauthenticated());
   }
 

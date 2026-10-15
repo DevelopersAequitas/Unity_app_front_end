@@ -8,6 +8,7 @@ import '../../../../core/services/razorpay_service.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
+import '../../../../core/widgets/gst_prompt_sheet.dart';
 import '../../../circles/domain/entities/circle_open_category_entity.dart';
 import '../../../circles/domain/entities/flat_open_category_item.dart';
 import '../../../circles/domain/usecases/get_circle_open_categories_usecase.dart';
@@ -40,6 +41,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   FlatOpenCategoryItem? _selectedCategory;
   List<FlatOpenCategoryItem> _circleCategories = [];
   Timer? _realtimePollTimer;
+  String? _openedPaymentOrderId;
 
   @override
   void initState() {
@@ -245,9 +247,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     eventId: currentEvent.eventId,
                     occurrenceId: currentEvent.occurrenceId,
                     status: currentEvent.userRegistration!.status ?? 'confirmed',
+                    paymentStatus: currentEvent.userRegistration!.paymentStatus,
+                    paymentRequired: currentEvent.userRegistration!.paymentStatus == 'pending' ||
+                        currentEvent.userRegistration!.status == 'pending_payment',
                     qrToken: currentEvent.userRegistration!.qrToken,
                     qrCodeUrl: currentEvent.userRegistration!.qrCodeUrl,
                     paymentUrl: currentEvent.userRegistration!.checkoutUrl,
+                    checkoutUrl: currentEvent.userRegistration!.checkoutUrl,
                     attendeeName: currentEvent.userRegistration!.attendeeName,
                     ticketPrice: currentEvent.ticketPrice,
                     location: currentEvent.location,
@@ -258,13 +264,21 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         return AppGradientBackground(
           child: Scaffold(
             backgroundColor: Colors.transparent,
-            appBar: const AppCommonBar(
+            appBar: AppCommonBar(
               title: 'Event Details',
               showBack: true,
               showSearch: false,
               showChat: false,
               showNotifications: false,
               showProfile: false,
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.share_outlined, size: 21),
+                  tooltip: 'Share Event',
+                  onPressed: () => EventShareHelper.shareEvent(currentEvent),
+                ),
+                const SizedBox(width: 4),
+              ],
             ),
             bottomNavigationBar: EventDetailBottomBar(
               event: currentEvent,
@@ -380,10 +394,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Future<void> _handlePayment(EventDetailState state, EventEntity currentEvent) async {
     final regId = state.registration?.registrationId ?? currentEvent.userRegistration?.registrationId ?? '';
     final rzPayload = state.registration?.razorpayPayload;
+    final rzOrderId = rzPayload?['order_id']?.toString() ?? state.registration?.razorpayOrderId;
 
-    if (rzPayload != null && rzPayload['key'] != null && rzPayload['order_id'] != null) {
+    if (rzPayload != null && rzOrderId != null && rzOrderId.isNotEmpty) {
       final key = rzPayload['key']?.toString() ?? '';
-      final orderId = rzPayload['order_id']?.toString() ?? '';
+      final orderId = rzOrderId;
       final amount = rzPayload['amount'] ??
           ((double.tryParse(currentEvent.ticketPrice ?? '') ?? 0) * 100);
       final name = rzPayload['name']?.toString() ?? 'Peers Global';
@@ -391,30 +406,46 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       final prefill = rzPayload['prefill'] as Map<String, dynamic>? ?? {};
       final notes = rzPayload['notes'] as Map<String, dynamic>?;
 
-      RazorpayService.instance.openCheckout(
-        key: key,
-        amount: amount,
-        name: name,
-        description: description,
-        orderId: orderId,
-        prefillName: prefill['name']?.toString(),
-        prefillEmail: prefill['email']?.toString(),
-        prefillContact: prefill['contact']?.toString(),
-        notes: notes,
-        onSuccess: (response) {
+      GstPromptSheet.ensureGstNumber(
+        context,
+        onProceed: (effectiveGst) {
           if (!mounted) return;
-          context.read<EventDetailBloc>().add(
-                VerifyEventPaymentEvent(
-                  registrationId: regId,
-                  orderId: response.orderId ?? orderId,
-                  paymentId: response.paymentId ?? '',
-                  signature: response.signature ?? '',
-                ),
-              );
-        },
-        onError: (response) {
-          if (!mounted) return;
-          AppSnackBar.showError(context, 'Payment was not completed. You can retry payment anytime.');
+          if (_openedPaymentOrderId == orderId) return;
+          _openedPaymentOrderId = orderId;
+
+          RazorpayService.instance.openCheckout(
+            key: key,
+            amount: amount,
+            name: name,
+            description: description,
+            orderId: orderId,
+            prefillName: prefill['name']?.toString(),
+            prefillEmail: prefill['email']?.toString(),
+            prefillContact: prefill['contact']?.toString(),
+            notes: notes,
+            onSuccess: (response) {
+              debugPrint('🎯 [EVENT DETAIL] Razorpay Payment Success Triggered:');
+              debugPrint('   - Reg ID: $regId');
+              debugPrint('   - Order ID: ${response.orderId ?? orderId}');
+              debugPrint('   - Payment ID: ${response.paymentId}');
+              debugPrint('   - Signature: ${response.signature}');
+              if (!mounted) return;
+              _openedPaymentOrderId = null;
+              context.read<EventDetailBloc>().add(
+                    VerifyEventPaymentEvent(
+                      registrationId: regId,
+                      orderId: response.orderId ?? orderId,
+                      paymentId: response.paymentId ?? '',
+                      signature: response.signature ?? '',
+                    ),
+                  );
+            },
+            onError: (response) {
+              if (!mounted) return;
+              _openedPaymentOrderId = null;
+              AppSnackBar.showError(context, 'Payment was not completed. You can retry payment anytime.');
+            },
+          );
         },
       );
       return;
@@ -448,7 +479,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               PollPaymentStatusEvent(regId),
             );
       }
+      return;
     }
+
+    // Fallback: Re-trigger attend/registration to generate payment order
+    _handleAttend(currentEvent);
   }
 
   void _navigateToQr(EventDetailState state, EventEntity currentEvent) {

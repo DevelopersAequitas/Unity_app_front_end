@@ -53,9 +53,19 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<HomeSearchChanged>(_onSearchChanged);
   }
 
+  bool _isMatch(TimelineItemEntity item, String targetId) {
+    if (item.id.toString() == targetId) return true;
+    if (item.askData != null) {
+      if (item.askData!['id']?.toString() == targetId) return true;
+      if (item.askData!['post_id']?.toString() == targetId) return true;
+    }
+    return false;
+  }
+
   void _onPostCommentCountIncremented(HomePostCommentCountIncremented event, Emitter<HomeState> emit) {
+    final targetId = event.postId.toString();
     final updated = state.allItems.map((item) {
-      if (item.id != event.postId) return item;
+      if (!_isMatch(item, targetId)) return item;
       return item.copyWith(
         commentsCount: item.commentsCount + 1,
       );
@@ -155,8 +165,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   Future<void> _onPostLikeToggled(HomePostLikeToggled event, Emitter<HomeState> emit) async {
+    final targetId = event.postId.toString();
     final updated = state.allItems.map((item) {
-      if (item.id != event.postId) return item;
+      if (!_isMatch(item, targetId)) return item;
       final isLiked = !event.isCurrentlyLiked;
       return item.copyWith(
         isLikedByMe: isLiked,
@@ -170,8 +181,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   Future<void> _onPostSaveToggled(HomePostSaveToggled event, Emitter<HomeState> emit) async {
+    final targetId = event.postId.toString();
     final updated = state.allItems.map((item) {
-      if (item.id != event.postId) return item;
+      if (!_isMatch(item, targetId)) return item;
       final isSaved = !event.isCurrentlySaved;
       return item.copyWith(
         isSaved: isSaved,
@@ -185,7 +197,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   Future<void> _onPostDeleted(HomePostDeleted event, Emitter<HomeState> emit) async {
-    final updated = state.allItems.where((item) => item.id != event.postId).toList();
+    final targetId = event.postId.toString();
+    final updated = state.allItems.where((item) => !_isMatch(item, targetId)).toList();
     emit(state.copyWith(allItems: updated));
     try {
       if (deletePostUseCase != null) {
@@ -196,7 +209,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
   Future<void> _onPostReported(HomePostReported event, Emitter<HomeState> emit) async {
     // Hide reported post immediately from the feed
-    final updated = state.allItems.where((item) => item.id != event.postId).toList();
+    final targetId = event.postId.toString();
+    final updated = state.allItems.where((item) => !_isMatch(item, targetId)).toList();
     emit(state.copyWith(allItems: updated));
     try {
       if (reportPostUseCase != null) {
@@ -206,13 +220,15 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   void _onPostHidden(HomePostHidden event, Emitter<HomeState> emit) {
-    final updated = state.allItems.where((item) => item.id != event.postId).toList();
+    final targetId = event.postId.toString();
+    final updated = state.allItems.where((item) => !_isMatch(item, targetId)).toList();
     emit(state.copyWith(allItems: updated));
   }
 
   Future<void> _onPostEdited(HomePostEdited event, Emitter<HomeState> emit) async {
+    final targetId = event.postId.toString();
     final updated = state.allItems.map((item) {
-      if (item.id != event.postId) return item;
+      if (!_isMatch(item, targetId)) return item;
       return item.copyWith(contentText: event.contentText);
     }).toList();
     emit(state.copyWith(allItems: updated));
@@ -224,8 +240,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   void _onPostLikeSyncRequested(HomePostLikeSyncRequested event, Emitter<HomeState> emit) {
+    final targetId = event.postId.toString();
     final updated = state.allItems.map((item) {
-      if (item.id != event.postId) return item;
+      if (!_isMatch(item, targetId)) return item;
       return item.copyWith(
         isLikedByMe: event.isLiked,
         likesCount: event.likesCount,
@@ -235,8 +252,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   void _onPostSaveSyncRequested(HomePostSaveSyncRequested event, Emitter<HomeState> emit) {
+    final targetId = event.postId.toString();
     final updated = state.allItems.map((item) {
-      if (item.id != event.postId) return item;
+      if (!_isMatch(item, targetId)) return item;
       final isSaved = event.isSaved;
       return item.copyWith(
         isSaved: isSaved,

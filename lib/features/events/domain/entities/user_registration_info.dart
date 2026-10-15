@@ -21,6 +21,9 @@ class UserRegistrationInfo extends Equatable {
   final DateTime? startAt;
   final String? location;
   final String? eventTitle;
+  final String? registrationType;
+  final String? invitedByUserId;
+  final String? invitedByType;
 
   const UserRegistrationInfo({
     required this.isRegistered,
@@ -42,6 +45,9 @@ class UserRegistrationInfo extends Equatable {
     this.startAt,
     this.location,
     this.eventTitle,
+    this.registrationType,
+    this.invitedByUserId,
+    this.invitedByType,
   });
 
   factory UserRegistrationInfo.fromJson(Map<String, dynamic> json) {
@@ -127,6 +133,9 @@ class UserRegistrationInfo extends Equatable {
               occurrenceMap?['title'])
           ?.toString(),
       startAt: rawStartAt != null ? AppDateFormatter.parseEventDateTime(rawStartAt) : null,
+      registrationType: json['registration_type']?.toString(),
+      invitedByUserId: (json['invited_by_user_id'] ?? json['invited_by'])?.toString(),
+      invitedByType: json['invited_by_type']?.toString(),
     );
   }
 
@@ -150,6 +159,9 @@ class UserRegistrationInfo extends Equatable {
     DateTime? startAt,
     String? location,
     String? eventTitle,
+    String? registrationType,
+    String? invitedByUserId,
+    String? invitedByType,
   }) {
     return UserRegistrationInfo(
       isRegistered: isRegistered ?? this.isRegistered,
@@ -171,6 +183,9 @@ class UserRegistrationInfo extends Equatable {
       startAt: startAt ?? this.startAt,
       location: location ?? this.location,
       eventTitle: eventTitle ?? this.eventTitle,
+      registrationType: registrationType ?? this.registrationType,
+      invitedByUserId: invitedByUserId ?? this.invitedByUserId,
+      invitedByType: invitedByType ?? this.invitedByType,
     );
   }
 
@@ -187,5 +202,8 @@ class UserRegistrationInfo extends Equatable {
         qrToken,
         eventId,
         occurrenceId,
+        registrationType,
+        invitedByUserId,
+        invitedByType,
       ];
 }

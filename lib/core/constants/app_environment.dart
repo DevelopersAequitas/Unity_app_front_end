@@ -60,6 +60,8 @@ class AppEnvironment {
     '9537639248',
     '919537639248',
     '919724636800',
+    '919265898194',
+    '9265898194',
     '9824811401',
     '919824811401',
     '919537639248',
@@ -69,7 +71,8 @@ class AppEnvironment {
     if (email == null) return false;
     final normalized = email.trim().toLowerCase();
     if (normalized.isEmpty) return false;
-    return devEmails.any((e) => e.trim().toLowerCase() == normalized);
+    return devEmails.any((e) => e.trim().toLowerCase() == normalized) ||
+        devPasswordEmails.any((e) => e.trim().toLowerCase() == normalized);
   }
 
   static bool isDevPasswordEmail(String? email) {
@@ -92,6 +95,13 @@ class AppEnvironment {
           : pDigits;
       return digits == pDigits || phoneLast10 == pLast10;
     });
+  }
+
+  /// Strictly checks if a user identifier (email or phone) or active environment belongs to a verified dev account.
+  static bool isDevAccount({String? email, String? phone}) {
+    if (flavor == Flavor.dev) return true;
+    if (isDevEmail(email) || isDevPhone(phone)) return true;
+    return false;
   }
 
   /// Strictly adjusts AppEnvironment flavor based ONLY on user identifier (email or phone).
@@ -305,9 +315,14 @@ class AppEnvironment {
   }
 
   /// 14. Event Deep Link
-  static String getEventDeepLink(String eventId, {String? occurrenceId}) {
+  static String getEventDeepLink(
+    String eventId, {
+    String? occurrenceId,
+    String? refCode,
+  }) {
     final cleanEventId = eventId.trim();
     final cleanOccId = occurrenceId?.trim();
+    final cleanRefCode = refCode?.trim();
     final effectiveId = cleanEventId.isNotEmpty
         ? cleanEventId
         : (cleanOccId != null && cleanOccId.isNotEmpty ? cleanOccId : '');
@@ -319,6 +334,7 @@ class AppEnvironment {
           cleanOccId.isNotEmpty &&
           cleanOccId != effectiveId)
         'occurrence_id': cleanOccId,
+      if (cleanRefCode != null && cleanRefCode.isNotEmpty) 'ref': cleanRefCode,
     };
     return Uri.https(appDomain, '/share', queryParams).toString();
   }

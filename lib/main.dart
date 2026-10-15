@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'app.dart';
 import 'app/app_config.dart';
 import 'app/configs/peers_global_config.dart';
@@ -25,6 +26,7 @@ void main() async {
   }
 
   final dependencies = await AppDependencies.initialize();
+  await LiquidGlassWidgets.initialize();
 
   // Print Bearer token on every restart
   try {
@@ -44,5 +46,10 @@ void main() async {
     }
   } catch (_) {}
 
-  runApp(MyApp(dependencies: dependencies, config: AppConfig.current));
+  runApp(
+    LiquidGlassWidgets.wrap(
+      brightnessResolver: Theme.maybeBrightnessOf,
+      child: MyApp(dependencies: dependencies, config: AppConfig.current),
+    ),
+  );
 }

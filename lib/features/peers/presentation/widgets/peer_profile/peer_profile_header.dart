@@ -54,7 +54,7 @@ class PeerProfileHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            height: 154,
+            height: 158,
             child: Stack(
               children: [
                 Positioned(
@@ -202,7 +202,7 @@ class PeerProfileHeader extends StatelessWidget {
                 ),
                 Positioned(
                   left: 4,
-                  bottom: 2,
+                  bottom: 0,
                   child: GestureDetector(
                     onTap: () {
                       if (profile.profilePhotoUrl != null &&
@@ -216,7 +216,7 @@ class PeerProfileHeader extends StatelessWidget {
                       }
                     },
                     child: Container(
-                      padding: const EdgeInsets.all(3),
+                      padding: const EdgeInsets.all(3.5),
                       decoration: const BoxDecoration(
                         color: Colors.white,
                         shape: BoxShape.circle,
@@ -224,7 +224,7 @@ class PeerProfileHeader extends StatelessWidget {
                       child: AppAvatar(
                         imageUrl: profile.profilePhotoUrl,
                         name: profile.displayName,
-                        size: 68,
+                        size: 78,
                         showOnlineBadge: true,
                         isOnline: profile.isOnline,
                         isPro: profile.isPro,

@@ -232,6 +232,10 @@ class TimelineItemModel {
               json['createdAt'] ??
               json['date'] ??
               json['posted_at'] ??
+              askMap?['created_at'] ??
+              askMap?['createdAt'] ??
+              impactMap?['created_at'] ??
+              impactMap?['createdAt'] ??
               '')
           .toString(),
       acceptedBy: acceptedMap != null ? TimelineCollaborationModel.fromJson(acceptedMap) : null,

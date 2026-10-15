@@ -22,6 +22,14 @@ class NetworkMemberModel {
   final bool isConnected;
   final String connectionStatus;
   final int? lifeImpactedCount;
+  final String? phone;
+  final String? email;
+  final String? eventId;
+  final String? eventTitle;
+  final String? circleName;
+  final String? eventMode;
+  final String? eventStartAt;
+  final String? checkinStatus;
 
   const NetworkMemberModel({
     required this.id,
@@ -45,10 +53,23 @@ class NetworkMemberModel {
     this.isConnected = false,
     this.connectionStatus = 'none',
     this.lifeImpactedCount,
+    this.phone,
+    this.email,
+    this.eventId,
+    this.eventTitle,
+    this.circleName,
+    this.eventMode,
+    this.eventStartAt,
+    this.checkinStatus,
   });
 
   factory NetworkMemberModel.fromJson(Map<String, dynamic> json, {String? currentUserId}) {
-    // The new API wraps social status inside a "peer" sub-object
+    // 1. Check if event sub-object exists (Event Visitors endpoint)
+    final eventObj = json['event'] is Map<String, dynamic>
+        ? json['event'] as Map<String, dynamic>
+        : null;
+
+    // 2. The API wraps social status inside a "peer" sub-object
     final peerObj = json['peer'] is Map<String, dynamic>
         ? json['peer'] as Map<String, dynamic>
         : null;
@@ -91,15 +112,22 @@ class NetworkMemberModel {
         ? rawName
         : '${fName ?? ''} ${lName ?? ''}'.trim();
 
-    final status = json['reward_status']?.toString() ??
+    final status = json['checkin_status']?.toString() ??
         json['status']?.toString() ??
+        json['reward_status']?.toString() ??
         socialSrc['membership_status']?.toString() ??
-        'Granted';
+        'registered';
 
     final referralCode = json['referral_code']?.toString() ?? '';
+    final isEventVisitor = eventObj != null ||
+        json['referral_type'] == 'event_visitor' ||
+        json['attendee_type'] != null;
+
     final refTitle = referralCode.isNotEmpty
         ? 'Referral Code: $referralCode'
-        : (json['title']?.toString() ?? 'Joined via Referral');
+        : (eventObj != null
+            ? (eventObj['title']?.toString() ?? 'Event Visitor')
+            : (json['title']?.toString() ?? 'Joined via Referral'));
 
     final int coins = json['coins'] is num
         ? (json['coins'] as num).toInt()
@@ -109,6 +137,14 @@ class NetworkMemberModel {
 
     bool parseBool(dynamic val) =>
         val == true || val == 1 || val?.toString() == 'true';
+
+    final phoneVal = json['phone']?.toString() ??
+        peerObj?['phone']?.toString() ??
+        userObj['phone']?.toString();
+
+    final emailVal = json['email']?.toString() ??
+        peerObj?['email']?.toString() ??
+        userObj['email']?.toString();
 
     return NetworkMemberModel(
       id: peerObj?['id']?.toString() ??
@@ -140,9 +176,9 @@ class NetworkMemberModel {
           userObj['level4_category']?.toString() ??
           userObj['category']?.toString() ??
           json['category']?.toString() ??
-          '',
-      avatarUrl: peerObj?['profile_photo_image']?.toString() ??
-          peerObj?['profile_photo_url']?.toString() ??
+          (eventObj != null ? (eventObj['circle_name']?.toString() ?? eventObj['event_type']?.toString() ?? '') : ''),
+      avatarUrl: peerObj?['profile_photo_url']?.toString() ??
+          peerObj?['profile_photo_image']?.toString() ??
           json['profile_photo_url']?.toString() ??
           userObj['profile_photo_url']?.toString() ??
           userObj['profile_photo_image']?.toString() ??
@@ -156,7 +192,7 @@ class NetworkMemberModel {
           json['referral_date']?.toString() ??
           '',
       status: status,
-      referralType: json['referral_type']?.toString() ?? 'referral',
+      referralType: isEventVisitor ? 'event_visitor' : (json['referral_type']?.toString() ?? 'referral'),
       referralTitle: refTitle,
       coinsEarned: coins,
       isVerified: parseBool(socialSrc['is_verified']),
@@ -168,6 +204,14 @@ class NetworkMemberModel {
       lifeImpactedCount: socialSrc['life_impacted_count'] is int
           ? socialSrc['life_impacted_count'] as int
           : int.tryParse(socialSrc['life_impacted_count']?.toString() ?? ''),
+      phone: phoneVal,
+      email: emailVal,
+      eventId: eventObj?['id']?.toString(),
+      eventTitle: eventObj?['title']?.toString(),
+      circleName: eventObj?['circle_name']?.toString(),
+      eventMode: eventObj?['mode']?.toString(),
+      eventStartAt: eventObj?['start_at']?.toString(),
+      checkinStatus: json['checkin_status']?.toString(),
     );
   }
 
@@ -194,6 +238,14 @@ class NetworkMemberModel {
       isConnected: isConnected,
       connectionStatus: connectionStatus,
       lifeImpactedCount: lifeImpactedCount,
+      phone: phone,
+      email: email,
+      eventId: eventId,
+      eventTitle: eventTitle,
+      circleName: circleName,
+      eventMode: eventMode,
+      eventStartAt: eventStartAt,
+      checkinStatus: checkinStatus,
     );
   }
 }

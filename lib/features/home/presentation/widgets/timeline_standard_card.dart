@@ -53,6 +53,7 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
     final hasMedia = item.media.isNotEmpty;
 
     return Container(
+      width: double.infinity,
       decoration: BoxDecoration(
         color: isDark ? AppColor.darkSurface : Colors.white,
         border: Border(
@@ -111,20 +112,23 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                         Stack(
                           alignment: Alignment.bottomCenter,
                           children: [
-                            AspectRatio(
-                              aspectRatio: 4 / 5,
-                              child: PageView.builder(
-                                itemCount: item.media.length,
-                                onPageChanged: (idx) {
-                                  setState(() => _currentMediaIndex = idx);
-                                },
-                                itemBuilder: (context, index) {
-                                  return TimelineMediaViewer(
-                                    media: item.media[index],
-                                    autoPlay: widget.autoPlay && index == _currentMediaIndex,
-                                    onDoubleTap: _handleDoubleTapLike,
-                                  );
-                                },
+                            SizedBox(
+                              width: double.infinity,
+                              child: AspectRatio(
+                                aspectRatio: 4 / 5,
+                                child: PageView.builder(
+                                  itemCount: item.media.length,
+                                  onPageChanged: (idx) {
+                                    setState(() => _currentMediaIndex = idx);
+                                  },
+                                  itemBuilder: (context, index) {
+                                    return TimelineMediaViewer(
+                                      media: item.media[index],
+                                      autoPlay: widget.autoPlay && index == _currentMediaIndex,
+                                      onDoubleTap: _handleDoubleTapLike,
+                                    );
+                                  },
+                                ),
                               ),
                             ),
                             Positioned(

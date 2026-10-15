@@ -5,11 +5,16 @@ import '../../../../core/theme/app_color.dart';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/app_gradient_text.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/post_comment_entity.dart';
 import '../../domain/usecases/add_post_comment_usecase.dart';
 import '../../domain/usecases/get_post_comments_usecase.dart';
 
-String _formatTimeAgo(String raw) => AppDateFormatter.formatTimeAgo(raw);
+String _formatTimeAgo(String raw) {
+  if (raw.trim().isEmpty) return '';
+  return AppDateFormatter.formatTimeAgo(raw);
+}
 
 class PostCommentsBottomSheet extends StatefulWidget {
   final String postId;
@@ -31,6 +36,14 @@ class PostCommentsBottomSheet extends StatefulWidget {
   }) {
     final getCommentsUseCase = context.read<GetPostCommentsUseCase>();
     final addCommentUseCase = context.read<AddPostCommentUseCase>();
+    ProfileBloc? profileBloc;
+    AuthBloc? authBloc;
+    try {
+      profileBloc = context.read<ProfileBloc>();
+    } catch (_) {}
+    try {
+      authBloc = context.read<AuthBloc>();
+    } catch (_) {}
 
     return showModalBottomSheet(
       context: context,
@@ -38,20 +51,32 @@ class PostCommentsBottomSheet extends StatefulWidget {
       backgroundColor: Colors.transparent,
       builder: (_) => MultiRepositoryProvider(
         providers: [
-          RepositoryProvider<GetPostCommentsUseCase>.value(value: getCommentsUseCase),
-          RepositoryProvider<AddPostCommentUseCase>.value(value: addCommentUseCase),
+          RepositoryProvider<GetPostCommentsUseCase>.value(
+            value: getCommentsUseCase,
+          ),
+          RepositoryProvider<AddPostCommentUseCase>.value(
+            value: addCommentUseCase,
+          ),
         ],
-        child: PostCommentsBottomSheet(
-          postId: postId,
-          totalComments: totalComments,
-          onCommentAdded: onCommentAdded,
+        child: MultiBlocProvider(
+          providers: [
+            if (profileBloc != null)
+              BlocProvider<ProfileBloc>.value(value: profileBloc),
+            if (authBloc != null) BlocProvider<AuthBloc>.value(value: authBloc),
+          ],
+          child: PostCommentsBottomSheet(
+            postId: postId,
+            totalComments: totalComments,
+            onCommentAdded: onCommentAdded,
+          ),
         ),
       ),
     );
   }
 
   @override
-  State<PostCommentsBottomSheet> createState() => _PostCommentsBottomSheetState();
+  State<PostCommentsBottomSheet> createState() =>
+      _PostCommentsBottomSheetState();
 }
 
 class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
@@ -79,7 +104,9 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
       _errorMessage = null;
     });
     try {
-      final comments = await context.read<GetPostCommentsUseCase>().call(widget.postId);
+      final comments = await context.read<GetPostCommentsUseCase>().call(
+        widget.postId,
+      );
       if (mounted) {
         setState(() {
           _comments = comments;
@@ -102,10 +129,49 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
 
     _textController.clear();
     final tempId = DateTime.now().millisecondsSinceEpoch.toString();
+
+    String myName = 'You';
+    String? myAvatar;
+    String myId = '';
+    String? myDesignation;
+    String? myCompany;
+    String? myCity;
+    String? myCategory;
+
+    try {
+      final profile = context.read<ProfileBloc>().state.profile;
+      if (profile != null) {
+        myName = profile.displayName.isNotEmpty ? profile.displayName : myName;
+        myAvatar = profile.profilePhotoUrl;
+        myId = profile.id;
+        myDesignation = profile.designation;
+        myCompany = profile.companyName;
+        myCity = profile.city?.name;
+        myCategory = profile.mainBusinessCategory;
+      }
+    } catch (_) {}
+
+    try {
+      if (myId.isEmpty) {
+        final authUser = context.read<AuthBloc>().state.user;
+        if (authUser != null) {
+          if (myName == 'You') {
+            myName = authUser.effectiveDisplayName;
+          }
+          myId = authUser.id;
+        }
+      }
+    } catch (_) {}
+
     final optimisticComment = PostCommentEntity(
       id: tempId,
-      userId: '',
-      displayName: 'You',
+      userId: myId,
+      displayName: myName,
+      profilePhotoUrl: myAvatar,
+      designation: myDesignation,
+      companyName: myCompany,
+      city: myCity,
+      category: myCategory,
       content: text,
       createdAt: DateTime.now().toIso8601String(),
     );
@@ -118,10 +184,15 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
     widget.onCommentAdded?.call();
 
     try {
-      final realComment = await context.read<AddPostCommentUseCase>().call(widget.postId, text);
+      final realComment = await context.read<AddPostCommentUseCase>().call(
+        widget.postId,
+        text,
+      );
       if (mounted) {
         setState(() {
-          _comments = _comments.map((c) => c.id == tempId ? realComment : c).toList();
+          _comments = _comments
+              .map((c) => c.id == tempId ? realComment : c)
+              .toList();
           _isSending = false;
         });
       }
@@ -132,7 +203,9 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
           _isSending = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to post comment. Please try again.')),
+          const SnackBar(
+            content: Text('Failed to post comment. Please try again.'),
+          ),
         );
       }
     }
@@ -147,7 +220,9 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final count = _comments.isNotEmpty ? _comments.length : widget.totalComments;
+    final count = _comments.isNotEmpty
+        ? _comments.length
+        : widget.totalComments;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
@@ -175,7 +250,11 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               children: [
-                const Icon(Icons.chat_bubble_outline_rounded, size: 18, color: AppColor.primaryBlue),
+                const Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  size: 18,
+                  color: AppColor.primaryBlue,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   'Comments ($count)',
@@ -187,10 +266,17 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: AppColor.lightTextSecondary),
+                  icon: const Icon(
+                    Icons.close,
+                    size: 20,
+                    color: AppColor.lightTextSecondary,
+                  ),
                   onPressed: () => Navigator.pop(context),
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
                 ),
               ],
             ),
@@ -257,11 +343,24 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_errorMessage!, style: const TextStyle(fontSize: 12, color: AppColor.lightTextSecondary)),
+            Text(
+              _errorMessage!,
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColor.lightTextSecondary,
+              ),
+            ),
             const SizedBox(height: 8),
             TextButton(
               onPressed: _fetchComments,
-              child: const Text('Retry', style: TextStyle(fontSize: 12, color: AppColor.primaryBlue, fontWeight: FontWeight.w500)),
+              child: const Text(
+                'Retry',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColor.primaryBlue,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ),
           ],
         ),
@@ -270,20 +369,30 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
 
     if (_comments.isEmpty) {
       return const Center(
-        child: Text('No comments yet. Be the first to comment!', style: TextStyle(fontSize: 12.5, color: AppColor.lightTextSecondary)),
+        child: Text(
+          'No comments yet. Be the first to comment!',
+          style: TextStyle(fontSize: 12.5, color: AppColor.lightTextSecondary),
+        ),
       );
     }
 
     return ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       itemCount: _comments.length,
-      separatorBuilder: (_, _) => const Divider(height: 16, color: AppColor.lightBorder),
+      separatorBuilder: (_, _) =>
+          const Divider(height: 16, color: AppColor.lightBorder),
       itemBuilder: (context, index) {
         final comment = _comments[index];
-        final targetId = comment.userId.isNotEmpty ? comment.userId : comment.id;
+        final targetId = comment.userId.isNotEmpty
+            ? comment.userId
+            : comment.id;
         final subInfo = [
-          if (comment.designation != null && comment.designation!.trim().isNotEmpty) comment.designation!.trim(),
-          if (comment.companyName != null && comment.companyName!.trim().isNotEmpty) comment.companyName!.trim(),
+          if (comment.designation != null &&
+              comment.designation!.trim().isNotEmpty)
+            comment.designation!.trim(),
+          if (comment.companyName != null &&
+              comment.companyName!.trim().isNotEmpty)
+            comment.companyName!.trim(),
         ].join(' • ');
 
         return Row(
@@ -311,13 +420,20 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
                         onTap: () => _navigateToPeer(targetId),
                         child: Text(
                           comment.displayName,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: AppColor.lightTextPrimary),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: AppColor.lightTextPrimary,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 6),
                       Text(
                         _formatTimeAgo(comment.createdAt),
-                        style: const TextStyle(fontSize: 10, color: AppColor.lightTextTertiary),
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: AppColor.lightTextTertiary,
+                        ),
                       ),
                     ],
                   ),
@@ -325,21 +441,31 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
                     const SizedBox(height: 1),
                     Text(
                       subInfo,
-                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w400, color: AppColor.lightTextSecondary),
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w400,
+                        color: AppColor.lightTextSecondary,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                  if ((comment.category != null && comment.category!.trim().isNotEmpty) ||
-                      (comment.city != null && comment.city!.trim().isNotEmpty)) ...[
+                  if ((comment.category != null &&
+                          comment.category!.trim().isNotEmpty) ||
+                      (comment.city != null &&
+                          comment.city!.trim().isNotEmpty)) ...[
                     const SizedBox(height: 1),
                     Row(
                       children: [
-                        if (comment.category != null && comment.category!.trim().isNotEmpty)
+                        if (comment.category != null &&
+                            comment.category!.trim().isNotEmpty)
                           Flexible(
                             child: AppGradientText(
                               comment.category!.trim(),
-                              style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w600,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -350,17 +476,31 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
                             comment.city!.trim().isNotEmpty)
                           const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 4),
-                            child: Text('•', style: TextStyle(fontSize: 9.5, color: AppColor.lightTextTertiary)),
+                            child: Text(
+                              '•',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                color: AppColor.lightTextTertiary,
+                              ),
+                            ),
                           ),
-                        if (comment.city != null && comment.city!.trim().isNotEmpty)
+                        if (comment.city != null &&
+                            comment.city!.trim().isNotEmpty)
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.location_on_outlined, size: 9.5, color: AppColor.lightTextTertiary),
+                              const Icon(
+                                Icons.location_on_outlined,
+                                size: 9.5,
+                                color: AppColor.lightTextTertiary,
+                              ),
                               const SizedBox(width: 2),
                               Text(
                                 comment.city!.trim(),
-                                style: const TextStyle(fontSize: 9.5, color: AppColor.lightTextSecondary),
+                                style: const TextStyle(
+                                  fontSize: 9.5,
+                                  color: AppColor.lightTextSecondary,
+                                ),
                               ),
                             ],
                           ),
@@ -370,7 +510,12 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
                   const SizedBox(height: 4),
                   Text(
                     comment.content,
-                    style: const TextStyle(fontSize: 12, height: 1.4, fontWeight: FontWeight.w400, color: AppColor.lightTextPrimary),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 1.4,
+                      fontWeight: FontWeight.w400,
+                      color: AppColor.lightTextPrimary,
+                    ),
                   ),
                 ],
               ),
@@ -393,16 +538,24 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: isDark ? AppColor.darkBackground : AppColor.lightBackground,
+                  color: isDark
+                      ? AppColor.darkBackground
+                      : AppColor.lightBackground,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: AppColor.lightBorder),
                 ),
                 child: TextField(
                   controller: _textController,
-                  style: const TextStyle(fontSize: 12.5, color: AppColor.lightTextPrimary),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColor.lightTextPrimary,
+                  ),
                   decoration: const InputDecoration(
                     hintText: 'Add a comment...',
-                    hintStyle: TextStyle(fontSize: 12, color: AppColor.lightTextTertiary),
+                    hintStyle: TextStyle(
+                      fontSize: 12,
+                      color: AppColor.lightTextTertiary,
+                    ),
                     border: InputBorder.none,
                     isDense: true,
                     contentPadding: EdgeInsets.symmetric(vertical: 8),
@@ -425,9 +578,16 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
                     ? const SizedBox(
                         width: 14,
                         height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
-                    : const Icon(Icons.send_rounded, size: 14, color: Colors.white),
+                    : const Icon(
+                        Icons.send_rounded,
+                        size: 14,
+                        color: Colors.white,
+                      ),
               ),
             ),
           ],

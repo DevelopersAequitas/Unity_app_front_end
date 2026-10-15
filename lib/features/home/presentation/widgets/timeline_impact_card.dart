@@ -33,6 +33,7 @@ class TimelineImpactCard extends StatelessWidget {
     final impact = item.impact;
 
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isDark ? AppColor.darkSurface : Colors.white,

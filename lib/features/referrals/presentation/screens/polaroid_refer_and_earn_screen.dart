@@ -15,6 +15,7 @@ import '../../../../core/network/dio_client.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/utils/invite_share_helper.dart';
 import '../../domain/entities/referral_campaign_config.dart';
+import '../../../../features/profile/presentation/bloc/profile_bloc.dart';
 
 /// Production-ready 3D Polaroid Refer & Earn Screen matching the reference video frame-by-frame.
 class PolaroidReferAndEarnScreen extends StatefulWidget {
@@ -258,13 +259,26 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
 
   void _copyReferralCode() {
     Clipboard.setData(ClipboardData(text: _effectiveCode));
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text("Referral code '$_effectiveCode' copied!"),
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColor.primaryBlue,
         duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _copyReferralLink() {
+    Clipboard.setData(ClipboardData(text: _effectiveShareUrl));
+    HapticFeedback.mediumImpact();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Referral link copied to clipboard!"),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColor.primaryBlue,
+        duration: Duration(seconds: 2),
       ),
     );
   }
@@ -291,10 +305,14 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
           final file = await File(filePath).create();
           await file.writeAsBytes(pngBytes, flush: true);
 
+          final effectiveName = _effectiveUserName.isNotEmpty
+              ? _effectiveUserName
+              : widget.userName;
+
           final shareText = InviteShareHelper.getShareMessage(
             code: _effectiveCode,
             referralUrl: _effectiveShareUrl,
-            displayName: widget.userName,
+            displayName: effectiveName,
           );
 
           await SharePlus.instance.share(
@@ -314,18 +332,25 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
         }
       }
 
+      final effectiveName = _effectiveUserName.isNotEmpty
+          ? _effectiveUserName
+          : widget.userName;
+
       // Fallback text share
       await InviteShareHelper.shareInvite(
         code: _effectiveCode,
         referralUrl: _effectiveShareUrl,
-        displayName: widget.userName,
+        displayName: effectiveName,
       );
     } catch (e) {
       debugPrint("[PolaroidReferAndEarn] Share error: $e");
+      final effectiveName = _effectiveUserName.isNotEmpty
+          ? _effectiveUserName
+          : widget.userName;
       await InviteShareHelper.shareInvite(
         code: _effectiveCode,
         referralUrl: _effectiveShareUrl,
-        displayName: widget.userName,
+        displayName: effectiveName,
       );
     } finally {
       if (mounted) setState(() => _isSharing = false);
@@ -494,13 +519,13 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           // Back button
-          GestureDetector(
+          _BouncyScaleButton(
             onTap: () => Navigator.of(context).pop(),
             child: Container(
               width: 42,
               height: 42,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF1F5F9),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -523,13 +548,13 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
           ),
 
           // Help / Info button
-          GestureDetector(
+          _BouncyScaleButton(
             onTap: () => _showTermsSheet(context),
             child: Container(
               width: 42,
               height: 42,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF1F5F9),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -786,8 +811,83 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
     );
   }
 
+  String get _effectiveUserName {
+    if (widget.userName != null && widget.userName!.trim().isNotEmpty) {
+      return widget.userName!.trim();
+    }
+    try {
+      final profile = context.read<ProfileBloc>().state.profile;
+      if (profile != null) {
+        if (profile.displayName.trim().isNotEmpty) {
+          return profile.displayName.trim();
+        }
+        final fn = profile.firstName?.trim() ?? '';
+        final ln = profile.lastName?.trim() ?? '';
+        final full = '$fn $ln'.trim();
+        if (full.isNotEmpty) return full;
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  String? get _effectiveUserImageUrl {
+    final rawUrl = widget.userImageUrl?.trim();
+    if (rawUrl != null &&
+        rawUrl.isNotEmpty &&
+        rawUrl != 'null' &&
+        !rawUrl.contains('peersuser.png')) {
+      return rawUrl;
+    }
+    try {
+      final profile = context.read<ProfileBloc>().state.profile;
+      final pUrl = profile?.profilePhotoUrl?.trim();
+      if (pUrl != null &&
+          pUrl.isNotEmpty &&
+          pUrl != 'null' &&
+          !pUrl.contains('peersuser.png')) {
+        return pUrl;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  String _getInitials(String name) {
+    final clean = name.trim();
+    if (clean.isEmpty) {
+      try {
+        final profile = context.read<ProfileBloc>().state.profile;
+        final first = (profile?.firstName?.trim().isNotEmpty == true)
+            ? profile!.firstName!.trim()[0].toUpperCase()
+            : null;
+        final last = (profile?.lastName?.trim().isNotEmpty == true)
+            ? profile!.lastName!.trim()[0].toUpperCase()
+            : null;
+        if (first != null && last != null) return '$first$last';
+        if (first != null) return first;
+      } catch (_) {}
+      return 'P';
+    }
+
+    final parts = clean
+        .split(RegExp(r'\s+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'P';
+    if (parts.length == 1) {
+      final word = parts[0];
+      return word.length >= 2
+          ? word.substring(0, 2).toUpperCase()
+          : word[0].toUpperCase();
+    }
+    // 1st and last name's initial letters (e.g. "Chirag Mali" -> "CM", "Chirag Kumar Mali" -> "CM")
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
   /// The Polaroid Printout Card matching the video screenshot
   Widget _buildPolaroidCard() {
+    final effectiveImageUrl = _effectiveUserImageUrl;
+    final effectiveName = _effectiveUserName;
+
     return Container(
       width: _cardWidth,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
@@ -799,7 +899,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Photo Area with Profile image
+          // Photo Area with Profile image or Initials Placeholder
           Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.bottomCenter,
@@ -809,17 +909,16 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
                 child: Container(
                   height: 180,
                   width: double.infinity,
-                  color: const Color(0xFFD4CEC3),
-                  child:
-                      widget.userImageUrl != null &&
-                          widget.userImageUrl!.isNotEmpty
+                  color: const Color(0xFF1E1B4B),
+                  child: effectiveImageUrl != null
                       ? Image.network(
-                          widget.userImageUrl!,
+                          effectiveImageUrl,
                           fit: BoxFit.cover,
                           alignment: Alignment.topCenter,
-                          errorBuilder: (_, _, _) => _buildPlaceholderPhoto(),
+                          errorBuilder: (_, _, _) =>
+                              _buildInitialsPlaceholder(effectiveName),
                         )
-                      : _buildPlaceholderPhoto(),
+                      : _buildInitialsPlaceholder(effectiveName),
                 ),
               ),
 
@@ -860,14 +959,22 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
 
           const SizedBox(height: 36),
 
-          // Referral Code Pill (Tap to copy)
-          GestureDetector(
+          // Referral Code Pill (Bouncy interactive tap to copy)
+          _BouncyScaleButton(
             onTap: _copyReferralCode,
+            scaleFactor: 0.90,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
               decoration: BoxDecoration(
                 gradient: AppColor.brandGradient,
                 borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF2563EB).withValues(alpha: 0.35),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -877,15 +984,15 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
-                      fontSize: 12,
+                      fontSize: 12.5,
                       letterSpacing: 1.1,
                     ),
                   ),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 6),
                   const Icon(
                     Icons.copy_rounded,
-                    size: 12,
-                    color: Colors.white70,
+                    size: 13,
+                    color: Colors.white,
                   ),
                 ],
               ),
@@ -919,30 +1026,172 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
     );
   }
 
-  Widget _buildPlaceholderPhoto() {
-    return Image.network(
-      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&auto=format&fit=crop&q=80',
-      fit: BoxFit.cover,
-      alignment: Alignment.topCenter,
-      errorBuilder: (_, _, _) => Container(
-        color: const Color(0xFF2E3D23),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.person, size: 36, color: Colors.white70),
-              const SizedBox(height: 4),
-              Text(
-                widget.userName ?? "Peer Member",
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
+  Widget _buildInitialsPlaceholder(String name) {
+    final cleanName = name.trim();
+    final hasName = cleanName.isNotEmpty;
+    final initials = _getInitials(cleanName);
+
+    return Container(
+      width: double.infinity,
+      height: 180,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF1E1B4B), // Deep Indigo
+            Color(0xFF2E1065), // Deep Purple
+            Color(0xFF1D4ED8), // Royal Blue
+          ],
         ),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Background soft ambient glow rings
+          Positioned(
+            top: -20,
+            right: -20,
+            child: Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.06),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 20,
+            left: -30,
+            child: Container(
+              width: 90,
+              height: 90,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF6366F1).withValues(alpha: 0.15),
+              ),
+            ),
+          ),
+
+          // Content shifted slightly upwards to leave space for overlapping QR code
+          Padding(
+            padding: const EdgeInsets.only(bottom: 28),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Initials Circle or App Icon
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: AppColor.brandGradient,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      width: 2.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.35),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: hasName
+                      ? Center(
+                          child: Text(
+                            initials,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                        )
+                      : Container(
+                          margin: const EdgeInsets.all(2),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                          ),
+                          padding: const EdgeInsets.all(6),
+                          child: Image.asset(
+                            'assets/images/icon.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.hub_rounded,
+                              color: AppColor.primaryBlue,
+                              size: 24,
+                            ),
+                          ),
+                        ),
+                ),
+                const SizedBox(height: 8),
+                // Display Name or App Icon Branding
+                if (hasName)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      cleanName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.2,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black45,
+                            blurRadius: 4,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: Image.asset(
+                          'assets/images/icon.png',
+                          width: 14,
+                          height: 14,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        _effectiveAppName,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.2,
+                          shadows: [
+                            Shadow(
+                              color: Colors.black45,
+                              blurRadius: 4,
+                              offset: Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1146,7 +1395,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
 
   Widget _buildBottomActionSection() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: SizedBox(
         height: 150,
         child: Stack(
@@ -1171,7 +1420,7 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
               child: _buildShutterButton(),
             ),
 
-            // State 2: Share Invite button
+            // State 2: Tactile Multi-Action Button Row (Share Invite + Link + Code)
             AnimatedBuilder(
               animation: _controller,
               builder: (context, child) {
@@ -1180,69 +1429,205 @@ class _PolaroidReferAndEarnScreenState extends State<PolaroidReferAndEarnScreen>
                 }
                 return Opacity(opacity: _shareBtnOpacity.value, child: child);
               },
-              child: Container(
-                width: double.infinity,
-                height: 54,
-                margin: const EdgeInsets.only(bottom: 4),
-                decoration: BoxDecoration(
-                  gradient: AppColor.brandGradient,
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColor.primaryBlue.withValues(alpha: 0.45),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
-                    ),
-                    BoxShadow(
-                      color: AppColor.primaryPink.withValues(alpha: 0.25),
-                      blurRadius: 12,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(28),
-                    onTap: _isSharing ? null : _shareCardImage,
-                    child: Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (_isSharing)
-                            const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
+              child: Row(
+                children: [
+                  // 1. Share Invite Hero Button
+                  Expanded(
+                    flex: 12,
+                    child: _BouncyScaleButton(
+                      onTap: _isSharing ? null : _shareCardImage,
+                      child: Container(
+                        height: 52,
+                        decoration: BoxDecoration(
+                          gradient: AppColor.brandGradient,
+                          borderRadius: BorderRadius.circular(26),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF2563EB).withValues(alpha: 0.35),
+                              blurRadius: 16,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (_isSharing)
+                              const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            else
+                              const Icon(
+                                Icons.ios_share_rounded,
+                                size: 20,
                                 color: Colors.white,
                               ),
-                            )
-                          else
-                            const Icon(
-                              Icons.ios_share_rounded,
-                              size: 21,
-                              color: Colors.white,
+                            const SizedBox(width: 8),
+                            Text(
+                              _isSharing ? "Preparing..." : "Share Invite",
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.3,
+                                color: Colors.white,
+                              ),
                             ),
-                          const SizedBox(width: 10),
-                          Text(
-                            _isSharing ? "Preparing..." : "Share Invite",
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.3,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+
+                  // 2. Quick Copy Link Pill
+                  _BouncyScaleButton(
+                    onTap: _copyReferralLink,
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(26),
+                        border: Border.all(
+                          color: const Color(0xFFE2E8F0),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.link_rounded,
+                        color: Color(0xFF1D4ED8),
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+
+                  // 3. Quick Copy Code Pill
+                  _BouncyScaleButton(
+                    onTap: _copyReferralCode,
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(26),
+                        border: Border.all(
+                          color: const Color(0xFFE2E8F0),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.copy_rounded,
+                        color: Color(0xFF1D4ED8),
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Tactile spring-scale button that provides instant bouncy feedback and haptics on press
+class _BouncyScaleButton extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scaleFactor;
+
+  const _BouncyScaleButton({
+    required this.child,
+    this.onTap,
+    this.scaleFactor = 0.94,
+  });
+
+  @override
+  State<_BouncyScaleButton> createState() => _BouncyScaleButtonState();
+}
+
+class _BouncyScaleButtonState extends State<_BouncyScaleButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 90),
+      reverseDuration: const Duration(milliseconds: 160),
+    );
+    _scale = Tween<double>(
+      begin: 1.0,
+      end: widget.scaleFactor,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onTapDown(TapDownDetails details) {
+    if (widget.onTap != null) {
+      _controller.forward();
+      HapticFeedback.lightImpact();
+    }
+  }
+
+  void _onTapUp(TapUpDetails details) {
+    if (widget.onTap != null) {
+      _controller.reverse();
+      widget.onTap?.call();
+    }
+  }
+
+  void _onTapCancel() {
+    _controller.reverse();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: _onTapDown,
+      onTapUp: _onTapUp,
+      onTapCancel: _onTapCancel,
+      child: AnimatedBuilder(
+        animation: _scale,
+        builder: (context, child) => Transform.scale(
+          scale: _scale.value,
+          child: child,
+        ),
+        child: widget.child,
       ),
     );
   }

@@ -25,12 +25,22 @@ class ProfileSavedPostsBloc extends Bloc<ProfileSavedPostsEvent, ProfileSavedPos
     on<ProfileSavedPostSaveSyncRequested>(_onPostSaveSyncRequested);
   }
 
+  bool _isMatch(dynamic post, String targetId) {
+    if (post.id.toString() == targetId) return true;
+    if (post.askData != null) {
+      if (post.askData['id']?.toString() == targetId) return true;
+      if (post.askData['post_id']?.toString() == targetId) return true;
+    }
+    return false;
+  }
+
   void _onCommentCountIncremented(
     ProfileSavedPostCommentCountIncremented event,
     Emitter<ProfileSavedPostsState> emit,
   ) {
+    final targetId = event.postId.toString();
     final updatedPosts = state.posts.map((post) {
-      if (post.id == event.postId) {
+      if (_isMatch(post, targetId)) {
         return post.copyWith(commentsCount: post.commentsCount + 1);
       }
       return post;
@@ -104,9 +114,10 @@ class ProfileSavedPostsBloc extends Bloc<ProfileSavedPostsEvent, ProfileSavedPos
     ProfileSavedPostLikeToggled event,
     Emitter<ProfileSavedPostsState> emit,
   ) async {
+    final targetId = event.postId.toString();
     bool wasLiked = false;
     final updatedPosts = state.posts.map((post) {
-      if (post.id == event.postId) {
+      if (_isMatch(post, targetId)) {
         wasLiked = post.isLikedByMe;
         final newIsLiked = !post.isLikedByMe;
         final newCount =
@@ -126,8 +137,9 @@ class ProfileSavedPostsBloc extends Bloc<ProfileSavedPostsEvent, ProfileSavedPos
     ProfileSavedPostSaveToggled event,
     Emitter<ProfileSavedPostsState> emit,
   ) async {
+    final targetId = event.postId.toString();
     bool wasSaved = true;
-    final updatedPosts = state.posts.where((p) => p.id != event.postId).toList();
+    final updatedPosts = state.posts.where((p) => !_isMatch(p, targetId)).toList();
     emit(state.copyWith(posts: updatedPosts));
 
     try {
@@ -139,8 +151,9 @@ class ProfileSavedPostsBloc extends Bloc<ProfileSavedPostsEvent, ProfileSavedPos
     ProfileSavedPostLikeSyncRequested event,
     Emitter<ProfileSavedPostsState> emit,
   ) {
+    final targetId = event.postId.toString();
     final updatedPosts = state.posts.map((p) {
-      if (p.id != event.postId) return p;
+      if (!_isMatch(p, targetId)) return p;
       return p.copyWith(
         isLikedByMe: event.isLiked,
         likesCount: event.likesCount,
@@ -153,9 +166,19 @@ class ProfileSavedPostsBloc extends Bloc<ProfileSavedPostsEvent, ProfileSavedPos
     ProfileSavedPostSaveSyncRequested event,
     Emitter<ProfileSavedPostsState> emit,
   ) {
+    final targetId = event.postId.toString();
     if (!event.isSaved) {
-      final updatedPosts = state.posts.where((p) => p.id != event.postId).toList();
+      final updatedPosts = state.posts.where((p) => !_isMatch(p, targetId)).toList();
       emit(state.copyWith(posts: updatedPosts));
+    } else {
+      final exists = state.posts.any((p) => _isMatch(p, targetId));
+      if (exists) {
+        final updatedPosts = state.posts.map((p) {
+          if (!_isMatch(p, targetId)) return p;
+          return p.copyWith(isSaved: true);
+        }).toList();
+        emit(state.copyWith(posts: updatedPosts));
+      }
     }
   }
 }

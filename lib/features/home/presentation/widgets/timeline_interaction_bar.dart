@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 
-class TimelineInteractionBar extends StatelessWidget {
+class TimelineInteractionBar extends StatefulWidget {
   final int likesCount;
   final int commentsCount;
   final int savesCount;
@@ -28,6 +28,70 @@ class TimelineInteractionBar extends StatelessWidget {
   });
 
   @override
+  State<TimelineInteractionBar> createState() => _TimelineInteractionBarState();
+}
+
+class _TimelineInteractionBarState extends State<TimelineInteractionBar> {
+  late bool _isLiked;
+  late int _likesCount;
+  late bool _isSaved;
+  late int _savesCount;
+  late int _commentsCount;
+
+  @override
+  void initState() {
+    super.initState();
+    _isLiked = widget.isLiked;
+    _likesCount = widget.likesCount;
+    _isSaved = widget.isSaved;
+    _savesCount = widget.savesCount;
+    _commentsCount = widget.commentsCount;
+  }
+
+  @override
+  void didUpdateWidget(covariant TimelineInteractionBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isLiked != widget.isLiked ||
+        oldWidget.likesCount != widget.likesCount ||
+        _isLiked != widget.isLiked ||
+        _likesCount != widget.likesCount) {
+      _isLiked = widget.isLiked;
+      _likesCount = widget.likesCount;
+    }
+    if (oldWidget.isSaved != widget.isSaved ||
+        oldWidget.savesCount != widget.savesCount ||
+        _isSaved != widget.isSaved ||
+        _savesCount != widget.savesCount) {
+      _isSaved = widget.isSaved;
+      _savesCount = widget.savesCount;
+    }
+    if (oldWidget.commentsCount != widget.commentsCount ||
+        _commentsCount != widget.commentsCount) {
+      _commentsCount = widget.commentsCount;
+    }
+  }
+
+  void _handleLikeTap() {
+    setState(() {
+      _isLiked = !_isLiked;
+      _likesCount = (_likesCount + (_isLiked ? 1 : -1)).clamp(0, 9999999);
+    });
+    widget.onLikeTap?.call();
+  }
+
+  void _handleSaveTap() {
+    setState(() {
+      _isSaved = !_isSaved;
+      _savesCount = (_savesCount + (_isSaved ? 1 : -1)).clamp(0, 9999999);
+    });
+    widget.onSaveTap?.call();
+  }
+
+  void _handleCommentTap() {
+    widget.onCommentTap?.call();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final defaultColor = isDark
@@ -37,42 +101,42 @@ class TimelineInteractionBar extends StatelessWidget {
     return Row(
       children: [
         _InteractionButton(
-          icon: isLiked
+          icon: _isLiked
               ? Icons.favorite_rounded
               : Icons.favorite_border_rounded,
-          count: likesCount,
+          count: _likesCount,
           activeColor: AppColor.primaryPink,
           defaultColor: defaultColor,
-          isActive: isLiked,
+          isActive: _isLiked,
           iconSize: 20,
-          onTap: onLikeTap,
-          onCountTap: onLikesCountTap,
+          onTap: _handleLikeTap,
+          onCountTap: widget.onLikesCountTap ?? _handleLikeTap,
         ),
         const SizedBox(width: 16),
         _InteractionButton(
           icon: Icons.chat_bubble_outline_rounded,
-          count: commentsCount,
+          count: _commentsCount,
           activeColor: AppColor.primaryBlue,
           defaultColor: defaultColor,
           isActive: false,
           iconSize: 20,
-          onTap: onCommentTap,
+          onTap: _handleCommentTap,
         ),
         const Spacer(),
         _InteractionButton(
-          icon: isSaved
+          icon: _isSaved
               ? Icons.bookmark_rounded
               : Icons.bookmark_border_rounded,
-          count: savesCount > 0 ? savesCount : null,
+          count: _savesCount > 0 ? _savesCount : null,
           activeColor: AppColor.primaryBlue,
           defaultColor: defaultColor,
-          isActive: isSaved,
+          isActive: _isSaved,
           iconSize: 20,
-          onTap: onSaveTap,
+          onTap: _handleSaveTap,
         ),
         const SizedBox(width: 8),
         InkWell(
-          onTap: onShareTap,
+          onTap: widget.onShareTap,
           borderRadius: BorderRadius.circular(20),
           child: Padding(
             padding: const EdgeInsets.all(6),
@@ -116,7 +180,17 @@ class _InteractionButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           child: Padding(
             padding: const EdgeInsets.all(5),
-            child: Icon(icon, size: iconSize, color: color),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              transitionBuilder: (child, animation) =>
+                  ScaleTransition(scale: animation, child: child),
+              child: Icon(
+                icon,
+                key: ValueKey<bool>(isActive),
+                size: iconSize,
+                color: color,
+              ),
+            ),
           ),
         ),
         if (count != null && count! > 0) ...[
@@ -126,12 +200,18 @@ class _InteractionButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              child: Text(
-                count.toString(),
-                style: TextStyle(
-                  color: color,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 13,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                transitionBuilder: (child, animation) =>
+                    FadeTransition(opacity: animation, child: child),
+                child: Text(
+                  count.toString(),
+                  key: ValueKey<int>(count!),
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ),

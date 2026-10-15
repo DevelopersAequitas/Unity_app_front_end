@@ -7,6 +7,7 @@ import '../constants/app_environment.dart';
 import '../services/app_update_service.dart';
 import '../services/local_notification_service.dart';
 import '../services/push_notification_service.dart';
+import '../services/shorebird_update_service.dart';
 import 'package:unity_app/features/circles/domain/usecases/cancel_circle_join_request_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_category_subcategories_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_circle_closed_categories_usecase.dart';
@@ -1001,11 +1002,12 @@ class AppDependencies {
       debugPrint('[Firebase] AppDependencies init note/warning: $e');
     }
 
-    // Initialize deep linking service, local notification service, and network connectivity listener
+    // Initialize deep linking service, local notification service, network listener, and Shorebird updater
     await Future.wait([
       DeepLinkService.instance.init(),
       LocalNotificationService.instance.init(),
       NetworkConnectivityService.instance.init(),
+      ShorebirdUpdateService.instance.initialize(autoCheckAndDownload: true),
     ]);
 
     // Initialize offline cache store and pre-load splash animation concurrently

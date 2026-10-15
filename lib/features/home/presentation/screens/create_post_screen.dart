@@ -46,6 +46,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   Duration? _videoDuration;
 
   bool _isSubmitting = false;
+  DateTime? _lastSubmitTime;
   double _uploadProgress = 0.0;
   String _statusText = '';
 
@@ -292,6 +293,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   Future<void> _handleSubmit() async {
     if (_isSubmitting) return;
+    final now = DateTime.now();
+    if (_lastSubmitTime != null &&
+        now.difference(_lastSubmitTime!) < const Duration(milliseconds: 1500)) {
+      return;
+    }
+    _lastSubmitTime = now;
+
     final text = _contentController.text.trim();
     final hasMedia = _selectedMediaFile != null;
 

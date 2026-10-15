@@ -11,10 +11,18 @@ import '../../domain/entities/event_entity.dart';
 class EventShareHelper {
   EventShareHelper._();
 
-  static Future<void> shareEvent(EventEntity event) async {
+  static Future<void> shareEvent(
+    EventEntity event, {
+    String? referralCode,
+  }) async {
+    final effectiveRefCode = InviteShareHelper.resolveReferralCode(
+      referralCode: referralCode,
+    );
+
     final link = AppEnvironment.getEventDeepLink(
       event.eventId,
       occurrenceId: event.occurrenceId,
+      refCode: effectiveRefCode.isNotEmpty ? effectiveRefCode : null,
     );
 
     final title = event.title.trim();
@@ -50,10 +58,6 @@ class EventShareHelper {
       buffer.writeln('🌐 Mode: Online Meeting');
     }
 
-    if (event.ticketPrice != null && event.ticketPrice!.isNotEmpty) {
-      final isFree = event.ticketPrice == '0' || event.ticketPrice == '0.00';
-      buffer.writeln('🎟️ Ticket: ${isFree ? 'Free Entry' : '₹${event.ticketPrice}'}');
-    }
 
     // Key Takeaways / What you'll gain
     if (event.whatYoullGain.isNotEmpty) {

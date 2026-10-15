@@ -23,6 +23,14 @@ class NetworkMemberEntity extends Equatable {
   final bool isConnected;
   final String connectionStatus;
   final int? lifeImpactedCount;
+  final String? phone;
+  final String? email;
+  final String? eventId;
+  final String? eventTitle;
+  final String? circleName;
+  final String? eventMode;
+  final String? eventStartAt;
+  final String? checkinStatus;
 
   const NetworkMemberEntity({
     required this.id,
@@ -46,6 +54,14 @@ class NetworkMemberEntity extends Equatable {
     this.isConnected = false,
     this.connectionStatus = 'none',
     this.lifeImpactedCount,
+    this.phone,
+    this.email,
+    this.eventId,
+    this.eventTitle,
+    this.circleName,
+    this.eventMode,
+    this.eventStartAt,
+    this.checkinStatus,
   });
 
   PeerEntity toPeerEntity() {
@@ -92,6 +108,14 @@ class NetworkMemberEntity extends Equatable {
     bool? isConnected,
     String? connectionStatus,
     int? lifeImpactedCount,
+    String? phone,
+    String? email,
+    String? eventId,
+    String? eventTitle,
+    String? circleName,
+    String? eventMode,
+    String? eventStartAt,
+    String? checkinStatus,
   }) {
     return NetworkMemberEntity(
       id: id ?? this.id,
@@ -115,6 +139,14 @@ class NetworkMemberEntity extends Equatable {
       isConnected: isConnected ?? this.isConnected,
       connectionStatus: connectionStatus ?? this.connectionStatus,
       lifeImpactedCount: lifeImpactedCount ?? this.lifeImpactedCount,
+      phone: phone ?? this.phone,
+      email: email ?? this.email,
+      eventId: eventId ?? this.eventId,
+      eventTitle: eventTitle ?? this.eventTitle,
+      circleName: circleName ?? this.circleName,
+      eventMode: eventMode ?? this.eventMode,
+      eventStartAt: eventStartAt ?? this.eventStartAt,
+      checkinStatus: checkinStatus ?? this.checkinStatus,
     );
   }
 
@@ -141,5 +173,13 @@ class NetworkMemberEntity extends Equatable {
         isConnected,
         connectionStatus,
         lifeImpactedCount,
+        phone,
+        email,
+        eventId,
+        eventTitle,
+        circleName,
+        eventMode,
+        eventStartAt,
+        checkinStatus,
       ];
 }
