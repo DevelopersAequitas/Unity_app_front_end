@@ -97,7 +97,7 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
         toolbarHeight: kToolbarHeight,
         automaticallyImplyLeading: false,
         systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
+          // statusBarColor intentionally omitted: deprecated with edge-to-edge (Android 15+).
           statusBarIconBrightness: (isForcedDark || isDark) ? Brightness.light : Brightness.dark,
           statusBarBrightness: (isForcedDark || isDark) ? Brightness.dark : Brightness.light,
         ),
@@ -159,7 +159,7 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
       leading: null,
       titleSpacing: 0,
       systemOverlayStyle: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
+        // statusBarColor intentionally omitted: deprecated with edge-to-edge (Android 15+).
         statusBarIconBrightness: (isForcedDark || isDark) ? Brightness.light : Brightness.dark,
         statusBarBrightness: (isForcedDark || isDark) ? Brightness.dark : Brightness.light,
       ),

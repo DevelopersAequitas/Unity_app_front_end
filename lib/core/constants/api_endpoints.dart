@@ -250,6 +250,14 @@ class ApiEndpoints {
   static String publicEventOccurrence(String eventId, String occurrenceId) =>
       '/public/events/$eventId/occurrences/$occurrenceId';
   static String privateEventDetail(String eventId) => '/events/$eventId';
+  static String eventDetail(String eventId) => '/events/$eventId';
+  static String eventAttend(String eventId) => '/events/$eventId/attend';
+  static String eventJoinRequest(String eventId) =>
+      '/events/$eventId/join-request';
+  static String eventPaymentOrder(String eventId) =>
+      '/events/$eventId/payment/order';
+  static String eventPaymentVerify(String eventId) =>
+      '/events/$eventId/payment/verify';
   static String publicEventRegistrationForm(
     String eventId,
     String occurrenceId,

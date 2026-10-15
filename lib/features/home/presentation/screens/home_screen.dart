@@ -152,7 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadReferralConfig() async {
     try {
-      final config = await DummyReferralCampaignService.fetchConfig();
+      final config = await ReferralCampaignService.fetchConfig(forceRefresh: true);
       if (!mounted) return;
       setState(() => _referralConfig = config);
 
@@ -164,10 +164,11 @@ class _HomeScreenState extends State<HomeScreen> {
           _hasQueuedOrDeepLinkEvent;
 
       if (config.showFloatingBadge && !isDeepLinking) {
+        _floatingBadgeTimer?.cancel();
         _floatingBadgeTimer = Timer(
           Duration(seconds: config.floatingBadgeDelaySeconds),
           () {
-            if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+            if (mounted) {
               setState(() => _showReferralBadge = true);
             }
           },
@@ -175,6 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       if (config.autoOpenBadgeScreen && !isDeepLinking) {
+        _autoOpenBadgeTimer?.cancel();
         _autoOpenBadgeTimer = Timer(
           Duration(seconds: config.autoOpenDelaySeconds),
           () {
@@ -515,6 +517,8 @@ class _HomeScreenState extends State<HomeScreen> {
           bottomNavigationBar: HomeBottomNavBar(
             selectedIndex: _currentNavIndex,
             onItemSelected: _onTabSelected,
+            onCenterTap: () =>
+                Navigator.pushNamed(context, AppRoutes.highlights),
             onCreateTap: () {
               if (!OfflineGuard.check(context, actionName: 'create posts')) {
                 return;
@@ -522,6 +526,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Navigator.of(context).pushNamed(AppRoutes.createPost);
             },
           ),
+          floatingActionButton: _buildFloatingActionButtons(context),
           body: ResponsiveContainer(
             child: PageView(
               controller: _pageController,
@@ -561,6 +566,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 context.read<AskFlowsBloc>().add(
                   const AskFlowsRefreshRequested(),
                 );
+                _loadReferralConfig();
               },
               child: CustomScrollView(
                 controller: _scrollController,
@@ -761,32 +767,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   SliverToBoxAdapter(
                     child: SizedBox(
-                      height: 90 + MediaQuery.of(context).padding.bottom,
+                      height: 140 + MediaQuery.of(context).padding.bottom,
                     ),
                   ),
                 ],
               ),
             ),
 
-            // Floating "Refer & Earn" badge from Frame 00:00 (half-hidden on right edge with higher elevation)
-            if (_showReferralBadge)
-              Positioned(
-                bottom: 95,
-                right: -42,
-                child: BlocBuilder<ProfileBloc, ProfileState>(
-                  builder: (context, profileState) {
-                    final profile = profileState.profile;
-                    return ReferralFloatingBadge(
-                      referralCode: profile?.referralCode,
-                      userName: profile?.displayName ?? profile?.firstName,
-                      userImageUrl: profile?.profilePhotoUrl,
-                      onTap: _referralConfig != null
-                          ? () => _openReferralBadgeScreen(_referralConfig!)
-                          : null,
-                    );
-                  },
-                ),
-              ),
           ],
         );
       },
@@ -864,6 +851,77 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const ReferralPromotionalFeedCard(),
       ],
+    );
+  }
+
+  Widget? _buildFloatingActionButtons(BuildContext context) {
+    if (_currentNavIndex != 0) return null;
+
+    final createPostBtn = _buildCreatePostFloatingButton(context);
+
+    if (!_showReferralBadge) {
+      return createPostBtn;
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        BlocBuilder<ProfileBloc, ProfileState>(
+          builder: (context, profileState) {
+            final profile = profileState.profile;
+            return Transform.translate(
+              // Double size (~112) with ~35-40% peeking in-screen above the post button
+              offset: const Offset(62, 0),
+              child: ReferralFloatingBadge(
+                size: 112,
+                referralCode: profile?.referralCode,
+                userName: profile?.displayName ?? profile?.firstName,
+                userImageUrl: profile?.profilePhotoUrl,
+                onTap: _referralConfig != null
+                    ? () => _openReferralBadgeScreen(_referralConfig!)
+                    : null,
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 12),
+        createPostBtn,
+      ],
+    );
+  }
+
+  Widget _buildCreatePostFloatingButton(BuildContext context) {
+    return Container(
+      width: 52,
+      height: 52,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: AppColor.brandGradient,
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.primaryBlue.withValues(alpha: 0.35),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: () {
+            if (!OfflineGuard.check(context, actionName: 'create posts')) {
+              return;
+            }
+            Navigator.of(context).pushNamed(AppRoutes.createPost);
+          },
+          customBorder: const CircleBorder(),
+          child: const Center(
+            child: Icon(Icons.add_rounded, color: Colors.white, size: 26),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -6,7 +6,7 @@ import '../../../../core/screens/media_preview_screen.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
-import '../../../../core/widgets/image_source_picker_sheet.dart';
+import '../../../../core/utils/app_image_picker_helper.dart';
 import '../../../../core/widgets/video_source_picker_sheet.dart';
 import '../../../home/domain/entities/timeline_media_entity.dart';
 import '../../domain/entities/profile_entity.dart';
@@ -46,8 +46,8 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
   Future<void> _pickAndUploadPhoto({required bool isCover}) async {
     try {
       final croppedFile = isCover
-          ? await ImageSourcePickerSheet.showCoverPhotoCropper(context)
-          : await ImageSourcePickerSheet.showProfilePhotoCropper(context);
+          ? await AppImagePickerHelper.pickCoverPhoto(context)
+          : await AppImagePickerHelper.pickProfilePhoto(context);
 
       if (croppedFile != null && mounted) {
         context.read<ProfileEditBloc>().add(

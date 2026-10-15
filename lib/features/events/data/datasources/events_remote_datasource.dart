@@ -1,12 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:unity_app/features/events/domain/entities/event_entity.dart';
 import 'package:unity_app/features/events/domain/entities/user_registration_info.dart';
 import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/services/deep_link_service.dart';
-import '../../../../core/utils/app_date_formatter.dart';
 import '../models/event_model.dart';
 import '../models/event_registration_model.dart';
 
@@ -56,6 +56,22 @@ abstract class EventsRemoteDataSource {
   Future<List<UserRegistrationInfo>> fetchMyRegistrations();
 
   Future<List<UserRegistrationInfo>> fetchMyRegistrationRequests();
+
+  Future<EventTicketInfo> attendEvent(String eventId);
+
+  Future<void> joinRequestEvent(String eventId, {String? note});
+
+  Future<Map<String, dynamic>> createEventPaymentOrder(
+    String eventId, {
+    String? referralCode,
+  });
+
+  Future<EventTicketInfo> verifyEventPayment({
+    required String eventId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  });
 }
 
 class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
@@ -115,8 +131,12 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
     }
 
     EventModel attachUserRegistration(EventModel model) {
-      final reg = registrationsByOccId[model.occurrenceId] ??
-          registrationsByEventId[model.eventId] ??
+      // Strictly match by occurrenceId only. Never inherit a request or registration
+      // from a different occurrence under the same recurring event series.
+      final reg = (model.occurrenceId.isNotEmpty
+              ? registrationsByOccId[model.occurrenceId]
+              : null) ??
+          (model.occurrenceId.isEmpty ? registrationsByEventId[model.eventId] : null) ??
           model.userRegistration;
       return model.copyWith(userRegistration: reg);
     }
@@ -182,167 +202,35 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
     required String occurrenceId,
   }) async {
     final occTrimmed = occurrenceId.trim();
-    // PRIMARY: private /events/{id} — full rich data (speakers, agenda, etc.)
-    // FALLBACK: public occurrence endpoint — only when occurrenceId is not empty
-    final futureEventDetail = dioClient.dio
-        .get(ApiEndpoints.privateEventDetail(eventId))
-        .then((r) => r as Response?)
-        .catchError((_) => null as Response?);
-    final futureOccurrence = occTrimmed.isNotEmpty
-        ? dioClient.dio
-            .get(ApiEndpoints.publicEventOccurrence(eventId, occTrimmed))
-            .then((r) => r as Response?)
-            .catchError((_) => null as Response?)
-        : Future<Response?>.value(null);
-    final futureMyRegs = fetchMyRegistrations();
-    final futureMyRequests = fetchMyRegistrationRequests();
 
-    final results = await Future.wait([
-      futureEventDetail,
-      futureOccurrence,
-      futureMyRegs,
-      futureMyRequests,
-    ]);
-
-    final detailResponse = results[0]; // private endpoint
-    final occResponse = results[1];    // public occurrence, may be null
-    final myRegs = results[2] as List<UserRegistrationInfo>;
-    final myRequests = results[3] as List<UserRegistrationInfo>;
-
-    // Match registration by occurrenceId or eventId
-    UserRegistrationInfo? matchedReg;
-    for (final reg in [...myRegs, ...myRequests]) {
-      if ((occTrimmed.isNotEmpty && reg.occurrenceId == occTrimmed) || reg.eventId == eventId) {
-        matchedReg = reg;
-        break;
+    try {
+      final response = await dioClient.dio.get(
+        ApiEndpoints.privateEventDetail(eventId),
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+        return EventModel.fromJson(data['data'] as Map<String, dynamic>);
       }
-    }
-
-    // ── PRIMARY: private /events/{id} ──
-    if (detailResponse is Response) {
-      final detailData = detailResponse.data;
-      if (detailData is Map<String, dynamic> &&
-          detailData['data'] is Map<String, dynamic>) {
-        final rich = detailData['data'] as Map<String, dynamic>;
-        var model = EventModel.fromJson(rich);
-
-        String resolvedOccurrenceId = occTrimmed;
-
-        // Find display_date / display_time for this specific occurrence
-        String? displayDate;
-        String? displayTime;
-        for (final listKey in ['occurrences', 'upcoming_occurrences']) {
-          if (rich[listKey] is List) {
-            for (final occ in (rich[listKey] as List<dynamic>)) {
-              if (occ is Map<String, dynamic>) {
-                final oid = occ['occurrence_id']?.toString() ??
-                    occ['id']?.toString();
-                final matches = oid != null &&
-                    oid.isNotEmpty &&
-                    (oid == resolvedOccurrenceId || resolvedOccurrenceId.isEmpty || resolvedOccurrenceId == eventId);
-                if (matches) {
-                  if (resolvedOccurrenceId.isEmpty || resolvedOccurrenceId == eventId) {
-                    resolvedOccurrenceId = oid;
-                  }
-                  final occStart = AppDateFormatter.parseEventDateTime(occ['start_at'] ?? occ['start_date']);
-                  final occEnd = AppDateFormatter.parseEventDateTime(occ['end_at'] ?? occ['end_date']);
-                  if (occStart != null) {
-                    model = model.copyWith(
-                      startAt: occStart,
-                      endAt: occEnd ?? model.endAt,
-                    );
-                    displayDate = AppDateFormatter.format(occStart);
-                  } else {
-                    displayDate = occ['display_date']?.toString();
-                  }
-                  final formattedTime = AppDateFormatter.formatTimeRange(occStart ?? model.startAt, occEnd ?? model.endAt);
-                  displayTime = formattedTime.isNotEmpty
-                      ? formattedTime
-                      : occ['display_time']?.toString();
-
-                  // Also pick up user_registration from the occurrence
-                  if (matchedReg == null &&
-                      occ['user_registration'] is Map<String, dynamic>) {
-                    matchedReg = UserRegistrationInfo.fromJson(
-                        occ['user_registration'] as Map<String, dynamic>);
-                  }
-                  break;
-                }
-              }
-            }
-            if (displayDate != null) break;
+      if (data is Map<String, dynamic>) {
+        return EventModel.fromJson(data);
+      }
+    } catch (_) {
+      // Fallback to legacy public occurrence endpoint if available
+      if (occTrimmed.isNotEmpty && occTrimmed != eventId) {
+        try {
+          final occRes = await dioClient.dio.get(
+            ApiEndpoints.publicEventOccurrence(eventId, occTrimmed),
+          );
+          final occData = occRes.data;
+          if (occData is Map<String, dynamic> &&
+              occData['data'] is Map<String, dynamic>) {
+            return EventModel.fromJson(
+              occData['data'] as Map<String, dynamic>,
+            );
           }
-        }
-        // Fallback to first occurrence display values if no match
-        if (displayDate == null) {
-          for (final listKey in ['occurrences', 'upcoming_occurrences']) {
-            if (rich[listKey] is List) {
-              final occs = rich[listKey] as List<dynamic>;
-              if (occs.isNotEmpty && occs.first is Map<String, dynamic>) {
-                final first = occs.first as Map<String, dynamic>;
-                final oid = first['occurrence_id']?.toString() ?? first['id']?.toString();
-                if (oid != null && oid.isNotEmpty && (resolvedOccurrenceId.isEmpty || resolvedOccurrenceId == eventId)) {
-                  resolvedOccurrenceId = oid;
-                }
-                final occStart = AppDateFormatter.parseEventDateTime(first['start_at'] ?? first['start_date']);
-                final occEnd = AppDateFormatter.parseEventDateTime(first['end_at'] ?? first['end_date']);
-                if (occStart != null) {
-                  model = model.copyWith(
-                    startAt: occStart,
-                    endAt: occEnd ?? model.endAt,
-                  );
-                  displayDate = AppDateFormatter.format(occStart);
-                } else {
-                  displayDate = first['display_date']?.toString();
-                }
-                final formattedTime = AppDateFormatter.formatTimeRange(occStart ?? model.startAt, occEnd ?? model.endAt);
-                displayTime = formattedTime.isNotEmpty
-                    ? formattedTime
-                    : first['display_time']?.toString();
-                break;
-              }
-            }
-          }
-        }
-
-        if ((resolvedOccurrenceId.isEmpty || resolvedOccurrenceId == eventId) &&
-            model.occurrenceId.isNotEmpty &&
-            model.occurrenceId != eventId) {
-          resolvedOccurrenceId = model.occurrenceId;
-        }
-
-        return model.copyWith(
-          occurrenceId: resolvedOccurrenceId.isNotEmpty ? resolvedOccurrenceId : model.occurrenceId,
-          displayDate: displayDate ?? model.displayDate,
-          displayTime: displayTime ?? model.displayTime,
-          userRegistration: matchedReg ?? model.userRegistration,
-        );
+        } catch (_) {}
       }
-    }
-
-    // ── FALLBACK: public occurrence endpoint ──
-    if (occResponse is Response) {
-      final data = occResponse.data;
-      if (data is Map<String, dynamic> &&
-          data['data'] is Map<String, dynamic>) {
-        final occData = data['data'] as Map<String, dynamic>;
-        var model = EventModel.fromJson(occData);
-        final occStart = AppDateFormatter.parseEventDateTime(occData['start_at'] ?? occData['start_date']);
-        final occEnd = AppDateFormatter.parseEventDateTime(occData['end_at'] ?? occData['end_date']);
-        final displayDate = occStart != null
-            ? AppDateFormatter.format(occStart)
-            : (occData['display_date']?.toString() ?? model.displayDate);
-        final formattedTime = AppDateFormatter.formatTimeRange(occStart ?? model.startAt, occEnd ?? model.endAt);
-        final displayTime = formattedTime.isNotEmpty
-            ? formattedTime
-            : (occData['display_time']?.toString() ?? model.displayTime);
-        return model.copyWith(
-          occurrenceId: occTrimmed.isNotEmpty ? occTrimmed : model.occurrenceId,
-          displayDate: displayDate,
-          displayTime: displayTime,
-          userRegistration: matchedReg ?? model.userRegistration,
-        );
-      }
+      rethrow;
     }
 
     throw DioException(
@@ -816,5 +704,76 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
     } catch (_) {
       return [];
     }
+  }
+
+  @override
+  Future<EventTicketInfo> attendEvent(String eventId) async {
+    final endpoint = ApiEndpoints.eventAttend(eventId);
+    final response = await dioClient.dio.post(endpoint, data: {});
+    final data = response.data;
+    if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+      return EventTicketInfoModel.fromJson(
+        data['data'] as Map<String, dynamic>,
+      );
+    }
+    return EventTicketInfoModel.fromJson(
+      data is Map<String, dynamic> ? data : {},
+    );
+  }
+
+  @override
+  Future<void> joinRequestEvent(String eventId, {String? note}) async {
+    final endpoint = ApiEndpoints.eventJoinRequest(eventId);
+    await dioClient.dio.post(
+      endpoint,
+      data: {
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      },
+    );
+  }
+
+  @override
+  Future<Map<String, dynamic>> createEventPaymentOrder(
+    String eventId, {
+    String? referralCode,
+  }) async {
+    final endpoint = ApiEndpoints.eventPaymentOrder(eventId);
+    final payload = <String, dynamic>{
+      if (referralCode != null && referralCode.trim().isNotEmpty)
+        'referral_code': referralCode.trim().toUpperCase(),
+    };
+    final response = await dioClient.dio.post(endpoint, data: payload);
+    final data = response.data;
+    if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+      return Map<String, dynamic>.from(data['data'] as Map<String, dynamic>);
+    }
+    return Map<String, dynamic>.from(data is Map<String, dynamic> ? data : {});
+  }
+
+  @override
+  Future<EventTicketInfo> verifyEventPayment({
+    required String eventId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    final endpoint = ApiEndpoints.eventPaymentVerify(eventId);
+    final response = await dioClient.dio.post(
+      endpoint,
+      data: {
+        'razorpay_order_id': razorpayOrderId,
+        'razorpay_payment_id': razorpayPaymentId,
+        'razorpay_signature': razorpaySignature,
+      },
+    );
+    final data = response.data;
+    if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+      return EventTicketInfoModel.fromJson(
+        data['data'] as Map<String, dynamic>,
+      );
+    }
+    return EventTicketInfoModel.fromJson(
+      data is Map<String, dynamic> ? data : {},
+    );
   }
 }

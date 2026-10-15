@@ -148,21 +148,37 @@ class MyEventCardItem extends StatelessWidget {
                           ),
                         ),
                       )
-                    : OutlinedButton.icon(
-                        onPressed: onViewQr,
-                        icon: const Icon(Icons.payment_rounded, size: 15),
-                        label: const Text(
-                          'Pay Fees',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF2563EB),
-                          side: const BorderSide(color: Color(0xFF2563EB)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                        ),
-                      ),
+                    : (item.isPendingApproval
+                        ? OutlinedButton.icon(
+                            onPressed: onTap,
+                            icon: const Icon(Icons.hourglass_top_rounded, size: 15),
+                            label: const Text(
+                              'Pending Approval',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFFD97706),
+                              side: const BorderSide(color: Color(0xFFD97706)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                            ),
+                          )
+                        : OutlinedButton.icon(
+                            onPressed: onTap,
+                            icon: const Icon(Icons.payment_rounded, size: 15),
+                            label: const Text(
+                              'Pay Fees',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF2563EB),
+                              side: const BorderSide(color: Color(0xFF2563EB)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                            ),
+                          )),
               ),
             ],
           ),

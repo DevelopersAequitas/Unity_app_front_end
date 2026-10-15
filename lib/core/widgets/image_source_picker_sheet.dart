@@ -19,7 +19,7 @@ class ImageSourcePickerSheet extends StatelessWidget {
     String sheetTitle = 'Select Photo',
     String sheetSubtitle = 'Choose a source to upload your photo',
     String cropperTitle = 'Crop Photo',
-    CropAspectRatio aspectRatio = const CropAspectRatio(ratioX: 1, ratioY: 1),
+    CropAspectRatio? aspectRatio = const CropAspectRatio(ratioX: 1, ratioY: 1),
     CropStyle cropStyle = CropStyle.rectangle,
     CropAspectRatioPreset initAspectRatio = CropAspectRatioPreset.square,
     List<CropAspectRatioPreset> aspectRatioPresets = const [
@@ -29,7 +29,6 @@ class ImageSourcePickerSheet extends StatelessWidget {
     int maxWidth = 1600,
     int maxHeight = 1600,
   }) async {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -50,43 +49,18 @@ class ImageSourcePickerSheet extends StatelessWidget {
           maxHeight: maxHeight.toDouble(),
         );
         if (picked == null) return null;
+        if (!context.mounted) return null;
 
-        final cropped = await ImageCropper().cropImage(
-          sourcePath: picked.path,
-          compressQuality: 88,
+        return await cropExistingImage(
+          context,
+          imagePath: picked.path,
+          cropperTitle: cropperTitle,
           aspectRatio: aspectRatio,
-          uiSettings: [
-            AndroidUiSettings(
-              toolbarTitle: cropperTitle,
-              toolbarColor: isDark ? AppColor.darkSurface : AppColor.primaryBlue,
-              toolbarWidgetColor: Colors.white,
-              activeControlsWidgetColor: AppColor.primaryBlue,
-              initAspectRatio: initAspectRatio,
-              lockAspectRatio: lockAspectRatio,
-              cropStyle: cropStyle,
-              hideBottomControls: false,
-              aspectRatioPresets: aspectRatioPresets,
-            ),
-            IOSUiSettings(
-              title: cropperTitle,
-              doneButtonTitle: 'Done',
-              cancelButtonTitle: 'Cancel',
-              cropStyle: cropStyle,
-              aspectRatioLockEnabled: lockAspectRatio,
-              resetAspectRatioEnabled: false,
-              aspectRatioPickerButtonHidden: lockAspectRatio,
-              resetButtonHidden: false,
-              rotateButtonsHidden: false,
-              rotateClockwiseButtonHidden: false,
-              aspectRatioPresets: aspectRatioPresets,
-            ),
-          ],
+          cropStyle: cropStyle,
+          initAspectRatio: initAspectRatio,
+          aspectRatioPresets: aspectRatioPresets,
+          lockAspectRatio: lockAspectRatio,
         );
-
-        if (cropped != null) {
-          return XFile(cropped.path);
-        }
-        return null;
       } catch (_) {
         return null;
       }
@@ -94,6 +68,66 @@ class ImageSourcePickerSheet extends StatelessWidget {
     return null;
   }
 
+  /// Crop an existing image path directly with rotation and preset aspect ratios.
+  static Future<XFile?> cropExistingImage(
+    BuildContext context, {
+    required String imagePath,
+    String cropperTitle = 'Edit Photo',
+    CropAspectRatio? aspectRatio,
+    CropStyle cropStyle = CropStyle.rectangle,
+    CropAspectRatioPreset initAspectRatio = CropAspectRatioPreset.original,
+    List<CropAspectRatioPreset> aspectRatioPresets = const [
+      CropAspectRatioPreset.original,
+      CropAspectRatioPreset.square,
+      CropAspectRatioPreset.ratio4x3,
+      CropAspectRatioPreset.ratio16x9,
+    ],
+    bool lockAspectRatio = false,
+  }) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    try {
+      final cropped = await ImageCropper().cropImage(
+        sourcePath: imagePath,
+        compressQuality: 88,
+        aspectRatio: aspectRatio,
+        uiSettings: [
+          AndroidUiSettings(
+            toolbarTitle: cropperTitle,
+            toolbarColor: isDark ? AppColor.darkSurface : AppColor.primaryBlue,
+            toolbarWidgetColor: Colors.white,
+            activeControlsWidgetColor: AppColor.primaryBlue,
+            initAspectRatio: initAspectRatio,
+            lockAspectRatio: lockAspectRatio,
+            cropStyle: cropStyle,
+            hideBottomControls: false,
+            aspectRatioPresets: aspectRatioPresets,
+          ),
+          IOSUiSettings(
+            title: cropperTitle,
+            doneButtonTitle: 'Done',
+            cancelButtonTitle: 'Cancel',
+            cropStyle: cropStyle,
+            aspectRatioLockEnabled: lockAspectRatio,
+            resetAspectRatioEnabled: !lockAspectRatio,
+            aspectRatioPickerButtonHidden: lockAspectRatio,
+            resetButtonHidden: false,
+            rotateButtonsHidden: false,
+            rotateClockwiseButtonHidden: false,
+            aspectRatioPresets: aspectRatioPresets,
+          ),
+        ],
+      );
+
+      if (cropped != null) {
+        return XFile(cropped.path);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Profile Photo: Fixed 1:1 Square with Rotate
   static Future<XFile?> showProfilePhotoCropper(BuildContext context) {
     return show(
       context,
@@ -101,7 +135,7 @@ class ImageSourcePickerSheet extends StatelessWidget {
       sheetSubtitle: 'Choose a source to upload your profile photo',
       cropperTitle: 'Crop Profile Photo (1:1 Square)',
       aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
-      cropStyle: CropStyle.circle,
+      cropStyle: CropStyle.rectangle,
       initAspectRatio: CropAspectRatioPreset.square,
       aspectRatioPresets: const [CropAspectRatioPreset.square],
       lockAspectRatio: true,
@@ -110,6 +144,7 @@ class ImageSourcePickerSheet extends StatelessWidget {
     );
   }
 
+  /// Cover Photo: Fixed 3:1 Banner with Rotate
   static Future<XFile?> showCoverPhotoCropper(BuildContext context) {
     return show(
       context,
@@ -126,6 +161,113 @@ class ImageSourcePickerSheet extends StatelessWidget {
       lockAspectRatio: true,
       maxWidth: 1920,
       maxHeight: 1080,
+    );
+  }
+
+  /// Testimonial Photo: Fixed 1:1 Square with Rotate
+  static Future<XFile?> showTestimonialPhotoCropper(
+    BuildContext context, {
+    bool lockAspectRatio = true,
+  }) {
+    return show(
+      context,
+      sheetTitle: 'Select Testimonial Photo',
+      sheetSubtitle: 'Choose a source to upload your testimonial photo',
+      cropperTitle: 'Crop Testimonial Photo (1:1 Square)',
+      aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+      cropStyle: CropStyle.rectangle,
+      initAspectRatio: CropAspectRatioPreset.square,
+      aspectRatioPresets: const [
+        CropAspectRatioPreset.square,
+        CropAspectRatioPreset.ratio4x3,
+        CropAspectRatioPreset.original,
+      ],
+      lockAspectRatio: lockAspectRatio,
+      maxWidth: 1400,
+      maxHeight: 1400,
+    );
+  }
+
+  /// P2P Meeting Photo: 4:3 or Flexible with Rotate
+  static Future<XFile?> showMeetingPhotoCropper(
+    BuildContext context, {
+    bool lockAspectRatio = false,
+  }) {
+    return show(
+      context,
+      sheetTitle: 'Select Meeting Photo',
+      sheetSubtitle: 'Choose a photo from camera or gallery for your meeting',
+      cropperTitle: 'Crop Meeting Photo',
+      aspectRatio: lockAspectRatio
+          ? const CropAspectRatio(ratioX: 4, ratioY: 3)
+          : null,
+      cropStyle: CropStyle.rectangle,
+      initAspectRatio: CropAspectRatioPreset.ratio4x3,
+      aspectRatioPresets: const [
+        CropAspectRatioPreset.ratio4x3,
+        CropAspectRatioPreset.ratio16x9,
+        CropAspectRatioPreset.square,
+        CropAspectRatioPreset.original,
+      ],
+      lockAspectRatio: lockAspectRatio,
+      maxWidth: 1600,
+      maxHeight: 1600,
+    );
+  }
+
+  /// Business Deals & Claims Photo: Flexible (not fixed) with Rotate
+  static Future<XFile?> showBusinessDealPhotoCropper(
+    BuildContext context, {
+    String sheetTitle = 'Select Deal / Proof Photo',
+    String sheetSubtitle = 'Choose a photo from camera or gallery',
+    bool lockAspectRatio = false,
+  }) {
+    return show(
+      context,
+      sheetTitle: sheetTitle,
+      sheetSubtitle: sheetSubtitle,
+      cropperTitle: 'Edit Image',
+      aspectRatio: lockAspectRatio
+          ? const CropAspectRatio(ratioX: 16, ratioY: 9)
+          : null,
+      cropStyle: CropStyle.rectangle,
+      initAspectRatio: CropAspectRatioPreset.original,
+      aspectRatioPresets: const [
+        CropAspectRatioPreset.original,
+        CropAspectRatioPreset.square,
+        CropAspectRatioPreset.ratio4x3,
+        CropAspectRatioPreset.ratio16x9,
+      ],
+      lockAspectRatio: lockAspectRatio,
+      maxWidth: 1920,
+      maxHeight: 1920,
+    );
+  }
+
+  /// General Flexible Photo (Not fixed): Free crop with Rotate
+  static Future<XFile?> showFlexiblePhotoCropper(
+    BuildContext context, {
+    String sheetTitle = 'Select Photo',
+    String sheetSubtitle = 'Choose a source to upload your photo',
+    String cropperTitle = 'Edit Photo',
+  }) {
+    return show(
+      context,
+      sheetTitle: sheetTitle,
+      sheetSubtitle: sheetSubtitle,
+      cropperTitle: cropperTitle,
+      aspectRatio: null,
+      cropStyle: CropStyle.rectangle,
+      initAspectRatio: CropAspectRatioPreset.original,
+      aspectRatioPresets: const [
+        CropAspectRatioPreset.original,
+        CropAspectRatioPreset.square,
+        CropAspectRatioPreset.ratio4x3,
+        CropAspectRatioPreset.ratio16x9,
+      ],
+      lockAspectRatio: false,
+      maxWidth: 1920,
+      maxHeight: 1920,
     );
   }
 

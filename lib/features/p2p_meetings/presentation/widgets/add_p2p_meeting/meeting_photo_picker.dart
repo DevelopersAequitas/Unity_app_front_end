@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:unity_app/core/constants/app_colors.dart';
+import 'package:unity_app/core/utils/app_image_picker_helper.dart';
 
 class MeetingPhotoPicker extends StatelessWidget {
   final File? selectedImage;
@@ -15,11 +15,7 @@ class MeetingPhotoPicker extends StatelessWidget {
 
   Future<void> _pickImage(BuildContext context) async {
     try {
-      final picker = ImagePicker();
-      final picked = await picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-      );
+      final picked = await AppImagePickerHelper.pickMeetingPhoto(context);
       if (picked != null) {
         onImageChanged(File(picked.path));
       }

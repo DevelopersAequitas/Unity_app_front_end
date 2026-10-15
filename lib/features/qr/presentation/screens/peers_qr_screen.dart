@@ -1,13 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import '../../../../core/constants/app_environment.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/responsive_container.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../../profile/presentation/bloc/profile_bloc.dart';
-import '../widgets/liquid_glass_background.dart';
-import '../widgets/my_qr_code_view_liquid.dart';
+import '../widgets/my_qr_code_view.dart';
 import '../widgets/qr_scanner_view.dart';
 
 class PeersQrScreen extends StatefulWidget {
@@ -45,18 +39,7 @@ class _PeersQrScreenState extends State<PeersQrScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final profile = context.watch<ProfileBloc>().state.profile;
-    final authUser = context.watch<AuthBloc>().state.user;
-    final isDev = AppEnvironment.isDevAccount(
-      email: profile?.email ?? authUser?.email,
-      phone: profile?.phone ?? profile?.secondaryMobile ?? authUser?.phone,
-    );
-
-    if (!isDev) {
-      return _buildStandardQrScreen(context, isDark);
-    }
-
-    return _buildLiquidQrScreen(context, isDark);
+    return _buildStandardQrScreen(context, isDark);
   }
 
   Widget _buildStandardQrScreen(BuildContext context, bool isDark) {
@@ -161,171 +144,6 @@ class _PeersQrScreenState extends State<PeersQrScreen>
         ),
       ),
     );
-  }
-
-  Widget _buildLiquidQrScreen(BuildContext context, bool isDark) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: LiquidGlassBackground(
-        child: SafeArea(
-          bottom: false,
-          child: ResponsiveContainer(
-            child: Column(
-              children: [
-                _buildHeader(context, isDark),
-                _buildLiquidTabBar(isDark),
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: const [QrScannerView(), MyQrCodeView()],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context, bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: [
-          GlassIconButton(
-            icon: Icon(
-              Icons.arrow_back_rounded,
-              size: 20,
-              color: isDark ? Colors.white : const Color(0xFF0F172A),
-            ),
-            size: 44,
-            useOwnLayer: true,
-            onPressed: () => Navigator.pop(context),
-            settings: LiquidGlassSettings(
-              thickness: 24,
-              blur: 6,
-              refractiveIndex: 1.33,
-              bodyMode: GlassBodyMode.clear,
-              fresnelStrength: 0.65,
-              ambientStrength: 0.25,
-              specularSharpness: GlassSpecularSharpness.sharp,
-              glassColor: isDark
-                  ? const Color(0x20FFFFFF)
-                  : const Color(0x30FFFFFF),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              'Peers QR',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: isDark ? Colors.white : const Color(0xFF0F172A),
-                letterSpacing: -0.3,
-              ),
-            ),
-          ),
-          GlassIconButton(
-            icon: Icon(
-              Icons.more_horiz_rounded,
-              size: 20,
-              color: isDark ? Colors.white : const Color(0xFF0F172A),
-            ),
-            size: 44,
-            useOwnLayer: true,
-            onPressed: () {},
-            settings: LiquidGlassSettings(
-              thickness: 24,
-              blur: 6,
-              refractiveIndex: 1.33,
-              bodyMode: GlassBodyMode.clear,
-              fresnelStrength: 0.65,
-              ambientStrength: 0.25,
-              specularSharpness: GlassSpecularSharpness.sharp,
-              glassColor: isDark
-                  ? const Color(0x20FFFFFF)
-                  : const Color(0x30FFFFFF),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLiquidTabBar(bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-      child: GlassSegmentedControl(
-        segments: const [
-          GlassSegment(
-            icon: Icon(Icons.crop_free_rounded, size: 18),
-            label: 'Scan QR Code',
-          ),
-          GlassSegment(
-            icon: Icon(Icons.qr_code_2_rounded, size: 18),
-            label: 'My QR Code',
-          ),
-        ],
-        selectedIndex: _tabController.index,
-        onSegmentSelected: (index) {
-          _tabController.animateTo(index);
-          setState(() {});
-        },
-        useOwnLayer: true,
-        height: 48,
-        borderRadius: 24,
-        indicatorBorderRadius: 20,
-        backgroundColor: isDark
-            ? const Color(0x30000000)
-            : const Color(0x25FFFFFF),
-        indicatorColor: isDark
-            ? const Color(0x35FFFFFF)
-            : const Color(0x60FFFFFF),
-        selectedTextStyle: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-          color: isDark ? Colors.white : const Color(0xFF1D4ED8),
-        ),
-        unselectedTextStyle: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: isDark ? Colors.white70 : const Color(0xFF64748B),
-        ),
-        selectedIconColor: isDark ? Colors.white : const Color(0xFF1D4ED8),
-        unselectedIconColor: isDark ? Colors.white70 : const Color(0xFF64748B),
-        indicatorShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-        settings: LiquidGlassSettings(
-          thickness: 24,
-          blur: 6,
-          refractiveIndex: 1.33,
-          bodyMode: GlassBodyMode.clear,
-          fresnelStrength: 0.65,
-          ambientStrength: 0.25,
-          specularSharpness: GlassSpecularSharpness.sharp,
-          glassColor: isDark
-              ? const Color(0x18FFFFFF)
-              : const Color(0x25FFFFFF),
-        ),
-        indicatorSettings: const LiquidGlassSettings(
-          thickness: 20,
-          blur: 6,
-          refractiveIndex: 1.33,
-          bodyMode: GlassBodyMode.clear,
-          specularSharpness: GlassSpecularSharpness.sharp,
-        ),
-      ),
-    );
-
-
-
   }
 }
 

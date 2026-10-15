@@ -112,7 +112,8 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                         Stack(
                           alignment: Alignment.bottomCenter,
                           children: [
-                            SizedBox(
+                            Container(
+                              color: Colors.black,
                               width: double.infinity,
                               child: AspectRatio(
                                 aspectRatio: 4 / 5,

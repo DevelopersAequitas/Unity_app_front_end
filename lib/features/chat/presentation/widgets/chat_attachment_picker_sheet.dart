@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/app_image_picker_helper.dart';
 
 class ChatAttachmentPickerSheet extends StatelessWidget {
   const ChatAttachmentPickerSheet({super.key});
@@ -92,25 +92,16 @@ class ChatAttachmentPickerSheet extends StatelessWidget {
 
   Future<void> _pickImage(BuildContext context, ImageSource source) async {
     try {
-      final isDark = Theme.of(context).brightness == Brightness.dark;
       final picker = ImagePicker();
       final picked = await picker.pickImage(source: source, imageQuality: 88);
       if (picked == null) return;
+      if (!context.mounted) return;
 
-      final cropped = await ImageCropper().cropImage(
-        sourcePath: picked.path,
-        uiSettings: [
-          AndroidUiSettings(
-            toolbarTitle: 'Edit Photo',
-            toolbarColor: isDark ? const Color(0xFF1E293B) : const Color(0xFF2563EB),
-            toolbarWidgetColor: Colors.white,
-            initAspectRatio: CropAspectRatioPreset.original,
-            lockAspectRatio: false,
-          ),
-          IOSUiSettings(
-            title: 'Edit Photo',
-          ),
-        ],
+      final cropped = await AppImagePickerHelper.cropExistingImage(
+        context,
+        imagePath: picked.path,
+        cropperTitle: 'Edit Photo',
+        lockAspectRatio: false,
       );
 
       final finalPath = cropped?.path ?? picked.path;

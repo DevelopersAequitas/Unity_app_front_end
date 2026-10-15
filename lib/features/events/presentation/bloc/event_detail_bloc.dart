@@ -45,21 +45,34 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
     EventRegistrationEntity reg,
     Emitter<EventDetailState> emit,
   ) {
-    final isPaid = reg.paymentRequired &&
-        (reg.razorpayPayload != null || reg.paymentUrl != null);
     final isPending = reg.isPendingApproval;
+    final isPaymentReq = reg.paymentRequired ||
+        reg.isPendingPayment ||
+        reg.status == 'pending_payment' ||
+        (reg.razorpayPayload != null || reg.paymentUrl != null);
+
+    final EventDetailStatus status;
+    final String successMessage;
+
+    if (isPending) {
+      status = EventDetailStatus.success;
+      successMessage = reg.eventTitle ??
+          'Registration request submitted for admin approval.';
+    } else if (isPaymentReq && !reg.isConfirmed) {
+      status = EventDetailStatus.paymentRequired;
+      successMessage = 'Please complete payment to confirm your seat.';
+    } else if (reg.isConfirmed) {
+      status = EventDetailStatus.registered;
+      successMessage = 'Registration confirmed!';
+    } else {
+      status = EventDetailStatus.success;
+      successMessage = reg.eventTitle ?? 'Request submitted.';
+    }
+
     emit(state.copyWith(
-      status: isPaid
-          ? EventDetailStatus.paymentRequired
-          : (isPending
-              ? EventDetailStatus.success
-              : EventDetailStatus.registered),
+      status: status,
       registration: reg,
-      successMessage: isPaid
-          ? 'Please complete payment'
-          : (isPending
-              ? (reg.eventTitle ?? 'Registration request submitted.')
-              : 'Registration confirmed!'),
+      successMessage: successMessage,
     ));
   }
 
@@ -82,10 +95,38 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
         eventId: event.eventId,
         occurrenceId: event.occurrenceId,
       );
+      final userReg = detail.userRegistration;
+      final freshReg = userReg != null &&
+              userReg.registrationId != null &&
+              userReg.registrationId!.trim().isNotEmpty
+          ? EventRegistrationEntity(
+              registrationId: userReg.registrationId!,
+              eventId: detail.eventId,
+              occurrenceId: detail.occurrenceId,
+              status: userReg.status ??
+                  (userReg.isRegistered ? 'confirmed' : ''),
+              paymentStatus: userReg.paymentStatus,
+              paymentRequired: userReg.paymentStatus == 'pending' ||
+                  userReg.status == 'pending_payment' ||
+                  (detail.isPaid &&
+                      userReg.paymentStatus != 'paid' &&
+                      userReg.paymentStatus != 'success'),
+              qrToken: userReg.qrToken,
+              qrCodeUrl: userReg.qrCodeUrl,
+              paymentUrl: userReg.checkoutUrl,
+              checkoutUrl: userReg.checkoutUrl,
+              attendeeName: userReg.attendeeName,
+              ticketPrice: detail.ticketPrice,
+              location: detail.location,
+              eventTitle: detail.title,
+            )
+          : null;
+
       emit(state.copyWith(
         status: EventDetailStatus.success,
         event: detail,
-        clearRegistration: isDiff,
+        registration: freshReg,
+        clearRegistration: freshReg == null,
       ));
     } catch (e) {
       emit(state.copyWith(

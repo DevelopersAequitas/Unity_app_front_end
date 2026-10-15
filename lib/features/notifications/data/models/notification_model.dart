@@ -113,14 +113,21 @@ class NotificationModel {
       message: (json['message'] ?? rawBody).toString(),
       channel: (json['channel'] ?? '').toString(),
       priority: (json['priority'] ?? 'normal').toString(),
-      screen: json['screen'] as String? ?? meta?['screen'] as String?,
+      screen: json['screen'] as String? ??
+          meta?['screen'] as String? ??
+          meta?['navigation_screen'] as String? ??
+          json['navigation_screen'] as String?,
       tapDestination: json['tap_destination'] as String? ??
           meta?['tap_destination'] as String? ??
+          meta?['navigation_screen'] as String? ??
+          json['navigation_screen'] as String? ??
           json['destination'] as String?,
       referenceType: json['reference_type'] as String? ??
           meta?['reference_type'] as String?,
       referenceId: json['reference_id']?.toString() ??
           meta?['reference_id']?.toString() ??
+          meta?['event_id']?.toString() ??
+          meta?['circle_id']?.toString() ??
           meta?['user_id']?.toString() ??
           meta?['post_id']?.toString(),
       avatarUrl: avatar,

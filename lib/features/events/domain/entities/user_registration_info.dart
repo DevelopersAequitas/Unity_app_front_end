@@ -68,11 +68,23 @@ class UserRegistrationInfo extends Equatable {
         ? 'pending_payment'
         : rawStatus;
 
-    final isConfirmed = !isPaymentPending &&
-        (json['is_registered'] == true ||
-            status == 'registered' ||
+    final isPendingApproval = status == 'pending' ||
+        status == 'requested' ||
+        status == 'pending_approval' ||
+        status == 'pending_request';
+
+    final regId = (json['registration_id'] ?? json['request_id'] ?? json['id'])?.toString().trim();
+    final hasId = regId != null && regId.isNotEmpty;
+
+    final isConfirmed = hasId &&
+        !isPaymentPending &&
+        !isPendingApproval &&
+        status != 'rejected' &&
+        status != 'cancelled' &&
+        (status == 'registered' ||
             status == 'attended' ||
             status == 'confirmed' ||
+            status == 'checked_in' ||
             paymentStatus == 'paid');
 
     Map<String, dynamic>? eventMap;
@@ -93,7 +105,7 @@ class UserRegistrationInfo extends Equatable {
 
     return UserRegistrationInfo(
       isRegistered: isConfirmed,
-      registrationId: (json['registration_id'] ?? json['request_id'] ?? json['id'])?.toString(),
+      registrationId: hasId ? regId : null,
       status: status,
       checkinStatus: json['checkin_status']?.toString(),
       paymentStatus: paymentStatus,

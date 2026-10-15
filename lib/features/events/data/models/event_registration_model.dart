@@ -46,7 +46,13 @@ class EventRegistrationModel extends EventRegistrationEntity {
       occurrenceMap = json['occurrence'] as Map<String, dynamic>;
     }
 
-    final registrationId = (json['registration_id'] ?? json['id'] ?? '').toString();
+    final registrationId = (json['registration_id'] ??
+            json['request_id'] ??
+            json['event_request_id'] ??
+            json['attendance_request_id'] ??
+            json['id'] ??
+            '')
+        .toString();
     final eventId = (json['event_id'] ??
             json['eventId'] ??
             eventMap?['id'] ??

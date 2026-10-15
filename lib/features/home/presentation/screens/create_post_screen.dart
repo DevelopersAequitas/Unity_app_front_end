@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../../core/theme/app_color.dart';
@@ -42,6 +43,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   File? _selectedMediaFile;
   String _selectedMediaType = 'image';
+  int _imageRotationQuarterTurns = 0;
   VideoPlayerController? _videoPlayerController;
   Duration? _videoDuration;
 
@@ -182,34 +184,63 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       final picked = await picker.pickImage(
         source: source,
         imageQuality: 85,
-        maxWidth: 1920,
-        maxHeight: 1920,
+        maxWidth: 2400,
+        maxHeight: 2400,
       );
       if (picked == null) return;
 
-      final cropped = await ImageCropper().cropImage(
-        sourcePath: picked.path,
-        uiSettings: [
-          AndroidUiSettings(
-            toolbarTitle: 'Crop Image',
-            toolbarColor: AppColor.primaryBlue,
-            toolbarWidgetColor: Colors.white,
-            initAspectRatio: CropAspectRatioPreset.original,
-            lockAspectRatio: false,
-          ),
-          IOSUiSettings(title: 'Crop Image'),
-        ],
-      );
-
-      if (cropped != null && mounted) {
+      if (mounted) {
         _cleanupVideoController();
         setState(() {
-          _selectedMediaFile = File(cropped.path);
+          _selectedMediaFile = File(picked.path);
           _selectedMediaType = 'image';
+          _imageRotationQuarterTurns = 0;
         });
       }
     } catch (e) {
       if (mounted) AppSnackBar.showError(context, 'Failed to select image: $e');
+    }
+  }
+
+  void _rotateSelectedImage() {
+    if (_selectedMediaFile == null || _selectedMediaType != 'image') return;
+    setState(() {
+      _imageRotationQuarterTurns = (_imageRotationQuarterTurns + 1) % 4;
+    });
+  }
+
+  Future<File> _rotateImageFile(File file, int quarterTurns) async {
+    final turns = quarterTurns % 4;
+    if (turns == 0) return file;
+    try {
+      final bytes = await file.readAsBytes();
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final image = frame.image;
+
+      final isSwapped = turns == 1 || turns == 3;
+      final newWidth = isSwapped ? image.height : image.width;
+      final newHeight = isSwapped ? image.width : image.height;
+
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+
+      canvas.translate(newWidth / 2.0, newHeight / 2.0);
+      canvas.rotate((turns * 90) * 3.141592653589793 / 180.0);
+      canvas.drawImage(image, Offset(-image.width / 2.0, -image.height / 2.0), Paint());
+
+      final picture = recorder.endRecording();
+      final rotatedImage = await picture.toImage(newWidth, newHeight);
+      final byteData = await rotatedImage.toByteData(format: ui.ImageByteFormat.png);
+
+      if (byteData == null) return file;
+      final tempDir = await getTemporaryDirectory();
+      final rotatedFile = File('${tempDir.path}/rotated_${DateTime.now().millisecondsSinceEpoch}.png');
+      await rotatedFile.writeAsBytes(byteData.buffer.asUint8List());
+      return rotatedFile;
+    } catch (e) {
+      debugPrint('Failed to rotate image file: $e');
+      return file;
     }
   }
 
@@ -288,7 +319,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   void _removeSelectedMedia() {
     _cleanupVideoController();
-    setState(() => _selectedMediaFile = null);
+    setState(() {
+      _selectedMediaFile = null;
+      _imageRotationQuarterTurns = 0;
+    });
   }
 
   Future<void> _handleSubmit() async {
@@ -363,8 +397,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       final List<Map<String, String>> mediaList = [];
 
       if (hasMedia) {
+        File fileToUpload = _selectedMediaFile!;
+        if (_selectedMediaType == 'image' && _imageRotationQuarterTurns != 0) {
+          if (mounted) setState(() => _statusText = 'Preparing image...');
+          fileToUpload = await _rotateImageFile(fileToUpload, _imageRotationQuarterTurns);
+        }
         final fileId = await createPostUseCase.uploadFile(
-          _selectedMediaFile!,
+          fileToUpload,
           onProgress: (progress) {
             if (mounted) {
               setState(() {
@@ -679,6 +718,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           videoDuration: _videoDuration,
                           isSubmitting: _isSubmitting,
                           isDark: isDark,
+                          rotationQuarterTurns: _imageRotationQuarterTurns,
+                          onRotate: _rotateSelectedImage,
                           onRemove: _removeSelectedMedia,
                           onToggleVideoPlayback: () {
                             if (_videoPlayerController != null) {

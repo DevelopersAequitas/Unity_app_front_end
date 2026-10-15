@@ -31,7 +31,7 @@ class _PeersInviteHeaderCardState extends State<PeersInviteHeaderCard> {
 
   Future<void> _loadConfig() async {
     try {
-      final config = await DummyReferralCampaignService.fetchConfig();
+      final config = await ReferralCampaignService.fetchConfig();
       if (mounted) {
         setState(() => _showSendInviteButton = config.showSendInviteButton);
       }

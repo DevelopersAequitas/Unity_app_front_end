@@ -163,12 +163,19 @@ class EventCardItem extends StatelessWidget {
                       spacing: 4,
                       runSpacing: 2,
                       children: [
-                        if (event.userRegistration?.isRegistered == true ||
-                            event.userRegistration?.status == 'registered' ||
-                            event.userRegistration?.status == 'confirmed')
+                        if (event.userRegistration?.isRegistered == true &&
+                            event.userRegistration?.status != 'pending' &&
+                            event.userRegistration?.status != 'requested' &&
+                            event.userRegistration?.status != 'pending_approval' &&
+                            event.userRegistration?.status != 'pending_payment')
                           _buildChip(
                             'REGISTERED',
                             const Color(0xFF059669),
+                          )
+                        else if (event.userRegistration?.status == 'pending_payment')
+                          _buildChip(
+                            'PAYMENT PENDING',
+                            const Color(0xFF2563EB),
                           )
                         else if (event.userRegistration?.status == 'requested' ||
                             event.userRegistration?.status == 'pending' ||

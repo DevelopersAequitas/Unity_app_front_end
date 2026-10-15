@@ -1,8 +1,9 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+
+import '../../../../core/utils/app_image_picker_helper.dart';
 
 class PostAskAttachmentPicker extends StatelessWidget {
   final File? selectedImage;
@@ -16,44 +17,17 @@ class PostAskAttachmentPicker extends StatelessWidget {
     this.isUploading = false,
   });
 
-  Future<void> _pick(BuildContext context, ImageSource source) async {
-    Navigator.pop(context);
+  Future<void> _pickAttachment(BuildContext context) async {
     try {
-      final picker = ImagePicker();
-      final picked = await picker.pickImage(source: source, imageQuality: 85);
+      final picked = await AppImagePickerHelper.pickBusinessDealPhoto(
+        context,
+        sheetTitle: 'Select Ask Attachment',
+        sheetSubtitle: 'Choose a photo from camera or gallery',
+      );
       if (picked != null) {
-        final file = File(picked.path);
-        onImageSelected(file);
+        onImageSelected(File(picked.path));
       }
     } catch (_) {}
-  }
-
-  void _showPickerModal(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: isDark ? AppColor.darkSurface : AppColor.lightSurface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined, color: AppColor.primaryBlue),
-              title: Text('Choose from Gallery', style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w400)),
-              onTap: () => _pick(ctx, ImageSource.gallery),
-            ),
-            ListTile(
-              leading: const Icon(Icons.camera_alt_outlined, color: AppColor.primaryBlue),
-              title: Text('Take a Photo', style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w400)),
-              onTap: () => _pick(ctx, ImageSource.camera),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   @override
@@ -101,7 +75,7 @@ class PostAskAttachmentPicker extends StatelessWidget {
     }
 
     return InkWell(
-      onTap: isUploading ? null : () => _showPickerModal(context),
+      onTap: isUploading ? null : () => _pickAttachment(context),
       borderRadius: BorderRadius.circular(10),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

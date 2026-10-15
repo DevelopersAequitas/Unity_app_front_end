@@ -63,7 +63,7 @@ class ShorebirdUpdateBanner extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   isRestart
-                      ? 'Restart app to activate latest changes.'
+                      ? 'Restart app (or close & reopen) to apply changes.'
                       : 'Fetching latest patch in background.',
                   style: const TextStyle(
                     color: AppColor.darkTextSecondary,

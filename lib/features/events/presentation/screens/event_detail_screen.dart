@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/events/domain/entities/event_registration_entity.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/services/razorpay_service.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
@@ -17,6 +18,7 @@ import '../../../circles/presentation/bloc/circles_event.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_event.dart';
 import '../../domain/entities/event_entity.dart';
+import '../../domain/repositories/events_repository.dart';
 import '../bloc/event_detail_bloc.dart';
 import '../bloc/event_detail_event.dart';
 import '../bloc/event_detail_state.dart';
@@ -46,10 +48,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<EventDetailBloc>().add(LoadEventDetailEvent(
-          eventId: widget.event.eventId,
-          occurrenceId: widget.event.occurrenceId,
-        ));
+    context.read<EventDetailBloc>().add(
+      LoadEventDetailEvent(
+        eventId: widget.event.eventId,
+        occurrenceId: widget.event.occurrenceId,
+      ),
+    );
 
     final profileState = context.read<ProfileBloc>().state;
     if (profileState.profile == null) {
@@ -71,22 +75,18 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       final state = bloc.state;
       if (state.isRegistering) return;
 
-      final regId = state.registration?.registrationId ?? widget.event.userRegistration?.registrationId;
-      final regStatus = state.registration?.status ?? state.event?.userRegistration?.status ?? widget.event.userRegistration?.status;
-
-      if (regId != null && regId.isNotEmpty && (regStatus == 'pending_payment' || state.status == EventDetailStatus.paymentRequired)) {
-        bloc.add(PollPaymentStatusEvent(regId));
-      }
-
-      final currentOccId = (state.event?.occurrenceId.trim().isNotEmpty ?? false) &&
-              state.event!.occurrenceId.trim() != widget.event.eventId
-          ? state.event!.occurrenceId.trim()
-          : widget.event.occurrenceId;
-      bloc.add(LoadEventDetailEvent(
-        eventId: state.event?.eventId ?? widget.event.eventId,
-        occurrenceId: currentOccId,
-        isRefresh: true,
-      ));
+      final currentOccId =
+          (state.event?.occurrenceId.trim().isNotEmpty ?? false) &&
+                  state.event!.occurrenceId.trim() != widget.event.eventId
+              ? state.event!.occurrenceId.trim()
+              : widget.event.occurrenceId;
+      bloc.add(
+        LoadEventDetailEvent(
+          eventId: state.event?.eventId ?? widget.event.eventId,
+          occurrenceId: currentOccId,
+          isRefresh: true,
+        ),
+      );
     });
   }
 
@@ -98,14 +98,19 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   Future<void> _loadCircleCategories([String? circleIdOverride]) async {
-    final cId = circleIdOverride ??
+    final cId =
+        circleIdOverride ??
         widget.event.circleId ??
-        (widget.event.circleIds.isNotEmpty ? widget.event.circleIds.first : null) ??
+        (widget.event.circleIds.isNotEmpty
+            ? widget.event.circleIds.first
+            : null) ??
         widget.event.circle?.id;
     if (cId == null || cId.isEmpty) return;
     try {
       final useCase = context.read<GetCircleOpenCategoriesUseCase>();
-      final open = await useCase(cId).catchError((_) => <CircleOpenCategoryEntity>[]);
+      final open = await useCase(
+        cId,
+      ).catchError((_) => <CircleOpenCategoryEntity>[]);
       final flat = <FlatOpenCategoryItem>[];
 
       void extractLeafs(
@@ -116,12 +121,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         for (final node in nodes) {
           if (node.children.isEmpty) {
             if (!node.isClosed) {
-              flat.add(FlatOpenCategoryItem(
-                id: node.id,
-                name: node.name,
-                sectorName: sector ?? node.name,
-                subcategoryName: subcategory,
-              ));
+              flat.add(
+                FlatOpenCategoryItem(
+                  id: node.id,
+                  name: node.name,
+                  sectorName: sector ?? node.name,
+                  subcategoryName: subcategory,
+                ),
+              );
             }
           } else {
             extractLeafs(
@@ -153,39 +160,69 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         if (state.successMessage != null) {
           AppSnackBar.showSuccess(context, state.successMessage!);
         }
-        if (state.status == EventDetailStatus.paymentRequired && state.registration != null) {
+        if (state.status == EventDetailStatus.paymentRequired &&
+            state.registration != null) {
           _handlePayment(state, widget.event);
         }
         if (state.event != null && _circleCategories.isEmpty) {
           final event = state.event!;
           final eventCircleIds = <String>{
-            if (event.circle?.id != null && event.circle!.id.isNotEmpty) event.circle!.id.trim(),
-            if (event.circleId != null && event.circleId!.isNotEmpty) event.circleId!.trim(),
-            ...event.circleIds.map((id) => id.trim()).where((id) => id.isNotEmpty),
-            ...event.circles.map((c) => c.id.trim()).where((id) => id.isNotEmpty),
+            if (event.circle?.id != null && event.circle!.id.isNotEmpty)
+              event.circle!.id.trim(),
+            if (event.circleId != null && event.circleId!.isNotEmpty)
+              event.circleId!.trim(),
+            ...event.circleIds
+                .map((id) => id.trim())
+                .where((id) => id.isNotEmpty),
+            ...event.circles
+                .map((c) => c.id.trim())
+                .where((id) => id.isNotEmpty),
           };
           final userCircleIds = <String>{
-            if (profile?.activeCircleId != null && profile!.activeCircleId!.isNotEmpty)
+            if (profile?.activeCircleId != null &&
+                profile!.activeCircleId!.isNotEmpty)
               profile.activeCircleId!.trim(),
-            if (profile?.activeCircle?.id != null && profile!.activeCircle!.id.isNotEmpty)
+            if (profile?.activeCircle?.id != null &&
+                profile!.activeCircle!.id.isNotEmpty)
               profile.activeCircle!.id.trim(),
-            ...userCircleMemberships.map((m) => m.circleId.trim()).where((id) => id.isNotEmpty),
-            ...profile?.categories.map((c) => c.circleId.trim()).where((id) => id.isNotEmpty) ?? [],
+            ...userCircleMemberships
+                .map((m) => m.circleId.trim())
+                .where((id) => id.isNotEmpty),
+            ...profile?.categories
+                    .map((c) => c.circleId.trim())
+                    .where((id) => id.isNotEmpty) ??
+                [],
             ...myCircles.map((c) => c.id.trim()).where((id) => id.isNotEmpty),
           };
           final userCircleNames = <String>{
-            if (profile?.activeCircle?.name != null) profile!.activeCircle!.name.toLowerCase().trim(),
-            ...userCircleMemberships.map((m) => m.circleName.toLowerCase().trim()).where((n) => n.isNotEmpty),
-            ...userCircleMemberships.map((m) => (m.circleSlug ?? '').toLowerCase().trim()).where((s) => s.isNotEmpty),
-            ...myCircles.map((c) => c.name.toLowerCase().trim()).where((n) => n.isNotEmpty),
-            ...myCircles.map((c) => (c.slug ?? '').toLowerCase().trim()).where((s) => s.isNotEmpty),
+            if (profile?.activeCircle?.name != null)
+              profile!.activeCircle!.name.toLowerCase().trim(),
+            ...userCircleMemberships
+                .map((m) => m.circleName.toLowerCase().trim())
+                .where((n) => n.isNotEmpty),
+            ...userCircleMemberships
+                .map((m) => (m.circleSlug ?? '').toLowerCase().trim())
+                .where((s) => s.isNotEmpty),
+            ...myCircles
+                .map((c) => c.name.toLowerCase().trim())
+                .where((n) => n.isNotEmpty),
+            ...myCircles
+                .map((c) => (c.slug ?? '').toLowerCase().trim())
+                .where((s) => s.isNotEmpty),
           };
-          final eventCircleName = (event.circle?.name ?? '').toLowerCase().trim();
-          final eventCircleSlug = (event.circle?.slug ?? '').toLowerCase().trim();
+          final eventCircleName = (event.circle?.name ?? '')
+              .toLowerCase()
+              .trim();
+          final eventCircleSlug = (event.circle?.slug ?? '')
+              .toLowerCase()
+              .trim();
 
-          final isSame = eventCircleIds.any((id) => userCircleIds.contains(id)) ||
-              (eventCircleName.isNotEmpty && userCircleNames.contains(eventCircleName)) ||
-              (eventCircleSlug.isNotEmpty && userCircleNames.contains(eventCircleSlug));
+          final isSame =
+              eventCircleIds.any((id) => userCircleIds.contains(id)) ||
+              (eventCircleName.isNotEmpty &&
+                  userCircleNames.contains(eventCircleName)) ||
+              (eventCircleSlug.isNotEmpty &&
+                  userCircleNames.contains(eventCircleSlug));
 
           if (!isSame && eventCircleIds.isNotEmpty) {
             _loadCircleCategories(eventCircleIds.first);
@@ -195,71 +232,125 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       builder: (context, state) {
         // Merge image URL and details to avoid losing image from list state
         final currentEvent = state.event != null
-            ? ((state.event!.imageUrl == null || state.event!.imageUrl!.isEmpty) && widget.event.imageUrl != null
-                ? state.event!.copyWith(imageUrl: widget.event.imageUrl)
-                : state.event!)
+            ? ((state.event!.imageUrl == null ||
+                          state.event!.imageUrl!.isEmpty) &&
+                      widget.event.imageUrl != null
+                  ? state.event!.copyWith(imageUrl: widget.event.imageUrl)
+                  : state.event!)
             : widget.event;
 
         final userJoinedCircleIds = <String>{
-          if (profile?.activeCircleId != null && profile!.activeCircleId!.isNotEmpty)
+          if (profile?.activeCircleId != null &&
+              profile!.activeCircleId!.isNotEmpty)
             profile.activeCircleId!.trim(),
-          if (profile?.activeCircle?.id != null && profile!.activeCircle!.id.isNotEmpty)
+          if (profile?.activeCircle?.id != null &&
+              profile!.activeCircle!.id.isNotEmpty)
             profile.activeCircle!.id.trim(),
-          ...userCircleMemberships.map((m) => m.circleId.trim()).where((id) => id.isNotEmpty),
-          ...profile?.categories.map((c) => c.circleId.trim()).where((id) => id.isNotEmpty) ?? [],
+          ...userCircleMemberships
+              .map((m) => m.circleId.trim())
+              .where((id) => id.isNotEmpty),
+          ...profile?.categories
+                  .map((c) => c.circleId.trim())
+                  .where((id) => id.isNotEmpty) ??
+              [],
           ...myCircles.map((c) => c.id.trim()).where((id) => id.isNotEmpty),
         };
 
         final eventCircleIds = <String>{
-          if (currentEvent.circle?.id != null && currentEvent.circle!.id.isNotEmpty)
+          if (currentEvent.circle?.id != null &&
+              currentEvent.circle!.id.isNotEmpty)
             currentEvent.circle!.id.trim(),
-          if (currentEvent.circleId != null && currentEvent.circleId!.isNotEmpty)
+          if (currentEvent.circleId != null &&
+              currentEvent.circleId!.isNotEmpty)
             currentEvent.circleId!.trim(),
-          ...currentEvent.circleIds.map((id) => id.trim()).where((id) => id.isNotEmpty),
-          ...currentEvent.circles.map((c) => c.id.trim()).where((id) => id.isNotEmpty),
+          ...currentEvent.circleIds
+              .map((id) => id.trim())
+              .where((id) => id.isNotEmpty),
+          ...currentEvent.circles
+              .map((c) => c.id.trim())
+              .where((id) => id.isNotEmpty),
         };
 
         final userJoinedCircleNames = <String>{
-          if (profile?.activeCircle?.name != null) profile!.activeCircle!.name.toLowerCase().trim(),
-          ...userCircleMemberships.map((m) => m.circleName.toLowerCase().trim()).where((n) => n.isNotEmpty),
-          ...userCircleMemberships.map((m) => (m.circleSlug ?? '').toLowerCase().trim()).where((s) => s.isNotEmpty),
-          ...myCircles.map((c) => c.name.toLowerCase().trim()).where((n) => n.isNotEmpty),
-          ...myCircles.map((c) => (c.slug ?? '').toLowerCase().trim()).where((s) => s.isNotEmpty),
+          if (profile?.activeCircle?.name != null)
+            profile!.activeCircle!.name.toLowerCase().trim(),
+          ...userCircleMemberships
+              .map((m) => m.circleName.toLowerCase().trim())
+              .where((n) => n.isNotEmpty),
+          ...userCircleMemberships
+              .map((m) => (m.circleSlug ?? '').toLowerCase().trim())
+              .where((s) => s.isNotEmpty),
+          ...myCircles
+              .map((c) => c.name.toLowerCase().trim())
+              .where((n) => n.isNotEmpty),
+          ...myCircles
+              .map((c) => (c.slug ?? '').toLowerCase().trim())
+              .where((s) => s.isNotEmpty),
         };
 
-        final eventCircleName = (currentEvent.circle?.name ?? '').toLowerCase().trim();
-        final eventCircleSlug = (currentEvent.circle?.slug ?? '').toLowerCase().trim();
+        final eventCircleName = (currentEvent.circle?.name ?? '')
+            .toLowerCase()
+            .trim();
+        final eventCircleSlug = (currentEvent.circle?.slug ?? '')
+            .toLowerCase()
+            .trim();
 
-        final isSameCircleByName = (eventCircleName.isNotEmpty && userJoinedCircleNames.contains(eventCircleName)) ||
-            (eventCircleSlug.isNotEmpty && userJoinedCircleNames.contains(eventCircleSlug));
+        final isSameCircleByName =
+            (eventCircleName.isNotEmpty &&
+                userJoinedCircleNames.contains(eventCircleName)) ||
+            (eventCircleSlug.isNotEmpty &&
+                userJoinedCircleNames.contains(eventCircleSlug));
 
-        final isGlobalEvent = currentEvent.eventType.toLowerCase().contains('global') ||
+        final isGlobalEvent =
+            currentEvent.eventType.toLowerCase().contains('global') ||
             currentEvent.eventCategory.toLowerCase().contains('global');
 
-        final isInEventCircle = isGlobalEvent ||
+        final isInEventCircle =
+            isGlobalEvent ||
             eventCircleIds.any((id) => userJoinedCircleIds.contains(id)) ||
             isSameCircleByName;
 
-        final matchingRegistration = state.registration ??
-            (currentEvent.userRegistration != null
+        final userReg = currentEvent.userRegistration;
+        final isPaidEvent = currentEvent.isPaidEvent;
+        final isPaidFlag =
+            userReg?.paymentStatus?.toLowerCase() == 'paid' ||
+            userReg?.paymentStatus?.toLowerCase() == 'success';
+
+        final hasValidUserReg =
+            userReg != null &&
+            userReg.registrationId != null &&
+            userReg.registrationId!.trim().isNotEmpty &&
+            (userReg.status != null && userReg.status!.trim().isNotEmpty ||
+                userReg.isRegistered);
+
+        final matchingRegistration =
+            state.registration ??
+            (hasValidUserReg
                 ? EventRegistrationEntity(
-                    registrationId: currentEvent.userRegistration!.registrationId ?? '',
+                    registrationId: userReg.registrationId!,
                     eventId: currentEvent.eventId,
                     occurrenceId: currentEvent.occurrenceId,
-                    status: currentEvent.userRegistration!.status ?? 'confirmed',
-                    paymentStatus: currentEvent.userRegistration!.paymentStatus,
-                    paymentRequired: currentEvent.userRegistration!.paymentStatus == 'pending' ||
-                        currentEvent.userRegistration!.status == 'pending_payment',
-                    qrToken: currentEvent.userRegistration!.qrToken,
-                    qrCodeUrl: currentEvent.userRegistration!.qrCodeUrl,
-                    paymentUrl: currentEvent.userRegistration!.checkoutUrl,
-                    checkoutUrl: currentEvent.userRegistration!.checkoutUrl,
-                    attendeeName: currentEvent.userRegistration!.attendeeName,
+                    status:
+                        userReg.status ??
+                        (userReg.isRegistered ? 'confirmed' : ''),
+                    paymentStatus: userReg.paymentStatus,
+                    paymentRequired:
+                        userReg.paymentStatus == 'pending' ||
+                        userReg.status == 'pending_payment' ||
+                        (isPaidEvent && !isPaidFlag),
+                    qrToken: userReg.qrToken,
+                    qrCodeUrl: userReg.qrCodeUrl,
+                    paymentUrl: userReg.checkoutUrl,
+                    checkoutUrl: userReg.checkoutUrl,
+                    attendeeName: userReg.attendeeName,
                     ticketPrice: currentEvent.ticketPrice,
                     location: currentEvent.location,
                     eventTitle: currentEvent.title,
                   )
                 : null);
+
+        final hasAnyJoinedCircle =
+            userJoinedCircleIds.isNotEmpty || userJoinedCircleNames.isNotEmpty;
 
         return AppGradientBackground(
           child: Scaffold(
@@ -285,15 +376,22 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               registration: matchingRegistration,
               isPro: isPro,
               isInEventCircle: isInEventCircle,
+              hasAnyJoinedCircle: hasAnyJoinedCircle,
               isRegistering: state.isRegistering,
               onAttend: () => _handleAttend(currentEvent),
               onRequestToAttend: () => _showRequestModal(
                 currentEvent,
                 isInEventCircle: isInEventCircle,
+                hasAnyJoinedCircle: hasAnyJoinedCircle,
               ),
-              onUpgradeToPro: () => Navigator.pushNamed(context, AppRoutes.membershipPaywall),
+              onUpgradeToPro: () =>
+                  Navigator.pushNamed(context, AppRoutes.membershipPaywall),
               onProceedToPay: () => _handlePayment(state, currentEvent),
-              onViewQr: () => _navigateToQr(state, currentEvent),
+              onViewQr: () => _navigateToQr(
+                state,
+                currentEvent,
+                isInEventCircle: isInEventCircle,
+              ),
             ),
             body: SingleChildScrollView(
               padding: const EdgeInsets.only(bottom: 24),
@@ -311,9 +409,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       children: [
                         EventDetailInfoSection(event: currentEvent),
                         const SizedBox(height: 16),
-                        EventDetailOrganizedBy(
-                          event: currentEvent,
-                        ),
+                        EventDetailOrganizedBy(event: currentEvent),
                       ],
                     ),
                   ),
@@ -326,21 +422,74 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 
-  void _handleAttend(EventEntity event) {
-    final occId = (event.occurrenceId.trim().isNotEmpty && event.occurrenceId.trim() != event.eventId)
-        ? event.occurrenceId.trim()
-        : (context.read<EventDetailBloc>().state.event?.occurrenceId.trim() ?? '');
-    context.read<EventDetailBloc>().add(AttendEventEvent(
+  Future<void> _handleAttend(EventEntity event) async {
+    if (event.actionButton?.isAttending == true) {
+      try {
+        final repo = context.read<EventsRepository>();
+        final ticket = await repo.attendEvent(event.eventId);
+        if (!mounted) return;
+        AppSnackBar.showSuccess(context, 'Attendance confirmed!');
+        context.read<EventDetailBloc>().add(
+          LoadEventDetailEvent(
+            eventId: event.eventId,
+            occurrenceId: event.occurrenceId,
+            isRefresh: true,
+          ),
+        );
+        final ticketReg = EventRegistrationEntity(
+          registrationId: ticket.ticketId,
           eventId: event.eventId,
-          occurrenceId: occId,
-        ));
+          occurrenceId: event.occurrenceId,
+          status: 'CONFIRMED',
+          qrCodeUrl: ticket.qrImageUrl,
+          qrToken: ticket.qrCodeData,
+          eventTitle: event.title,
+          location: event.location,
+          startAt: event.startAt,
+          endAt: event.endAt,
+        );
+        Navigator.pushNamed(
+          context,
+          AppRoutes.eventQrTicket,
+          arguments: ticketReg,
+        );
+      } catch (e) {
+        if (!mounted) return;
+        AppSnackBar.showError(
+          context,
+          e.toString().replaceFirst('Exception: ', ''),
+        );
+      }
+      return;
+    }
+
+    final occId =
+        (event.occurrenceId.trim().isNotEmpty &&
+            event.occurrenceId.trim() != event.eventId)
+        ? event.occurrenceId.trim()
+        : (context.read<EventDetailBloc>().state.event?.occurrenceId.trim() ??
+              '');
+    context.read<EventDetailBloc>().add(
+      AttendEventEvent(eventId: event.eventId, occurrenceId: occId),
+    );
   }
 
-  void _showRequestModal(EventEntity event, {required bool isInEventCircle}) {
-    final cId = event.circleId ??
+  void _showRequestModal(
+    EventEntity event, {
+    required bool isInEventCircle,
+    required bool hasAnyJoinedCircle,
+  }) {
+    final cId =
+        event.circleId ??
         (event.circleIds.isNotEmpty ? event.circleIds.first : null) ??
         event.circle?.id;
-    if (!isInEventCircle && _circleCategories.isEmpty && cId != null && cId.isNotEmpty) {
+    final isVisitorWithoutCircle = (!isInEventCircle && !hasAnyJoinedCircle) ||
+        (event.userContext?.isGuest == true && !isInEventCircle);
+
+    if (!isInEventCircle &&
+        _circleCategories.isEmpty &&
+        cId != null &&
+        cId.isNotEmpty) {
       _loadCircleCategories(cId);
     }
 
@@ -352,10 +501,23 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         builder: (ctx, setModalState) {
           return EventRequestBottomSheet(
             isVisitor: !isInEventCircle,
+            isDirectPayment: isVisitorWithoutCircle && event.isPaidEvent,
+            initialReferralCode: DeepLinkService.instance.queuedReferralCode,
+            title: isVisitorWithoutCircle
+                ? (event.isPaidEvent ? 'Register & Pay' : 'Register as Visitor')
+                : 'Request to Attend Event',
+            subtitle: isVisitorWithoutCircle
+                ? 'Select your business category and reason to proceed with registration.'
+                : 'Submit a request for circle admin approval.',
+            buttonLabel: isVisitorWithoutCircle
+                ? (event.isPaidEvent ? 'Proceed to Pay' : 'Register & Join')
+                : 'Submit Request',
             selectedCategory: _selectedCategory,
             onSelectCategory: !isInEventCircle
                 ? () async {
-                    if (_circleCategories.isEmpty && cId != null && cId.isNotEmpty) {
+                    if (_circleCategories.isEmpty &&
+                        cId != null &&
+                        cId.isNotEmpty) {
                       await _loadCircleCategories(cId);
                     }
                     if (!mounted) return;
@@ -373,17 +535,76 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     );
                   }
                 : null,
-            onSubmit: (reason, coupon) {
-              final occId = (event.occurrenceId.trim().isNotEmpty && event.occurrenceId.trim() != event.eventId)
+            onSubmit: (reason, coupon, referralCode) async {
+              Navigator.of(context).pop();
+
+              if (referralCode.isNotEmpty) {
+                DeepLinkService.instance.queueReferralCode(referralCode);
+              }
+
+              // Scenario 1: Visitor without any circle -> Direct Pay Now or Register
+              if (isVisitorWithoutCircle) {
+                if (event.isPaidEvent) {
+                  _handlePayment(
+                    context.read<EventDetailBloc>().state,
+                    event,
+                    referralCode: referralCode.isNotEmpty ? referralCode : null,
+                  );
+                  return;
+                }
+              }
+
+              // Scenario 3: Cross-Circle Member -> Join request to circle admin
+              if (event.actionButton?.isSendRequest == true ||
+                  (!isInEventCircle && hasAnyJoinedCircle)) {
+                try {
+                  final repo = context.read<EventsRepository>();
+                  await repo.joinRequestEvent(
+                    event.eventId,
+                    note: reason.isNotEmpty ? reason : null,
+                  );
+                  if (!mounted) return;
+                  AppSnackBar.showSuccess(
+                    context,
+                    'Join request sent to circle admin.',
+                  );
+                  context.read<EventDetailBloc>().add(
+                    LoadEventDetailEvent(
+                      eventId: event.eventId,
+                      occurrenceId: event.occurrenceId,
+                      isRefresh: true,
+                    ),
+                  );
+                } catch (e) {
+                  if (!mounted) return;
+                  AppSnackBar.showError(
+                    context,
+                    e.toString().replaceFirst('Exception: ', ''),
+                  );
+                }
+                return;
+              }
+
+              final occId =
+                  (event.occurrenceId.trim().isNotEmpty &&
+                      event.occurrenceId.trim() != event.eventId)
                   ? event.occurrenceId.trim()
-                  : (context.read<EventDetailBloc>().state.event?.occurrenceId.trim() ?? '');
-              context.read<EventDetailBloc>().add(AttendEventEvent(
-                    eventId: event.eventId,
-                    occurrenceId: occId,
-                    couponCode: coupon.isNotEmpty ? coupon : null,
-                    reason: reason.isNotEmpty ? reason : null,
-                    categoryId: !isInEventCircle ? _selectedCategory?.id : null,
-                  ));
+                  : (context
+                            .read<EventDetailBloc>()
+                            .state
+                            .event
+                            ?.occurrenceId
+                            .trim() ??
+                        '');
+              context.read<EventDetailBloc>().add(
+                AttendEventEvent(
+                  eventId: event.eventId,
+                  occurrenceId: occId,
+                  couponCode: coupon.isNotEmpty ? coupon : null,
+                  reason: reason.isNotEmpty ? reason : null,
+                  categoryId: !isInEventCircle ? _selectedCategory?.id : null,
+                ),
+              );
             },
           );
         },
@@ -391,18 +612,140 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 
-  Future<void> _handlePayment(EventDetailState state, EventEntity currentEvent) async {
-    final regId = state.registration?.registrationId ?? currentEvent.userRegistration?.registrationId ?? '';
+  Future<void> _handlePayment(
+    EventDetailState state,
+    EventEntity currentEvent, {
+    String? referralCode,
+  }) async {
+    if (currentEvent.actionButton?.isPayNow == true) {
+      try {
+        final repo = context.read<EventsRepository>();
+        final profile = context.read<ProfileBloc>().state.profile;
+        final effectiveRefCode =
+            (referralCode != null && referralCode.trim().isNotEmpty)
+                ? referralCode.trim()
+                : DeepLinkService.instance.queuedReferralCode;
+        final orderData = await repo.createEventPaymentOrder(
+          currentEvent.eventId,
+          referralCode: effectiveRefCode,
+        );
+        final key = orderData['key_id']?.toString() ?? '';
+        final orderId = orderData['order_id']?.toString() ?? '';
+        final amount = orderData['amount'] ?? 0;
+        final name = 'Peers Global';
+        final description = currentEvent.title;
+
+        if (orderId.isEmpty) {
+          if (!mounted) return;
+          AppSnackBar.showError(
+            context,
+            'Unable to generate payment order. Please try again.',
+          );
+          return;
+        }
+
+        if (!mounted) return;
+        GstPromptSheet.ensureGstNumber(
+          context,
+          onProceed: (effectiveGst) {
+            if (!mounted) return;
+            if (_openedPaymentOrderId == orderId) return;
+            _openedPaymentOrderId = orderId;
+
+            RazorpayService.instance.openCheckout(
+              key: key,
+              amount: amount,
+              name: name,
+              description: description,
+              orderId: orderId,
+              prefillName: profile?.displayName,
+              prefillEmail: profile?.email,
+              prefillContact: profile?.phone,
+              onSuccess: (response) async {
+                _openedPaymentOrderId = null;
+                try {
+                  final ticket = await repo.verifyEventPayment(
+                    eventId: currentEvent.eventId,
+                    razorpayOrderId: response.orderId ?? orderId,
+                    razorpayPaymentId: response.paymentId ?? '',
+                    razorpaySignature: response.signature ?? '',
+                  );
+                  if (!mounted) return;
+                  AppSnackBar.showSuccess(
+                    context,
+                    'Payment verified successfully!',
+                  );
+                  context.read<EventDetailBloc>().add(
+                    LoadEventDetailEvent(
+                      eventId: currentEvent.eventId,
+                      occurrenceId: currentEvent.occurrenceId,
+                      isRefresh: true,
+                    ),
+                  );
+                  final ticketReg = EventRegistrationEntity(
+                    registrationId: ticket.ticketId,
+                    eventId: currentEvent.eventId,
+                    occurrenceId: currentEvent.occurrenceId,
+                    status: 'CONFIRMED',
+                    qrCodeUrl: ticket.qrImageUrl,
+                    qrToken: ticket.qrCodeData,
+                    eventTitle: currentEvent.title,
+                    location: currentEvent.location,
+                    startAt: currentEvent.startAt,
+                    endAt: currentEvent.endAt,
+                  );
+                  Navigator.pushNamed(
+                    context,
+                    AppRoutes.eventQrTicket,
+                    arguments: ticketReg,
+                  );
+                } catch (e) {
+                  if (!mounted) return;
+                  AppSnackBar.showError(
+                    context,
+                    'Payment verification failed: $e',
+                  );
+                }
+              },
+              onError: (response) {
+                if (!mounted) return;
+                _openedPaymentOrderId = null;
+                AppSnackBar.showError(
+                  context,
+                  'Payment was not completed. You can retry payment anytime.',
+                );
+              },
+            );
+          },
+        );
+      } catch (e) {
+        if (!mounted) return;
+        AppSnackBar.showError(
+          context,
+          e.toString().replaceFirst('Exception: ', ''),
+        );
+      }
+      return;
+    }
+
+    final regId =
+        state.registration?.registrationId ??
+        currentEvent.userRegistration?.registrationId ??
+        '';
     final rzPayload = state.registration?.razorpayPayload;
-    final rzOrderId = rzPayload?['order_id']?.toString() ?? state.registration?.razorpayOrderId;
+    final rzOrderId =
+        rzPayload?['order_id']?.toString() ??
+        state.registration?.razorpayOrderId;
 
     if (rzPayload != null && rzOrderId != null && rzOrderId.isNotEmpty) {
       final key = rzPayload['key']?.toString() ?? '';
       final orderId = rzOrderId;
-      final amount = rzPayload['amount'] ??
+      final amount =
+          rzPayload['amount'] ??
           ((double.tryParse(currentEvent.ticketPrice ?? '') ?? 0) * 100);
       final name = rzPayload['name']?.toString() ?? 'Peers Global';
-      final description = rzPayload['description']?.toString() ?? currentEvent.title;
+      final description =
+          rzPayload['description']?.toString() ?? currentEvent.title;
       final prefill = rzPayload['prefill'] as Map<String, dynamic>? ?? {};
       final notes = rzPayload['notes'] as Map<String, dynamic>?;
 
@@ -424,7 +767,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             prefillContact: prefill['contact']?.toString(),
             notes: notes,
             onSuccess: (response) {
-              debugPrint('🎯 [EVENT DETAIL] Razorpay Payment Success Triggered:');
+              debugPrint(
+                '🎯 [EVENT DETAIL] Razorpay Payment Success Triggered:',
+              );
               debugPrint('   - Reg ID: $regId');
               debugPrint('   - Order ID: ${response.orderId ?? orderId}');
               debugPrint('   - Payment ID: ${response.paymentId}');
@@ -432,18 +777,21 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               if (!mounted) return;
               _openedPaymentOrderId = null;
               context.read<EventDetailBloc>().add(
-                    VerifyEventPaymentEvent(
-                      registrationId: regId,
-                      orderId: response.orderId ?? orderId,
-                      paymentId: response.paymentId ?? '',
-                      signature: response.signature ?? '',
-                    ),
-                  );
+                VerifyEventPaymentEvent(
+                  registrationId: regId,
+                  orderId: response.orderId ?? orderId,
+                  paymentId: response.paymentId ?? '',
+                  signature: response.signature ?? '',
+                ),
+              );
             },
             onError: (response) {
               if (!mounted) return;
               _openedPaymentOrderId = null;
-              AppSnackBar.showError(context, 'Payment was not completed. You can retry payment anytime.');
+              AppSnackBar.showError(
+                context,
+                'Payment was not completed. You can retry payment anytime.',
+              );
             },
           );
         },
@@ -451,7 +799,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       return;
     }
 
-    final url = state.registration?.paymentUrl ??
+    final url =
+        state.registration?.paymentUrl ??
         state.registration?.checkoutUrl ??
         currentEvent.userRegistration?.checkoutUrl;
     if (url != null && url.trim().isNotEmpty) {
@@ -475,9 +824,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       }
 
       if (regId.isNotEmpty && mounted) {
-        context.read<EventDetailBloc>().add(
-              PollPaymentStatusEvent(regId),
-            );
+        context.read<EventDetailBloc>().add(PollPaymentStatusEvent(regId));
       }
       return;
     }
@@ -486,19 +833,89 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     _handleAttend(currentEvent);
   }
 
-  void _navigateToQr(EventDetailState state, EventEntity currentEvent) {
+  void _navigateToQr(
+    EventDetailState state,
+    EventEntity currentEvent, {
+    bool isInEventCircle = false,
+  }) {
+    final unifiedTicket = currentEvent.userContext?.ticket;
+    if (unifiedTicket != null) {
+      final ticket = EventRegistrationEntity(
+        registrationId: unifiedTicket.ticketId,
+        eventId: currentEvent.eventId,
+        occurrenceId: currentEvent.occurrenceId,
+        status: currentEvent.userContext?.status ?? 'CONFIRMED',
+        qrCodeUrl: unifiedTicket.qrImageUrl,
+        qrToken: unifiedTicket.qrCodeData,
+        eventTitle: currentEvent.title,
+        location: currentEvent.location,
+        startAt: currentEvent.startAt,
+        endAt: currentEvent.endAt,
+        ticketPrice: currentEvent.pricing?.applicablePrice != null
+            ? currentEvent.pricing!.applicablePrice.toString()
+            : currentEvent.ticketPrice,
+      );
+      Navigator.pushNamed(context, AppRoutes.eventQrTicket, arguments: ticket);
+      return;
+    }
     final userReg = currentEvent.userRegistration;
     final reg = state.registration;
+
+    final isPaidEvent = currentEvent.isPaidEvent;
+    final paymentStatus = (reg?.paymentStatus ?? userReg?.paymentStatus ?? '')
+        .toLowerCase()
+        .trim();
+    final isPaid = paymentStatus == 'paid' || paymentStatus == 'success';
+
+    final isPendingApproval =
+        (reg != null && reg.isPendingApproval) ||
+        (userReg != null &&
+            (userReg.status == 'requested' ||
+                userReg.status == 'pending' ||
+                userReg.status == 'pending_approval' ||
+                userReg.status == 'pending_request'));
+
+    if (isPendingApproval) {
+      AppSnackBar.showInfo(
+        context,
+        'Your attendance request is pending admin approval.',
+      );
+      return;
+    }
+
+    if (!isInEventCircle && isPaidEvent && !isPaid) {
+      AppSnackBar.showError(
+        context,
+        'Please complete the event fee payment to access your QR pass.',
+      );
+      _handlePayment(state, currentEvent);
+      return;
+    }
+
+    final isConfirmed =
+        (reg?.isConfirmed == true) || (userReg != null && userReg.isRegistered);
+
+    if (!isConfirmed && (userReg == null && reg == null)) {
+      AppSnackBar.showError(
+        context,
+        'You have not registered for this event yet.',
+      );
+      return;
+    }
 
     final String effectiveRegId;
     if (reg != null && reg.registrationId.isNotEmpty) {
       effectiveRegId = reg.registrationId;
-    } else if (userReg != null && userReg.registrationId != null && userReg.registrationId!.isNotEmpty) {
+    } else if (userReg != null &&
+        userReg.registrationId != null &&
+        userReg.registrationId!.isNotEmpty) {
       effectiveRegId = userReg.registrationId!;
-    } else if (currentEvent.occurrenceId.isNotEmpty) {
-      effectiveRegId = currentEvent.occurrenceId;
     } else {
-      effectiveRegId = currentEvent.eventId;
+      AppSnackBar.showError(
+        context,
+        'Registration record not found. Please register first.',
+      );
+      return;
     }
 
     final String? effectiveEventId;
@@ -506,18 +923,24 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       effectiveEventId = reg.eventId;
     } else if (currentEvent.eventId.isNotEmpty) {
       effectiveEventId = currentEvent.eventId;
-    } else if (userReg != null && userReg.eventId != null && userReg.eventId!.isNotEmpty) {
+    } else if (userReg != null &&
+        userReg.eventId != null &&
+        userReg.eventId!.isNotEmpty) {
       effectiveEventId = userReg.eventId;
     } else {
       effectiveEventId = null;
     }
 
     final String? effectiveOccId;
-    if (reg != null && reg.occurrenceId != null && reg.occurrenceId!.isNotEmpty) {
+    if (reg != null &&
+        reg.occurrenceId != null &&
+        reg.occurrenceId!.isNotEmpty) {
       effectiveOccId = reg.occurrenceId;
     } else if (currentEvent.occurrenceId.isNotEmpty) {
       effectiveOccId = currentEvent.occurrenceId;
-    } else if (userReg != null && userReg.occurrenceId != null && userReg.occurrenceId!.isNotEmpty) {
+    } else if (userReg != null &&
+        userReg.occurrenceId != null &&
+        userReg.occurrenceId!.isNotEmpty) {
       effectiveOccId = userReg.occurrenceId;
     } else {
       effectiveOccId = null;
@@ -526,7 +949,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     final String effectiveStatus;
     if (reg != null && reg.status.isNotEmpty) {
       effectiveStatus = reg.status;
-    } else if (userReg != null && userReg.status != null && userReg.status!.isNotEmpty) {
+    } else if (userReg != null &&
+        userReg.status != null &&
+        userReg.status!.isNotEmpty) {
       effectiveStatus = userReg.status!;
     } else {
       effectiveStatus = 'confirmed';
@@ -535,9 +960,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     final String? effectiveLocation;
     if (reg != null && reg.location != null && reg.location!.isNotEmpty) {
       effectiveLocation = reg.location;
-    } else if (currentEvent.location != null && currentEvent.location!.isNotEmpty) {
+    } else if (currentEvent.location != null &&
+        currentEvent.location!.isNotEmpty) {
       effectiveLocation = currentEvent.location;
-    } else if (userReg != null && userReg.location != null && userReg.location!.isNotEmpty) {
+    } else if (userReg != null &&
+        userReg.location != null &&
+        userReg.location!.isNotEmpty) {
       effectiveLocation = userReg.location;
     } else {
       effectiveLocation = null;
@@ -548,7 +976,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       effectiveTitle = reg.eventTitle!;
     } else if (currentEvent.title.isNotEmpty) {
       effectiveTitle = currentEvent.title;
-    } else if (userReg != null && userReg.eventTitle != null && userReg.eventTitle!.isNotEmpty) {
+    } else if (userReg != null &&
+        userReg.eventTitle != null &&
+        userReg.eventTitle!.isNotEmpty) {
       effectiveTitle = userReg.eventTitle!;
     } else {
       effectiveTitle = 'Peers Event';
@@ -579,10 +1009,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       zohoInvoiceNumber: reg?.zohoInvoiceNumber,
     );
 
-    Navigator.pushNamed(
-      context,
-      AppRoutes.eventQrTicket,
-      arguments: ticket,
-    );
+    Navigator.pushNamed(context, AppRoutes.eventQrTicket, arguments: ticket);
   }
 }

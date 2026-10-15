@@ -548,17 +548,19 @@ class PushNotificationService {
     final messageKey = data['message_id']?.toString() ??
         data['notification_id']?.toString() ??
         data['id']?.toString() ??
-        (data['chat_id'] != null
-            ? 'chat_${data['chat_id']}'
+        (data['event_id'] != null
+            ? 'event_${data['event_id']}'
             : (data['circle_id'] != null
                 ? 'circle_${data['circle_id']}'
-                : (data['peer_id'] != null
-                    ? 'peer_${data['peer_id']}'
-                    : (data['post_id'] != null
-                        ? 'post_${data['post_id']}'
-                        : (data['ask_id'] != null
-                            ? 'ask_${data['ask_id']}'
-                            : '${data['type'] ?? data['screen'] ?? 'notif'}_${data['created_at'] ?? DateTime.now().millisecondsSinceEpoch}')))));
+                : (data['chat_id'] != null
+                    ? 'chat_${data['chat_id']}'
+                    : (data['peer_id'] != null
+                        ? 'peer_${data['peer_id']}'
+                        : (data['post_id'] != null
+                            ? 'post_${data['post_id']}'
+                            : (data['ask_id'] != null
+                                ? 'ask_${data['ask_id']}'
+                                : '${data['type'] ?? data['screen'] ?? 'notif'}_${data['created_at'] ?? DateTime.now().millisecondsSinceEpoch}'))))));
     final now = DateTime.now();
     if (_lastHandledMessageKey == messageKey &&
         _lastHandledMessageTime != null &&
@@ -594,7 +596,10 @@ class PushNotificationService {
           data['destination']?.toString();
 
       final category = data['category']?.toString() ?? '';
-      final type = data['type']?.toString() ?? data['notification_type']?.toString() ?? '';
+      final type = data['type']?.toString() ??
+          data['notification_type']?.toString() ??
+          data['activity_type']?.toString() ??
+          '';
 
       final notification = NotificationEntity(
         id: data['id']?.toString() ?? data['notification_id']?.toString() ?? '',
@@ -605,13 +610,15 @@ class PushNotificationService {
         message: data['message']?.toString() ?? '',
         screen: destination,
         tapDestination: destination,
-        referenceId: data['reference_id']?.toString() ??
+        referenceId: data['event_id']?.toString() ??
+            data['eventId']?.toString() ??
+            data['circle_id']?.toString() ??
+            data['circleId']?.toString() ??
+            data['reference_id']?.toString() ??
             data['referenceId']?.toString() ??
             data['ref_id']?.toString() ??
             data['post_id']?.toString() ??
             data['ask_id']?.toString() ??
-            data['circle_id']?.toString() ??
-            data['event_id']?.toString() ??
             data['circular_id']?.toString() ??
             data['user_id']?.toString() ??
             data['sender_id']?.toString() ??

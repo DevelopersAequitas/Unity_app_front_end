@@ -10,6 +10,7 @@ class ReferralFloatingBadge extends StatefulWidget {
   final String? userImageUrl;
   final String? userName;
   final VoidCallback? onTap;
+  final double size;
 
   const ReferralFloatingBadge({
     super.key,
@@ -18,6 +19,7 @@ class ReferralFloatingBadge extends StatefulWidget {
     this.userImageUrl,
     this.userName,
     this.onTap,
+    this.size = 80.0,
   });
 
   @override
@@ -115,8 +117,8 @@ class _ReferralFloatingBadgeState extends State<ReferralFloatingBadge>
           );
         },
         child: Container(
-          width: 90,
-          height: 90,
+          width: widget.size,
+          height: widget.size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             boxShadow: [
@@ -130,8 +132,8 @@ class _ReferralFloatingBadgeState extends State<ReferralFloatingBadge>
           ),
           child: Image.asset(
             'assets/images/refer_and_earn_badge.png',
-            width: 90,
-            height: 90,
+            width: widget.size,
+            height: widget.size,
             fit: BoxFit.contain,
             errorBuilder: (_, _, _) => _buildFallbackBadge(),
           ),
@@ -141,9 +143,10 @@ class _ReferralFloatingBadgeState extends State<ReferralFloatingBadge>
   }
 
   Widget _buildFallbackBadge() {
+    final s = widget.size * 0.9;
     return Container(
-      width: 78,
-      height: 78,
+      width: s,
+      height: s,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: const RadialGradient(

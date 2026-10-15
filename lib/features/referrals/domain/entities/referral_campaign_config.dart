@@ -21,25 +21,99 @@ class ReferralCampaignConfig {
   });
 
   factory ReferralCampaignConfig.fromJson(Map<String, dynamic> json) {
-    final title = json['rewardTitle']?.toString().trim();
-    final subtitle = json['rewardSubtitle']?.toString().trim();
-    final img = json['rewardImageUrl']?.toString().trim();
+    Map<String, dynamic> data = json;
+    if (data.containsKey('data') && data['data'] is Map<String, dynamic>) {
+      data = data['data'] as Map<String, dynamic>;
+    }
+
+    bool parseBool(dynamic val, bool fallback) {
+      if (val == null) return fallback;
+      if (val is bool) return val;
+      final str = val.toString().toLowerCase().trim();
+      if (str == 'true' || str == '1' || str == 'yes') return true;
+      if (str == 'false' || str == '0' || str == 'no') return false;
+      return fallback;
+    }
+
+    int parseInt(dynamic val, int fallback) {
+      if (val == null) return fallback;
+      if (val is num) return val.toInt();
+      return int.tryParse(val.toString().trim()) ?? fallback;
+    }
+
+    final showBadgeVal = data['showFloatingBadge'] ??
+        data['show_floating_badge'] ??
+        data['showBadge'] ??
+        data['show_badge'] ??
+        data['isActive'] ??
+        data['is_active'];
+
+    final autoOpenVal = data['autoOpenBadgeScreen'] ??
+        data['auto_open_badge_screen'] ??
+        data['autoOpen'] ??
+        data['auto_open'];
+
+    final badgeDelayVal = data['floatingBadgeDelaySeconds'] ??
+        data['floating_badge_delay_seconds'] ??
+        data['floating_badge_delay'] ??
+        data['floatingBadgeDelay'] ??
+        data['badge_delay_seconds'] ??
+        data['badge_delay'] ??
+        data['badgeDelay'] ??
+        data['delay_seconds'] ??
+        data['delaySeconds'] ??
+        data['delay'] ??
+        data['time'] ??
+        data['timer'] ??
+        data['seconds'];
+
+    final autoOpenDelayVal = data['autoOpenDelaySeconds'] ??
+        data['auto_open_delay_seconds'] ??
+        data['auto_open_delay'] ??
+        data['autoOpenDelay'];
+
+    final titleVal = data['rewardTitle'] ??
+        data['reward_title'] ??
+        data['title'];
+
+    final subtitleVal = data['rewardSubtitle'] ??
+        data['reward_subtitle'] ??
+        data['subtitle'] ??
+        data['description'];
+
+    final imageVal = data['rewardImageUrl'] ??
+        data['reward_image_url'] ??
+        data['reward_image'] ??
+        data['imageUrl'] ??
+        data['image_url'] ??
+        data['image'];
+
+    final showSendInviteVal = data['showSendInviteButton'] ??
+        data['show_send_invite_button'] ??
+        data['showInviteButton'] ??
+        data['show_invite_button'];
+
+    final titleStr = titleVal?.toString().trim();
+    final subtitleStr = subtitleVal?.toString().trim();
+    final imageStr = imageVal?.toString().trim();
 
     return ReferralCampaignConfig(
-      showFloatingBadge: json['showFloatingBadge'] as bool? ?? true,
-      autoOpenBadgeScreen: json['autoOpenBadgeScreen'] as bool? ?? false,
-      floatingBadgeDelaySeconds:
-          (json['floatingBadgeDelaySeconds'] as num?)?.toInt() ?? 10,
-      autoOpenDelaySeconds:
-          (json['autoOpenDelaySeconds'] as num?)?.toInt() ?? 30,
-      rewardTitle: (title != null && title.isNotEmpty)
-          ? title
+      showFloatingBadge: parseBool(showBadgeVal, true),
+      autoOpenBadgeScreen: parseBool(autoOpenVal, false),
+      floatingBadgeDelaySeconds: parseInt(badgeDelayVal, 10),
+      autoOpenDelaySeconds: parseInt(autoOpenDelayVal, 30),
+      rewardTitle: (titleStr != null && titleStr.isNotEmpty)
+          ? titleStr
           : "Refer 10 Friends & Win The Book",
-      rewardSubtitle: (subtitle != null && subtitle.isNotEmpty)
-          ? subtitle
+      rewardSubtitle: (subtitleStr != null && subtitleStr.isNotEmpty)
+          ? subtitleStr
           : "Get 'The 5 Levels of Leadership' physical book for your next level of leadership!",
-      rewardImageUrl: (img != null && img.isNotEmpty && img != 'null') ? img : null,
-      showSendInviteButton: json['showSendInviteButton'] as bool? ?? true,
+      rewardImageUrl: (imageStr != null &&
+              imageStr.isNotEmpty &&
+              imageStr != 'null')
+          ? imageStr
+          : null,
+      showSendInviteButton: parseBool(showSendInviteVal, true),
     );
   }
 

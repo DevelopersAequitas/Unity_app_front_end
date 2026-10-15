@@ -5,6 +5,7 @@ import '../../firebase_options.dart';
 import '../cache/app_cache_keys.dart';
 import '../constants/app_environment.dart';
 import '../services/app_update_service.dart';
+import '../services/deferred_referral_service.dart';
 import '../services/local_notification_service.dart';
 import '../services/push_notification_service.dart';
 import '../services/shorebird_update_service.dart';
@@ -929,6 +930,9 @@ class AppDependencies {
       cacheStore.init(),
       AssetLottie('assets/animationes/splash.json').load(),
     ]);
+
+    // Check for deferred install referrer / deep link attribution (Play Store / iOS pasteboard)
+    DeferredReferralService.instance.checkAndApplyDeferredReferral();
 
     // Restore active environment from cached user on startup BEFORE initializing DioClient & services
     try {

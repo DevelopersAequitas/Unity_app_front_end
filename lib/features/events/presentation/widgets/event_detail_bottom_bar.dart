@@ -10,6 +10,7 @@ class EventDetailBottomBar extends StatelessWidget {
   final EventRegistrationEntity? registration;
   final bool isPro;
   final bool isInEventCircle;
+  final bool hasAnyJoinedCircle;
   final bool isRegistering;
   final VoidCallback onAttend;
   final VoidCallback onRequestToAttend;
@@ -23,6 +24,7 @@ class EventDetailBottomBar extends StatelessWidget {
     this.registration,
     required this.isPro,
     required this.isInEventCircle,
+    this.hasAnyJoinedCircle = true,
     this.isRegistering = false,
     required this.onAttend,
     required this.onRequestToAttend,
@@ -35,114 +37,259 @@ class EventDetailBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final reg = event.userRegistration ??
-        (registration != null
-            ? UserRegistrationInfo(
-                isRegistered: registration!.isConfirmed,
-                registrationId: registration!.registrationId,
-                status: registration!.status,
-                paymentStatus: registration!.paymentStatus,
-                checkoutUrl: registration!.paymentUrl ?? registration!.checkoutUrl,
-                qrToken: registration!.qrToken,
-                qrCodeUrl: registration!.qrCodeUrl,
-              )
-            : null);
+    final ticketPriceClean =
+        event.ticketPrice?.replaceAll(RegExp(r'[^0-9.]'), '') ?? '';
+    final parsedPrice = double.tryParse(ticketPriceClean) ?? 0;
+    final isPaidEvent = event.isPaid || parsedPrice > 0 || event.isPaidEvent;
 
-    final status = reg?.status?.toLowerCase() ?? '';
-    final paymentStatus = reg?.paymentStatus?.toLowerCase() ?? registration?.paymentStatus?.toLowerCase() ?? '';
-    final isPaidOrConfirmed = reg?.isRegistered == true ||
-        registration?.isConfirmed == true ||
-        status == 'registered' ||
-        status == 'confirmed' ||
-        status == 'attended' ||
-        paymentStatus == 'paid' ||
-        reg?.paymentStatus == 'paid';
+    // Prioritize active registration state from Bloc over initial event model registration
+    final reg = registration != null
+        ? UserRegistrationInfo(
+            isRegistered: registration!.isConfirmed,
+            registrationId: registration!.registrationId,
+            status: registration!.status,
+            paymentStatus: registration!.paymentStatus,
+            checkoutUrl: registration!.paymentUrl ?? registration!.checkoutUrl,
+            qrToken: registration!.qrToken,
+            qrCodeUrl: registration!.qrCodeUrl,
+          )
+        : event.userRegistration;
 
-    final hasCheckoutUrl = (reg?.checkoutUrl != null && reg!.checkoutUrl!.isNotEmpty) ||
-        (registration?.checkoutUrl != null && registration!.checkoutUrl!.isNotEmpty) ||
-        (registration?.paymentUrl != null && registration!.paymentUrl!.isNotEmpty);
+    final hasActiveReg =
+        (registration != null) ||
+        (reg != null &&
+            reg.registrationId != null &&
+            reg.registrationId!.trim().isNotEmpty);
 
-    final isPendingPayment = !isPaidOrConfirmed &&
-        (status == 'pending_payment' ||
+    final status = registration != null
+        ? registration!.status.toLowerCase().trim()
+        : (hasActiveReg ? (reg?.status?.toLowerCase().trim() ?? '') : '');
+
+    final paymentStatus = registration != null
+        ? (registration!.paymentStatus?.toLowerCase().trim() ?? '')
+        : (hasActiveReg
+              ? (reg?.paymentStatus?.toLowerCase().trim() ?? '')
+              : '');
+
+    final isPaidPaymentStatus =
+        paymentStatus == 'paid' || paymentStatus == 'success';
+
+    final isApproved = status == 'approved' || status == 'accepted';
+
+    final isPendingApproval =
+        !isApproved &&
+        ((registration != null &&
+                (registration!.isPendingApproval ||
+                    status == 'requested' ||
+                    status == 'pending' ||
+                    status == 'pending_approval' ||
+                    status == 'pending_request')) ||
+            (hasActiveReg &&
+                (status == 'requested' ||
+                    status == 'pending' ||
+                    status == 'pending_approval' ||
+                    status == 'pending_admin_approval' ||
+                    status == 'pending_request')));
+
+    final hasCheckoutUrl =
+        (reg?.checkoutUrl != null && reg!.checkoutUrl!.isNotEmpty) ||
+        (registration?.checkoutUrl != null &&
+            registration!.checkoutUrl!.isNotEmpty) ||
+        (registration?.paymentUrl != null &&
+            registration!.paymentUrl!.isNotEmpty);
+
+    final hasRazorpay =
+        (registration?.razorpayPayload != null &&
+            registration!.razorpayPayload!.isNotEmpty) ||
+        (registration?.razorpayOrderId != null &&
+            registration!.razorpayOrderId!.isNotEmpty);
+
+    final isPendingPayment =
+        hasActiveReg &&
+        !isPendingApproval &&
+        status != 'rejected' &&
+        !isPaidPaymentStatus &&
+        (isApproved ||
+            status == 'pending_payment' ||
+            status == 'payment_pending' ||
             paymentStatus == 'pending' ||
             registration?.paymentRequired == true ||
-            registration?.status == 'pending_payment' ||
             hasCheckoutUrl ||
-            (registration?.razorpayPayload != null && registration!.razorpayPayload!.isNotEmpty) ||
-            (registration?.razorpayOrderId != null && registration!.razorpayOrderId!.isNotEmpty));
+            hasRazorpay ||
+            (isPaidEvent &&
+                (isApproved ||
+                    status == 'confirmed' ||
+                    status == 'registered')));
 
     String btnText;
     VoidCallback? onTap;
     Gradient gradient = AppColor.brandGradient;
     IconData? icon;
 
-    // 1. EVENT ENDED
-    if (event.endAt != null && DateTime.now().isAfter(event.endAt!)) {
-      btnText = 'Event Ended';
-      onTap = null;
-      icon = Icons.event_busy_rounded;
-    }
-    // 2. PRIORITY 0: REQUEST REJECTED BY ADMIN
-    else if (status == 'rejected') {
-      btnText = 'Request Rejected';
-      onTap = null;
-      icon = Icons.cancel_outlined;
-    }
-    // 3. PRIORITY 1: PAYMENT PENDING (Highest Active Priority)
-    else if (isPendingPayment) {
-      btnText = 'Pay Fees';
-      onTap = onProceedToPay;
-      icon = Icons.payment_rounded;
-      gradient = const LinearGradient(
-        colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
-      );
-    }
-    // 4. PRIORITY 2: REQUEST PENDING ADMIN APPROVAL
-    else if (!isPaidOrConfirmed &&
-        (status == 'requested' || status == 'pending' || status == 'pending_approval')) {
-      btnText = 'Pending Approval';
-      onTap = null;
-      icon = Icons.hourglass_top_rounded;
-    }
-    // 5. PRIORITY 3: ADMIN APPROVED (Proceed to Pay/Register)
-    else if (!isPaidOrConfirmed && status == 'approved') {
-      if (isPendingPayment || event.isPaid || (event.ticketPrice != null && (double.tryParse(event.ticketPrice!) ?? 0) > 0)) {
-        btnText = 'Pay Fees';
-        onTap = onProceedToPay;
+    final action = event.actionButton;
+    final isVisitorWithoutCircle = (!isInEventCircle && !hasAnyJoinedCircle) ||
+        (event.userContext?.isGuest == true && !isInEventCircle);
+
+    if (action != null) {
+      btnText = action.label;
+      if (!action.isEnabled) {
+        onTap = null;
+        if (action.isRequestPending) {
+          icon = Icons.hourglass_top_rounded;
+        } else if (action.isClosed) {
+          icon = Icons.event_busy_rounded;
+        } else {
+          icon = Icons.info_outline_rounded;
+        }
+      } else if (action.isViewQr) {
+        onTap = onViewQr;
+        icon = Icons.qr_code_rounded;
+        gradient = const LinearGradient(
+          colors: [Color(0xFF059669), Color(0xFF10B981)],
+        );
+      } else if (action.isPayNow || action.isRegisterAndPay) {
+        // If visitor without any circle has not selected category/reason yet, show modal first
+        if (isVisitorWithoutCircle && !hasActiveReg) {
+          onTap = onRequestToAttend;
+        } else {
+          onTap = onProceedToPay;
+        }
         icon = Icons.payment_rounded;
+        gradient = const LinearGradient(
+          colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
+        );
+      } else if (action.isAttending) {
+        btnText = action.label.isNotEmpty ? action.label : "I'm Attending";
+        onTap = onAttend;
+        icon = Icons.check_circle_outline_rounded;
+      } else if (action.isSendRequest) {
+        // If user is visitor without any circle, they can pay directly
+        if (isVisitorWithoutCircle && isPaidEvent) {
+          btnText = 'Pay Now';
+          onTap = onRequestToAttend;
+          icon = Icons.payment_rounded;
+          gradient = const LinearGradient(
+            colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
+          );
+        } else {
+          btnText = action.label.isNotEmpty ? action.label : 'Send Request';
+          onTap = onRequestToAttend;
+          icon = Icons.send_rounded;
+        }
+      } else if (action.isRegisterToAttend) {
+        btnText = action.label.isNotEmpty ? action.label : 'Register to Attend';
+        onTap = onRequestToAttend;
+        icon = Icons.check_circle_outline_rounded;
       } else {
-        btnText = 'Register Now';
+        onTap = onAttend;
+      }
+    }
+    // =========================================================================
+    // SCENARIO 2: SAME CIRCLE MEMBER / GLOBAL EVENT (Legacy fallback)
+    // =========================================================================
+    else if (isInEventCircle) {
+      final isAttendingOrConfirmed =
+          hasActiveReg &&
+          (status == 'registered' ||
+              status == 'confirmed' ||
+              status == 'attended' ||
+              status == 'checked_in' ||
+              reg?.isRegistered == true ||
+              registration?.isConfirmed == true);
+
+      if (isAttendingOrConfirmed) {
+        btnText = 'View QR Code';
+        onTap = onViewQr;
+        icon = Icons.qr_code_rounded;
+        gradient = const LinearGradient(
+          colors: [Color(0xFF059669), Color(0xFF10B981)],
+        );
+      } else {
+        btnText = "I'm Attending";
         onTap = onAttend;
         icon = Icons.check_circle_outline_rounded;
       }
     }
-    // 6. PRIORITY 4: FULLY REGISTERED / CONFIRMED
-    else if (isPaidOrConfirmed) {
-      btnText = 'View QR Code';
-      onTap = onViewQr;
-      icon = Icons.qr_code_rounded;
-      gradient = const LinearGradient(
-        colors: [Color(0xFF059669), Color(0xFF10B981)],
-      );
+    // =========================================================================
+    // SCENARIO 1: VISITOR / NO CIRCLE JOINED (Direct Pay / Register)
+    // =========================================================================
+    else if (isVisitorWithoutCircle) {
+      if (hasActiveReg && isPaidPaymentStatus) {
+        btnText = 'View QR Code';
+        onTap = onViewQr;
+        icon = Icons.qr_code_rounded;
+        gradient = const LinearGradient(
+          colors: [Color(0xFF059669), Color(0xFF10B981)],
+        );
+      } else if (isPaidEvent) {
+       
+        btnText = 'Pay Now';
+        onTap = onRequestToAttend;
+        icon = Icons.payment_rounded;
+        gradient = const LinearGradient(
+          colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
+        );
+      } else {
+        btnText = 'Register to Attend';
+        onTap = onRequestToAttend;
+        icon = Icons.check_circle_outline_rounded;
+      }
     }
-    // 7. PRO MEMBERSHIP CHECK (Only if the event explicitly blocks free peers)
-    else if (!isPro && !event.allowFreePeers) {
-      btnText = 'Upgrade to Pro to Attend';
-      onTap = onUpgradeToPro;
-      icon = Icons.workspace_premium_rounded;
-    }
-    // 8. PRIORITY 5: SAME-CIRCLE MEMBER / GLOBAL (Direct Free Attend)
-    else if (isInEventCircle) {
-      btnText = "I'm Attending";
-      onTap = onAttend;
-      icon = Icons.check_circle_outline_rounded;
-    }
-    // 9. PRIORITY 6: DEFAULT BOOKING (Cross-Circle / Visitor / Request)
+    // =========================================================================
+    // SCENARIO 3: CROSS-CIRCLE MEMBER (Approval Required)
+    // =========================================================================
     else {
-      btnText = 'Request to Attend';
-      onTap = onRequestToAttend;
-      icon = Icons.send_rounded;
+      // 1. Event Ended
+      if (event.endAt != null && DateTime.now().isAfter(event.endAt!)) {
+        btnText = 'Event Ended';
+        onTap = null;
+        icon = Icons.event_busy_rounded;
+      }
+      // 2. Request Rejected by Admin
+      else if (status == 'rejected') {
+        btnText = 'Request Rejected';
+        onTap = null;
+        icon = Icons.cancel_outlined;
+      }
+      // 3. Paid & Confirmed -> View QR Code
+      else if (hasActiveReg && isPaidPaymentStatus) {
+        btnText = 'View QR Code';
+        onTap = onViewQr;
+        icon = Icons.qr_code_rounded;
+        gradient = const LinearGradient(
+          colors: [Color(0xFF059669), Color(0xFF10B981)],
+        );
+      }
+      // 4. Admin Approved or Payment Pending -> Pay Now
+      else if (isApproved || isPendingPayment) {
+        btnText = 'Pay Now';
+        onTap = onProceedToPay;
+        icon = Icons.payment_rounded;
+        gradient = const LinearGradient(
+          colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
+        );
+      }
+      // 5. Request Pending Admin Approval
+      else if (isPendingApproval) {
+        btnText = 'Pending Approval';
+        onTap = null;
+        icon = Icons.hourglass_top_rounded;
+      }
+      // 6. Pro Check (if event strictly blocks free peers)
+      else if (!isPro && !event.allowFreePeers) {
+        btnText = 'Upgrade to Pro to Attend';
+        onTap = onUpgradeToPro;
+        icon = Icons.workspace_premium_rounded;
+      }
+      // 7. Not requested yet -> Request to Attend
+      else {
+        btnText = 'Request to Attend';
+        onTap = onRequestToAttend;
+        icon = Icons.send_rounded;
+      }
     }
+
+    final isPaidOrConfirmed = btnText == 'View QR Code';
 
     if (isPaidOrConfirmed) {
       return Container(
@@ -160,7 +307,10 @@ class EventDetailBottomBar extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF10B981).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
@@ -194,7 +344,11 @@ class EventDetailBottomBar extends StatelessWidget {
                   height: 42,
                   child: ElevatedButton.icon(
                     onPressed: onViewQr,
-                    icon: const Icon(Icons.qr_code_rounded, size: 18, color: Colors.white),
+                    icon: const Icon(
+                      Icons.qr_code_rounded,
+                      size: 18,
+                      color: Colors.white,
+                    ),
                     label: const Text(
                       'View QR Pass',
                       style: TextStyle(
@@ -232,14 +386,36 @@ class EventDetailBottomBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: PrimaryPillButton(
-          label: btnText,
-          onPressed: onTap,
-          isLoading: isRegistering,
-          gradient: gradient,
-          iconData: icon,
-          showArrow: false,
-          height: 44,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (action?.helperText != null &&
+                action!.helperText!.trim().isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  action.helperText!.trim(),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: isDark
+                        ? AppColor.darkTextSecondary
+                        : AppColor.lightTextSecondary,
+                  ),
+                ),
+              ),
+            ],
+            PrimaryPillButton(
+              label: btnText,
+              onPressed: onTap,
+              isLoading: isRegistering,
+              gradient: gradient,
+              iconData: icon,
+              showArrow: false,
+              height: 44,
+            ),
+          ],
         ),
       ),
     );

@@ -23,6 +23,17 @@ class TimelineAuthorEntity extends Equatable {
     this.level4Category,
   });
 
+  bool get isGenie {
+    final lowerName = displayName.toLowerCase();
+    final isSystemAccount =
+        (companyName == null || companyName!.isEmpty) &&
+        (designation == null || designation!.isEmpty) &&
+        (level4Category == null || level4Category!.isEmpty);
+    return lowerName.contains('genie') ||
+        lowerName.contains('peers global') ||
+        (isSystemAccount && lowerName.contains('peers'));
+  }
+
   @override
   List<Object?> get props => [
     id,

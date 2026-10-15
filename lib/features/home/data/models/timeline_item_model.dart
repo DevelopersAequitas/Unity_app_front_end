@@ -50,22 +50,31 @@ class TimelineItemModel {
 
   factory TimelineItemModel.fromJson(Map<String, dynamic> json) {
     // ── Safe Author Extraction ──
-    final rawAuthor = json['author'] ??
+    final rawAuthor =
+        json['author'] ??
         json['user'] ??
         json['member'] ??
         json['creator'] ??
         json['peer'] ??
         json['owner'] ??
-        (json['user_id'] != null || json['display_name'] != null || json['user_name'] != null
+        (json['user_id'] != null ||
+                json['display_name'] != null ||
+                json['user_name'] != null
             ? json
             : null);
-    final authorMap = rawAuthor is Map ? Map<String, dynamic>.from(rawAuthor) : null;
+    final authorMap = rawAuthor is Map
+        ? Map<String, dynamic>.from(rawAuthor)
+        : null;
 
     // ── Safe Accepted By & Impact & Ask ──
     final rawAccepted = json['accepted_by'];
-    final acceptedMap = rawAccepted is Map ? Map<String, dynamic>.from(rawAccepted) : null;
+    final acceptedMap = rawAccepted is Map
+        ? Map<String, dynamic>.from(rawAccepted)
+        : null;
     final rawImpact = json['impact'];
-    final impactMap = rawImpact is Map ? Map<String, dynamic>.from(rawImpact) : null;
+    final impactMap = rawImpact is Map
+        ? Map<String, dynamic>.from(rawImpact)
+        : null;
     final rawAsk = json['ask'];
     final askMap = rawAsk is Map ? Map<String, dynamic>.from(rawAsk) : null;
 
@@ -77,24 +86,29 @@ class TimelineItemModel {
       if (item is Map) {
         final map = Map<String, dynamic>.from(item);
         final model = TimelineMediaModel.fromJson(map);
-        if (model.url.isNotEmpty && !parsedMedia.any((m) => m.url == model.url)) {
+        if (model.url.isNotEmpty &&
+            !parsedMedia.any((m) => m.url == model.url)) {
           parsedMedia.add(model);
         }
       } else if (item is String && item.trim().isNotEmpty) {
         final resolved = MediaUrlUtils.resolve(item.trim());
         if (resolved.isNotEmpty && !parsedMedia.any((m) => m.url == resolved)) {
-          final isVid = resolved.toLowerCase().contains('.mp4') ||
+          final isVid =
+              resolved.toLowerCase().contains('.mp4') ||
               resolved.toLowerCase().contains('.mov') ||
               resolved.toLowerCase().contains('.m3u8');
-          parsedMedia.add(TimelineMediaModel(
-            url: resolved,
-            type: isVid ? MediaType.video : MediaType.image,
-          ));
+          parsedMedia.add(
+            TimelineMediaModel(
+              url: resolved,
+              type: isVid ? MediaType.video : MediaType.image,
+            ),
+          );
         }
       }
     }
 
-    final rawMedia = json['media'] ??
+    final rawMedia =
+        json['media'] ??
         json['creative_media'] ??
         json['creatives'] ??
         json['attachments'] ??
@@ -113,7 +127,8 @@ class TimelineItemModel {
 
     // Direct image / video fallbacks if parsedMedia is still empty
     if (parsedMedia.isEmpty) {
-      final directImage = json['image'] ??
+      final directImage =
+          json['image'] ??
           json['image_url'] ??
           json['imageUrl'] ??
           json['file_url'] ??
@@ -127,7 +142,8 @@ class TimelineItemModel {
     }
 
     if (parsedMedia.isEmpty) {
-      final directVideo = json['video_url'] ?? json['videoUrl'] ?? json['video'];
+      final directVideo =
+          json['video_url'] ?? json['videoUrl'] ?? json['video'];
       if (directVideo != null) {
         addMediaCandidate(directVideo);
       }
@@ -151,7 +167,8 @@ class TimelineItemModel {
 
     // ── Safe Mentions ──
     final List<TimelineMentionModel> parsedMentions = [];
-    final rawMentions = json['mentions'] ??
+    final rawMentions =
+        json['mentions'] ??
         json['tagged_peers'] ??
         json['tagged_users'] ??
         json['mentioned_peers'] ??
@@ -159,7 +176,9 @@ class TimelineItemModel {
     if (rawMentions is List) {
       for (final m in rawMentions) {
         if (m is Map) {
-          parsedMentions.add(TimelineMentionModel.fromJson(Map<String, dynamic>.from(m)));
+          parsedMentions.add(
+            TimelineMentionModel.fromJson(Map<String, dynamic>.from(m)),
+          );
         }
       }
     }
@@ -170,21 +189,24 @@ class TimelineItemModel {
     if (rawTags is List) {
       parsedTags.addAll(rawTags.map((t) => t.toString()));
     } else if (rawTags is String && rawTags.isNotEmpty) {
-      parsedTags.addAll(rawTags.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty));
+      parsedTags.addAll(
+        rawTags.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty),
+      );
     }
 
     return TimelineItemModel(
       id: (json['id'] ?? '').toString(),
       type: (json['type'] ?? json['source_type'] ?? 'post').toString(),
       postType: json['post_type'] as String?,
-      contentText: (json['content_text'] ??
-              json['content'] ??
-              json['caption'] ??
-              json['text'] ??
-              json['description'] ??
-              json['title'] ??
-              '')
-          .toString(),
+      contentText:
+          (json['content_text'] ??
+                  json['content'] ??
+                  json['caption'] ??
+                  json['text'] ??
+                  json['description'] ??
+                  json['title'] ??
+                  '')
+              .toString(),
       isVerified: json['is_verified'] as bool? ?? false,
       media: parsedMedia,
       tags: parsedTags,
@@ -195,25 +217,29 @@ class TimelineItemModel {
               ...authorMap,
             })
           : null,
-      likesCount: (json['likes_count'] ??
-              json['like_count'] ??
-              json['likes'] ??
-              json['total_likes'] as num?)
-          ?.toInt() ??
+      likesCount:
+          (json['likes_count'] ??
+                  json['like_count'] ??
+                  json['likes'] ??
+                  json['total_likes'] as num?)
+              ?.toInt() ??
           0,
-      commentsCount: (json['comments_count'] ??
-              json['comment_count'] ??
-              json['comments'] ??
-              json['total_comments'] as num?)
-          ?.toInt() ??
+      commentsCount:
+          (json['comments_count'] ??
+                  json['comment_count'] ??
+                  json['comments'] ??
+                  json['total_comments'] as num?)
+              ?.toInt() ??
           0,
-      savesCount: (json['saves_count'] ??
-              json['save_count'] ??
-              json['saves'] ??
-              json['bookmarks_count'] as num?)
-          ?.toInt() ??
+      savesCount:
+          (json['saves_count'] ??
+                  json['save_count'] ??
+                  json['saves'] ??
+                  json['bookmarks_count'] as num?)
+              ?.toInt() ??
           0,
-      isLikedByMe: (json['is_liked_by_me'] == true ||
+      isLikedByMe:
+          (json['is_liked_by_me'] == true ||
           json['is_liked_by_me'] == 1 ||
           json['is_liked'] == true ||
           json['is_liked'] == 1 ||
@@ -221,25 +247,31 @@ class TimelineItemModel {
           json['isLikedByMe'] == true ||
           json['is_like'] == true ||
           json['is_like'] == 1),
-      isSaved: (json['is_saved'] == true ||
+      isSaved:
+          (json['is_saved'] == true ||
           json['is_saved'] == 1 ||
           json['is_saved_by_me'] == true ||
           json['is_saved_by_me'] == 1 ||
           json['isSaved'] == true ||
           json['is_bookmark'] == true ||
           json['is_bookmark'] == 1),
-      createdAt: (json['created_at'] ??
-              json['createdAt'] ??
-              json['date'] ??
-              json['posted_at'] ??
-              askMap?['created_at'] ??
-              askMap?['createdAt'] ??
-              impactMap?['created_at'] ??
-              impactMap?['createdAt'] ??
-              '')
-          .toString(),
-      acceptedBy: acceptedMap != null ? TimelineCollaborationModel.fromJson(acceptedMap) : null,
-      impact: impactMap != null ? TimelineImpactModel.fromJson(impactMap) : null,
+      createdAt:
+          (json['created_at'] ??
+                  json['createdAt'] ??
+                  json['date'] ??
+                  json['posted_at'] ??
+                  askMap?['created_at'] ??
+                  askMap?['createdAt'] ??
+                  impactMap?['created_at'] ??
+                  impactMap?['createdAt'] ??
+                  '')
+              .toString(),
+      acceptedBy: acceptedMap != null
+          ? TimelineCollaborationModel.fromJson(acceptedMap)
+          : null,
+      impact: impactMap != null
+          ? TimelineImpactModel.fromJson(impactMap)
+          : null,
       askData: askMap,
     );
   }
@@ -267,4 +299,3 @@ class TimelineItemModel {
     );
   }
 }
-

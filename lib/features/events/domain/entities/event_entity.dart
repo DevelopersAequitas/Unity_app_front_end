@@ -48,12 +48,19 @@ class EventEntity extends Equatable {
   final UserRegistrationInfo? userRegistration;
 
   // Rich display data from API
-  final String? displayDate;   // display_date (server-formatted, correct timezone)
-  final String? displayTime;   // display_time (server-formatted, correct timezone)
-  final List<String> whatYoullGain;        // what_youll_gain
-  final List<Map<String, String>> agendaItems;  // agenda [{time, title}]
-  final List<Map<String, String>> speakers;     // speakers [{name, designation, company, photo_url}]
+  final String?
+  displayDate; // display_date (server-formatted, correct timezone)
+  final String?
+  displayTime; // display_time (server-formatted, correct timezone)
+  final List<String> whatYoullGain; // what_youll_gain
+  final List<Map<String, String>> agendaItems; // agenda [{time, title}]
+  final List<Map<String, String>>
+  speakers; // speakers [{name, designation, company, photo_url}]
   final String? organizerName; // organizer.name
+
+  final EventActionButton? actionButton;
+  final EventUserContext? userContext;
+  final EventPricing? pricing;
 
   const EventEntity({
     required this.eventId,
@@ -91,12 +98,26 @@ class EventEntity extends Equatable {
     this.agendaItems = const [],
     this.speakers = const [],
     this.organizerName,
+    this.actionButton,
+    this.userContext,
+    this.pricing,
   });
 
   final bool allowFreePeers;
 
   bool get isInPerson => mode == 'in_person';
   bool get isOnline => mode == 'online';
+
+  bool get isPaidEvent {
+    if (pricing != null && !pricing!.isFree) return true;
+    if (isPaid) return true;
+    if (ticketPrice != null && ticketPrice!.trim().isNotEmpty) {
+      final sanitized = ticketPrice!.replaceAll(RegExp(r'[^0-9.]'), '');
+      final p = double.tryParse(sanitized);
+      if (p != null && p > 0) return true;
+    }
+    return false;
+  }
 
   EventEntity copyWith({
     String? eventId,
@@ -133,6 +154,9 @@ class EventEntity extends Equatable {
     List<Map<String, String>>? agendaItems,
     List<Map<String, String>>? speakers,
     String? organizerName,
+    EventActionButton? actionButton,
+    EventUserContext? userContext,
+    EventPricing? pricing,
   }) {
     return EventEntity(
       eventId: eventId ?? this.eventId,
@@ -160,7 +184,8 @@ class EventEntity extends Equatable {
       isPaid: isPaid ?? this.isPaid,
       ticketPrice: ticketPrice ?? this.ticketPrice,
       currency: currency ?? this.currency,
-      visitorRegistrationEnabled: visitorRegistrationEnabled ?? this.visitorRegistrationEnabled,
+      visitorRegistrationEnabled:
+          visitorRegistrationEnabled ?? this.visitorRegistrationEnabled,
       allowFreePeers: allowFreePeers ?? this.allowFreePeers,
       userRegistration: userRegistration ?? this.userRegistration,
       displayDate: displayDate ?? this.displayDate,
@@ -169,31 +194,138 @@ class EventEntity extends Equatable {
       agendaItems: agendaItems ?? this.agendaItems,
       speakers: speakers ?? this.speakers,
       organizerName: organizerName ?? this.organizerName,
+      actionButton: actionButton ?? this.actionButton,
+      userContext: userContext ?? this.userContext,
+      pricing: pricing ?? this.pricing,
     );
   }
 
   @override
   List<Object?> get props => [
-        eventId,
-        occurrenceId,
-        title,
-        description,
-        eventType,
-        eventCategory,
-        mode,
-        startAt,
-        endAt,
-        status,
-        registeredCount,
-        checkedInCount,
-        imageUrl,
-        location,
-        circleId,
-        groupStatus,
-        isPaid,
-        ticketPrice,
-        visitorRegistrationEnabled,
-        allowFreePeers,
-        userRegistration,
-      ];
+    eventId,
+    occurrenceId,
+    title,
+    description,
+    eventType,
+    eventCategory,
+    mode,
+    startAt,
+    endAt,
+    status,
+    registeredCount,
+    checkedInCount,
+    imageUrl,
+    location,
+    circleId,
+    groupStatus,
+    isPaid,
+    ticketPrice,
+    visitorRegistrationEnabled,
+    allowFreePeers,
+    userRegistration,
+    actionButton,
+    userContext,
+    pricing,
+  ];
+}
+
+class EventActionButton extends Equatable {
+  final String actionType;
+  final String label;
+  final bool isEnabled;
+  final String? helperText;
+
+  const EventActionButton({
+    required this.actionType,
+    required this.label,
+    this.isEnabled = true,
+    this.helperText,
+  });
+
+  bool get isAttending => actionType == 'I_AM_ATTENDING';
+  bool get isSendRequest => actionType == 'SEND_REQUEST';
+  bool get isRequestPending => actionType == 'REQUEST_PENDING';
+  bool get isPayNow => actionType == 'PAY_NOW';
+  bool get isRegisterAndPay =>
+      actionType == 'REGISTER_AND_PAY' || actionType == 'REGISTER_TO_PAY';
+  bool get isRegisterToAttend =>
+      actionType == 'REGISTER_TO_ATTEND' || actionType == 'REGISTER_ATTEND';
+  bool get isViewQr => actionType == 'VIEW_QR';
+  bool get isClosed => actionType == 'EVENT_CLOSED';
+
+  @override
+  List<Object?> get props => [actionType, label, isEnabled, helperText];
+}
+
+class EventUserContext extends Equatable {
+  final String membershipType; // 'OWN_CIRCLE', 'GUEST', 'CROSS_CIRCLE'
+  final String status; // 'CONFIRMED', 'PENDING', 'APPROVED', etc.
+  final bool isAttending;
+  final bool isPaymentCompleted;
+  final EventTicketInfo? ticket;
+
+  bool get isGuest =>
+      membershipType == 'GUEST' ||
+      membershipType == 'VISITOR' ||
+      membershipType == 'NONE';
+  bool get isCrossCircle =>
+      membershipType == 'CROSS_CIRCLE' || membershipType == 'OTHER_CIRCLE';
+  bool get isOwnCircle => membershipType == 'OWN_CIRCLE';
+
+  const EventUserContext({
+    this.membershipType = 'GUEST',
+    this.status = '',
+    this.isAttending = false,
+    this.isPaymentCompleted = false,
+    this.ticket,
+  });
+
+  @override
+  List<Object?> get props => [
+    membershipType,
+    status,
+    isAttending,
+    isPaymentCompleted,
+    ticket,
+  ];
+}
+
+class EventTicketInfo extends Equatable {
+  final String ticketId;
+  final String qrCodeData;
+  final String qrImageUrl;
+
+  const EventTicketInfo({
+    required this.ticketId,
+    required this.qrCodeData,
+    this.qrImageUrl = '',
+  });
+
+  @override
+  List<Object?> get props => [ticketId, qrCodeData, qrImageUrl];
+}
+
+class EventPricing extends Equatable {
+  final bool isFree;
+  final num memberPrice;
+  final num guestPrice;
+  final num applicablePrice;
+  final String currency;
+
+  const EventPricing({
+    this.isFree = true,
+    this.memberPrice = 0,
+    this.guestPrice = 0,
+    this.applicablePrice = 0,
+    this.currency = 'INR',
+  });
+
+  @override
+  List<Object?> get props => [
+    isFree,
+    memberPrice,
+    guestPrice,
+    applicablePrice,
+    currency,
+  ];
 }

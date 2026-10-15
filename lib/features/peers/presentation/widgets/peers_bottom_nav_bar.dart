@@ -1,13 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import '../../../../core/constants/app_environment.dart';
 import '../../../../core/theme/app_color.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../../profile/presentation/bloc/profile_bloc.dart';
 
-/// Authentic Liquid Glass Bottom Navigation Bar for Peers Directory (Dev Accounts)
-/// with fallback to standard Bottom Navigation Bar for regular production users.
+/// Standard Bottom Navigation Bar for Peers Directory.
 class PeersBottomNavBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int>? onItemSelected;
@@ -38,18 +32,7 @@ class PeersBottomNavBar extends StatelessWidget {
     final unselectedPrimary =
         isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8);
 
-    final profile = context.watch<ProfileBloc>().state.profile;
-    final authUser = context.watch<AuthBloc>().state.user;
-    final isDev = AppEnvironment.isDevAccount(
-      email: profile?.email ?? authUser?.email,
-      phone: profile?.phone ?? profile?.secondaryMobile ?? authUser?.phone,
-    );
-
-    if (!isDev) {
-      return _buildStandardBottomNav(context, isDark, unselectedPrimary);
-    }
-
-    return _buildLiquidGlassBottomNav(context, isDark, unselectedPrimary);
+    return _buildStandardBottomNav(context, isDark, unselectedPrimary);
   }
 
   Widget _buildStandardBottomNav(
@@ -167,115 +150,6 @@ class PeersBottomNavBar extends StatelessWidget {
                   ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildLiquidGlassBottomNav(
-    BuildContext context,
-    bool isDark,
-    Color unselectedPrimary,
-  ) {
-    return Material(
-      type: MaterialType.transparency,
-      child: GlassTabBar.bottom(
-        selectedIndex: selectedIndex,
-        onTabSelected: (index) => onItemSelected?.call(index),
-        barHeight: 60,
-        horizontalPadding: 12,
-        verticalPadding: 16,
-        iconSize: 20,
-        labelFontSize: 9.0,
-        iconLabelSpacing: 2,
-        tabPadding: const EdgeInsets.symmetric(horizontal: 1),
-        showIndicator: true,
-        textStyle: TextStyle(
-          decoration: TextDecoration.none,
-          fontSize: 9.0,
-          fontWeight: FontWeight.w600,
-          color: unselectedPrimary,
-        ),
-        selectedLabelStyle: TextStyle(
-          decoration: TextDecoration.none,
-          fontSize: 9.0,
-          fontWeight: FontWeight.w700,
-          foreground: Paint()
-            ..shader = AppColor.brandGradient.createShader(
-              const Rect.fromLTWH(0, 0, 70, 20),
-            ),
-        ),
-        unselectedLabelStyle: TextStyle(
-          decoration: TextDecoration.none,
-          fontSize: 9.0,
-          fontWeight: FontWeight.w600,
-          color: unselectedPrimary,
-        ),
-        maskingQuality: MaskingQuality.high,
-        magnification: 1.15,
-        indicatorPinchStrength: 0.45,
-        indicatorColor: isDark
-            ? const Color(0x20FFFFFF)
-            : const Color(0x30FFFFFF),
-        selectedIconColor: AppColor.primaryBlue,
-        selectedLabelColor: AppColor.primaryBlue,
-        unselectedIconColor: unselectedPrimary,
-        unselectedLabelColor: unselectedPrimary,
-        settings: LiquidGlassSettings(
-          thickness: 24,
-          blur: 1.5,
-          refractiveIndex: 1.33,
-          bodyMode: GlassBodyMode.clear,
-          fresnelStrength: 0.65,
-          ambientStrength: 0.25,
-          specularSharpness: GlassSpecularSharpness.sharp,
-          glassColor: isDark
-              ? const Color(0x12FFFFFF)
-              : const Color(0x22FFFFFF),
-        ),
-        indicatorSettings: const LiquidGlassSettings(
-          thickness: 20,
-          blur: 6,
-          refractiveIndex: 1.33,
-          bodyMode: GlassBodyMode.clear,
-          specularSharpness: GlassSpecularSharpness.sharp,
-        ),
-        tabs: [
-          GlassTab(
-            icon: const Icon(Icons.people_outline_rounded),
-            activeIcon: _gradientIcon(
-              const Icon(Icons.people_rounded, color: Colors.white),
-            ),
-            label: 'All',
-          ),
-          GlassTab(
-            icon: const Icon(Icons.link_rounded),
-            activeIcon: _gradientIcon(
-              const Icon(Icons.link_rounded, color: Colors.white),
-            ),
-            label: 'Connections',
-          ),
-          GlassTab(
-            icon: const Icon(Icons.person_add_outlined),
-            activeIcon: _gradientIcon(
-              const Icon(Icons.person_add_rounded, color: Colors.white),
-            ),
-            label: 'Requests',
-          ),
-          GlassTab(
-            icon: const Icon(Icons.auto_awesome_outlined),
-            activeIcon: _gradientIcon(
-              const Icon(Icons.auto_awesome_rounded, color: Colors.white),
-            ),
-            label: 'Matches',
-          ),
-          GlassTab(
-            icon: const Icon(Icons.location_on_outlined),
-            activeIcon: _gradientIcon(
-              const Icon(Icons.location_on_rounded, color: Colors.white),
-            ),
-            label: 'Near Me',
-          ),
-        ],
       ),
     );
   }

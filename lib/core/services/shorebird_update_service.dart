@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:restart_app/restart_app.dart';
@@ -208,9 +209,17 @@ class ShorebirdUpdateService {
   Future<void> restartApp() async {
     try {
       debugPrint('[ShorebirdUpdateService] Triggering app restart...');
+      // 1. Dispatch launch intent for fresh instance
       Restart.restartApp();
+      // 2. Allow intent time to queue with the Android OS
+      await Future.delayed(const Duration(milliseconds: 250));
+      // 3. Kill current Linux process so the Dart VM memory is flushed and reloaded with the patch
+      exit(0);
     } catch (e) {
       debugPrint('[ShorebirdUpdateService] Restart error: $e');
+      try {
+        exit(0);
+      } catch (_) {}
     }
   }
 

@@ -6,10 +6,11 @@ import '../../../../core/datasources/location_remote_datasource.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/deep_link_service.dart';
+import '../../../../core/services/deferred_referral_service.dart';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/auth_ambient_background.dart';
-import '../../../../core/widgets/image_source_picker_sheet.dart';
+import '../../../../core/utils/app_image_picker_helper.dart';
 import '../../../../core/widgets/location_picker_sheet.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../../events/domain/entities/event_entity.dart';
@@ -103,9 +104,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
             RegisterReferralCodeValidationRequested(cleanCode),
           );
         }
+        return;
+      }
+
+      // Fallback (especially on iOS): check if a referral link/code was copied to clipboard
+      if (mounted && _form.referral.text.trim().isEmpty) {
+        final clipCode = await DeferredReferralService.instance.checkClipboardReferral();
+        if (clipCode != null && clipCode.trim().isNotEmpty && mounted) {
+          final cleanClipCode = clipCode.trim().toUpperCase();
+          if (_form.referral.text.trim().isEmpty) {
+            _form.referral.text = cleanClipCode;
+            context.read<RegisterBloc>().add(
+              RegisterReferralCodeValidationRequested(cleanClipCode),
+            );
+          }
+        }
       }
     } catch (_) {}
-
   }
 
   void _setupDraftAutoSave() {
@@ -508,7 +523,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             }
                           },
                           onSelectPhoto: () async {
-                            final file = await ImageSourcePickerSheet.show(
+                            final file =
+                                await AppImagePickerHelper.pickProfilePhoto(
                               context,
                             );
                             if (file != null) {

@@ -43,4 +43,20 @@ abstract class EventsRepository {
   });
 
   Future<List<EventRegistrationEntity>> getMyEventsWithQr();
+
+  Future<EventTicketInfo> attendEvent(String eventId);
+
+  Future<void> joinRequestEvent(String eventId, {String? note});
+
+  Future<Map<String, dynamic>> createEventPaymentOrder(
+    String eventId, {
+    String? referralCode,
+  });
+
+  Future<EventTicketInfo> verifyEventPayment({
+    required String eventId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  });
 }

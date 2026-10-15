@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'app.dart';
 import 'app/app_config.dart';
 import 'app/configs/peers_global_config.dart';
@@ -10,6 +10,7 @@ import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   // Initialize Firebase
   try {
@@ -26,7 +27,6 @@ void main() async {
   }
 
   final dependencies = await AppDependencies.initialize();
-  await LiquidGlassWidgets.initialize();
 
   // Print Bearer token on every restart
   try {
@@ -47,9 +47,6 @@ void main() async {
   } catch (_) {}
 
   runApp(
-    LiquidGlassWidgets.wrap(
-      brightnessResolver: Theme.maybeBrightnessOf,
-      child: MyApp(dependencies: dependencies, config: AppConfig.current),
-    ),
+    MyApp(dependencies: dependencies, config: AppConfig.current),
   );
 }

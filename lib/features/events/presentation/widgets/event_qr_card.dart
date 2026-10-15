@@ -282,7 +282,7 @@ class EventQrCard extends StatelessWidget {
                           ? rawOccId
                           : 'PEERS-PASS')));
 
-    final displayTicketId = rawRegId.startsWith('PG-')
+    final displayTicketId = (rawRegId.startsWith('PG-') || rawRegId.startsWith('TCK-'))
         ? rawRegId
         : 'PG-2026-${rawRegId.length > 6 ? rawRegId.substring(0, 6).toUpperCase() : (rawRegId.isNotEmpty ? rawRegId.toUpperCase() : '001234')}';
 
@@ -321,7 +321,7 @@ class EventQrCard extends StatelessWidget {
         ? ticket.location!.trim()
         : 'NSCI Dome, Mumbai';
 
-    String priceStr = 'Free';
+    String priceStr = 'Prepaid';
     if (ticket.ticketPrice != null && ticket.ticketPrice!.trim().isNotEmpty) {
       final p = double.tryParse(ticket.ticketPrice!);
       if (p != null && p > 0) {

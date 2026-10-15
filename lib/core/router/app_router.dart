@@ -597,6 +597,9 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.circleDetails:
+      case '/circle_details':
+      case '/circle_detail':
+      case '/circle-detail':
         CircleEntity? circle;
         bool scrollToPeers = false;
         bool highlightPeers = false;
@@ -613,8 +616,8 @@ class AppRouter {
             circle = map['circle'] as CircleEntity;
           } else {
             circle = CircleEntity(
-              id: (map['circle_id'] ?? map['id'] ?? '').toString(),
-              name: (map['circle_name'] ?? map['name'] ?? 'Circle').toString(),
+              id: (map['circle_id'] ?? map['circleId'] ?? map['id'] ?? '').toString(),
+              name: (map['circle_name'] ?? map['circleName'] ?? map['name'] ?? map['title'] ?? 'Circle').toString(),
             );
           }
           scrollToPeers = map['scrollToPeers'] == true;
@@ -1613,6 +1616,8 @@ class AppRouter {
         );
       case AppRoutes.eventDetail:
       case '/event_detail':
+      case '/event_details':
+      case '/event-details':
         EventEntity? event;
         if (settings.arguments is EventEntity) {
           event = settings.arguments as EventEntity;
@@ -1633,9 +1638,9 @@ class AppRouter {
             }
           }
           event = EventEntity(
-            eventId: (map['event_id'] ?? map['id'] ?? '').toString(),
+            eventId: (map['event_id'] ?? map['eventId'] ?? map['id'] ?? '').toString(),
             occurrenceId: occId,
-            title: (map['event_title'] ?? map['title'] ?? '').toString(),
+            title: (map['event_title'] ?? map['eventTitle'] ?? map['title'] ?? '').toString(),
             startAt: DateTime.now(),
           );
         }
@@ -1675,15 +1680,18 @@ class AppRouter {
         } else if (settings.arguments is EventEntity) {
           final e = settings.arguments as EventEntity;
           final u = e.userRegistration;
+          final ticketInfo = e.userContext?.ticket;
           ticket = EventRegistrationEntity(
-            registrationId: (u?.registrationId?.isNotEmpty == true)
-                ? u!.registrationId!
-                : (e.occurrenceId.isNotEmpty ? e.occurrenceId : e.eventId),
+            registrationId: (ticketInfo?.ticketId.isNotEmpty == true)
+                ? ticketInfo!.ticketId
+                : ((u?.registrationId?.isNotEmpty == true)
+                    ? u!.registrationId!
+                    : (e.occurrenceId.isNotEmpty ? e.occurrenceId : e.eventId)),
             eventId: e.eventId.isNotEmpty ? e.eventId : (u?.eventId ?? e.occurrenceId),
             occurrenceId: e.occurrenceId.isNotEmpty ? e.occurrenceId : u?.occurrenceId,
-            qrToken: u?.qrToken,
-            qrCodeUrl: u?.qrCodeUrl,
-            status: u?.status ?? 'confirmed',
+            qrToken: ticketInfo?.qrCodeData ?? u?.qrToken,
+            qrCodeUrl: ticketInfo?.qrImageUrl ?? u?.qrCodeUrl,
+            status: e.userContext?.status ?? u?.status ?? 'confirmed',
             attendeeName: u?.attendeeName,
             startAt: e.startAt ?? u?.startAt,
             location: (e.location?.isNotEmpty == true) ? e.location : u?.location,

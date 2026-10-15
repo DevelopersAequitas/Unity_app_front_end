@@ -159,9 +159,20 @@ class NotificationRouterHelper {
       final candidates = [
         meta['circle_id'],
         meta['circleId'],
+        meta['circleID'],
         if (notification.referenceType?.toLowerCase().contains('circle') ==
-            true)
+                true ||
+            meta['reference_type']?.toString().toLowerCase().contains('circle') ==
+                true ||
+            rawDest.toLowerCase().contains('circle') ||
+            rawType.contains('circle') ||
+            rawCategory.contains('circle')) ...[
+          meta['reference_id'],
+          meta['referenceId'],
+          meta['ref_id'],
           notification.referenceId,
+          meta['id'],
+        ],
       ];
       for (final c in candidates) {
         if (c != null && c.toString().trim().isNotEmpty) {
@@ -169,6 +180,22 @@ class NotificationRouterHelper {
         }
       }
       return '';
+    }
+
+    String extractCircleName() {
+      final candidates = [
+        meta['circle_name'],
+        meta['circleName'],
+        meta['name'],
+        meta['title'],
+        notification.title,
+      ];
+      for (final c in candidates) {
+        if (c != null && c.toString().trim().isNotEmpty) {
+          return c.toString().trim();
+        }
+      }
+      return 'Circle';
     }
 
     // Helper to safely extract event ID
@@ -176,8 +203,21 @@ class NotificationRouterHelper {
       final candidates = [
         meta['event_id'],
         meta['eventId'],
-        if (notification.referenceType?.toLowerCase().contains('event') == true)
+        meta['eventID'],
+        meta['occurrence_event_id'],
+        if (notification.referenceType?.toLowerCase().contains('event') ==
+                true ||
+            meta['reference_type']?.toString().toLowerCase().contains('event') ==
+                true ||
+            rawDest.toLowerCase().contains('event') ||
+            rawType.contains('event') ||
+            rawCategory.contains('event')) ...[
+          meta['reference_id'],
+          meta['referenceId'],
+          meta['ref_id'],
           notification.referenceId,
+          meta['id'],
+        ],
       ];
       for (final c in candidates) {
         if (c != null && c.toString().trim().isNotEmpty) {
@@ -187,7 +227,45 @@ class NotificationRouterHelper {
       return '';
     }
 
-    // Helper to safely extract circular ID
+    String extractOccurrenceId() {
+      final candidates = [
+        meta['occurrence_id'],
+        meta['occurrenceId'],
+        meta['occurrenceID'],
+      ];
+      for (final c in candidates) {
+        if (c != null && c.toString().trim().isNotEmpty) {
+          return c.toString().trim();
+        }
+      }
+      if (meta['occurrences'] is List &&
+          (meta['occurrences'] as List).isNotEmpty) {
+        final first = (meta['occurrences'] as List).first;
+        if (first is Map) {
+          final id = first['occurrence_id'] ?? first['id'];
+          if (id != null && id.toString().trim().isNotEmpty) {
+            return id.toString().trim();
+          }
+        }
+      }
+      return '';
+    }
+
+    String extractEventTitle() {
+      final candidates = [
+        meta['event_title'],
+        meta['eventTitle'],
+        meta['title'],
+        notification.title,
+      ];
+      for (final c in candidates) {
+        if (c != null && c.toString().trim().isNotEmpty) {
+          return c.toString().trim();
+        }
+      }
+      return '';
+    }
+
     // Helper to safely extract circular ID
     String extractCircularId() {
       final candidates = [
@@ -277,6 +355,170 @@ class NotificationRouterHelper {
         safePush(AppRoutes.entrepreneurCertificate);
       }
     }
+
+    void routeToEvent() {
+      final eventId = extractEventId();
+      if (eventId.isNotEmpty) {
+        safePush(
+          AppRoutes.eventDetail,
+          arguments: {
+            'event_id': eventId,
+            'occurrence_id': extractOccurrenceId(),
+            'event_title': extractEventTitle(),
+          },
+        );
+      } else {
+        safePush(AppRoutes.events);
+      }
+    }
+
+    void routeToCircle() {
+      final circleId = extractCircleId();
+      final circleName = extractCircleName();
+      final status = (meta['status'] ?? '').toString().toLowerCase();
+      final requestId =
+          (meta['circle_join_request_id'] ?? meta['request_id'] ?? '')
+              .toString();
+
+      final isCircleChat = normalizedDest.contains('circle-chat') ||
+          normalizedDest.contains('circle-leadership-chat') ||
+          rawType.contains('circle_chat') ||
+          rawType.contains('circle_leadership') ||
+          ((rawCategory.contains('chat') ||
+                  rawType.contains('chat') ||
+                  rawDest.toLowerCase().contains('chat')) &&
+              circleId.isNotEmpty);
+
+      if (isCircleChat) {
+        final isLeadership = normalizedDest.contains('leadership') ||
+            rawType.contains('leadership') ||
+            meta['is_leadership'] == true ||
+            meta['chat_type'] == 'leadership';
+        if (circleId.isNotEmpty) {
+          if (isLeadership) {
+            safePush(
+              AppRoutes.circleLeadershipChat,
+              arguments: {
+                'circle_id': circleId,
+                'circle_name': circleName,
+              },
+            );
+          } else {
+            safePush(
+              AppRoutes.circleChat,
+              arguments: {
+                'circle_id': circleId,
+                'circle_name': circleName,
+              },
+            );
+          }
+        } else {
+          safePush(AppRoutes.circles);
+        }
+        return;
+      }
+
+      // Check if it's a join request that is not yet member confirmed
+      if (requestId.isNotEmpty &&
+          status != 'circle_member' &&
+          status != 'approved') {
+        safePush(
+          AppRoutes.joinRequestStatus,
+          arguments: {
+            'requestId': requestId,
+            'circleName': circleName,
+          },
+        );
+        return;
+      }
+
+      if (circleId.isNotEmpty) {
+        safePush(
+          AppRoutes.circleDetails,
+          arguments: {
+            'circle_id': circleId,
+            'circle_name': circleName,
+          },
+        );
+      } else {
+        safePush(AppRoutes.circles);
+      }
+    }
+
+    final bool isEventNotification =
+        rawDest.toLowerCase().contains('event') ||
+        normalizedDest.contains('event') ||
+        rawType.contains('event') ||
+        rawCategory.contains('event') ||
+        (meta['activity_type']?.toString().toLowerCase().contains('event') ??
+            false) ||
+        (meta['screen']?.toString().toLowerCase().contains('event') ??
+            false) ||
+        (meta['navigation_screen']
+                ?.toString()
+                .toLowerCase()
+                .contains('event') ??
+            false) ||
+        (meta['tap_destination']
+                ?.toString()
+                .toLowerCase()
+                .contains('event') ??
+            false) ||
+        (meta['reference_type']?.toString().toLowerCase().contains('event') ??
+            false) ||
+        (notification.referenceType?.toLowerCase().contains('event') ??
+            false) ||
+        (meta['event_id'] != null &&
+            meta['event_id'].toString().trim().isNotEmpty) ||
+        (meta['eventId'] != null &&
+            meta['eventId'].toString().trim().isNotEmpty) ||
+        ((notification.title.toLowerCase().contains('event') ||
+                notification.body.toLowerCase().contains('event') ||
+                notification.message.toLowerCase().contains('event') ||
+                (meta['title']?.toString().toLowerCase().contains('event') ??
+                    false) ||
+                (meta['body']?.toString().toLowerCase().contains('event') ??
+                    false)) &&
+            extractEventId().isNotEmpty);
+
+    final bool isCircleNotification =
+        rawDest.toLowerCase().contains('circle') ||
+        normalizedDest.contains('circle') ||
+        rawType.contains('circle') ||
+        rawCategory.contains('circle') ||
+        (meta['activity_type']?.toString().toLowerCase().contains('circle') ??
+            false) ||
+        (meta['screen']?.toString().toLowerCase().contains('circle') ??
+            false) ||
+        (meta['navigation_screen']
+                ?.toString()
+                .toLowerCase()
+                .contains('circle') ??
+            false) ||
+        (meta['tap_destination']
+                ?.toString()
+                .toLowerCase()
+                .contains('circle') ??
+            false) ||
+        (meta['reference_type']
+                ?.toString()
+                .toLowerCase()
+                .contains('circle') ??
+            false) ||
+        (notification.referenceType?.toLowerCase().contains('circle') ??
+            false) ||
+        (meta['circle_id'] != null &&
+            meta['circle_id'].toString().trim().isNotEmpty) ||
+        (meta['circleId'] != null &&
+            meta['circleId'].toString().trim().isNotEmpty) ||
+        ((notification.title.toLowerCase().contains('circle') ||
+                notification.body.toLowerCase().contains('circle') ||
+                notification.message.toLowerCase().contains('circle') ||
+                (meta['title']?.toString().toLowerCase().contains('circle') ??
+                    false) ||
+                (meta['body']?.toString().toLowerCase().contains('circle') ??
+                    false)) &&
+            extractCircleId().isNotEmpty);
 
     // ═════════════════════════════════════════════════════════════════════════
     // Priority 1: Destination Screen Path Routing
@@ -594,56 +836,26 @@ class NotificationRouterHelper {
         return;
       } else if (normalizedDest == '/events' ||
           normalizedDest == '/event' ||
-          normalizedDest == '/event-detail') {
-        final eventId = extractEventId();
-        if (eventId.isNotEmpty) {
-          safePush(
-            AppRoutes.eventDetail,
-            arguments: {
-              'event_id': eventId,
-              'occurrence_id': (meta['occurrence_id'] ?? meta['occurrenceId'] ?? '').toString(),
-              'event_title': (meta['event_title'] ?? meta['title'] ?? '')
-                  .toString(),
-            },
-          );
-        } else {
-          safePush(AppRoutes.events);
-        }
+          normalizedDest == '/event-detail' ||
+          normalizedDest == '/event-details' ||
+          normalizedDest == '/events-detail' ||
+          normalizedDest == '/events-details' ||
+          normalizedDest.contains('event')) {
+        routeToEvent();
         return;
       } else if (normalizedDest == '/notifications') {
         safePush(AppRoutes.notifications);
         return;
       } else if (normalizedDest == '/circles' ||
           normalizedDest == '/my-circles' ||
+          normalizedDest == '/circle' ||
+          normalizedDest == '/circle-details' ||
+          normalizedDest == '/circle-detail' ||
           normalizedDest == '/circle-join-requests' ||
-          normalizedDest == '/circle-join-request') {
-        final circleId = extractCircleId();
-        final status = (meta['status'] ?? '').toString().toLowerCase();
-        final requestId =
-            (meta['circle_join_request_id'] ?? meta['request_id'] ?? '')
-                .toString();
-
-        if (status == 'circle_member' && circleId.isNotEmpty) {
-          safePush(
-            AppRoutes.circleDetails,
-            arguments: {
-              'circle_id': circleId,
-              'circle_name': (meta['circle_name'] ?? meta['title'] ?? 'Circle')
-                  .toString(),
-            },
-          );
-        } else if (requestId.isNotEmpty) {
-          safePush(
-            AppRoutes.joinRequestStatus,
-            arguments: {
-              'requestId': requestId,
-              'circleName': (meta['circle_name'] ?? meta['title'] ?? 'Circle')
-                  .toString(),
-            },
-          );
-        } else {
-          safePush(AppRoutes.circles);
-        }
+          normalizedDest == '/circle-join-request' ||
+          (normalizedDest.contains('circle') &&
+              !normalizedDest.contains('circle-chat'))) {
+        routeToCircle();
         return;
       } else if (normalizedDest == '/ask-response-received' ||
           normalizedDest == '/ask-responses' ||
@@ -956,23 +1168,29 @@ class NotificationRouterHelper {
       return;
     }
 
-    if (rawCategory == 'event' ||
-        rawType == 'event' ||
-        rawType == 'event_created') {
-      final eventId = extractEventId();
-      if (eventId.isNotEmpty) {
-        safePush(
-          AppRoutes.eventDetail,
-          arguments: {
-            'event_id': eventId,
-            'occurrence_id': (meta['occurrence_id'] ?? meta['occurrenceId'] ?? '').toString(),
-            'event_title': (meta['event_title'] ?? meta['title'] ?? '')
-                .toString(),
-          },
-        );
-      } else {
-        safePush(AppRoutes.events);
-      }
+    // Event check: Any notification with event keyword / type / dest / screen / event_id
+    if (isEventNotification &&
+        (!isCircleNotification ||
+            rawDest.toLowerCase().contains('event') ||
+            rawType.contains('event') ||
+            rawCategory.contains('event') ||
+            meta['event_id'] != null ||
+            meta['eventId'] != null ||
+            (meta['reference_type'] ?? notification.referenceType)
+                    ?.toString()
+                    .toLowerCase()
+                    .contains('event') ==
+                true)) {
+      routeToEvent();
+      return;
+    }
+
+    // Circle check: Any notification with circle keyword / type / dest / screen / circle_id
+    if (isCircleNotification &&
+        !rawCategory.contains('chat') &&
+        !rawType.contains('chat') &&
+        !rawDest.toLowerCase().contains('chat')) {
+      routeToCircle();
       return;
     }
 
@@ -1166,6 +1384,10 @@ class NotificationRouterHelper {
         // ═════════════════════════════════════════════════════════════════════════
         // Group 4: Circles & Communities
         // ═════════════════════════════════════════════════════════════════════════
+        case 'circle':
+        case 'circles':
+        case 'circle_details':
+        case 'circle_detail':
         case 'circle_join_request':
         case 'circle_join_request_submitted':
         case 'circle_join_request_cd_approved':
@@ -1174,39 +1396,10 @@ class NotificationRouterHelper {
         case 'circle_join_request_id_rejected':
         case 'circle_join_request_member_confirmed':
         case 'circle_approved':
+        case 'circle_joined':
         case 'circle_join_notification':
-          final circleId = extractCircleId();
-          final status = (meta['status'] ?? '').toString().toLowerCase();
-          final requestId =
-              (meta['circle_join_request_id'] ?? meta['request_id'] ?? '')
-                  .toString();
-
-          if (status == 'circle_member' && circleId.isNotEmpty) {
-            safePush(
-              AppRoutes.circleDetails,
-              arguments: {
-                'circle_id': circleId,
-                'circle_name':
-                    (meta['circle_name'] ?? meta['title'] ?? 'Circle')
-                        .toString(),
-              },
-            );
-          } else if (requestId.isNotEmpty) {
-            safePush(
-              AppRoutes.joinRequestStatus,
-              arguments: {
-                'requestId': requestId,
-                'circleName': (meta['circle_name'] ?? meta['title'] ?? 'Circle')
-                    .toString(),
-              },
-            );
-          } else {
-            safePush(AppRoutes.circles);
-          }
-          break;
-
         case 'trending_circle':
-          safePush(AppRoutes.circles);
+          routeToCircle();
           break;
 
         // ═════════════════════════════════════════════════════════════════════════
@@ -1555,36 +1748,28 @@ class NotificationRouterHelper {
         case 'circle_inactivity_reminder':
         case 'circle_participation_reminder':
         case 'circle_suggestion':
-          final circleId = extractCircleId();
-          if (circleId.isNotEmpty) {
-            safePush(
-              AppRoutes.circleDetails,
-              arguments: {
-                'circle_id': circleId,
-                'circle_name': (meta['circle_name'] ?? meta['title'] ?? 'Circle').toString(),
-              },
-            );
-          } else {
-            safePush(AppRoutes.circles);
-          }
+        case 'circle_update':
+        case 'circle_activity':
+        case 'circle_post':
+        case 'circle_meeting':
+        case 'upcoming_circle_meeting':
+          routeToCircle();
           break;
 
         case 'event_reminder':
         case 'event_inactivity_reminder':
         case 'event_suggestion':
-          final eventId = extractEventId();
-          if (eventId.isNotEmpty) {
-            safePush(
-              AppRoutes.eventDetail,
-              arguments: {
-                'event_id': eventId,
-                'occurrence_id': (meta['occurrence_id'] ?? meta['occurrenceId'] ?? '').toString(),
-                'event_title': (meta['event_title'] ?? meta['title'] ?? '').toString(),
-              },
-            );
-          } else {
-            safePush(AppRoutes.events);
-          }
+        case 'upcoming_event_reminder':
+        case 'event_created':
+        case 'event':
+        case 'events':
+        case 'event_detail':
+        case 'event_details':
+        case 'event_registered':
+        case 'event_registration':
+        case 'event_ticket':
+        case 'event_booking':
+          routeToEvent();
           break;
 
         case 'connection_reminder':
@@ -1649,9 +1834,9 @@ class NotificationRouterHelper {
               actScreen.contains('ask')) {
             safePush(AppRoutes.askTypes);
           } else if (actType.contains('circle') || actScreen.contains('circle')) {
-            safePush(AppRoutes.circles);
+            routeToCircle();
           } else if (actType.contains('event') || actScreen.contains('event')) {
-            safePush(AppRoutes.events);
+            routeToEvent();
           } else if (actType.contains('connect') || actScreen.contains('peer')) {
             safePush(AppRoutes.connections);
           } else if (actType.contains('invite')) {
@@ -1662,6 +1847,14 @@ class NotificationRouterHelper {
           break;
 
         default:
+          if (isEventNotification) {
+            routeToEvent();
+            break;
+          }
+          if (isCircleNotification) {
+            routeToCircle();
+            break;
+          }
           // Graceful default: Navigate to Home tab smoothly
           safePush(AppRoutes.home);
           break;

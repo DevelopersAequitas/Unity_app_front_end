@@ -138,11 +138,14 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
       onDoubleTap: widget.onDoubleTap,
       child: SizedBox(
         width: double.infinity,
-        child: ClipRect(
-          clipBehavior: Clip.hardEdge,
-          child: AspectRatio(
-            aspectRatio: 4 / 5,
-            child: widget.media.isVideo ? _buildVideo() : _buildImage(),
+        child: Container(
+          color: Colors.black,
+          child: ClipRect(
+            clipBehavior: Clip.hardEdge,
+            child: AspectRatio(
+              aspectRatio: 4 / 5,
+              child: widget.media.isVideo ? _buildVideo() : _buildImage(),
+            ),
           ),
         ),
       ),
@@ -162,15 +165,22 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
 
   Widget _buildImage() {
     if (widget.media.url.isEmpty) return _errorBox();
-    return Hero(
-      tag: 'timeline_media_${widget.media.url}',
-      child: CachedNetworkImage(
-        imageUrl: widget.media.url,
-        httpHeaders: MediaUrlUtils.authHeaders,
-        fit: BoxFit.cover,
-        memCacheWidth: 720,
-        placeholder: (_, _) => _loadingBox(),
-        errorWidget: (_, _, _) => _errorBox(),
+    return Container(
+      color: Colors.black,
+      width: double.infinity,
+      height: double.infinity,
+      alignment: Alignment.center,
+      child: Hero(
+        tag: 'timeline_media_${widget.media.url}',
+        child: CachedNetworkImage(
+          imageUrl: widget.media.url,
+          httpHeaders: MediaUrlUtils.authHeaders,
+          fit: BoxFit.contain,
+          alignment: Alignment.center,
+          memCacheWidth: 1080,
+          placeholder: (_, _) => _loadingBox(),
+          errorWidget: (_, _, _) => _errorBox(),
+        ),
       ),
     );
   }
@@ -194,7 +204,7 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
             Center(
               child: hasValidSize
                   ? FittedBox(
-                      fit: BoxFit.cover,
+                      fit: BoxFit.contain,
                       clipBehavior: Clip.hardEdge,
                       child: SizedBox(
                         width: videoSize.width,
@@ -332,7 +342,7 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
 
   Widget _loadingBox() {
     return Container(
-      color: const Color(0xFF1E222D),
+      color: Colors.black,
       child: const Center(
         child: SizedBox(
           width: 24,
@@ -348,7 +358,7 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
 
   Widget _errorBox() {
     return Container(
-      color: AppColor.darkBorder.withValues(alpha: 0.2),
+      color: Colors.black,
       child: const Center(
         child: Icon(
           Icons.broken_image_outlined,

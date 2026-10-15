@@ -1,0 +1,21 @@
+{
+    "dart.analyzerVmAdditionalArgs": [
+        "--max-old-space-size=4096"
+    ],
+    "dart.analysisExcludedFolders": [
+        "build",
+        ".dart_tool",
+        "android",
+        "ios",
+        "windows",
+        "macos",
+        "linux",
+        "web"
+    ],
+    "files.watcherExclude": {
+        "**/build/**": true,
+        "**/.dart_tool/**": true,
+        "**/android/**": true,
+        "**/ios/**": true
+    }
+}

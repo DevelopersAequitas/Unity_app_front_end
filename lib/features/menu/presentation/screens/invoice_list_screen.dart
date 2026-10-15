@@ -251,7 +251,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
+          // statusBarColor intentionally omitted: deprecated with edge-to-edge (Android 15+).
           statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
           statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
         ),

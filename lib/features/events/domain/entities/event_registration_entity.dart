@@ -135,19 +135,43 @@ class EventRegistrationEntity extends Equatable {
     );
   }
 
-  bool get isConfirmed =>
-      paymentStatus?.toLowerCase() == 'paid' ||
-      paymentStatus?.toLowerCase() == 'success' ||
-      status == 'confirmed' ||
-      status == 'checked_in' ||
-      status == 'registered' ||
-      status == 'true' ||
-      status == 'completed' ||
-      status == 'attended' ||
-      status == 'paid';
+  bool get isConfirmed {
+    final s = status.toLowerCase().trim();
+    final p = paymentStatus?.toLowerCase().trim();
+    if (s == 'pending_payment' ||
+        s == 'pending' ||
+        s == 'requested' ||
+        s == 'pending_approval' ||
+        s == 'pending_admin_approval' ||
+        s == 'pending_request' ||
+        s == 'rejected' ||
+        s == 'cancelled' ||
+        s == 'false') {
+      return false;
+    }
+    if (paymentRequired && p != 'paid' && p != 'success') {
+      return false;
+    }
+    return p == 'paid' ||
+        p == 'success' ||
+        s == 'confirmed' ||
+        s == 'checked_in' ||
+        s == 'registered' ||
+        s == 'true' ||
+        s == 'completed' ||
+        s == 'attended' ||
+        s == 'paid';
+  }
+
   bool get isPendingPayment =>
       !isConfirmed &&
-      (status == 'pending_payment' || paymentStatus == 'pending');
+      (status == 'pending_payment' ||
+          paymentStatus == 'pending' ||
+          (paymentRequired &&
+              paymentStatus != 'paid' &&
+              paymentStatus != 'success' &&
+              !isPendingApproval));
+
   bool get isPendingApproval =>
       status == 'pending' ||
       status == 'pending_approval' ||

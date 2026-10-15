@@ -9,7 +9,6 @@
 -keep class io.flutter.plugin.** { *; }
 -keep class io.flutter.util.** { *; }
 -keep class io.flutter.view.** { *; }
--keep class io.flutter.** { *; }
 -keep class io.flutter.plugins.** { *; }
 -dontwarn io.flutter.embedding.engine.deferredcomponents.**
 
@@ -25,7 +24,7 @@
 }
 
 # Keep Custom Flutter Activity & Application
--keep class com.peers.peersunity.** { *; }
+-keep class com.peers.peersunity.MainActivity { *; }
 
 # Keep annotations
 -keepattributes *Annotation*
@@ -46,13 +45,11 @@
 # ------------------------------------------------------------------------------
 # 2. Firebase & Google Play Services (FCM, Core, Messaging)
 # ------------------------------------------------------------------------------
--keep class com.google.firebase.** { *; }
+# Firebase / Play Services ship their own consumer rules; no blanket keeps needed.
 -dontwarn com.google.firebase.**
--keep class com.google.android.gms.** { *; }
 -dontwarn com.google.android.gms.**
--keep class com.google.android.gms.tasks.** { *; }
--keep class com.google.android.datatransport.** { *; }
 -dontwarn com.google.android.datatransport.**
+-keep class com.android.installreferrer.** { *; }
 
 # Firebase Messaging service & receiver
 -keep class io.flutter.plugins.firebase.messaging.** { *; }
@@ -85,9 +82,7 @@
 # 6. Video Player, Chewie & Video Compress
 # ------------------------------------------------------------------------------
 -keep class io.flutter.plugins.videoplayer.** { *; }
--keep class androidx.media3.** { *; }
 -dontwarn androidx.media3.**
--keep class com.google.android.exoplayer2.** { *; }
 -dontwarn com.google.android.exoplayer2.**
 -keep class com.videocompress.** { *; }
 -dontwarn com.videocompress.**
@@ -96,7 +91,6 @@
 # 7. Mobile Scanner / ML Kit / QR Scanning
 # ------------------------------------------------------------------------------
 -keep class dev.steenbakker.mobile_scanner.** { *; }
--keep class com.google.mlkit.** { *; }
 -dontwarn com.google.mlkit.**
 -keep class com.google.android.gms.vision.** { *; }
 -dontwarn com.google.android.gms.vision.**
@@ -138,16 +132,11 @@
 # ------------------------------------------------------------------------------
 # 13. Networking, OkHttp, Retrofit, Coroutines & Serialization
 # ------------------------------------------------------------------------------
--keep class okhttp3.** { *; }
 -dontwarn okhttp3.**
 -dontwarn okio.**
--keep class retrofit2.** { *; }
 -dontwarn retrofit2.**
--keep class kotlinx.coroutines.** { *; }
 -dontwarn kotlinx.coroutines.**
--keep class kotlinx.serialization.** { *; }
 -dontwarn kotlinx.serialization.**
--keep class kotlinx.parcelize.** { *; }
 -dontwarn kotlinx.parcelize.**
 
 # ------------------------------------------------------------------------------

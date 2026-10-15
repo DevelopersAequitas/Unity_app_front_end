@@ -29,10 +29,7 @@ class TimelinePostSyncHelper {
     try {
       final homeBloc = context.read<HomeBloc>();
       homeBloc.add(
-        HomePostLikeToggled(
-          postId: item.id,
-          isCurrentlyLiked: currentLiked,
-        ),
+        HomePostLikeToggled(postId: item.id, isCurrentlyLiked: currentLiked),
       );
       apiTriggered = true;
     } catch (_) {}
@@ -101,10 +98,7 @@ class TimelinePostSyncHelper {
     try {
       final homeBloc = context.read<HomeBloc>();
       homeBloc.add(
-        HomePostSaveToggled(
-          postId: item.id,
-          isCurrentlySaved: currentSaved,
-        ),
+        HomePostSaveToggled(postId: item.id, isCurrentlySaved: currentSaved),
       );
       apiTriggered = true;
     } catch (_) {}
@@ -117,10 +111,7 @@ class TimelinePostSyncHelper {
         apiTriggered = true;
       } else {
         profilePostsBloc.add(
-          ProfilePostSaveSyncRequested(
-            postId: item.id,
-            isSaved: newSaved,
-          ),
+          ProfilePostSaveSyncRequested(postId: item.id, isSaved: newSaved),
         );
       }
     } catch (_) {}
@@ -133,10 +124,7 @@ class TimelinePostSyncHelper {
         apiTriggered = true;
       } else {
         savedPostsBloc.add(
-          ProfileSavedPostSaveSyncRequested(
-            postId: item.id,
-            isSaved: newSaved,
-          ),
+          ProfileSavedPostSaveSyncRequested(postId: item.id, isSaved: newSaved),
         );
       }
     } catch (_) {}
@@ -149,10 +137,7 @@ class TimelinePostSyncHelper {
         apiTriggered = true;
       } else {
         peerBloc.add(
-          PeerProfilePostSaveSyncRequested(
-            postId: item.id,
-            isSaved: newSaved,
-          ),
+          PeerProfilePostSaveSyncRequested(postId: item.id, isSaved: newSaved),
         );
       }
     } catch (_) {}
@@ -164,18 +149,27 @@ class TimelinePostSyncHelper {
       context.read<HomeBloc>().add(HomePostCommentCountIncremented(postId));
     } catch (_) {}
     try {
-      context.read<ProfilePostsBloc>().add(ProfilePostCommentCountIncremented(postId));
+      context.read<ProfilePostsBloc>().add(
+        ProfilePostCommentCountIncremented(postId),
+      );
     } catch (_) {}
     try {
-      context.read<ProfileSavedPostsBloc>().add(ProfileSavedPostCommentCountIncremented(postId));
+      context.read<ProfileSavedPostsBloc>().add(
+        ProfileSavedPostCommentCountIncremented(postId),
+      );
     } catch (_) {}
     try {
-      context.read<PeerProfileBloc>().add(PeerProfilePostCommentCountIncremented(postId));
+      context.read<PeerProfileBloc>().add(
+        PeerProfilePostCommentCountIncremented(postId),
+      );
     } catch (_) {}
   }
 
   /// Handles author navigation cleanly across feeds.
-  static void handleAuthorTap(BuildContext context, TimelineAuthorEntity? author) {
+  static void handleAuthorTap(
+    BuildContext context,
+    TimelineAuthorEntity? author,
+  ) {
     final authorId = author?.id ?? '';
     if (authorId.isEmpty) return;
 
@@ -190,7 +184,9 @@ class TimelinePostSyncHelper {
     if (myId.isNotEmpty && authorId == myId) {
       Navigator.of(context).pushNamed(AppRoutes.profile);
     } else {
-      Navigator.of(context).pushNamed(AppRoutes.peerProfile, arguments: authorId);
+      Navigator.of(
+        context,
+      ).pushNamed(AppRoutes.peerProfile, arguments: authorId);
     }
   }
 }

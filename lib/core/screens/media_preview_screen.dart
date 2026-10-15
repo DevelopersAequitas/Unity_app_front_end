@@ -64,7 +64,7 @@ class _MediaPreviewScreenState extends State<MediaPreviewScreen> {
       allowFullScreen: false,
       allowMuting: true,
       showControlsOnInitialize: true,
-      deviceOrientationsAfterFullScreen: [DeviceOrientation.portraitUp],
+      deviceOrientationsAfterFullScreen: DeviceOrientation.values,
       materialProgressColors: ChewieProgressColors(
         playedColor: AppColor.primaryBlue,
         handleColor: AppColor.primaryBlue,

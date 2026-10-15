@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/image_source_picker_sheet.dart';
+import '../../../../core/utils/app_image_picker_helper.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/offline_prompt_dialog.dart';
@@ -140,8 +140,8 @@ class _ProfileViewState extends State<_ProfileView> {
   Future<void> _handleEditPhoto({required bool isCover}) async {
     if (!OfflineGuard.check(context, actionName: 'update your profile photos')) return;
     final croppedFile = isCover
-        ? await ImageSourcePickerSheet.showCoverPhotoCropper(context)
-        : await ImageSourcePickerSheet.showProfilePhotoCropper(context);
+        ? await AppImagePickerHelper.pickCoverPhoto(context)
+        : await AppImagePickerHelper.pickProfilePhoto(context);
 
     if (croppedFile != null && mounted) {
       context.read<ProfileEditBloc>().add(
@@ -195,7 +195,7 @@ class _ProfileViewState extends State<_ProfileView> {
         elevation: 0,
         scrolledUnderElevation: 0,
         systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
+          // statusBarColor intentionally omitted: deprecated with edge-to-edge (Android 15+).
           statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
           statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
         ),

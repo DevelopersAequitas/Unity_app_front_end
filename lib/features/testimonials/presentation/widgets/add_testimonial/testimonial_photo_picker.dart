@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_color.dart';
 import '../../../../../core/theme/app_typography.dart';
-import '../../../../../core/widgets/image_source_picker_sheet.dart';
+import '../../../../../core/utils/app_image_picker_helper.dart';
 
 class TestimonialPhotoPicker extends StatelessWidget {
   final File? imageFile;
@@ -15,11 +15,7 @@ class TestimonialPhotoPicker extends StatelessWidget {
   });
 
   Future<void> _pickPhoto(BuildContext context) async {
-    final picked = await ImageSourcePickerSheet.show(
-      context,
-      sheetTitle: 'Attach Photo',
-      sheetSubtitle: 'Select a photo to include with your testimonial',
-    );
+    final picked = await AppImagePickerHelper.pickTestimonialPhoto(context);
     if (picked != null) {
       onImageChanged(File(picked.path));
     }

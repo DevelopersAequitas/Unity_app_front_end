@@ -99,4 +99,40 @@ class EventsRepositoryImpl implements EventsRepository {
   Future<List<EventRegistrationEntity>> getMyEventsWithQr() async {
     return remoteDataSource.getMyEventsWithQr();
   }
+
+  @override
+  Future<EventTicketInfo> attendEvent(String eventId) async {
+    return remoteDataSource.attendEvent(eventId);
+  }
+
+  @override
+  Future<void> joinRequestEvent(String eventId, {String? note}) async {
+    return remoteDataSource.joinRequestEvent(eventId, note: note);
+  }
+
+  @override
+  Future<Map<String, dynamic>> createEventPaymentOrder(
+    String eventId, {
+    String? referralCode,
+  }) async {
+    return remoteDataSource.createEventPaymentOrder(
+      eventId,
+      referralCode: referralCode,
+    );
+  }
+
+  @override
+  Future<EventTicketInfo> verifyEventPayment({
+    required String eventId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    return remoteDataSource.verifyEventPayment(
+      eventId: eventId,
+      razorpayOrderId: razorpayOrderId,
+      razorpayPaymentId: razorpayPaymentId,
+      razorpaySignature: razorpaySignature,
+    );
+  }
 }
