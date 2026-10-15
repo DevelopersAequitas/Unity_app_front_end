@@ -36,6 +36,7 @@ import '../screens/partner_with_us_screen.dart';
 import '../screens/vyapaar_jagat_story_screen.dart';
 import '../screens/welcome_creative_template_screen.dart';
 import '../../../asks/presentation/screens/peers_asks_hub_screen.dart';
+import '../../../store/presentation/screens/store_home_screen.dart';
 
 class HighlightsNavigationHandler {
   const HighlightsNavigationHandler._();
@@ -44,6 +45,16 @@ class HighlightsNavigationHandler {
     final id = item.id.toLowerCase().trim();
 
     switch (id) {
+      case 'peers_store':
+      case 'store':
+      case 'redeem_store':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const StoreHomeScreen(),
+          ),
+        );
+        break;
       case 'asks_collaboration':
       case 'collaboration_asks':
       case 'collaborations':

@@ -33,8 +33,10 @@ import '../../domain/entities/timeline_item_entity.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
+import '../../../../core/services/app_navigation_service.dart';
 import '../widgets/home_bottom_nav_bar.dart';
 import '../widgets/home_brand_partners_section.dart';
+import '../widgets/home_directory_cards_section.dart';
 import '../widgets/home_metric_cards.dart';
 import '../widgets/home_quick_actions.dart';
 import '../widgets/home_skeleton_loader.dart';
@@ -97,6 +99,11 @@ class _HomeScreenState extends State<HomeScreen> {
     if (homeBloc.state.status == HomeFeedStatus.initial) {
       homeBloc.add(const HomeFeedFetchRequested());
     }
+    final circlesBloc = context.read<CirclesBloc>();
+    if (circlesBloc.state.status == CirclesStatus.initial) {
+      circlesBloc.add(const CirclesFetchRequested());
+    }
+    AppNavigationService.instance.registerTabSwitcher(_onSwitchTabFromService);
     final askFlowsBloc = context.read<AskFlowsBloc>();
     if (askFlowsBloc.state.status == AskFlowsStatus.initial ||
         askFlowsBloc.state.flows.isEmpty) {
@@ -278,6 +285,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    AppNavigationService.instance.unregisterTabSwitcher();
     _floatingBadgeTimer?.cancel();
     _autoOpenBadgeTimer?.cancel();
     _debounceTimer?.cancel();
@@ -390,6 +398,43 @@ class _HomeScreenState extends State<HomeScreen> {
         highlightsBloc.add(const HighlightsFetchRequested());
       }
     }
+  }
+
+  void _onSwitchTabFromService(
+    int tabIndex, {
+    String? searchQuery,
+    int? circlesSubTab,
+  }) {
+    if (tabIndex == 1) {
+      final peersBloc = context.read<PeersBloc>();
+      if (peersBloc.state.status == PeersStatus.initial) {
+        peersBloc.add(const PeersFetchRequested());
+      }
+      Navigator.pushNamed(
+        context,
+        AppRoutes.peers,
+        arguments: searchQuery != null ? {'searchQuery': searchQuery} : null,
+      );
+      return;
+    }
+    if (tabIndex == 3) {
+      final circlesBloc = context.read<CirclesBloc>();
+      if (circlesBloc.state.status == CirclesStatus.initial) {
+        circlesBloc.add(const CirclesFetchRequested());
+      }
+      if (circlesSubTab != null) {
+        circlesBloc.add(CirclesTabChanged(circlesSubTab));
+      }
+      Navigator.pushNamed(
+        context,
+        AppRoutes.circles,
+        arguments: circlesSubTab != null
+            ? {'initialTabIndex': circlesSubTab}
+            : null,
+      );
+      return;
+    }
+    _onTabSelected(tabIndex);
   }
 
   void _handleBackPress() {
@@ -574,8 +619,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 slivers: [
                   const SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.only(top: 12, bottom: 16),
+                      padding: EdgeInsets.only(top: 12, bottom: 12),
                       child: HomeMetricCards(),
+                    ),
+                  ),
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: 16),
+                      child: HomeDirectoryCardsSection(),
                     ),
                   ),
                   const SliverToBoxAdapter(

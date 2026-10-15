@@ -146,9 +146,29 @@ import '../../features/highlights/presentation/screens/highlights_screen.dart';
 import '../../features/shorts/presentation/screens/shorts_screen.dart';
 import '../../features/home/domain/entities/brand_partner_entity.dart';
 import '../../features/qr/presentation/screens/peers_qr_screen.dart';
+import '../../features/store/domain/entities/store_order_entity.dart';
+import '../../features/store/presentation/screens/store_home_screen.dart';
+import '../../features/store/presentation/screens/product_list_screen.dart';
+import '../../features/store/presentation/screens/product_detail_screen.dart';
+import '../../features/store/presentation/screens/cart_screen.dart';
+import '../../features/store/presentation/screens/checkout_screen.dart';
+import '../../features/store/presentation/screens/order_success_screen.dart';
+import '../../features/store/presentation/screens/my_orders_screen.dart';
+import '../../features/store/presentation/screens/order_detail_screen.dart';
+import '../../features/store/presentation/screens/wishlist_screen.dart';
 
 class AppRoutes {
   AppRoutes._();
+
+  static const String storeHome = '/store';
+  static const String productList = '/store/products';
+  static const String productDetail = '/store/product-detail';
+  static const String storeCart = '/store/cart';
+  static const String storeWishlist = '/store/wishlist';
+  static const String storeCheckout = '/store/checkout';
+  static const String orderSuccess = '/store/order-success';
+  static const String myOrders = '/store/orders';
+  static const String orderDetail = '/store/order-detail';
 
   static const String splash = '/';
   static const String welcome = '/welcome';
@@ -353,8 +373,22 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.peers:
+        int peersTab = 0;
+        String? peersSearch;
+        if (settings.arguments is int) {
+          peersTab = settings.arguments as int;
+        } else if (settings.arguments is String) {
+          peersSearch = settings.arguments as String;
+        } else if (settings.arguments is Map) {
+          final m = settings.arguments as Map;
+          peersTab = (m['initialTabIndex'] ?? m['tab'] ?? 0) as int;
+          peersSearch = m['searchQuery'] as String?;
+        }
         return MaterialPageRoute(
-          builder: (_) => const MyPeersScreen(),
+          builder: (_) => MyPeersScreen(
+            initialTabIndex: peersTab,
+            initialSearchQuery: peersSearch,
+          ),
           settings: settings,
         );
       case AppRoutes.connections:
@@ -592,8 +626,14 @@ class AppRouter {
       case AppRoutes.circles:
       case '/circle_join_requests':
       case '/circle-join-requests':
+        int circlesTab = 0;
+        if (settings.arguments is int) {
+          circlesTab = settings.arguments as int;
+        } else if (settings.arguments is Map) {
+          circlesTab = ((settings.arguments as Map)['initialTabIndex'] ?? 0) as int;
+        }
         return MaterialPageRoute(
-          builder: (_) => const CirclesScreen(),
+          builder: (_) => CirclesScreen(initialTabIndex: circlesTab),
           settings: settings,
         );
       case AppRoutes.circleDetails:
@@ -638,7 +678,9 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.circleCategories:
-        final args = settings.arguments as Map<String, dynamic>? ?? {};
+        final args = (settings.arguments is Map)
+            ? Map<String, dynamic>.from(settings.arguments as Map)
+            : <String, dynamic>{};
         final circle = args['circle'] as CircleEntity?;
         final initialTab = (args['initialTab'] is int)
             ? args['initialTab'] as int
@@ -663,7 +705,9 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.circleSubcategories:
-        final args = settings.arguments as Map<String, dynamic>? ?? {};
+        final args = (settings.arguments is Map)
+            ? Map<String, dynamic>.from(settings.arguments as Map)
+            : <String, dynamic>{};
         return MaterialPageRoute(
           builder: (_) => CircleSubcategoriesScreen(
             circleId: args['circleId']?.toString() ?? '',
@@ -673,7 +717,9 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.circleJoin:
-        final args = settings.arguments as Map<String, dynamic>? ?? {};
+        final args = (settings.arguments is Map)
+            ? Map<String, dynamic>.from(settings.arguments as Map)
+            : <String, dynamic>{};
         final circleObj = args['circle'];
         final circleId = (args['circleId'] != null &&
                 args['circleId'].toString().trim().isNotEmpty)
@@ -715,7 +761,9 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.joinRequestStatus:
-        final args = settings.arguments as Map<String, dynamic>? ?? {};
+        final args = (settings.arguments is Map)
+            ? Map<String, dynamic>.from(settings.arguments as Map)
+            : <String, dynamic>{};
         return MaterialPageRoute(
           builder: (_) => JoinRequestStatusScreen(
             requestId: args['requestId']?.toString() ?? '',
@@ -1530,7 +1578,9 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.recommendPeer:
-        final args = settings.arguments as Map<String, dynamic>? ?? {};
+        final args = (settings.arguments is Map)
+            ? Map<String, dynamic>.from(settings.arguments as Map)
+            : <String, dynamic>{};
         final initialCategory = args['initialCategory']?.toString() ??
             args['category']?.toString() ??
             args['categoryName']?.toString();
@@ -2101,6 +2151,76 @@ class AppRouter {
         }
         return MaterialPageRoute(
           builder: (_) => PeersQrScreen(initialTabIndex: initialTab),
+          settings: settings,
+        );
+      case AppRoutes.storeHome:
+        return MaterialPageRoute(
+          builder: (_) => const StoreHomeScreen(),
+          settings: settings,
+        );
+      case AppRoutes.productList:
+        final args = (settings.arguments is Map)
+            ? (settings.arguments as Map).cast<String, dynamic>()
+            : <String, dynamic>{};
+        return MaterialPageRoute(
+          builder: (_) => ProductListScreen(
+            categoryId: args['categoryId']?.toString(),
+            categoryName: args['categoryName']?.toString(),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.productDetail:
+        final args = (settings.arguments is Map)
+            ? (settings.arguments as Map).cast<String, dynamic>()
+            : <String, dynamic>{};
+        final productId = args['productId']?.toString() ?? '';
+        return MaterialPageRoute(
+          builder: (_) => ProductDetailScreen(productId: productId),
+          settings: settings,
+        );
+      case AppRoutes.storeCart:
+        return MaterialPageRoute(
+          builder: (_) => const CartScreen(),
+          settings: settings,
+        );
+      case AppRoutes.storeWishlist:
+        return MaterialPageRoute(
+          builder: (_) => const WishlistScreen(),
+          settings: settings,
+        );
+      case AppRoutes.storeCheckout:
+        return MaterialPageRoute(
+          builder: (_) => const CheckoutScreen(),
+          settings: settings,
+        );
+      case AppRoutes.orderSuccess:
+        final order = settings.arguments as StoreOrderEntity;
+        return MaterialPageRoute(
+          builder: (_) => OrderSuccessScreen(order: order),
+          settings: settings,
+        );
+      case AppRoutes.myOrders:
+        return MaterialPageRoute(
+          builder: (_) => const MyOrdersScreen(),
+          settings: settings,
+        );
+      case AppRoutes.orderDetail:
+        final rawArg = settings.arguments;
+        final String orderId;
+        StoreOrderEntity? initialOrder;
+        if (rawArg is StoreOrderEntity) {
+          orderId = rawArg.id;
+          initialOrder = rawArg;
+        } else if (rawArg is Map) {
+          orderId = (rawArg['orderId'] ?? rawArg['id'])?.toString() ?? '';
+          if (rawArg['order'] is StoreOrderEntity) {
+            initialOrder = rawArg['order'] as StoreOrderEntity;
+          }
+        } else {
+          orderId = rawArg?.toString() ?? '';
+        }
+        return MaterialPageRoute(
+          builder: (_) => OrderDetailScreen(orderId: orderId, initialOrder: initialOrder),
           settings: settings,
         );
       default:

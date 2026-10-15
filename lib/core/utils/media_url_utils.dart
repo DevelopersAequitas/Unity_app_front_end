@@ -48,6 +48,13 @@ class MediaUrlUtils {
     String raw = url.trim();
     if (raw.isEmpty) return '';
 
+    // If raw contains localhost or 127.0.0.1 from local db seeds, replace with baseDomain
+    if (raw.contains('localhost') || raw.contains('127.0.0.1')) {
+      if (!baseDomain.contains('localhost') && !baseDomain.contains('127.0.0.1')) {
+        raw = raw.replaceAll(RegExp(r'https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?'), baseDomain);
+      }
+    }
+
     // Convert http to https
     if (raw.startsWith('http://')) {
       raw = raw.replaceFirst('http://', 'https://');

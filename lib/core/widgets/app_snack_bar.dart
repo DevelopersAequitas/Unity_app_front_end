@@ -1,13 +1,24 @@
 import 'package:flutter/material.dart';
 import '../theme/app_color.dart';
 import '../theme/app_typography.dart';
-
 import '../utils/app_error_handler.dart';
 
 class AppSnackBar {
   AppSnackBar._();
 
-  static void showError(BuildContext context, dynamic messageOrError) {
+  static EdgeInsets _resolveMargin(EdgeInsets? margin, double? bottomMargin) {
+    if (margin != null) return margin;
+    if (bottomMargin != null) return EdgeInsets.fromLTRB(16, 0, 16, bottomMargin);
+    return const EdgeInsets.all(16);
+  }
+
+  static void showError(
+    BuildContext context,
+    dynamic messageOrError, {
+    EdgeInsets? margin,
+    double? bottomMargin,
+    Duration duration = const Duration(milliseconds: 2800),
+  }) {
     final cleanMessage = AppErrorHandler.toUserFriendlyMessage(messageOrError);
     if (cleanMessage.isEmpty) return;
 
@@ -16,44 +27,59 @@ class AppSnackBar {
       SnackBar(
         content: Text(
           cleanMessage,
-          style: AppTypography.bodyLarge.copyWith(color: Colors.white),
+          style: AppTypography.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.w500),
         ),
         backgroundColor: AppColor.error,
         behavior: SnackBarBehavior.floating,
+        duration: duration,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
+        margin: _resolveMargin(margin, bottomMargin),
       ),
     );
   }
 
-  static void showSuccess(BuildContext context, String message) {
+  static void showSuccess(
+    BuildContext context,
+    String message, {
+    EdgeInsets? margin,
+    double? bottomMargin,
+    Duration duration = const Duration(milliseconds: 2400),
+  }) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           message,
-          style: AppTypography.bodyLarge.copyWith(color: Colors.white),
+          style: AppTypography.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.w500),
         ),
         backgroundColor: AppColor.success,
         behavior: SnackBarBehavior.floating,
+        duration: duration,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
+        margin: _resolveMargin(margin, bottomMargin),
       ),
     );
   }
 
-  static void showInfo(BuildContext context, String message) {
+  static void showInfo(
+    BuildContext context,
+    String message, {
+    EdgeInsets? margin,
+    double? bottomMargin,
+    Duration duration = const Duration(milliseconds: 2500),
+  }) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           message,
-          style: AppTypography.bodyLarge.copyWith(color: Colors.white),
+          style: AppTypography.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.w500),
         ),
         backgroundColor: AppColor.primaryBlue,
         behavior: SnackBarBehavior.floating,
+        duration: duration,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
+        margin: _resolveMargin(margin, bottomMargin),
       ),
     );
   }

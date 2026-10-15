@@ -23,7 +23,8 @@ import '../widgets/my_circles_view.dart';
 import '../widgets/my_requests_view.dart';
 
 class CirclesScreen extends StatefulWidget {
-  const CirclesScreen({super.key});
+  final int initialTabIndex;
+  const CirclesScreen({super.key, this.initialTabIndex = 0});
 
   @override
   State<CirclesScreen> createState() => _CirclesScreenState();
@@ -38,6 +39,9 @@ class _CirclesScreenState extends State<CirclesScreen> {
   void initState() {
     super.initState();
     final bloc = context.read<CirclesBloc>();
+    if (widget.initialTabIndex != 0) {
+      bloc.add(CirclesTabChanged(widget.initialTabIndex));
+    }
     if (bloc.state.status == CirclesStatus.initial) {
       bloc.add(const CirclesFetchRequested());
     }

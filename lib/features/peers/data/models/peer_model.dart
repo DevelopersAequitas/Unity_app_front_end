@@ -120,12 +120,46 @@ class PeerModel {
       categoryStr = null;
     }
 
-    final rawCity = userMap['city'] ?? json['city'];
+    final rawCity = userMap['city'] ??
+        userMap['city_name'] ??
+        userMap['business_city'] ??
+        userMap['location'] ??
+        userMap['formatted_location'] ??
+        json['city'] ??
+        json['city_name'] ??
+        json['business_city'] ??
+        json['location'];
     String? cityName;
     if (rawCity is Map) {
-      cityName = rawCity['name']?.toString() ?? rawCity['city_name']?.toString();
-    } else if (rawCity != null && rawCity.toString().trim().isNotEmpty && rawCity.toString().trim().toLowerCase() != 'null') {
-      cityName = rawCity.toString().trim();
+      cityName = rawCity['name']?.toString() ??
+          rawCity['city_name']?.toString() ??
+          rawCity['display_name']?.toString() ??
+          rawCity['formatted_location']?.toString();
+    } else if (rawCity != null &&
+        rawCity.toString().trim().isNotEmpty &&
+        rawCity.toString().trim().toLowerCase() != 'null') {
+      final s = rawCity.toString().trim();
+      if (int.tryParse(s) != null) {
+        final altCity = userMap['city_name'] ??
+            userMap['business_city'] ??
+            json['city_name'] ??
+            json['business_city'];
+        if (altCity != null && altCity.toString().trim().isNotEmpty) {
+          cityName = altCity.toString().trim();
+        }
+      } else {
+        cityName = s;
+      }
+    }
+    cityName ??= userMap['city_name']?.toString() ??
+        userMap['business_city']?.toString() ??
+        json['city_name']?.toString() ??
+        json['business_city']?.toString();
+    if (cityName != null &&
+        (cityName.trim().isEmpty ||
+            cityName.trim().toLowerCase() == 'null' ||
+            int.tryParse(cityName.trim()) != null)) {
+      cityName = null;
     }
 
     final rawImpact = userMap['life_impacted_count'] ??

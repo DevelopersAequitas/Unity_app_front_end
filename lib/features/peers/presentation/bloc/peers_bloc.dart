@@ -205,10 +205,8 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     PeersFetchRequested event,
     Emitter<PeersState> emit,
   ) async {
-    final isDefaultQuery = state.searchQuery.isEmpty;
-
     // 1. Instant Cache-first load if empty
-    if (state.allPeers.isEmpty && isDefaultQuery) {
+    if (state.allPeers.isEmpty) {
       final cached = await getAllPeersUseCase.getCached();
       if (cached.isNotEmpty) {
         final valid = cached.where((p) => _isRealPeer(p)).toList();
@@ -224,8 +222,6 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       } else {
         emit(state.copyWith(status: PeersStatus.loading, page: 1));
       }
-    } else if (state.allPeers.isEmpty) {
-      emit(state.copyWith(status: PeersStatus.loading, page: 1));
     }
 
     // 2. Background fresh remote fetch
@@ -235,12 +231,38 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         search: state.searchQuery,
       );
       final validPeers = peers.where((p) => _isRealPeer(p)).toList();
-      final sortedPeers = _applySort(validPeers, state.selectedSort);
+
+      List<PeerEntity> resolvedPeers;
+      if (validPeers.isNotEmpty) {
+        if (state.searchQuery.isNotEmpty && state.allPeers.isNotEmpty) {
+          final existingIds = state.allPeers.map((p) => p.id).toSet();
+          resolvedPeers = [
+            ...state.allPeers,
+            ...validPeers.where((p) => !existingIds.contains(p.id)),
+          ];
+        } else {
+          resolvedPeers = validPeers;
+        }
+      } else if (state.searchQuery.isNotEmpty) {
+        // Backend search endpoint often only searches name, returning empty for city/company searches.
+        // Fetch full peers list if local allPeers is empty so client-side filter can find matching peers.
+        if (state.allPeers.isEmpty) {
+          final allRemote = await getAllPeersUseCase(page: 1);
+          resolvedPeers = allRemote.where((p) => _isRealPeer(p)).toList();
+        } else {
+          // Keep existing peers in memory so client-side filtering displays matches!
+          resolvedPeers = state.allPeers;
+        }
+      } else {
+        resolvedPeers = [];
+      }
+
+      final sortedPeers = _applySort(resolvedPeers, state.selectedSort);
       emit(
         state.copyWith(
           status: PeersStatus.success,
           allPeers: sortedPeers,
-          hasMore: peers.length >= 20,
+          hasMore: validPeers.length >= 20,
           page: 1,
           errorMessage: null,
         ),
@@ -266,13 +288,17 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         page: 1,
         search: state.searchQuery,
       );
-      final validPeers2 = peers.where((p) => _isRealPeer(p)).toList();
+      var validPeers2 = peers.where((p) => _isRealPeer(p)).toList();
+      if (validPeers2.isEmpty && state.searchQuery.isNotEmpty) {
+        final allRemote = await getAllPeersUseCase(page: 1);
+        validPeers2 = allRemote.where((p) => _isRealPeer(p)).toList();
+      }
       final sortedPeers = _applySort(validPeers2, state.selectedSort);
       emit(
         state.copyWith(
           status: PeersStatus.success,
           allPeers: sortedPeers,
-          hasMore: peers.length >= 20,
+          hasMore: validPeers2.length >= 20,
           page: 1,
         ),
       );

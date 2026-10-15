@@ -73,13 +73,20 @@ class PeersState extends Equatable {
     final category = (p.category ?? '').toLowerCase();
     final city = (p.city ?? '').toLowerCase();
 
-    return name.contains(q) ||
+    final matchesDirect = name.contains(q) ||
         firstName.contains(q) ||
         lastName.contains(q) ||
         company.contains(q) ||
         designation.contains(q) ||
         category.contains(q) ||
         city.contains(q);
+
+    if (matchesDirect) return true;
+
+    // Support reverse containment (e.g. q is "Ahmedabad, Gujarat" and city is "Ahmedabad")
+    if (city.isNotEmpty && q.contains(city)) return true;
+
+    return false;
   }
 
   PeersState copyWith({

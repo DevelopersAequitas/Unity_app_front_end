@@ -58,8 +58,10 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
               final refResp = await dioClient.dio.get(
                 ApiEndpoints.referralsValidate,
               );
-              final refData =
-                  refResp.data['data'] as Map<String, dynamic>? ?? {};
+              final rawRef = refResp.data['data'];
+              final refData = rawRef is Map
+                  ? Map<String, dynamic>.from(rawRef)
+                  : <String, dynamic>{};
               if (refData['referral_code'] != null) {
                 rawMap['referral_code'] = refData['referral_code'];
               }

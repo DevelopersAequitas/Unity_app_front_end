@@ -24,7 +24,8 @@ import '../widgets/peers_bottom_nav_bar.dart';
 
 class MyPeersScreen extends StatefulWidget {
   final int initialTabIndex;
-  const MyPeersScreen({super.key, this.initialTabIndex = 0});
+  final String? initialSearchQuery;
+  const MyPeersScreen({super.key, this.initialTabIndex = 0, this.initialSearchQuery});
 
   @override
   State<MyPeersScreen> createState() => _MyPeersScreenState();
@@ -44,7 +45,11 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     _visitedTabs = {_activeTab};
     _scrollController.addListener(_onScroll);
     final bloc = context.read<PeersBloc>();
-    if (bloc.state.status == PeersStatus.initial) {
+    if (widget.initialSearchQuery != null && widget.initialSearchQuery!.isNotEmpty) {
+      _isSearching = true;
+      _searchController.text = widget.initialSearchQuery!;
+      bloc.add(PeersSearchChanged(widget.initialSearchQuery!));
+    } else if (bloc.state.status == PeersStatus.initial) {
       bloc.add(const PeersFetchRequested());
     }
     if (_activeTab == 4) {
