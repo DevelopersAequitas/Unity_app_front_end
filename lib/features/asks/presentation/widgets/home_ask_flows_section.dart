@@ -141,7 +141,7 @@ class HomeAskFlowsSection extends StatelessWidget {
                     title: 'Collaborations',
                     subtitle: 'Partners & JV',
                     icon: Icons.handshake_rounded,
-                    accentColor: const Color(0xFF0E7A68),
+                    accentColor: const Color.fromARGB(255, 14, 122, 104),
                     bgGradient: const [Color(0xFF0E7A68), Color(0xFF065F46)],
                     onTap: () => Navigator.push(
                       context,

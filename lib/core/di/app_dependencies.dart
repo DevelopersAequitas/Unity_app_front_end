@@ -349,6 +349,38 @@ import '../../features/shorts/data/datasources/shorts_remote_datasource.dart';
 import '../../features/shorts/data/repositories_impl/shorts_repository_impl.dart';
 import '../../features/shorts/domain/repositories/shorts_repository.dart';
 import '../../features/shorts/domain/usecases/get_intro_videos_usecase.dart';
+import '../../features/store/data/datasources/store_remote_datasource.dart';
+import '../../features/store/data/repositories_impl/store_repository_impl.dart';
+import '../../features/store/domain/repositories/store_repository.dart';
+import '../../features/store/domain/usecases/get_product_detail_usecase.dart';
+import '../../features/store/domain/usecases/get_products_usecase.dart';
+import '../../features/store/domain/usecases/get_store_categories_usecase.dart';
+import '../../features/store/domain/usecases/get_store_home_data_usecase.dart';
+import '../../features/store/domain/usecases/get_store_wallet_usecase.dart';
+import '../../features/store/domain/usecases/get_cart_usecase.dart';
+import '../../features/store/domain/usecases/add_to_cart_usecase.dart';
+import '../../features/store/domain/usecases/update_cart_item_usecase.dart';
+import '../../features/store/domain/usecases/remove_cart_item_usecase.dart';
+import '../../features/store/domain/usecases/get_addresses_usecase.dart';
+import '../../features/store/domain/usecases/create_address_usecase.dart';
+import '../../features/store/domain/usecases/get_pickup_points_usecase.dart';
+import '../../features/store/domain/usecases/create_checkout_quote_usecase.dart';
+import '../../features/store/domain/usecases/send_checkout_otp_usecase.dart';
+import '../../features/store/domain/usecases/verify_checkout_otp_usecase.dart';
+import '../../features/store/domain/usecases/place_order_usecase.dart';
+import '../../features/store/domain/usecases/get_orders_usecase.dart';
+import '../../features/store/domain/usecases/get_order_detail_usecase.dart';
+import '../../features/store/domain/usecases/cancel_order_usecase.dart';
+import '../../features/store/domain/usecases/submit_return_usecase.dart';
+import '../../features/store/domain/usecases/get_order_tracking_usecase.dart';
+import '../../features/store/domain/usecases/get_store_membership_status_usecase.dart';
+import '../../features/store/domain/usecases/get_store_membership_plans_usecase.dart';
+import '../../features/store/domain/usecases/get_store_membership_quote_usecase.dart';
+import '../../features/store/domain/usecases/renew_store_membership_usecase.dart';
+import '../../features/store/domain/repositories/store_wishlist_repository.dart';
+import '../../features/store/data/datasources/store_wishlist_local_datasource.dart';
+import '../../features/store/data/datasources/store_wishlist_remote_datasource.dart';
+import '../../features/store/data/repositories_impl/store_wishlist_repository_impl.dart';
 
 class AppDependencies {
   // Core
@@ -368,6 +400,34 @@ class AppDependencies {
   final MembershipRepository membershipRepository;
   final ShortsRepository shortsRepository;
   final GetIntroVideosUseCase getIntroVideosUseCase;
+  // Store
+  final StoreRepository storeRepository;
+  final GetStoreHomeDataUseCase getStoreHomeDataUseCase;
+  final GetProductsUseCase getProductsUseCase;
+  final GetProductDetailUseCase getProductDetailUseCase;
+  final GetStoreCategoriesUseCase getStoreCategoriesUseCase;
+  final GetStoreWalletUseCase getStoreWalletUseCase;
+  final GetCartUseCase getCartUseCase;
+  final AddToCartUseCase addToCartUseCase;
+  final UpdateCartItemUseCase updateCartItemUseCase;
+  final RemoveCartItemUseCase removeCartItemUseCase;
+  final GetAddressesUseCase getAddressesUseCase;
+  final CreateAddressUseCase createAddressUseCase;
+  final GetPickupPointsUseCase getPickupPointsUseCase;
+  final CreateCheckoutQuoteUseCase createCheckoutQuoteUseCase;
+  final SendCheckoutOtpUseCase sendCheckoutOtpUseCase;
+  final VerifyCheckoutOtpUseCase verifyCheckoutOtpUseCase;
+  final PlaceOrderUseCase placeOrderUseCase;
+  final GetOrdersUseCase getOrdersUseCase;
+  final GetOrderDetailUseCase getOrderDetailUseCase;
+  final CancelOrderUseCase cancelOrderUseCase;
+  final SubmitReturnUseCase submitReturnUseCase;
+  final GetOrderTrackingUseCase getOrderTrackingUseCase;
+  final GetStoreMembershipStatusUseCase getStoreMembershipStatusUseCase;
+  final GetStoreMembershipPlansUseCase getStoreMembershipPlansUseCase;
+  final GetStoreMembershipQuoteUseCase getStoreMembershipQuoteUseCase;
+  final RenewStoreMembershipUseCase renewStoreMembershipUseCase;
+  final StoreWishlistRepository storeWishlistRepository;
   // Highlights Repositories & UseCases
   final HighlightsRepository highlightsRepository;
   final GetHighlightSectionsUseCase getHighlightSectionsUseCase;
@@ -900,6 +960,33 @@ class AppDependencies {
     required this.markLeadershipMessagesReadUseCase,
     required this.deleteLeadershipMessageUseCase,
     required this.asksRemoteDataSource,
+    required this.storeRepository,
+    required this.getStoreHomeDataUseCase,
+    required this.getProductsUseCase,
+    required this.getProductDetailUseCase,
+    required this.getStoreCategoriesUseCase,
+    required this.getStoreWalletUseCase,
+    required this.getCartUseCase,
+    required this.addToCartUseCase,
+    required this.updateCartItemUseCase,
+    required this.removeCartItemUseCase,
+    required this.getAddressesUseCase,
+    required this.createAddressUseCase,
+    required this.getPickupPointsUseCase,
+    required this.createCheckoutQuoteUseCase,
+    required this.sendCheckoutOtpUseCase,
+    required this.verifyCheckoutOtpUseCase,
+    required this.placeOrderUseCase,
+    required this.getOrdersUseCase,
+    required this.getOrderDetailUseCase,
+    required this.cancelOrderUseCase,
+    required this.submitReturnUseCase,
+    required this.getOrderTrackingUseCase,
+    required this.getStoreMembershipStatusUseCase,
+    required this.getStoreMembershipPlansUseCase,
+    required this.getStoreMembershipQuoteUseCase,
+    required this.renewStoreMembershipUseCase,
+    required this.storeWishlistRepository,
   });
 
   static Future<AppDependencies> initialize() async {
@@ -1588,6 +1675,51 @@ class AppDependencies {
       p2pMeetingsRepository,
     );
 
+    // Store Data Sources & Repositories
+    final storeRemoteDataSource =
+        StoreRemoteDataSourceImpl(dioClient: dioClient);
+    final storeRepository =
+        StoreRepositoryImpl(remoteDataSource: storeRemoteDataSource);
+    final getStoreHomeDataUseCase = GetStoreHomeDataUseCase(storeRepository);
+    final getProductsUseCase = GetProductsUseCase(storeRepository);
+    final getProductDetailUseCase = GetProductDetailUseCase(storeRepository);
+    final getStoreCategoriesUseCase =
+        GetStoreCategoriesUseCase(storeRepository);
+    final getStoreWalletUseCase = GetStoreWalletUseCase(storeRepository);
+    final getCartUseCase = GetCartUseCase(storeRepository);
+    final addToCartUseCase = AddToCartUseCase(storeRepository);
+    final updateCartItemUseCase = UpdateCartItemUseCase(storeRepository);
+    final removeCartItemUseCase = RemoveCartItemUseCase(storeRepository);
+    final getAddressesUseCase = GetAddressesUseCase(storeRepository);
+    final createAddressUseCase = CreateAddressUseCase(storeRepository);
+    final getPickupPointsUseCase = GetPickupPointsUseCase(storeRepository);
+    final createCheckoutQuoteUseCase =
+        CreateCheckoutQuoteUseCase(storeRepository);
+    final sendCheckoutOtpUseCase = SendCheckoutOtpUseCase(storeRepository);
+    final verifyCheckoutOtpUseCase = VerifyCheckoutOtpUseCase(storeRepository);
+    final placeOrderUseCase = PlaceOrderUseCase(storeRepository);
+    final getOrdersUseCase = GetOrdersUseCase(storeRepository);
+    final getOrderDetailUseCase = GetOrderDetailUseCase(storeRepository);
+    final cancelOrderUseCase = CancelOrderUseCase(storeRepository);
+    final submitReturnUseCase = SubmitReturnUseCase(storeRepository);
+    final getOrderTrackingUseCase = GetOrderTrackingUseCase(storeRepository);
+    final getStoreMembershipStatusUseCase =
+        GetStoreMembershipStatusUseCase(storeRepository);
+    final getStoreMembershipPlansUseCase =
+        GetStoreMembershipPlansUseCase(storeRepository);
+    final getStoreMembershipQuoteUseCase =
+        GetStoreMembershipQuoteUseCase(storeRepository);
+    final renewStoreMembershipUseCase =
+        RenewStoreMembershipUseCase(storeRepository);
+    final storeWishlistRemoteDataSource =
+        StoreWishlistRemoteDataSourceImpl(dioClient: dioClient);
+    final storeWishlistLocalDataSource =
+        StoreWishlistLocalDataSourceImpl(cacheStore: cacheStore);
+    final storeWishlistRepository = StoreWishlistRepositoryImpl(
+      remoteDataSource: storeWishlistRemoteDataSource,
+      localDataSource: storeWishlistLocalDataSource,
+    );
+
     return AppDependencies(
       menuRepository: menuRepository,
       getMenuSummaryUseCase: getMenuSummaryUseCase,
@@ -1845,6 +1977,33 @@ class AppDependencies {
       asksRemoteDataSource: asksRemoteDataSource,
       shortsRepository: shortsRepository,
       getIntroVideosUseCase: getIntroVideosUseCase,
+      storeRepository: storeRepository,
+      getStoreHomeDataUseCase: getStoreHomeDataUseCase,
+      getProductsUseCase: getProductsUseCase,
+      getProductDetailUseCase: getProductDetailUseCase,
+      getStoreCategoriesUseCase: getStoreCategoriesUseCase,
+      getStoreWalletUseCase: getStoreWalletUseCase,
+      getCartUseCase: getCartUseCase,
+      addToCartUseCase: addToCartUseCase,
+      updateCartItemUseCase: updateCartItemUseCase,
+      removeCartItemUseCase: removeCartItemUseCase,
+      getAddressesUseCase: getAddressesUseCase,
+      createAddressUseCase: createAddressUseCase,
+      getPickupPointsUseCase: getPickupPointsUseCase,
+      createCheckoutQuoteUseCase: createCheckoutQuoteUseCase,
+      sendCheckoutOtpUseCase: sendCheckoutOtpUseCase,
+      verifyCheckoutOtpUseCase: verifyCheckoutOtpUseCase,
+      placeOrderUseCase: placeOrderUseCase,
+      getOrdersUseCase: getOrdersUseCase,
+      getOrderDetailUseCase: getOrderDetailUseCase,
+      cancelOrderUseCase: cancelOrderUseCase,
+      submitReturnUseCase: submitReturnUseCase,
+      getOrderTrackingUseCase: getOrderTrackingUseCase,
+      getStoreMembershipStatusUseCase: getStoreMembershipStatusUseCase,
+      getStoreMembershipPlansUseCase: getStoreMembershipPlansUseCase,
+      getStoreMembershipQuoteUseCase: getStoreMembershipQuoteUseCase,
+      renewStoreMembershipUseCase: renewStoreMembershipUseCase,
+      storeWishlistRepository: storeWishlistRepository,
     );
   }
 }

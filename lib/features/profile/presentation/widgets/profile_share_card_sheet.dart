@@ -67,7 +67,8 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
     try {
       final dioClient = context.read<DioClient>();
       final res = await dioClient.dio.get(ApiEndpoints.referralsValidate);
-      final data = res.data['data'] as Map<String, dynamic>? ?? {};
+      final raw = res.data['data'];
+      final data = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
       if (mounted && data.isNotEmpty) {
         setState(() {
           _loadedReferralCode = data['referral_code']?.toString();

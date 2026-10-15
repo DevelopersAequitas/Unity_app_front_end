@@ -11,6 +11,13 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
     return const [
       // Category 1: Highlights
       HighlightSectionModel(
+        id: 'peers_store',
+        title: 'Peers Store',
+        category: 'Highlights',
+        icon: Icons.storefront_outlined,
+        accentColor: Color(0xFF2563EB),
+      ),
+      HighlightSectionModel(
         id: 'top_community_builders',
         title: 'Top Community Builders',
         category: 'Highlights',

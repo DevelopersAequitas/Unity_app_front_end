@@ -199,6 +199,17 @@ import '../../features/chat/presentation/bloc/leadership_chat/leadership_chat_bl
 import '../../features/shorts/domain/repositories/shorts_repository.dart';
 import '../../features/shorts/domain/usecases/get_intro_videos_usecase.dart';
 import '../../features/shorts/presentation/bloc/shorts_bloc.dart';
+import '../../features/store/domain/repositories/store_repository.dart';
+import '../../features/store/presentation/bloc/store_home/store_home_bloc.dart';
+import '../../features/store/presentation/bloc/store_catalog/store_catalog_bloc.dart';
+import '../../features/store/presentation/bloc/product_detail/product_detail_bloc.dart';
+import '../../features/store/presentation/bloc/cart/cart_bloc.dart';
+import '../../features/store/presentation/bloc/cart/cart_event.dart';
+import '../../features/store/presentation/bloc/checkout/checkout_bloc.dart';
+import '../../features/store/presentation/bloc/order/order_bloc.dart';
+import '../../features/store/presentation/bloc/membership/store_membership_bloc.dart';
+import '../../features/store/presentation/bloc/wishlist/store_wishlist_bloc.dart';
+import '../../features/store/presentation/bloc/wishlist/store_wishlist_event.dart';
 import 'app_dependencies.dart';
 
 class AppProviders extends StatelessWidget {
@@ -580,6 +591,9 @@ class AppProviders extends StatelessWidget {
         ),
         RepositoryProvider<GetIntroVideosUseCase>.value(
           value: dependencies.getIntroVideosUseCase,
+        ),
+        RepositoryProvider<StoreRepository>.value(
+          value: dependencies.storeRepository,
         ),
       ],
       child: MultiBlocProvider(
@@ -999,6 +1013,69 @@ class AppProviders extends StatelessWidget {
               congratulateAskUseCase: dependencies.congratulateAskUseCase,
               toggleSaveAskUseCase: dependencies.toggleSaveAskUseCase,
             )..add(const PeersFeedFetchRequested()),
+          ),
+          BlocProvider<StoreHomeBloc>(
+            create: (_) => StoreHomeBloc(
+              getStoreHomeDataUseCase: dependencies.getStoreHomeDataUseCase,
+            ),
+          ),
+          BlocProvider<StoreCatalogBloc>(
+            create: (_) => StoreCatalogBloc(
+              getProductsUseCase: dependencies.getProductsUseCase,
+              getStoreCategoriesUseCase:
+                  dependencies.getStoreCategoriesUseCase,
+            ),
+          ),
+          BlocProvider<ProductDetailBloc>(
+            create: (_) => ProductDetailBloc(
+              getProductDetailUseCase: dependencies.getProductDetailUseCase,
+            ),
+          ),
+          BlocProvider<CartBloc>(
+            create: (_) => CartBloc(
+              getCartUseCase: dependencies.getCartUseCase,
+              addToCartUseCase: dependencies.addToCartUseCase,
+              updateCartItemUseCase: dependencies.updateCartItemUseCase,
+              removeCartItemUseCase: dependencies.removeCartItemUseCase,
+            )..add(const CartFetchRequested()),
+          ),
+          BlocProvider<StoreWishlistBloc>(
+            create: (_) => StoreWishlistBloc(
+              repository: dependencies.storeWishlistRepository,
+            )..add(const StoreWishlistFetchRequested()),
+          ),
+          BlocProvider<CheckoutBloc>(
+            create: (_) => CheckoutBloc(
+              getAddressesUseCase: dependencies.getAddressesUseCase,
+              createAddressUseCase: dependencies.createAddressUseCase,
+              getPickupPointsUseCase: dependencies.getPickupPointsUseCase,
+              createCheckoutQuoteUseCase:
+                  dependencies.createCheckoutQuoteUseCase,
+              sendCheckoutOtpUseCase: dependencies.sendCheckoutOtpUseCase,
+              verifyCheckoutOtpUseCase: dependencies.verifyCheckoutOtpUseCase,
+              placeOrderUseCase: dependencies.placeOrderUseCase,
+            ),
+          ),
+          BlocProvider<OrderBloc>(
+            create: (_) => OrderBloc(
+              getOrdersUseCase: dependencies.getOrdersUseCase,
+              getOrderDetailUseCase: dependencies.getOrderDetailUseCase,
+              cancelOrderUseCase: dependencies.cancelOrderUseCase,
+              submitReturnUseCase: dependencies.submitReturnUseCase,
+              getOrderTrackingUseCase: dependencies.getOrderTrackingUseCase,
+            ),
+          ),
+          BlocProvider<StoreMembershipBloc>(
+            create: (_) => StoreMembershipBloc(
+              getStoreMembershipStatusUseCase:
+                  dependencies.getStoreMembershipStatusUseCase,
+              getStoreMembershipPlansUseCase:
+                  dependencies.getStoreMembershipPlansUseCase,
+              getStoreMembershipQuoteUseCase:
+                  dependencies.getStoreMembershipQuoteUseCase,
+              renewStoreMembershipUseCase:
+                  dependencies.renewStoreMembershipUseCase,
+            ),
           ),
         ],
         child: child,

@@ -134,34 +134,78 @@ class _LocationPickerSheetState extends State<LocationPickerSheet>
     } catch (_) {}
   }
 
+  void _showEnableGpsDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Enable Location (GPS)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        content: const Text('Please turn on device location (GPS) to accurately detect your delivery address.', style: TextStyle(fontSize: 14)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              Geolocator.openLocationSettings();
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: AppColor.primaryBlue, foregroundColor: Colors.white),
+            child: const Text('Enable GPS'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showPermissionSettingsDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Location Permission Required', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        content: const Text('Location access is required to detect your delivery address. Please allow it in settings.', style: TextStyle(fontSize: 14)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              openAppSettings();
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: AppColor.primaryBlue, foregroundColor: Colors.white),
+            child: const Text('Open Settings'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _getUserCurrentLocation() async {
     if (!mounted) return;
     setState(() => _isLocatingUser = true);
 
     try {
-      var status = await Permission.location.status;
-      if (status.isDenied) {
-        status = await Permission.location.request();
-      }
-
-      if (status.isPermanentlyDenied) {
-        if (mounted) {
-          setState(() => _isLocatingUser = false);
-          await _reverseGeocode(_cameraPosition);
-        }
-        return;
-      }
-
-      if (!status.isGranted && !status.isLimited) {
-        if (mounted) {
-          setState(() => _isLocatingUser = false);
-          await _reverseGeocode(_cameraPosition);
-        }
-        return;
-      }
-
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
+        if (mounted) {
+          setState(() => _isLocatingUser = false);
+          _showEnableGpsDialog();
+          await _reverseGeocode(_cameraPosition);
+        }
+        return;
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        if (mounted) {
+          setState(() => _isLocatingUser = false);
+          _showPermissionSettingsDialog();
+          await _reverseGeocode(_cameraPosition);
+        }
+        return;
+      }
+
+      if (permission == LocationPermission.denied) {
         if (mounted) {
           setState(() => _isLocatingUser = false);
           await _reverseGeocode(_cameraPosition);
