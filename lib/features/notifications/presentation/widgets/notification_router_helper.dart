@@ -301,6 +301,60 @@ class NotificationRouterHelper {
       return '';
     }
 
+    // Helper to safely extract store order ID
+    String extractOrderId() {
+      final candidates = [
+        meta['order_id'],
+        meta['orderId'],
+        meta['orderID'],
+        meta['order_number'],
+        meta['orderNumber'],
+        if (notification.referenceType?.toLowerCase().contains('order') == true ||
+            meta['reference_type']?.toString().toLowerCase().contains('order') == true ||
+            rawDest.toLowerCase().contains('order') ||
+            rawType.contains('order') ||
+            rawCategory.contains('order')) ...[
+          meta['reference_id'],
+          meta['referenceId'],
+          meta['ref_id'],
+          notification.referenceId,
+          meta['id'],
+        ],
+      ];
+      for (final c in candidates) {
+        if (c != null && c.toString().trim().isNotEmpty) {
+          return c.toString().trim();
+        }
+      }
+      return '';
+    }
+
+    // Helper to safely extract store product ID
+    String extractProductId() {
+      final candidates = [
+        meta['product_id'],
+        meta['productId'],
+        meta['productID'],
+        if (notification.referenceType?.toLowerCase().contains('product') == true ||
+            meta['reference_type']?.toString().toLowerCase().contains('product') == true ||
+            rawDest.toLowerCase().contains('product') ||
+            rawType.contains('product') ||
+            rawCategory.contains('product')) ...[
+          meta['reference_id'],
+          meta['referenceId'],
+          meta['ref_id'],
+          notification.referenceId,
+          meta['id'],
+        ],
+      ];
+      for (final c in candidates) {
+        if (c != null && c.toString().trim().isNotEmpty) {
+          return c.toString().trim();
+        }
+      }
+      return '';
+    }
+
     void safePush(String routeName, {Object? arguments}) {
       try {
         final navState =
@@ -548,7 +602,64 @@ class NotificationRouterHelper {
     // Priority 1: Destination Screen Path Routing
     // ═════════════════════════════════════════════════════════════════════════
     if (rawDest.isNotEmpty && rawDest != 'FLUTTER_NOTIFICATION_CLICK') {
-      if (normalizedDest == '/certification' ||
+      // ── Store & Order Destinations ──
+      if (normalizedDest == '/store' ||
+          normalizedDest == '/peers-store' ||
+          normalizedDest == '/store/home' ||
+          normalizedDest == '/peers_store') {
+        safePush(AppRoutes.storeHome);
+        return;
+      } else if (normalizedDest == '/store/cart' ||
+          normalizedDest == '/cart' ||
+          normalizedDest == '/my-cart') {
+        safePush(AppRoutes.storeCart);
+        return;
+      } else if (normalizedDest == '/store/wishlist' ||
+          normalizedDest == '/wishlist' ||
+          normalizedDest == '/my-wishlist') {
+        safePush(AppRoutes.storeWishlist);
+        return;
+      } else if (normalizedDest == '/store/orders' ||
+          normalizedDest == '/my-orders' ||
+          normalizedDest == '/orders' ||
+          normalizedDest == '/store-orders') {
+        safePush(AppRoutes.myOrders);
+        return;
+      } else if (normalizedDest == '/store/order-detail' ||
+          normalizedDest == '/order-detail' ||
+          normalizedDest == '/order-details' ||
+          normalizedDest == '/order' ||
+          normalizedDest.contains('/store/order') ||
+          normalizedDest.contains('/order/')) {
+        final orderId = extractOrderId();
+        if (orderId.isNotEmpty) {
+          safePush(AppRoutes.orderDetail, arguments: orderId);
+        } else {
+          safePush(AppRoutes.myOrders);
+        }
+        return;
+      } else if (normalizedDest == '/store/product-detail' ||
+          normalizedDest == '/product-detail' ||
+          normalizedDest == '/product-details' ||
+          normalizedDest == '/product' ||
+          normalizedDest.contains('/store/product') ||
+          normalizedDest.contains('/product/')) {
+        final productId = extractProductId();
+        if (productId.isNotEmpty) {
+          safePush(AppRoutes.productDetail, arguments: {'productId': productId});
+        } else {
+          safePush(AppRoutes.storeHome);
+        }
+        return;
+      } else if (normalizedDest == '/store/products' ||
+          normalizedDest == '/store/catalog' ||
+          normalizedDest == '/products' ||
+          normalizedDest == '/catalog') {
+        final catId = (meta['category_id'] ?? meta['categoryId'])?.toString();
+        final catName = (meta['category_name'] ?? meta['categoryName'] ?? meta['category'])?.toString();
+        safePush(AppRoutes.productList, arguments: {'categoryId': catId, 'categoryName': catName});
+        return;
+      } else if (normalizedDest == '/certification' ||
           normalizedDest == '/certifications' ||
           normalizedDest == '/certificate' ||
           normalizedDest == '/certificates' ||
@@ -1030,6 +1141,56 @@ class NotificationRouterHelper {
     // ═════════════════════════════════════════════════════════════════════════
     // Priority 2: Category / Type Based Matching
     // ═════════════════════════════════════════════════════════════════════════
+    // ── Store & Order Notification Handlers ──
+    final bool isOrderNotification = rawType.contains('order') ||
+        rawCategory.contains('order') ||
+        (notification.referenceType?.toLowerCase().contains('order') ?? false) ||
+        (meta['order_id'] != null && meta['order_id'].toString().trim().isNotEmpty) ||
+        (meta['orderId'] != null && meta['orderId'].toString().trim().isNotEmpty);
+
+    if (isOrderNotification) {
+      final orderId = extractOrderId();
+      if (orderId.isNotEmpty) {
+        safePush(AppRoutes.orderDetail, arguments: orderId);
+      } else {
+        safePush(AppRoutes.myOrders);
+      }
+      return;
+    }
+
+    final bool isProductNotification = rawType.contains('product') ||
+        rawCategory.contains('product') ||
+        (notification.referenceType?.toLowerCase().contains('product') ?? false) ||
+        (meta['product_id'] != null && meta['product_id'].toString().trim().isNotEmpty) ||
+        (meta['productId'] != null && meta['productId'].toString().trim().isNotEmpty);
+
+    if (isProductNotification) {
+      final productId = extractProductId();
+      if (productId.isNotEmpty) {
+        safePush(AppRoutes.productDetail, arguments: {'productId': productId});
+      } else {
+        safePush(AppRoutes.storeHome);
+      }
+      return;
+    }
+
+    if (rawType.contains('cart') || rawCategory.contains('cart')) {
+      safePush(AppRoutes.storeCart);
+      return;
+    }
+
+    if (rawType.contains('wishlist') || rawCategory.contains('wishlist')) {
+      safePush(AppRoutes.storeWishlist);
+      return;
+    }
+
+    if (rawType.contains('store') ||
+        rawCategory.contains('store') ||
+        (notification.referenceType?.toLowerCase().contains('store') ?? false)) {
+      safePush(AppRoutes.storeHome);
+      return;
+    }
+
     // Check if certification notification
     if (rawCategory.contains('certification') ||
         rawCategory.contains('certificate') ||

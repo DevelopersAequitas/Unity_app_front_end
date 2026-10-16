@@ -2212,10 +2212,15 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.productDetail:
-        final args = (settings.arguments is Map)
-            ? (settings.arguments as Map).cast<String, dynamic>()
-            : <String, dynamic>{};
-        final productId = args['productId']?.toString() ?? '';
+        final String productId;
+        if (settings.arguments is String) {
+          productId = settings.arguments as String;
+        } else if (settings.arguments is Map) {
+          final args = (settings.arguments as Map).cast<String, dynamic>();
+          productId = args['productId']?.toString() ?? args['id']?.toString() ?? args['product_id']?.toString() ?? '';
+        } else {
+          productId = settings.arguments?.toString() ?? '';
+        }
         return MaterialPageRoute(
           builder: (_) => ProductDetailScreen(productId: productId),
           settings: settings,
@@ -2254,7 +2259,7 @@ class AppRouter {
           orderId = rawArg.id;
           initialOrder = rawArg;
         } else if (rawArg is Map) {
-          orderId = (rawArg['orderId'] ?? rawArg['id'])?.toString() ?? '';
+          orderId = (rawArg['orderId'] ?? rawArg['id'] ?? rawArg['order_id'])?.toString() ?? '';
           if (rawArg['order'] is StoreOrderEntity) {
             initialOrder = rawArg['order'] as StoreOrderEntity;
           }
