@@ -13,9 +13,12 @@ class StoreMembershipSuccessDialog extends StatelessWidget {
     BuildContext context, {
     required StoreMembershipRenewResultEntity result,
     required VoidCallback onClose,
-  }) => showDialog<void>(
+  }) => showModalBottomSheet<void>(
     context: context,
-    barrierDismissible: false,
+    isDismissible: false,
+    enableDrag: false,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
     builder: (_) => StoreMembershipSuccessDialog(result: result, onClose: onClose),
   );
 
@@ -26,14 +29,15 @@ class StoreMembershipSuccessDialog extends StatelessWidget {
     final textPri = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
     final textSec = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
 
-    return Dialog(
-      backgroundColor: bg,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    return Container(
+      decoration: BoxDecoration(color: bg, borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
+      padding: EdgeInsets.only(left: 24, right: 24, top: 12, bottom: MediaQuery.of(context).viewInsets.bottom + 24),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 18),
             Container(
               width: 68, height: 68,
               decoration: BoxDecoration(

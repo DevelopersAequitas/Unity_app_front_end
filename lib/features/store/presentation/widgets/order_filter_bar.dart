@@ -18,7 +18,6 @@ class OrderFilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final unselectedBg = isDark ? Colors.white.withValues(alpha: 0.06) : AppColor.lightSurface;
-    final unselectedBorder = isDark ? Colors.white.withValues(alpha: 0.14) : AppColor.lightBorder;
     final textSec = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
 
     return SingleChildScrollView(
@@ -39,10 +38,6 @@ class OrderFilterBar extends StatelessWidget {
                   gradient: isSelected ? AppColor.brandGradient : null,
                   color: isSelected ? null : unselectedBg,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isSelected ? AppColor.primaryPink : unselectedBorder,
-                    width: 1,
-                  ),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(

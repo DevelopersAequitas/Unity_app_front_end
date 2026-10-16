@@ -21,8 +21,10 @@ class InsufficientCoinsDialog extends StatelessWidget {
     required String message,
     int? shortfall,
     VoidCallback? onAdjustCart,
-  }) => showDialog(
+  }) => showModalBottomSheet(
     context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
     builder: (_) => InsufficientCoinsDialog(
       message: message,
       shortfall: shortfall,
@@ -46,18 +48,16 @@ class InsufficientCoinsDialog extends StatelessWidget {
             ? 'You must maintain the required minimum balance in your wallet to purchase products from Peers Store.'
             : 'You need more Unity Coins to complete this purchase. Earn coins below or adjust your cart.');
 
-    return Dialog(
-      backgroundColor: surfaceColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: borderColor)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
+    return Container(
+      decoration: BoxDecoration(color: surfaceColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(22))),
+      padding: EdgeInsets.only(left: 20, right: 20, top: 12, bottom: MediaQuery.of(context).viewInsets.bottom + 20),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 14),
+            Container(
                 width: 50, height: 50,
                 decoration: BoxDecoration(color: const Color(0xFFF59E0B).withValues(alpha: 0.14), shape: BoxShape.circle),
                 child: Center(child: Image.asset('assets/images/coin.png', width: 28, height: 28)),
@@ -112,7 +112,6 @@ class InsufficientCoinsDialog extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }

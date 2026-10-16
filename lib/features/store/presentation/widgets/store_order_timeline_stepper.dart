@@ -51,18 +51,13 @@ class StoreOrderTimelineStepper extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Order Progress', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: textPri)),
-              Text(_steps[activeStep].$1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColor.primaryPink)),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text('Order Progress', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: textPri)),
+          Text(_steps[activeStep].$1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColor.primaryPink)),
+        ]),
+        const SizedBox(height: 16),
+        Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: List.generate(_steps.length * 2 - 1, (index) {
               if (index.isOdd) {
@@ -85,7 +80,7 @@ class StoreOrderTimelineStepper extends StatelessWidget {
               final nodeColor = (isCompleted || isCurrent) ? AppColor.primaryPink : textSec.withValues(alpha: 0.4);
 
               return SizedBox(
-                width: 48,
+                width: 54,
                 child: Column(
                   children: [
                     Container(
@@ -99,11 +94,18 @@ class StoreOrderTimelineStepper extends StatelessWidget {
                       child: Icon(isCompleted ? Icons.check_rounded : icon, size: 14, color: isCompleted ? Colors.white : nodeColor),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      name,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      style: TextStyle(fontSize: 9.5, fontWeight: isCurrent ? FontWeight.w500 : FontWeight.w400, color: isCurrent ? AppColor.primaryPink : textSec, height: 1.15),
+                    SizedBox(
+                      height: 24,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topCenter,
+                        child: Text(
+                          name,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: TextStyle(fontSize: 9.5, fontWeight: isCurrent ? FontWeight.w500 : FontWeight.w400, color: isCurrent ? AppColor.primaryPink : textSec, height: 1.15),
+                        ),
+                      ),
                     ),
                   ],
                 ),
