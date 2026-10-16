@@ -12,6 +12,7 @@ class PeerProfileActions extends StatelessWidget {
   final VoidCallback onConnect;
   final VoidCallback onCancelRequest;
   final VoidCallback onFollowToggle;
+  final VoidCallback? onBookmarkToggle;
 
   const PeerProfileActions({
     super.key,
@@ -19,6 +20,7 @@ class PeerProfileActions extends StatelessWidget {
     required this.onConnect,
     required this.onCancelRequest,
     required this.onFollowToggle,
+    this.onBookmarkToggle,
   });
 
   @override
@@ -280,6 +282,44 @@ class PeerProfileActions extends StatelessWidget {
               ),
             ),
           ),
+          if (onBookmarkToggle != null) ...[
+            const SizedBox(width: 6),
+            SizedBox(
+              height: 34,
+              width: 36,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: profile.isBookmark
+                      ? AppColor.primaryPink.withValues(alpha: 0.1)
+                      : AppColor.lightSurface,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: profile.isBookmark
+                        ? AppColor.primaryPink.withValues(alpha: 0.5)
+                        : AppColor.lightBorder,
+                  ),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: onBookmarkToggle,
+                    child: Center(
+                      child: Icon(
+                        profile.isBookmark
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded,
+                        size: 18,
+                        color: profile.isBookmark
+                            ? AppColor.primaryPink
+                            : AppColor.lightTextSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

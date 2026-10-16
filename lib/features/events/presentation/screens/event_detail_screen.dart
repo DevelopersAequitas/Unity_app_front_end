@@ -28,12 +28,19 @@ import '../widgets/event_detail_bottom_bar.dart';
 import '../widgets/event_detail_header_image.dart';
 import '../widgets/event_detail_info_section.dart';
 import '../widgets/event_detail_organized_by.dart';
+import '../widgets/event_feedback_bottom_sheet.dart';
+import '../widgets/event_feedback_section.dart';
 import '../widgets/event_request_bottom_sheet.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final EventEntity event;
+  final bool initialOpenFeedback;
 
-  const EventDetailScreen({super.key, required this.event});
+  const EventDetailScreen({
+    super.key,
+    required this.event,
+    this.initialOpenFeedback = false,
+  });
 
   @override
   State<EventDetailScreen> createState() => _EventDetailScreenState();
@@ -44,6 +51,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   List<FlatOpenCategoryItem> _circleCategories = [];
   Timer? _realtimePollTimer;
   String? _openedPaymentOrderId;
+  bool _feedbackSubmitted = false;
+  int? _submittedFeedbackRating;
 
   @override
   void initState() {
@@ -64,7 +73,70 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       context.read<CirclesBloc>().add(const CirclesFetchRequested());
     }
 
+    _loadUserFeedback(initialAutoOpen: widget.initialOpenFeedback);
     _startRealtimePolling();
+  }
+
+  Future<void> _loadUserFeedback({bool initialAutoOpen = false}) async {
+    try {
+      final repo = context.read<EventsRepository>();
+      final data = await repo.getEventFeedback(eventId: widget.event.eventId);
+      if (!mounted) return;
+
+      if (data != null) {
+        final bool hasSubmitted = data['has_submitted'] == true ||
+            data['is_submitted'] == true ||
+            data['has_feedback'] == true ||
+            data['feedback'] != null ||
+            data['rating'] != null;
+
+        if (hasSubmitted) {
+          final fb = data['feedback'] is Map<String, dynamic>
+              ? data['feedback'] as Map<String, dynamic>
+              : data;
+          final rating = int.tryParse(fb['rating']?.toString() ?? '') ??
+              (fb['rating'] is num ? (fb['rating'] as num).toInt() : null);
+
+          setState(() {
+            _feedbackSubmitted = true;
+            if (rating != null && rating > 0) {
+              _submittedFeedbackRating = rating;
+            }
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('[EVENT FEEDBACK] _loadUserFeedback error: $e');
+    } finally {
+      if (mounted && initialAutoOpen && !_feedbackSubmitted) {
+        final currentEvent =
+            context.read<EventDetailBloc>().state.event ?? widget.event;
+        if (_isEventCompleted(currentEvent)) {
+          _showFeedbackModal();
+        }
+      }
+    }
+  }
+
+  bool _isEventCompleted(EventEntity event) => event.isEnded;
+
+  void _showFeedbackModal() {
+    if (_feedbackSubmitted) return;
+    final currentEvent =
+        context.read<EventDetailBloc>().state.event ?? widget.event;
+    if (!_isEventCompleted(currentEvent)) return;
+
+    EventFeedbackBottomSheet.show(
+      context,
+      event: currentEvent,
+      onSubmitted: (rating, feedback) {
+        if (!mounted) return;
+        setState(() {
+          _feedbackSubmitted = true;
+          _submittedFeedbackRating = rating;
+        });
+      },
+    );
   }
 
   void _startRealtimePolling() {
@@ -392,6 +464,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 currentEvent,
                 isInEventCircle: isInEventCircle,
               ),
+              onGiveFeedback: (_isEventCompleted(currentEvent) && !_feedbackSubmitted)
+                  ? _showFeedbackModal
+                  : null,
             ),
             body: SingleChildScrollView(
               padding: const EdgeInsets.only(bottom: 24),
@@ -410,6 +485,16 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         EventDetailInfoSection(event: currentEvent),
                         const SizedBox(height: 16),
                         EventDetailOrganizedBy(event: currentEvent),
+                        if (_isEventCompleted(currentEvent)) ...[
+                          EventFeedbackSection(
+                            event: currentEvent,
+                            isSubmitted: _feedbackSubmitted,
+                            submittedRating: _submittedFeedbackRating,
+                            onGiveFeedback: _feedbackSubmitted
+                                ? null
+                                : _showFeedbackModal,
+                          ),
+                        ],
                       ],
                     ),
                   ),

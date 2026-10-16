@@ -19,7 +19,8 @@ import '../widgets/leadership_type_selector.dart';
 import '../widgets/nominate_peer_form_fields.dart';
 
 class LeadershipRoleScreen extends StatefulWidget {
-  const LeadershipRoleScreen({super.key});
+  final String? initialRole;
+  const LeadershipRoleScreen({super.key, this.initialRole});
 
   @override
   State<LeadershipRoleScreen> createState() => _LeadershipRoleScreenState();
@@ -29,7 +30,7 @@ class _LeadershipRoleScreenState extends State<LeadershipRoleScreen> {
   String _applyingFor = 'myself';
   final _referredNameController = TextEditingController();
   final _referredMobileController = TextEditingController();
-  String? _selectedRole = 'CF';
+  String? _selectedRole;
   final _cityController = TextEditingController();
   final _domainController = TextEditingController();
   final _whyController = TextEditingController();
@@ -37,6 +38,7 @@ class _LeadershipRoleScreenState extends State<LeadershipRoleScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedRole = widget.initialRole ?? 'CF';
     _prefillFromProfile();
   }
 

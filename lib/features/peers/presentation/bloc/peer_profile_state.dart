@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import '../../../highlights/domain/entities/introduced_peer_entity.dart';
 import '../../../home/domain/entities/timeline_item_entity.dart';
+import '../../../milestones/domain/entities/milestone_entity.dart';
 import '../../../profile/domain/entities/profile_entity.dart';
 
 enum PeerProfileStatus { initial, loading, success, failure }
@@ -10,8 +11,10 @@ class PeerProfileState extends Equatable {
   final ProfileEntity? profile;
   final List<TimelineItemEntity> posts;
   final List<IntroducedPeerEntity> introducedPeers;
+  final List<BadgeDetailEntity> earnedBadges;
   final bool isPostsLoading;
   final bool isIntroducedPeersLoading;
+  final bool isBadgesLoading;
   final bool isActionLoading;
   final String? errorMessage;
   final int postsPage;
@@ -27,8 +30,10 @@ class PeerProfileState extends Equatable {
     this.profile,
     this.posts = const [],
     this.introducedPeers = const [],
+    this.earnedBadges = const [],
     this.isPostsLoading = false,
     this.isIntroducedPeersLoading = false,
+    this.isBadgesLoading = false,
     this.isActionLoading = false,
     this.errorMessage,
     this.postsPage = 1,
@@ -45,8 +50,10 @@ class PeerProfileState extends Equatable {
     ProfileEntity? profile,
     List<TimelineItemEntity>? posts,
     List<IntroducedPeerEntity>? introducedPeers,
+    List<BadgeDetailEntity>? earnedBadges,
     bool? isPostsLoading,
     bool? isIntroducedPeersLoading,
+    bool? isBadgesLoading,
     bool? isActionLoading,
     String? errorMessage,
     int? postsPage,
@@ -62,9 +69,11 @@ class PeerProfileState extends Equatable {
       profile: profile ?? this.profile,
       posts: posts ?? this.posts,
       introducedPeers: introducedPeers ?? this.introducedPeers,
+      earnedBadges: earnedBadges ?? this.earnedBadges,
       isPostsLoading: isPostsLoading ?? this.isPostsLoading,
       isIntroducedPeersLoading:
           isIntroducedPeersLoading ?? this.isIntroducedPeersLoading,
+      isBadgesLoading: isBadgesLoading ?? this.isBadgesLoading,
       isActionLoading: isActionLoading ?? this.isActionLoading,
       errorMessage: errorMessage ?? this.errorMessage,
       postsPage: postsPage ?? this.postsPage,
@@ -83,8 +92,10 @@ class PeerProfileState extends Equatable {
         profile,
         posts,
         introducedPeers,
+        earnedBadges,
         isPostsLoading,
         isIntroducedPeersLoading,
+        isBadgesLoading,
         isActionLoading,
         errorMessage,
         postsPage,

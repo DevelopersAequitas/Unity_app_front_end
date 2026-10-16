@@ -184,31 +184,46 @@ class CircleDirectoryPdfGenerator {
       },
     );
 
-    // Filter out leaders from peers (by ID, UserID, and Name)
-    final leaderIds = <String>{};
-    for (final l in circle.allLeaders) {
-      if (l.userId != null && l.userId!.isNotEmpty) {
-        leaderIds.add(l.userId!.toLowerCase());
-      }
-      if (l.id.isNotEmpty) {
-        leaderIds.add(l.id.toLowerCase());
-      }
+    // Build complete list of all peers in this circle (including leaders without duplicates)
+    final seenPeerKeys = <String>{};
+    final allCirclePeers = <CircleMemberEntity>[];
+
+    for (final p in peers) {
+      final key = (p.userId != null && p.userId!.isNotEmpty)
+          ? p.userId!.toLowerCase()
+          : p.id.toLowerCase();
+      final nameKey = p.effectiveName.toLowerCase().trim();
+      seenPeerKeys.add(key);
+      seenPeerKeys.add(nameKey);
+      allCirclePeers.add(p);
     }
 
-    final filteredPeers = peers.where((p) {
-      final pUserId = p.userId?.toLowerCase() ?? '';
-      final pId = p.id.toLowerCase();
-      final pName = p.effectiveName.toLowerCase().trim();
+    for (final l in circle.allLeaders) {
+      final key = (l.userId != null && l.userId!.isNotEmpty)
+          ? l.userId!.toLowerCase()
+          : l.id.toLowerCase();
+      final nameKey = l.effectiveName.toLowerCase().trim();
 
-      final isIdMatch =
-          (pUserId.isNotEmpty && leaderIds.contains(pUserId)) ||
-          leaderIds.contains(pId);
-      final isNameMatch = circle.allLeaders.any(
-        (l) => l.effectiveName.toLowerCase().trim() == pName,
-      );
-
-      return !isIdMatch && !isNameMatch;
-    }).toList();
+      if (!seenPeerKeys.contains(key) && !seenPeerKeys.contains(nameKey)) {
+        seenPeerKeys.add(key);
+        seenPeerKeys.add(nameKey);
+        allCirclePeers.add(
+          CircleMemberEntity(
+            id: l.id,
+            userId: l.userId,
+            name: l.effectiveName,
+            companyName: l.companyName,
+            designation: l.designation,
+            avatarUrl: l.avatarUrl,
+            city: l.city,
+            level4Category: l.level4Category,
+            role: l.role,
+            isLeader: true,
+            isPro: l.isPro,
+          ),
+        );
+      }
+    }
 
     // Prepare lists for Leaders (Filter out Global Admin, Super Admin, Admin, and EED from Regional Leaders)
     bool isExcludedRegionalLeader(CircleLeaderEntity leader) {
@@ -300,7 +315,7 @@ class CircleDirectoryPdfGenerator {
         .toList();
     allCardData.addAll(rlData);
 
-    final peerCardDataList = filteredPeers
+    final peerCardDataList = allCirclePeers
         .map(
           (p) {
             final peerId = (p.userId != null && p.userId!.trim().isNotEmpty)
@@ -383,7 +398,7 @@ class CircleDirectoryPdfGenerator {
       }
 
       int membersSum = 0;
-      for (final p in peers) {
+      for (final p in allCirclePeers) {
         try {
           final v = peerVal(p);
           if (v != null) {
@@ -432,8 +447,9 @@ class CircleDirectoryPdfGenerator {
     );
     final totalPeersCount = max(
       circle.membersCount,
-      max(circle.peersCount, filteredPeers.length + cl.length + rl.length),
+      max(circle.peersCount, allCirclePeers.length),
     );
+    final peerGridRows = buildGridRows(peerCardDataList);
 
     pdf.addPage(
       pw.MultiPage(
@@ -730,16 +746,25 @@ class CircleDirectoryPdfGenerator {
               ...buildGridRows(rlData),
             ],
 
-            if (clData.isNotEmpty || rlData.isNotEmpty) pw.SizedBox(height: 12),
+            if (clData.isNotEmpty || rlData.isNotEmpty) ...[
+              pw.SizedBox(height: 12),
+              pw.NewPage(),
+            ],
 
             // 3. All Peers Directory
             if (peerCardDataList.isNotEmpty) ...[
-              _buildSectionHeader(
-                'ALL PEERS',
-                '(${peerCardDataList.length} Peers)',
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  _buildSectionHeader(
+                    'ALL PEERS',
+                    '(${peerCardDataList.length} Peers)',
+                  ),
+                  pw.SizedBox(height: 10),
+                  if (peerGridRows.isNotEmpty) peerGridRows.first,
+                ],
               ),
-              pw.SizedBox(height: 10),
-              ...buildGridRows(peerCardDataList),
+              if (peerGridRows.length > 1) ...peerGridRows.sublist(1),
             ],
 
             pw.SizedBox(height: 18),

@@ -131,18 +131,31 @@ class BadgeDetailModel {
   factory BadgeDetailModel.fromJson(Map<String, dynamic> json) {
     return BadgeDetailModel(
       badgeId: json['badge_id']?.toString() ?? json['id']?.toString() ?? '',
-      title: json['title']?.toString() ?? '',
-      type: json['type']?.toString() ?? '',
+      title: json['title']?.toString() ??
+          json['name']?.toString() ??
+          json['badge_name']?.toString() ??
+          '',
+      type: json['type']?.toString() ?? json['category']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       badgeImageUrl: json['badge_image_url']?.toString() ??
+          json['badge_image']?.toString() ??
           json['image_url']?.toString() ??
+          json['image']?.toString() ??
           json['icon_url']?.toString() ??
+          json['icon']?.toString() ??
           '',
       requiredCount: (json['required_count'] as num?)?.toInt() ?? 0,
       achievedCount: (json['achieved_count'] as num?)?.toInt() ?? 0,
-      status: json['status']?.toString() ?? 'locked',
-      earnedAt: AppDateFormatter.parseUtc(json['earned_at']),
-      revokedAt: AppDateFormatter.parseUtc(json['revoked_at']),
+      status: json['status']?.toString() ??
+          (json['earned_at'] != null || json['is_earned'] == true
+              ? 'earned'
+              : 'locked'),
+      earnedAt: AppDateFormatter.parseUtc(
+        json['earned_at'] ?? json['earnedAt'] ?? json['created_at'],
+      ),
+      revokedAt: AppDateFormatter.parseUtc(
+        json['revoked_at'] ?? json['revokedAt'],
+      ),
     );
   }
 

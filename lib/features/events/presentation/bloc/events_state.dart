@@ -28,43 +28,38 @@ class EventsState extends Equatable {
   List<EventEntity> get liveEvents => eventsMap['live'] ?? [];
   List<EventEntity> get upcomingEvents {
     final explicitUpcoming = eventsMap['upcoming'] ?? [];
-    if (explicitUpcoming.isNotEmpty) return explicitUpcoming;
-    final now = DateTime.now();
-    return allEvents.where((e) {
-      if (e.groupStatus == 'upcoming' || e.groupStatus == 'live') return true;
-      if (e.endAt != null) return e.endAt!.isAfter(now);
-      if (e.startAt != null) return e.startAt!.isAfter(now);
-      return false;
-    }).toList();
+    if (explicitUpcoming.isNotEmpty) {
+      return explicitUpcoming.where((e) => !e.isEnded).toList();
+    }
+    return allEvents.where((e) => !e.isEnded && e.groupStatus != 'past').toList();
   }
 
   List<EventEntity> get pastEvents {
-    final explicitPast = eventsMap['past'] ?? [];
-    final now = DateTime.now();
-    final derivedPast = allEvents.where((e) {
-      if (e.groupStatus == 'past') return true;
-      if (e.endAt != null) return e.endAt!.isBefore(now);
-      if (e.startAt != null) return e.startAt!.isBefore(now);
-      return false;
-    }).toList();
-
     final unique = <String, EventEntity>{};
-    for (final e in explicitPast) {
+    for (final e in (eventsMap['past'] ?? <EventEntity>[])) {
       final key = e.occurrenceId.isNotEmpty ? e.occurrenceId : e.eventId;
       unique[key] = e;
     }
-    for (final e in derivedPast) {
-      final key = e.occurrenceId.isNotEmpty ? e.occurrenceId : e.eventId;
-      unique[key] = e;
+    for (final e in allEvents) {
+      if (e.isEnded) {
+        final key = e.occurrenceId.isNotEmpty ? e.occurrenceId : e.eventId;
+        unique[key] = e;
+      }
     }
     return unique.values.toList();
   }
 
   EventEntity? get featuredEvent {
-    if (liveEvents.isNotEmpty) return liveEvents.first;
-    if (todayEvents.isNotEmpty) return todayEvents.first;
+    final activeLive = liveEvents.where((e) => !e.isEnded).toList();
+    if (activeLive.isNotEmpty) return activeLive.first;
+
+    final activeToday = todayEvents.where((e) => !e.isEnded).toList();
+    if (activeToday.isNotEmpty) return activeToday.first;
+
     if (upcomingEvents.isNotEmpty) return upcomingEvents.first;
-    if (allEvents.isNotEmpty) return allEvents.first;
+
+    final activeAll = allEvents.where((e) => !e.isEnded).toList();
+    if (activeAll.isNotEmpty) return activeAll.first;
     return null;
   }
 

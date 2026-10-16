@@ -135,4 +135,30 @@ class EventsRepositoryImpl implements EventsRepository {
       razorpaySignature: razorpaySignature,
     );
   }
+
+  @override
+  Future<bool> submitEventFeedback({
+    required String eventId,
+    String? occurrenceId,
+    required int rating,
+    String? feedback,
+    List<String>? tags,
+    bool? wouldRecommend,
+  }) async {
+    return remoteDataSource.submitEventFeedback(
+      eventId: eventId,
+      occurrenceId: occurrenceId,
+      rating: rating,
+      feedback: feedback,
+      tags: tags,
+      wouldRecommend: wouldRecommend,
+    );
+  }
+
+  @override
+  Future<Map<String, dynamic>?> getEventFeedback({
+    required String eventId,
+  }) async {
+    return remoteDataSource.getEventFeedback(eventId: eventId);
+  }
 }

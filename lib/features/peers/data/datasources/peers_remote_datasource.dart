@@ -5,6 +5,7 @@ import '../../../home/data/models/timeline_item_model.dart';
 import '../../../home/domain/entities/timeline_item_entity.dart';
 import '../../../profile/data/models/profile_model.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../milestones/data/models/milestone_model.dart';
 import '../models/bookmarked_peers_model_result.dart';
 import '../models/geo_peer_model.dart';
 import '../models/match_peer_model.dart';
@@ -71,6 +72,8 @@ abstract class PeersRemoteDataSource {
   Future<BookmarkedPeersModelResult> getBookmarkedPeers({int page = 1, int limit = 15});
 
   Future<List<IntroducedPeerModel>> getMemberIntroducedPeers(String memberId);
+
+  Future<List<BadgeDetailModel>> getPeerBadges(String peerId);
 
   Future<bool> blockPeer(String peerId, {String reason = 'Spam messages'});
 
@@ -708,4 +711,75 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
     } catch (_) {}
     return false;
   }
+
+  @override
+  Future<List<BadgeDetailModel>> getPeerBadges(String peerId) async {
+    // 1. Try GET /peers/{peerId}/badges
+    try {
+      final response = await _dio.get(
+        ApiEndpoints.peerBadges(peerId),
+      );
+      final list = _extractBadgeList(response.data);
+      if (list.isNotEmpty) return list;
+    } catch (_) {}
+
+    // 2. Fallback: try GET /members/{peerId}/badges
+    try {
+      final response = await _dio.get(
+        ApiEndpoints.memberBadges(peerId),
+      );
+      final list = _extractBadgeList(response.data);
+      if (list.isNotEmpty) return list;
+    } catch (_) {}
+
+    // 3. Fallback: try GET /users/{peerId}/milestone/latest if backend returns badges there
+    try {
+      final response = await _dio.get(
+        ApiEndpoints.latestMilestone(peerId),
+      );
+      final dynamic raw = response.data;
+      final Map<String, dynamic>? data = (raw is Map<String, dynamic>)
+          ? (raw['data'] is Map<String, dynamic> ? raw['data'] as Map<String, dynamic> : raw)
+          : null;
+      if (data != null && data['badges'] != null) {
+        final latest = LatestMilestoneModel.fromJson(data);
+        final all = [
+          ...latest.lifeImpactBadges,
+          ...latest.coinsBadges,
+          ...latest.memberIntroBadges,
+        ].where((b) => b.status.toLowerCase() == 'earned').toList();
+        if (all.isNotEmpty) return all;
+      }
+    } catch (_) {}
+
+    return [];
+  }
+
+  List<BadgeDetailModel> _extractBadgeList(dynamic responseData) {
+    if (responseData == null) return [];
+    dynamic raw = responseData;
+    if (raw is Map<String, dynamic>) {
+      if (raw['data'] != null) {
+        raw = raw['data'];
+      }
+    }
+    List<dynamic> items = [];
+    if (raw is Map<String, dynamic>) {
+      if (raw['badges'] is List) {
+        items = raw['badges'] as List;
+      } else if (raw['items'] is List) {
+        items = raw['items'] as List;
+      } else if (raw['list'] is List) {
+        items = raw['list'] as List;
+      }
+    } else if (raw is List) {
+      items = raw;
+    }
+
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map((e) => BadgeDetailModel.fromJson(e))
+        .toList();
+  }
 }
+

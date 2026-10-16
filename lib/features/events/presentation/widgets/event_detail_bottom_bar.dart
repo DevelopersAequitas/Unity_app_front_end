@@ -17,6 +17,7 @@ class EventDetailBottomBar extends StatelessWidget {
   final VoidCallback onUpgradeToPro;
   final VoidCallback onProceedToPay;
   final VoidCallback onViewQr;
+  final VoidCallback? onGiveFeedback;
 
   const EventDetailBottomBar({
     super.key,
@@ -31,6 +32,7 @@ class EventDetailBottomBar extends StatelessWidget {
     required this.onUpgradeToPro,
     required this.onProceedToPay,
     required this.onViewQr,
+    this.onGiveFeedback,
   });
 
   @override
@@ -137,7 +139,16 @@ class EventDetailBottomBar extends StatelessWidget {
         if (action.isRequestPending) {
           icon = Icons.hourglass_top_rounded;
         } else if (action.isClosed) {
-          icon = Icons.event_busy_rounded;
+          if (onGiveFeedback != null && event.isEnded) {
+            btnText = 'Share Feedback';
+            onTap = onGiveFeedback;
+            icon = Icons.rate_review_rounded;
+            gradient = const LinearGradient(
+              colors: [Color(0xFF2563EB), Color(0xFF3B82F6)],
+            );
+          } else {
+            icon = Icons.event_busy_rounded;
+          }
         } else {
           icon = Icons.info_outline_rounded;
         }
@@ -241,9 +252,22 @@ class EventDetailBottomBar extends StatelessWidget {
     else {
       // 1. Event Ended
       if (event.endAt != null && DateTime.now().isAfter(event.endAt!)) {
-        btnText = 'Event Ended';
-        onTap = null;
-        icon = Icons.event_busy_rounded;
+        if (onGiveFeedback != null &&
+            (hasActiveReg ||
+                event.groupStatus == 'past' ||
+                event.status.toLowerCase() == 'completed' ||
+                event.status.toLowerCase() == 'past')) {
+          btnText = 'Share Feedback';
+          onTap = onGiveFeedback;
+          icon = Icons.rate_review_rounded;
+          gradient = const LinearGradient(
+            colors: [Color(0xFF2563EB), Color(0xFF3B82F6)],
+          );
+        } else {
+          btnText = 'Event Ended';
+          onTap = null;
+          icon = Icons.event_busy_rounded;
+        }
       }
       // 2. Request Rejected by Admin
       else if (status == 'rejected') {

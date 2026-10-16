@@ -72,6 +72,19 @@ abstract class EventsRemoteDataSource {
     required String razorpayPaymentId,
     required String razorpaySignature,
   });
+
+  Future<bool> submitEventFeedback({
+    required String eventId,
+    String? occurrenceId,
+    required int rating,
+    String? feedback,
+    List<String>? tags,
+    bool? wouldRecommend,
+  });
+
+  Future<Map<String, dynamic>?> getEventFeedback({
+    required String eventId,
+  });
 }
 
 class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
@@ -158,39 +171,81 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
         final upcomingList = (inner['upcoming_events'] ?? inner['upcoming']) as List<dynamic>? ?? [];
         final pastList = (inner['past_events'] ?? inner['past'] ?? inner['completed_events'] ?? inner['history_events'] ?? inner['previous_events']) as List<dynamic>? ?? [];
 
-        result['today'] = todayList
+        final parsedToday = todayList
             .whereType<Map<String, dynamic>>()
             .map((e) => attachUserRegistration(EventModel.fromJson(e, defaultGroup: 'today')))
             .toList();
 
-        result['live'] = liveList
+        final parsedLive = liveList
             .whereType<Map<String, dynamic>>()
             .map((e) => attachUserRegistration(EventModel.fromJson(e, defaultGroup: 'live')))
             .toList();
 
-        result['upcoming'] = upcomingList
+        final parsedUpcoming = upcomingList
             .whereType<Map<String, dynamic>>()
             .map((e) => attachUserRegistration(EventModel.fromJson(e, defaultGroup: 'upcoming')))
             .toList();
 
-        result['past'] = pastList
+        final parsedPast = pastList
             .whereType<Map<String, dynamic>>()
             .map((e) => attachUserRegistration(EventModel.fromJson(e, defaultGroup: 'past')))
             .toList();
 
-        result['all'] = [
-          ...result['live']!,
-          ...result['today']!,
-          ...result['upcoming']!,
-          ...result['past']!,
+        final allRaw = [
+          ...parsedLive,
+          ...parsedToday,
+          ...parsedUpcoming,
+          ...parsedPast,
         ];
+
+        final todayFinal = <EventModel>[];
+        final liveFinal = <EventModel>[];
+        final upcomingFinal = <EventModel>[];
+        final pastFinal = <EventModel>[];
+        final allFinal = <String, EventModel>{};
+
+        for (final model in allRaw) {
+          final key = model.occurrenceId.isNotEmpty ? model.occurrenceId : model.eventId;
+          if (allFinal.containsKey(key)) continue;
+
+          if (model.isEnded) {
+            final pastModel = model.copyWith(groupStatus: 'past');
+            allFinal[key] = pastModel;
+            pastFinal.add(pastModel);
+          } else {
+            allFinal[key] = model;
+            if (model.groupStatus == 'live') {
+              liveFinal.add(model);
+            } else if (model.groupStatus == 'today') {
+              todayFinal.add(model);
+            } else {
+              upcomingFinal.add(model);
+            }
+          }
+        }
+
+        result['today'] = todayFinal;
+        result['live'] = liveFinal;
+        result['upcoming'] = upcomingFinal;
+        result['past'] = pastFinal;
+        result['all'] = allFinal.values.toList();
       } else if (inner is List<dynamic>) {
         final list = inner
             .whereType<Map<String, dynamic>>()
             .map((e) => attachUserRegistration(EventModel.fromJson(e)))
             .toList();
-        result['all'] = list;
-        result['upcoming'] = list;
+        final upcomingList = <EventModel>[];
+        final pastList = <EventModel>[];
+        for (final e in list) {
+          if (e.isEnded) {
+            pastList.add(e.copyWith(groupStatus: 'past'));
+          } else {
+            upcomingList.add(e);
+          }
+        }
+        result['all'] = [...upcomingList, ...pastList];
+        result['upcoming'] = upcomingList;
+        result['past'] = pastList;
       }
     }
     return result;
@@ -775,5 +830,84 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
     return EventTicketInfoModel.fromJson(
       data is Map<String, dynamic> ? data : {},
     );
+  }
+
+  @override
+  Future<bool> submitEventFeedback({
+    required String eventId,
+    String? occurrenceId,
+    required int rating,
+    String? feedback,
+    List<String>? tags,
+    bool? wouldRecommend,
+  }) async {
+    final payload = <String, dynamic>{
+      'event_id': eventId,
+      'rating': rating,
+    };
+    if (occurrenceId != null && occurrenceId.isNotEmpty) {
+      payload['occurrence_id'] = occurrenceId;
+    }
+    if (feedback != null && feedback.trim().isNotEmpty) {
+      payload['feedback'] = feedback.trim();
+    }
+    if (tags != null && tags.isNotEmpty) {
+      payload['tags'] = tags;
+    }
+    if (wouldRecommend != null) {
+      payload['would_recommend'] = wouldRecommend;
+      payload['is_recommended'] = wouldRecommend;
+    }
+
+    try {
+      final response = await dioClient.dio.post(
+        ApiEndpoints.eventFeedback(eventId),
+        data: payload,
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic> && data['success'] == false) {
+        throw DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          error: data['message'] ?? 'Could not submit feedback.',
+        );
+      }
+      return response.statusCode == 200 || response.statusCode == 201;
+    } on DioException catch (e) {
+      debugPrint('[EVENT FEEDBACK] Submit status: ${e.response?.statusCode}, body: ${e.response?.data}');
+      final msg = (e.response?.data is Map<String, dynamic>
+              ? (e.response!.data as Map)['message']?.toString()
+              : '')
+          ?.toLowerCase() ?? '';
+      if (msg.contains('already') || msg.contains('duplicate')) {
+        return true;
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>?> getEventFeedback({
+    required String eventId,
+  }) async {
+    try {
+      final response = await dioClient.dio.get(
+        ApiEndpoints.eventMyFeedback(eventId),
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic>) {
+        if (data['data'] is Map<String, dynamic>) {
+          return Map<String, dynamic>.from(data['data'] as Map<String, dynamic>);
+        }
+        return Map<String, dynamic>.from(data);
+      }
+      return null;
+    } on DioException catch (e) {
+      debugPrint('[EVENT FEEDBACK] getEventFeedback error: ${e.response?.statusCode}');
+      return null;
+    } catch (e) {
+      debugPrint('[EVENT FEEDBACK] getEventFeedback error: $e');
+      return null;
+    }
   }
 }

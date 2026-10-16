@@ -634,13 +634,16 @@ class ProfileModel extends ProfileEntity {
       turnoverRange: root['turnover_range']?.toString(),
       numberOfEmployees: root['number_of_employees']?.toString(),
       gstNumber: root['gst_number']?.toString(),
-      businessWebsite: root['business_website']?.toString(),
+      businessWebsite: root['business_website']?.toString() ??
+          root['website']?.toString() ??
+          root['other_website']?.toString(),
       superpower: root['superpower']?.toString(),
       iCanHelpWith: parseStringList(root['i_can_help_with']),
       iAmLookingFor: parseStringList(root['i_am_looking_for']),
       businessKeywords: parseStringList(root['business_keywords']),
       productsServicesOffered: root['products_services_offered']?.toString(),
-      businessAddress: root['business_address']?.toString(),
+      businessAddress: root['business_address']?.toString() ??
+          root['address']?.toString(),
       googleMapsLatitude: double.tryParse(
         root['google_maps_latitude']?.toString() ??
             root['latitude']?.toString() ??

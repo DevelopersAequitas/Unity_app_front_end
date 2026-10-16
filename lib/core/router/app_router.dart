@@ -24,6 +24,7 @@ import '../../features/peers/domain/usecases/block_peer_usecase.dart';
 import '../../features/peers/domain/usecases/cancel_sent_connection_request_usecase.dart';
 import '../../features/peers/domain/usecases/follow_user_usecase.dart';
 import '../../features/peers/domain/usecases/get_member_introduced_peers_usecase.dart';
+import '../../features/peers/domain/usecases/get_peer_badges_usecase.dart';
 import '../../features/peers/domain/usecases/get_member_posts_usecase.dart';
 import '../../features/peers/domain/usecases/get_member_profile_usecase.dart';
 import '../../features/peers/domain/usecases/get_peer_block_status_usecase.dart';
@@ -456,6 +457,7 @@ class AppRouter {
                 getMemberPostsUseCase: ctx.read<GetMemberPostsUseCase>(),
                 getMemberIntroducedPeersUseCase: ctx
                     .read<GetMemberIntroducedPeersUseCase>(),
+                getPeerBadgesUseCase: ctx.read<GetPeerBadgesUseCase>(),
                 followUserUseCase: ctx.read<FollowUserUseCase>(),
                 unfollowUserUseCase: ctx.read<UnfollowUserUseCase>(),
                 sendConnectionRequestUseCase: ctx
@@ -582,6 +584,7 @@ class AppRouter {
                 getMemberPostsUseCase: ctx.read<GetMemberPostsUseCase>(),
                 getMemberIntroducedPeersUseCase: ctx
                     .read<GetMemberIntroducedPeersUseCase>(),
+                getPeerBadgesUseCase: ctx.read<GetPeerBadgesUseCase>(),
                 followUserUseCase: ctx.read<FollowUserUseCase>(),
                 unfollowUserUseCase: ctx.read<UnfollowUserUseCase>(),
                 sendConnectionRequestUseCase: ctx
@@ -627,13 +630,29 @@ class AppRouter {
       case '/circle_join_requests':
       case '/circle-join-requests':
         int circlesTab = 0;
+        String? highlightCircleName;
         if (settings.arguments is int) {
           circlesTab = settings.arguments as int;
+        } else if (settings.arguments is String) {
+          highlightCircleName = settings.arguments as String;
+          circlesTab = 1;
         } else if (settings.arguments is Map) {
-          circlesTab = ((settings.arguments as Map)['initialTabIndex'] ?? 0) as int;
+          final map = settings.arguments as Map;
+          circlesTab = (map['initialTabIndex'] ?? map['tab'] ?? 0) as int;
+          highlightCircleName = (map['highlightCircleName'] ??
+                  map['circleName'] ??
+                  map['categoryName'] ??
+                  map['name'])
+              ?.toString();
+          if (highlightCircleName != null && highlightCircleName.isNotEmpty) {
+            circlesTab = 1;
+          }
         }
         return MaterialPageRoute(
-          builder: (_) => CirclesScreen(initialTabIndex: circlesTab),
+          builder: (_) => CirclesScreen(
+            initialTabIndex: circlesTab,
+            highlightCircleName: highlightCircleName,
+          ),
           settings: settings,
         );
       case AppRoutes.circleDetails:
@@ -1668,7 +1687,14 @@ class AppRouter {
       case '/event_detail':
       case '/event_details':
       case '/event-details':
+      case '/event-feedback':
+      case '/event_feedback':
         EventEntity? event;
+        bool openFeedback = false;
+        if (settings.name == '/event-feedback' ||
+            settings.name == '/event_feedback') {
+          openFeedback = true;
+        }
         if (settings.arguments is EventEntity) {
           event = settings.arguments as EventEntity;
         } else if (settings.arguments is String) {
@@ -1680,6 +1706,11 @@ class AppRouter {
           );
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
+          if (map['open_feedback'] == true ||
+              map['openFeedback'] == true ||
+              map['is_feedback'] == true) {
+            openFeedback = true;
+          }
           String occId = (map['occurrence_id'] ?? map['occurrenceId'] ?? '').toString();
           if (occId.isEmpty && map['occurrences'] is List && (map['occurrences'] as List).isNotEmpty) {
             final first = (map['occurrences'] as List).first;
@@ -1696,7 +1727,10 @@ class AppRouter {
         }
         if (event != null && event.eventId.isNotEmpty) {
           return MaterialPageRoute(
-            builder: (_) => EventDetailScreen(event: event!),
+            builder: (_) => EventDetailScreen(
+              event: event!,
+              initialOpenFeedback: openFeedback,
+            ),
             settings: settings,
           );
         }
@@ -1794,8 +1828,16 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.leadershipRole:
+        String? initialRole;
+        if (settings.arguments is String) {
+          initialRole = settings.arguments as String;
+        } else if (settings.arguments is Map) {
+          final m = settings.arguments as Map;
+          initialRole =
+              (m['role'] ?? m['leadershipRole'] ?? m['selectedRole'])?.toString();
+        }
         return MaterialPageRoute(
-          builder: (_) => const LeadershipRoleScreen(),
+          builder: (_) => LeadershipRoleScreen(initialRole: initialRole),
           settings: settings,
         );
       case AppRoutes.tutorials:

@@ -19,6 +19,49 @@ class DeepLinkService {
   DeepLinkService._();
   static final DeepLinkService instance = DeepLinkService._();
 
+  static const List<String> canonicalCircleNames = [
+    'Manufacturing & Engineering Circles',
+    'Real Estate, Construction & Infrastructure',
+    'Technology, IT & Digital Services Circles',
+    'Healthcare, Wellness & Life Sciences Circles',
+    'Education, Training & Skill Development Circles',
+    'Events, Fashion, Apparel & Lifestyle Circles',
+    'CSR, NGOs, Impact & Nation-Building Circle',
+    'Franchise & Licensing Circles',
+    'Sustainable & ESG Business',
+    'Import, Export & Global Trade',
+    'Startup Founders',
+    'SME IPO Goal',
+    'Investors',
+    'Global Expansion (Cross-Border)',
+    'MSME Entrepreneurs',
+    'Family Business',
+    'Young Entrepreneurs (Below 35)',
+    'Leadership & Transformation',
+    'Sustainable & ESG Goal',
+  ];
+
+  static String cleanForMatching(String s) {
+    return s
+        .toLowerCase()
+        .replaceAll(RegExp(r'\s+circles?$'), '')
+        .replaceAll(RegExp(r'[^a-z0-9]'), '');
+  }
+
+  static String? matchDirectCircleName(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final cleaned = cleanForMatching(raw);
+    if (cleaned.isEmpty) return null;
+
+    for (final name in canonicalCircleNames) {
+      final cand = cleanForMatching(name);
+      if (cleaned == cand || cleaned.contains(cand) || cand.contains(cleaned)) {
+        return name;
+      }
+    }
+    return null;
+  }
+
   late final AppLinks _appLinks;
   StreamSubscription<Uri>? _linkSubscription;
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -339,6 +382,26 @@ class DeepLinkService {
       }
     }
 
+    final circleCandidate = uri.queryParameters['name'] ??
+        uri.queryParameters['circle_name'] ??
+        uri.queryParameters['circleName'] ??
+        uri.queryParameters['circle'] ??
+        uri.queryParameters['category'] ??
+        cleanId;
+
+    final matchedCircle = matchDirectCircleName(circleCandidate) ??
+        matchDirectCircleName(type) ??
+        matchDirectCircleName(cleanType);
+
+    if (matchedCircle != null) {
+      debugPrint('[DeepLinkService] 🎯 Direct circle deep link detected: $matchedCircle');
+      safePush(AppRoutes.circles, arguments: {
+        'initialTabIndex': 1,
+        'highlightCircleName': matchedCircle,
+      });
+      return;
+    }
+
     switch (cleanType) {
       case 'home':
       case 'unity':
@@ -370,9 +433,67 @@ class DeepLinkService {
 
       // 2. Peers / Connections / Matches
       case 'peers':
+      case 'peers_screen':
       case 'my_peers':
       case 'my_peer':
         safePush(AppRoutes.peers);
+        break;
+
+      case 'become_a_peer':
+      case 'become_a_peer_screen':
+      case 'become_peer':
+        if (!isAuthenticated) {
+          routeToRegister(referralCode: ref);
+        } else {
+          safePush(AppRoutes.membershipPaywall);
+        }
+        break;
+
+      case 'peer_search_by_districts':
+      case 'peer_search_by_districts_screen':
+      case 'peer_search_by_district':
+      case 'peer_districts':
+      case 'districts':
+        final districtQuery = uri.queryParameters['district'] ??
+            uri.queryParameters['query'] ??
+            uri.queryParameters['search'] ??
+            cleanId;
+        safePush(AppRoutes.peers, arguments: {
+          'initialTabIndex': 0,
+          if (districtQuery != null && districtQuery.isNotEmpty)
+            'searchQuery': districtQuery,
+        });
+        break;
+
+      case 'peer_search_by_states':
+      case 'peer_search_by_states_screen':
+      case 'peer_search_by_state':
+      case 'peer_states':
+      case 'states':
+        final stateQuery = uri.queryParameters['state'] ??
+            uri.queryParameters['query'] ??
+            uri.queryParameters['search'] ??
+            cleanId;
+        safePush(AppRoutes.peers, arguments: {
+          'initialTabIndex': 0,
+          if (stateQuery != null && stateQuery.isNotEmpty)
+            'searchQuery': stateQuery,
+        });
+        break;
+
+      case 'peer_search_by_community':
+      case 'peer_search_by_community_screen':
+      case 'peer_community':
+      case 'community':
+        final communityQuery = uri.queryParameters['community'] ??
+            uri.queryParameters['query'] ??
+            uri.queryParameters['search'] ??
+            cleanId;
+        safePush(AppRoutes.peers, arguments: {
+          'initialTabIndex': 0,
+          if (communityQuery != null && communityQuery.isNotEmpty)
+            'searchQuery': communityQuery,
+        });
         break;
 
       case 'peer_profile':
@@ -482,9 +603,11 @@ class DeepLinkService {
 
       // 4. Circles
       case 'circles':
+      case 'circles_screen':
       case 'my_circles':
       case 'circle':
-        safePush(AppRoutes.circles);
+      case 'circle_screen':
+        safePush(AppRoutes.circles, arguments: {'initialTabIndex': 0});
         break;
 
       case 'circle_details':
@@ -493,8 +616,44 @@ class DeepLinkService {
 
       case 'join_circle':
       case 'joincircle':
+      case 'explore_circle':
       case 'explore_circles':
-        safePush(AppRoutes.circles);
+      case 'explore_circle_screen':
+      case 'explore_all_circles':
+      case 'explore_all_circles_screen':
+      case 'browse_all_circles':
+      case 'browse_circles':
+      case 'find_circle':
+      case 'find_circles':
+      case 'find_your_circle':
+      case 'find_your_circles':
+      case 'explore_circles_chapters':
+      case 'explore_circles_and_chapters':
+        safePush(AppRoutes.circles, arguments: {'initialTabIndex': 1});
+        break;
+
+      case 'browse_industry_circles':
+      case 'browse_industry_circles_screen':
+      case 'browse_all_industry_circles':
+      case 'industry_circles':
+        safePush(AppRoutes.circles, arguments: {
+          'initialTabIndex': 1,
+          'highlightCircleName': 'Manufacturing & Engineering Circles',
+        });
+        break;
+
+      case 'browser_purpose_corcles':
+      case 'browser_purpose_corcles_screen':
+      case 'browser_purpose_circles':
+      case 'browser_purpose_circles_screen':
+      case 'browse_purpose_circles':
+      case 'explore_10_purpose_circle':
+      case 'explore_10_purpose_circle_screen':
+      case 'purpose_circles':
+        safePush(AppRoutes.circles, arguments: {
+          'initialTabIndex': 1,
+          'highlightCircleName': 'Startup Founders',
+        });
         break;
 
       // 5. Stories & Certifications
@@ -682,12 +841,18 @@ class DeepLinkService {
 
       // 10. Impact / LSR / Leaderboard
       case 'life_impact':
+      case 'life_impact_screen':
+      case 'life_impact_score':
+      case 'life_impact_score_screen':
       case 'impact':
       case 'my_impact':
       case 'impact_score':
       case 'live_impact':
       case 'live_impacted':
-        safePush(AppRoutes.lifeImpact);
+      case 'become_a_life_impactor':
+      case 'become_a_life_impactor_screen':
+      case 'become_life_impactor':
+        safePush(AppRoutes.lifeImpact, arguments: 0);
         break;
 
       case 'impact_leaderboard':
@@ -696,7 +861,11 @@ class DeepLinkService {
 
       case 'leaderboard':
       case 'coins_leaderboard':
-        safePush(AppRoutes.leaderboard);
+      case 'see_peer_standing':
+      case 'see_peer_standing_screen':
+      case 'peer_standing':
+      case 'standing':
+        safePush(AppRoutes.leaderboard, arguments: 0);
         break;
 
       case 'coins':
@@ -711,6 +880,9 @@ class DeepLinkService {
         break;
 
       case 'impact_guidelines':
+      case 'discover_the_impact_system':
+      case 'discover_impact_system':
+      case 'impact_system':
       case 'lsr':
       case 'lsr_goal':
         safePush(AppRoutes.impactGuidelines);
@@ -797,8 +969,51 @@ class DeepLinkService {
         safePush(AppRoutes.becomeSpeaker);
         break;
 
+      case 'explore_leadership':
+      case 'explore_leadership_screen':
+      case 'explore_leadership_roles':
+      case 'explore_leadership_roles_screen':
       case 'leadership_role':
-        safePush(AppRoutes.leadershipRole);
+      case 'leadership_roles':
+      case 'apply_leadership':
+      case 'apply_leadership_leader':
+      case 'apply_leader':
+        final roleParam = uri.queryParameters['role'] ??
+            uri.queryParameters['selected_role'] ??
+            uri.queryParameters['selectedRole'];
+        safePush(AppRoutes.leadershipRole, arguments: {
+          if (roleParam != null && roleParam.isNotEmpty) 'role': roleParam,
+        });
+        break;
+
+      case 'start_a_circle':
+      case 'start_a_circle_screen':
+      case 'start_circle':
+      case 'start_circle_screen':
+      case 'apply_to_found_a_circle':
+      case 'begin_your_circle':
+      case 'found_a_circle':
+      case 'circle_founder':
+        safePush(AppRoutes.leadershipRole, arguments: {'role': 'CF'});
+        break;
+
+      case 'apply_to_lead_cd':
+      case 'apply_to_lead_circle_director':
+      case 'circle_director':
+        safePush(AppRoutes.leadershipRole, arguments: {'role': 'CD'});
+        break;
+
+      case 'apply_to_lead_id':
+      case 'apply_to_lead_industry_director':
+      case 'industry_director':
+        safePush(AppRoutes.leadershipRole, arguments: {'role': 'ID'});
+        break;
+
+      case 'apply_to_lead_ed':
+      case 'apply_to_lead_ded':
+      case 'apply_to_lead_district_executive_director':
+      case 'executive_director':
+        safePush(AppRoutes.leadershipRole, arguments: {'role': 'DED'});
         break;
 
       case 'partner_with_us':
@@ -806,8 +1021,48 @@ class DeepLinkService {
         break;
 
       case 'membership':
+      case 'membership_screen':
       case 'membership_paywall':
+      case 'apply_membership':
+      case 'apply_membership_screen':
+      case 'aplly_membership_screen':
+      case 'apply_for_membership':
+      case 'begin_application':
         safePush(AppRoutes.membershipPaywall);
+        break;
+
+      case 'membership_login':
+      case 'member_login':
+        safePush(AppRoutes.login);
+        break;
+
+      case 'become_an_ambasador':
+      case 'become_an_ambasador_screen':
+      case 'become_an_ambassador':
+      case 'become_an_ambassador_screen':
+      case 'become_ambassador':
+      case 'become_ambasador':
+        safePush(AppRoutes.partnerWithUs);
+        break;
+
+      case 'meet_our_advisor':
+      case 'meet_our_advisor_screen':
+      case 'meet_advisor':
+      case 'meet_advisors':
+        safePush(AppRoutes.becomeMentor);
+        break;
+
+      case 'meeting_agenda':
+      case 'meeting_agenda_screen':
+      case 'agenda':
+        safePush(AppRoutes.events);
+        break;
+
+      case 'all_citizes':
+      case 'all_citizes_screen':
+      case 'all_citizens':
+      case 'all_citizens_screen':
+        safePush(AppRoutes.peers);
         break;
 
       case 'register':
