@@ -296,6 +296,10 @@ class DeepLinkService {
         'postId',
         'circle_id',
         'circleId',
+        'order_id',
+        'orderId',
+        'product_id',
+        'productId',
       ]);
     }
 
@@ -340,6 +344,57 @@ class DeepLinkService {
     }
 
     switch (cleanType) {
+      // Store & Orders
+      case 'store':
+      case 'peers_store':
+      case 'peer_store':
+        if (cleanId == 'orders' || cleanId == 'my_orders') {
+          safePush(AppRoutes.myOrders);
+        } else if (cleanId == 'cart') {
+          safePush(AppRoutes.storeCart);
+        } else if (cleanId == 'wishlist') {
+          safePush(AppRoutes.storeWishlist);
+        } else if (cleanId == 'products' || cleanId == 'catalog') {
+          safePush(AppRoutes.productList);
+        } else if (cleanId != null && cleanId.isNotEmpty) {
+          safePush(AppRoutes.productDetail, arguments: cleanId);
+        } else {
+          safePush(AppRoutes.storeHome);
+        }
+        break;
+
+      case 'store_order':
+      case 'order':
+      case 'orders':
+      case 'my_orders':
+      case 'order_detail':
+        if (cleanId != null && cleanId.isNotEmpty && cleanId != 'orders' && cleanId != 'my_orders') {
+          safePush(AppRoutes.orderDetail, arguments: cleanId);
+        } else {
+          safePush(AppRoutes.myOrders);
+        }
+        break;
+
+      case 'store_product':
+      case 'product':
+      case 'product_detail':
+        if (cleanId != null && cleanId.isNotEmpty) {
+          safePush(AppRoutes.productDetail, arguments: cleanId);
+        } else {
+          safePush(AppRoutes.productList);
+        }
+        break;
+
+      case 'cart':
+      case 'store_cart':
+        safePush(AppRoutes.storeCart);
+        break;
+
+      case 'wishlist':
+      case 'store_wishlist':
+        safePush(AppRoutes.storeWishlist);
+        break;
+
       case 'home':
       case 'unity':
       case 'app_unity':
