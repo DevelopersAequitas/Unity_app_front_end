@@ -226,7 +226,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
                   children: [
                     OrderDetailHeaderCard(order: order),
                     const SizedBox(height: 16),
-                    StoreOrderTimelineStepper(status: order.displayStatus),
+                    StoreOrderTimelineStepper(
+                      status: order.displayStatus,
+                      paymentStatus: order.paymentStatus,
+                    ),
                     const SizedBox(height: 16),
                     OrderDetailItemsCard(items: order.items),
                     const SizedBox(height: 16),

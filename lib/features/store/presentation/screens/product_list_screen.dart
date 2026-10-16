@@ -165,14 +165,18 @@ class _ProductListScreenState extends State<ProductListScreen> {
                   );
                 }
 
+                final screenWidth = MediaQuery.of(context).size.width;
+                final cols = screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2);
+                final ratio = screenWidth < 360 ? 0.68 : 0.72;
+
                 return RefreshIndicator(
                   onRefresh: () async => context.read<StoreCatalogBloc>().add(StoreCatalogFetchRequested(categoryId: widget.categoryId, categoryName: widget.categoryName)),
                   child: GridView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      childAspectRatio: 0.72,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: cols,
+                      childAspectRatio: ratio,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
                     ),

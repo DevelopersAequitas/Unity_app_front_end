@@ -3,7 +3,8 @@ import '../../../../core/theme/app_color.dart';
 
 class StoreOrderTimelineStepper extends StatelessWidget {
   final String status;
-  const StoreOrderTimelineStepper({super.key, required this.status});
+  final String? paymentStatus;
+  const StoreOrderTimelineStepper({super.key, required this.status, this.paymentStatus});
 
   static const List<(String, IconData)> _steps = [
     ('Placed', Icons.receipt_long_outlined), ('Confirmed', Icons.inventory_2_outlined),
@@ -29,20 +30,27 @@ class StoreOrderTimelineStepper extends StatelessWidget {
     final textSec = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
 
     final normStatus = status.toUpperCase().replaceAll('-', '_');
-    final isCancelled = normStatus == 'CANCELLED' || normStatus == 'FAILED';
+    final normPayment = (paymentStatus ?? '').toUpperCase().replaceAll('-', '_');
+    final isRefunded = normStatus.contains('REFUND') || normPayment.contains('REFUND');
+    final isCancelled = isRefunded || normStatus.contains('CANCEL') || normPayment.contains('CANCEL') || normStatus == 'FAILED';
     final activeStep = _currentIndex(status);
 
     if (isCancelled) {
+      final title = isRefunded ? 'Order Cancelled & Refunded' : 'Order Cancelled';
+      final subtitle = isRefunded ? 'This order was cancelled. Debited coins have been refunded.' : 'This order was cancelled. Debited coins were refunded.';
+      final color = isRefunded ? const Color(0xFF059669) : AppColor.error;
+      final icon = isRefunded ? Icons.currency_exchange_rounded : Icons.cancel_outlined;
+
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
         child: Row(children: [
-          Container(width: 36, height: 36, decoration: BoxDecoration(color: AppColor.error.withValues(alpha: 0.12), shape: BoxShape.circle), child: const Icon(Icons.cancel_outlined, color: AppColor.error, size: 20)),
+          Container(width: 36, height: 36, decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle), child: Icon(icon, color: color, size: 20)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Order Cancelled', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: textPri)),
+            Text(title, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: textPri)),
             const SizedBox(height: 2),
-            Text('This order was cancelled. Debited coins were refunded.', style: TextStyle(fontSize: 11, color: textSec, fontWeight: FontWeight.w400)),
+            Text(subtitle, style: TextStyle(fontSize: 11, color: textSec, fontWeight: FontWeight.w400)),
           ])),
         ]),
       );
@@ -58,62 +66,36 @@ class StoreOrderTimelineStepper extends StatelessWidget {
         ]),
         const SizedBox(height: 16),
         Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: List.generate(_steps.length * 2 - 1, (index) {
-              if (index.isOdd) {
-                final isDone = (index ~/ 2) < activeStep;
-                return Expanded(
-                  child: Container(
-                    height: 2.5,
-                    margin: const EdgeInsets.only(top: 13),
-                    decoration: BoxDecoration(
-                      color: isDone ? AppColor.primaryPink : (isDark ? AppColor.darkBorder : AppColor.lightBorder),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                );
-              }
-              final stepIdx = index ~/ 2;
-              final isCompleted = stepIdx < activeStep;
-              final isCurrent = stepIdx == activeStep;
-              final (name, icon) = _steps[stepIdx];
-              final nodeColor = (isCompleted || isCurrent) ? AppColor.primaryPink : textSec.withValues(alpha: 0.4);
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: List.generate(_steps.length * 2 - 1, (index) {
+            if (index.isOdd) {
+              final isDone = (index ~/ 2) < activeStep;
+              return Expanded(child: Container(height: 2.5, margin: const EdgeInsets.only(top: 13), decoration: BoxDecoration(color: isDone ? AppColor.primaryPink : (isDark ? AppColor.darkBorder : AppColor.lightBorder), borderRadius: BorderRadius.circular(2))));
+            }
+            final stepIdx = index ~/ 2;
+            final isCompleted = stepIdx < activeStep;
+            final isCurrent = stepIdx == activeStep;
+            final (name, icon) = _steps[stepIdx];
+            final nodeColor = (isCompleted || isCurrent) ? AppColor.primaryPink : textSec.withValues(alpha: 0.4);
 
-              return SizedBox(
-                width: 54,
-                child: Column(
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: isCompleted ? AppColor.primaryPink : (isCurrent ? AppColor.primaryPink.withValues(alpha: 0.15) : (isDark ? AppColor.darkSurfaceSubtle : AppColor.lightSurfaceSubtle)),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: nodeColor, width: isCurrent ? 2 : 1),
-                      ),
-                      child: Icon(isCompleted ? Icons.check_rounded : icon, size: 14, color: isCompleted ? Colors.white : nodeColor),
-                    ),
-                    const SizedBox(height: 6),
-                    SizedBox(
-                      height: 24,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.topCenter,
-                        child: Text(
-                          name,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          style: TextStyle(fontSize: 9.5, fontWeight: isCurrent ? FontWeight.w500 : FontWeight.w400, color: isCurrent ? AppColor.primaryPink : textSec, height: 1.15),
-                        ),
-                      ),
-                    ),
-                  ],
+            return SizedBox(
+              width: 54,
+              child: Column(children: [
+                Container(
+                  width: 28, height: 28,
+                  decoration: BoxDecoration(
+                    color: isCompleted ? AppColor.primaryPink : (isCurrent ? AppColor.primaryPink.withValues(alpha: 0.15) : (isDark ? AppColor.darkSurfaceSubtle : AppColor.lightSurfaceSubtle)),
+                    shape: BoxShape.circle, border: Border.all(color: nodeColor, width: isCurrent ? 2 : 1),
+                  ),
+                  child: Icon(isCompleted ? Icons.check_rounded : icon, size: 14, color: isCompleted ? Colors.white : nodeColor),
                 ),
-              );
-            }),
-          ),
-        ],
-      ),
+                const SizedBox(height: 6),
+                SizedBox(height: 24, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topCenter, child: Text(name, textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 9.5, fontWeight: isCurrent ? FontWeight.w500 : FontWeight.w400, color: isCurrent ? AppColor.primaryPink : textSec, height: 1.15)))),
+              ]),
+            );
+          }),
+        ),
+      ]),
     );
   }
 }
