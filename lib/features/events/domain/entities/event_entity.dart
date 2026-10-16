@@ -119,6 +119,34 @@ class EventEntity extends Equatable {
     return false;
   }
 
+  bool get isEnded {
+    if (groupStatus.toLowerCase() == 'past') return true;
+    final s = status.toLowerCase();
+    if (s == 'completed' || s == 'past' || s == 'ended' || s == 'closed') {
+      return true;
+    }
+    if (actionButton?.isClosed == true) return true;
+
+    final now = DateTime.now();
+    if (endAt != null && endAt!.isBefore(now)) {
+      return true;
+    }
+
+    if (startAt != null) {
+      final calendarStart =
+          DateTime(startAt!.year, startAt!.month, startAt!.day);
+      final calendarNow = DateTime(now.year, now.month, now.day);
+      if (calendarStart.isBefore(calendarNow)) return true;
+
+      if (endAt == null &&
+          startAt!.isBefore(now.subtract(const Duration(hours: 3)))) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   EventEntity copyWith({
     String? eventId,
     String? occurrenceId,

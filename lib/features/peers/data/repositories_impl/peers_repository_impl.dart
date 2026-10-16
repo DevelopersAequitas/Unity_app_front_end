@@ -1,5 +1,6 @@
 import '../../../highlights/domain/entities/introduced_peer_entity.dart';
 import '../../../home/domain/entities/timeline_item_entity.dart';
+import '../../../milestones/domain/entities/milestone_entity.dart';
 import '../../../profile/domain/entities/profile_entity.dart';
 import '../../domain/entities/bookmarked_peers_result.dart';
 import '../../domain/entities/geo_peer_entity.dart';
@@ -361,6 +362,16 @@ class PeersRepositoryImpl implements PeersRepository {
   Future<List<IntroducedPeerEntity>> getMemberIntroducedPeers(String memberId) async {
     final models = await remoteDataSource.getMemberIntroducedPeers(memberId);
     return models.map((m) => m.toEntity()).toList();
+  }
+
+  @override
+  Future<List<BadgeDetailEntity>> getPeerBadges(String peerId) async {
+    try {
+      final models = await remoteDataSource.getPeerBadges(peerId);
+      return models.map((m) => m.toEntity()).toList();
+    } catch (_) {
+      return [];
+    }
   }
 
   @override

@@ -9,6 +9,7 @@ import '../../domain/usecases/block_peer_usecase.dart';
 import '../../domain/usecases/cancel_sent_connection_request_usecase.dart';
 import '../../domain/usecases/follow_user_usecase.dart';
 import '../../domain/usecases/get_member_introduced_peers_usecase.dart';
+import '../../domain/usecases/get_peer_badges_usecase.dart';
 import '../../domain/usecases/get_member_posts_usecase.dart';
 import '../../domain/usecases/get_member_profile_usecase.dart';
 import '../../domain/usecases/get_peer_block_status_usecase.dart';
@@ -30,6 +31,7 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
   final CancelSentConnectionRequestUseCase cancelSentConnectionRequestUseCase;
   final TogglePeerBookmarkUseCase togglePeerBookmarkUseCase;
   final GetMemberIntroducedPeersUseCase? getMemberIntroducedPeersUseCase;
+  final GetPeerBadgesUseCase? getPeerBadgesUseCase;
   final TogglePostLikeUseCase? togglePostLikeUseCase;
   final TogglePostSaveUseCase? togglePostSaveUseCase;
   final BlockPeerUseCase? blockPeerUseCase;
@@ -41,6 +43,7 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
     required this.getMemberProfileUseCase,
     required this.getMemberPostsUseCase,
     this.getMemberIntroducedPeersUseCase,
+    this.getPeerBadgesUseCase,
     required this.followUserUseCase,
     required this.unfollowUserUseCase,
     required this.sendConnectionRequestUseCase,
@@ -219,6 +222,7 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
           errorMessage: null,
           isPostsLoading: false,
           isIntroducedPeersLoading: false,
+          isBadgesLoading: false,
         ));
         return;
       }
@@ -238,9 +242,26 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
         errorMessage: null,
         isPostsLoading: !effectiveBlocked,
         isIntroducedPeersLoading: !effectiveBlocked,
+        isBadgesLoading: !effectiveBlocked,
       ));
 
       if (!effectiveBlocked) {
+        if (getPeerBadgesUseCase != null) {
+          try {
+            final targetMemberId =
+                (profile.id.isNotEmpty) ? profile.id : event.peerId;
+            final badges = await getPeerBadgesUseCase!(targetMemberId);
+            emit(state.copyWith(
+              earnedBadges: badges,
+              isBadgesLoading: false,
+            ));
+          } catch (_) {
+            emit(state.copyWith(isBadgesLoading: false));
+          }
+        } else {
+          emit(state.copyWith(isBadgesLoading: false));
+        }
+
         if (getMemberIntroducedPeersUseCase != null) {
           try {
             final targetMemberId =
@@ -278,6 +299,7 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
         emit(state.copyWith(
           isPostsLoading: false,
           isIntroducedPeersLoading: false,
+          isBadgesLoading: false,
         ));
       }
     } catch (e) {
@@ -296,12 +318,14 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
           isBlockedByMe: !isByPeer,
           isBlockedByPeer: isByPeer,
           isBlockLoading: false,
+          isBadgesLoading: false,
           errorMessage: null,
         ));
       } else {
         emit(state.copyWith(
           status: PeerProfileStatus.failure,
           isBlockLoading: false,
+          isBadgesLoading: false,
           errorMessage: e.toString(),
         ));
       }

@@ -10,8 +10,13 @@ import 'intro_video_player_dialog.dart';
 
 class ProfileMediaTab extends StatelessWidget {
   final ProfileEntity profile;
+  final bool showProfileVideo;
 
-  const ProfileMediaTab({super.key, required this.profile});
+  const ProfileMediaTab({
+    super.key,
+    required this.profile,
+    this.showProfileVideo = true,
+  });
 
   String? get _effectiveVideoUrl {
     if (profile.profileVideoUrl != null && profile.profileVideoUrl!.trim().isNotEmpty) {
@@ -27,7 +32,7 @@ class ProfileMediaTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final mediaList = profile.media;
     final videoUrl = _effectiveVideoUrl;
-    final hasVideo = videoUrl != null && videoUrl.isNotEmpty;
+    final hasVideo = showProfileVideo && videoUrl != null && videoUrl.isNotEmpty;
 
     if (!hasVideo && mediaList.isEmpty) {
       return Padding(

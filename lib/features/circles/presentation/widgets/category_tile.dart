@@ -9,6 +9,7 @@ class CategoryTile extends StatefulWidget {
   final CircleCategoryEntity category;
   final CircleJoinRequestEntity? joinRequest;
   final bool isJoined;
+  final bool isHighlighted;
   final VoidCallback onTap;
 
   const CategoryTile({
@@ -16,6 +17,7 @@ class CategoryTile extends StatefulWidget {
     required this.category,
     this.joinRequest,
     this.isJoined = false,
+    this.isHighlighted = false,
     required this.onTap,
   });
 
@@ -23,8 +25,91 @@ class CategoryTile extends StatefulWidget {
   State<CategoryTile> createState() => _CategoryTileState();
 }
 
-class _CategoryTileState extends State<CategoryTile> {
+class _CategoryTileState extends State<CategoryTile>
+    with SingleTickerProviderStateMixin {
   bool _isPressed = false;
+  late final AnimationController _pulseController;
+  late final Animation<double> _scaleAnimation;
+  late final Animation<double> _glowAnimation;
+  int _completedCycles = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+
+    _scaleAnimation = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.0, end: 1.10)
+            .chain(CurveTween(curve: Curves.easeOutCubic)),
+        weight: 45,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.10, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeInCubic)),
+        weight: 55,
+      ),
+    ]).animate(_pulseController);
+
+    _glowAnimation = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 0.0, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 40,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.0, end: 0.0)
+            .chain(CurveTween(curve: Curves.easeIn)),
+        weight: 60,
+      ),
+    ]).animate(_pulseController);
+
+    _pulseController.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _completedCycles++;
+        if (_completedCycles < 3 && mounted) {
+          _pulseController.forward(from: 0.0);
+        }
+      }
+    });
+
+    if (widget.isHighlighted) {
+      _triggerHighlight();
+    }
+  }
+
+  void _triggerHighlight() {
+    _completedCycles = 0;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        Scrollable.ensureVisible(
+          context,
+          duration: const Duration(milliseconds: 600),
+          alignment: 0.35,
+          curve: Curves.easeInOutCubic,
+        );
+      } catch (_) {}
+      _pulseController.forward(from: 0.0);
+    });
+  }
+
+  @override
+  void didUpdateWidget(CategoryTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isHighlighted && !oldWidget.isHighlighted) {
+      _triggerHighlight();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,22 +136,56 @@ class _CategoryTileState extends State<CategoryTile> {
         widget.joinRequest != null &&
         widget.joinRequest!.isActive;
 
-    return AnimatedScale(
-      scale: _isPressed ? 0.94 : 1.0,
-      duration: const Duration(milliseconds: 150),
-      curve: Curves.easeInOut,
-      child: Container(
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isMember
-                ? AppColor.success.withValues(alpha: 0.35)
-                : borderColor,
-            width: isMember ? 1.0 : 0.8,
+    return AnimatedBuilder(
+      animation: _pulseController,
+      builder: (context, child) {
+        final glow = _glowAnimation.value;
+        final pulseScale = _scaleAnimation.value;
+        final effectiveScale = (_isPressed ? 0.94 : 1.0) * pulseScale;
+
+        final Color effectiveBorderColor;
+        final double effectiveBorderWidth;
+        final List<BoxShadow>? effectiveShadow;
+
+        if (glow > 0.01) {
+          effectiveBorderColor = Color.lerp(
+            borderColor,
+            AppColor.primaryBlue,
+            glow,
+          )!;
+          effectiveBorderWidth = 0.8 + (1.8 * glow);
+          effectiveShadow = [
+            BoxShadow(
+              color: AppColor.primaryBlue.withValues(alpha: 0.35 * glow),
+              blurRadius: 14 * glow,
+              spreadRadius: 2.5 * glow,
+            ),
+          ];
+        } else {
+          effectiveBorderColor = isMember
+              ? AppColor.success.withValues(alpha: 0.35)
+              : borderColor;
+          effectiveBorderWidth = isMember ? 1.0 : 0.8;
+          effectiveShadow = null;
+        }
+
+        return Transform.scale(
+          scale: effectiveScale,
+          child: Container(
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: effectiveBorderColor,
+                width: effectiveBorderWidth,
+              ),
+              boxShadow: effectiveShadow,
+            ),
+            child: child,
           ),
-        ),
-        child: Material(
+        );
+      },
+      child: Material(
           color: AppColor.transparent,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
@@ -155,7 +274,6 @@ class _CategoryTileState extends State<CategoryTile> {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }

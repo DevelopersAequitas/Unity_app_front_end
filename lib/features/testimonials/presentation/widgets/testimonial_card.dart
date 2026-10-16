@@ -33,21 +33,25 @@ class TestimonialCard extends StatelessWidget {
     final isGiven = tabType.toLowerCase().contains('given');
     String? peerId;
     if (isGiven) {
-      peerId = (testimonial.toUserId != null && testimonial.toUserId != currentUserId)
+      peerId =
+          (testimonial.toUserId != null &&
+              testimonial.toUserId != currentUserId)
           ? testimonial.toUserId
-          : (testimonial.fromUserId != currentUserId ? testimonial.fromUserId : null);
+          : (testimonial.fromUserId != currentUserId
+                ? testimonial.fromUserId
+                : null);
     } else {
-      peerId = (testimonial.fromUserId != null && testimonial.fromUserId != currentUserId)
+      peerId =
+          (testimonial.fromUserId != null &&
+              testimonial.fromUserId != currentUserId)
           ? testimonial.fromUserId
-          : (testimonial.toUserId != currentUserId ? testimonial.toUserId : null);
+          : (testimonial.toUserId != currentUserId
+                ? testimonial.toUserId
+                : null);
     }
 
     if (peerId != null && peerId.isNotEmpty && peerId != currentUserId) {
-      Navigator.pushNamed(
-        context,
-        AppRoutes.peerProfile,
-        arguments: peerId,
-      );
+      Navigator.pushNamed(context, AppRoutes.peerProfile, arguments: peerId);
     }
   }
 
@@ -129,18 +133,18 @@ class TestimonialCard extends StatelessWidget {
                   ),
                 ),
               ),
-              GestureDetector(
-                onTap: () => _showOptions(context),
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 6, bottom: 2),
-                  child: Icon(
-                    Icons.more_horiz_rounded,
-                    size: 18,
-                    color: AppColor.lightTextTertiary.withValues(alpha: 0.7),
-                  ),
-                ),
-              ),
+              // GestureDetector(
+              //   onTap: () => _showOptions(context),
+              //   behavior: HitTestBehavior.opaque,
+              //   child: Padding(
+              //     padding: const EdgeInsets.only(left: 6, bottom: 2),
+              //     child: Icon(
+              //       Icons.more_horiz_rounded,
+              //       size: 18,
+              //       color: AppColor.lightTextTertiary.withValues(alpha: 0.7),
+              //     ),
+              //   ),
+              // ),
             ],
           ),
           const SizedBox(height: 5),
@@ -298,7 +302,9 @@ class TestimonialCard extends StatelessWidget {
                       style: AppTypography.bodySmall.copyWith(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w400,
-                        color: AppColor.lightTextPrimary.withValues(alpha: 0.88),
+                        color: AppColor.lightTextPrimary.withValues(
+                          alpha: 0.88,
+                        ),
                         height: 1.4,
                       ),
                       maxLines: 3,

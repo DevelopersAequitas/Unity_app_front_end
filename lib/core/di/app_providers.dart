@@ -115,6 +115,7 @@ import '../../features/peers/domain/usecases/follow_user_usecase.dart';
 import '../../features/peers/domain/usecases/get_all_peers_usecase.dart';
 import '../../features/peers/domain/usecases/get_blocked_peers_usecase.dart';
 import '../../features/peers/domain/usecases/get_member_introduced_peers_usecase.dart';
+import '../../features/peers/domain/usecases/get_peer_badges_usecase.dart';
 import '../../features/peers/domain/usecases/get_member_posts_usecase.dart';
 import '../../features/peers/domain/usecases/get_member_profile_usecase.dart';
 import '../../features/peers/domain/usecases/get_my_connections_usecase.dart';
@@ -246,6 +247,9 @@ class AppProviders extends StatelessWidget {
         ),
         RepositoryProvider<GetMemberIntroducedPeersUseCase>.value(
           value: dependencies.getMemberIntroducedPeersUseCase,
+        ),
+        RepositoryProvider<GetPeerBadgesUseCase>.value(
+          value: dependencies.getPeerBadgesUseCase,
         ),
         RepositoryProvider<FollowUserUseCase>.value(
           value: dependencies.followUserUseCase,

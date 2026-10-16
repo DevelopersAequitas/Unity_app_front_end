@@ -410,8 +410,30 @@ class NotificationRouterHelper {
       }
     }
 
-    void routeToEvent() {
+    void routeToEvent({bool? forceFeedback}) {
       final eventId = extractEventId();
+      final isFeedback = forceFeedback ??
+          (normalizedDest.contains('feedback') ||
+              rawType.contains('feedback') ||
+              rawCategory.contains('feedback') ||
+              (meta['screen']?.toString().toLowerCase().contains('feedback') ??
+                  false) ||
+              (meta['navigation_screen']
+                      ?.toString()
+                      .toLowerCase()
+                      .contains('feedback') ??
+                  false) ||
+              (meta['tap_destination']
+                      ?.toString()
+                      .toLowerCase()
+                      .contains('feedback') ??
+                  false) ||
+              (meta['activity_type']
+                      ?.toString()
+                      .toLowerCase()
+                      .contains('feedback') ??
+                  false));
+
       if (eventId.isNotEmpty) {
         safePush(
           AppRoutes.eventDetail,
@@ -419,6 +441,8 @@ class NotificationRouterHelper {
             'event_id': eventId,
             'occurrence_id': extractOccurrenceId(),
             'event_title': extractEventTitle(),
+            'open_feedback': isFeedback,
+            'notification_id': notification.id,
           },
         );
       } else {
@@ -951,6 +975,9 @@ class NotificationRouterHelper {
           normalizedDest == '/event-details' ||
           normalizedDest == '/events-detail' ||
           normalizedDest == '/events-details' ||
+          normalizedDest == '/event-feedback' ||
+          normalizedDest == '/event_feedback' ||
+          normalizedDest == '/post-event-feedback' ||
           normalizedDest.contains('event')) {
         routeToEvent();
         return;
@@ -1180,6 +1207,22 @@ class NotificationRouterHelper {
         notification.body.toLowerCase().contains('certification') ||
         notification.body.toLowerCase().contains('certificate')) {
       routeToCertification();
+      return;
+    }
+
+    // Check if event feedback notification
+    if (rawCategory == 'post_event_feedback' ||
+        rawType == 'post_event_feedback' ||
+        rawType == 'event_feedback' ||
+        rawCategory == 'event_feedback' ||
+        (meta['activity_type']?.toString().toLowerCase() ==
+            'post_event_feedback') ||
+        (meta['screen']?.toString().toLowerCase() == 'event_feedback') ||
+        (meta['navigation_screen']?.toString().toLowerCase() ==
+            'event_feedback') ||
+        (meta['tap_destination']?.toString().toLowerCase() ==
+            'event_feedback')) {
+      routeToEvent(forceFeedback: true);
       return;
     }
 

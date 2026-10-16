@@ -1,21 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/core/constants/app_environment.dart';
 import 'package:unity_app/core/screens/media_preview_screen.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/widgets/app_avatar.dart';
 import 'package:unity_app/core/widgets/app_gradient_text.dart';
 import 'package:unity_app/features/home/domain/entities/timeline_media_entity.dart';
+import 'package:unity_app/features/peers/presentation/bloc/peer_profile_bloc.dart';
+import 'package:unity_app/features/peers/presentation/bloc/peer_profile_state.dart';
+import 'package:unity_app/features/peers/presentation/widgets/peer_profile/peer_earned_badges_card.dart';
 import 'package:unity_app/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity_app/features/profile/presentation/widgets/intro_video_player_dialog.dart';
 
 class PeerProfileHeader extends StatelessWidget {
   final ProfileEntity profile;
-  final VoidCallback onBookmarkToggle;
+  final VoidCallback? onBookmarkToggle;
 
   const PeerProfileHeader({
     super.key,
     required this.profile,
-    required this.onBookmarkToggle,
+    this.onBookmarkToggle,
   });
 
   String? get _effectiveVideoUrl {
@@ -112,92 +116,169 @@ class PeerProfileHeader extends StatelessWidget {
                 ),
                 Positioned(
                   bottom: 0,
+                  left: 92,
                   right: 4,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (hasVideo) ...[
-                        Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () => IntroVideoPlayerDialog.show(
-                              context,
-                              videoUrl: videoUrl,
-                              title: profile.displayName,
-                            ),
-                            borderRadius: BorderRadius.circular(20),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 7,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: AppColor.brandGradient,
-                                borderRadius: BorderRadius.circular(20),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColor.primaryPink.withValues(alpha: 0.3),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.play_circle_fill_rounded,
-                                    size: 15,
-                                    color: Colors.white,
-                                  ),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'Intro Video',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: onBookmarkToggle,
-                          borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            padding: const EdgeInsets.all(7),
-                            decoration: BoxDecoration(
-                              color: AppColor.lightSurface,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColor.lightBorder),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.04),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
+                  child: BlocBuilder<PeerProfileBloc, PeerProfileState>(
+                    builder: (context, state) {
+                      final latestBadge = state.earnedBadges.isNotEmpty
+                          ? state.earnedBadges.first
+                          : null;
+
+                      return Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (latestBadge != null) ...[
+                            Flexible(
+                              child: GestureDetector(
+                                onTap: () =>
+                                    PeerEarnedBadgesCard.showBadgeDetailSheet(
+                                  context,
+                                  latestBadge,
+                                  profile.displayName,
                                 ),
-                              ],
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColor.lightSurface,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: AppColor.lightBorder,
+                                      width: 1,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.04),
+                                        blurRadius: 4,
+                                        offset: const Offset(0, 1),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(4),
+                                        child: latestBadge.badgeImageUrl.isNotEmpty
+                                            ? Image.network(
+                                                latestBadge.badgeImageUrl,
+                                                width: 24,
+                                                height: 24,
+                                                fit: BoxFit.contain,
+                                                errorBuilder: (
+                                                  context,
+                                                  error,
+                                                  stackTrace,
+                                                ) =>
+                                                    const Icon(
+                                                  Icons.workspace_premium_rounded,
+                                                  size: 16,
+                                                  color: AppColor.primaryBlue,
+                                                ),
+                                              )
+                                            : const Icon(
+                                                Icons.workspace_premium_rounded,
+                                                size: 16,
+                                                color: AppColor.primaryBlue,
+                                              ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              latestBadge.title,
+                                              style: const TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColor.lightTextPrimary,
+                                                height: 1.1,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            Text(
+                                              PeerEarnedBadgesCard
+                                                  .getBadgeCompactValue(
+                                                latestBadge,
+                                              ),
+                                              style: const TextStyle(
+                                                fontSize: 8.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColor.primaryBlue,
+                                                height: 1.1,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
-                            child: Icon(
-                              profile.isBookmark
-                                  ? Icons.bookmark_rounded
-                                  : Icons.bookmark_border_rounded,
-                              color: profile.isBookmark
-                                  ? AppColor.primaryPink
-                                  : AppColor.lightTextSecondary,
-                              size: 18,
+                            if (hasVideo) const SizedBox(width: 6),
+                          ],
+                          if (hasVideo) ...[
+                            Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: () => IntroVideoPlayerDialog.show(
+                                  context,
+                                  videoUrl: videoUrl,
+                                  title: profile.displayName,
+                                ),
+                                borderRadius: BorderRadius.circular(20),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    gradient: AppColor.brandGradient,
+                                    borderRadius: BorderRadius.circular(20),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColor.primaryPink
+                                            .withValues(alpha: 0.3),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.play_circle_fill_rounded,
+                                        size: 14,
+                                        color: Colors.white,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Intro Video',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
-                    ],
+                          ],
+                        ],
+                      );
+                    },
                   ),
                 ),
                 Positioned(

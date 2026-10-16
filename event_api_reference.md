@@ -931,6 +931,51 @@ Scans QR for a specific event.
 
 ---
 
+## 9. Event Feedback Routes
+
+### POST `/api/v1/events/{eventId}/feedback`
+**Controller:** `EventFeedbackApiController@submitFeedback`  
+**Auth:** Sanctum Bearer token required  
+**Description:** Submit review and rating after event completion.
+
+**Request Body:**
+```json
+{
+  "event_id": "uuid",
+  "occurrence_id": "uuid (optional)",
+  "rating": 5,
+  "feedback": "Great networking and inspiring sessions!",
+  "tags": ["🤝 Great Networking", "💡 Valuable Insights"],
+  "would_recommend": true,
+  "notification_id": "uuid (optional)"
+}
+```
+
+**Response `201` / `200`:**
+```json
+{
+  "success": true,
+  "message": "Feedback submitted successfully.",
+  "data": {
+    "id": "uuid",
+    "event_id": "uuid",
+    "user_id": "uuid",
+    "rating": 5,
+    "feedback": "Great networking and inspiring sessions!",
+    "tags": ["🤝 Great Networking", "💡 Valuable Insights"],
+    "would_recommend": true,
+    "created_at": "2026-10-16T14:45:00Z"
+  }
+}
+```
+
+### GET `/api/v1/events/{eventId}/my-feedback`
+**Controller:** `EventFeedbackApiController@myFeedback`  
+**Auth:** Sanctum Bearer token required  
+**Description:** Retrieve current authenticated user's feedback for the event.
+
+---
+
 ## Common Error Responses
 
 | HTTP | Shape |

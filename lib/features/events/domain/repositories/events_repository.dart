@@ -59,4 +59,17 @@ abstract class EventsRepository {
     required String razorpayPaymentId,
     required String razorpaySignature,
   });
+
+  Future<bool> submitEventFeedback({
+    required String eventId,
+    String? occurrenceId,
+    required int rating,
+    String? feedback,
+    List<String>? tags,
+    bool? wouldRecommend,
+  });
+
+  Future<Map<String, dynamic>?> getEventFeedback({
+    required String eventId,
+  });
 }

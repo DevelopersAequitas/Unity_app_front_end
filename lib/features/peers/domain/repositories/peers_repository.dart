@@ -1,5 +1,6 @@
 import '../../../highlights/domain/entities/introduced_peer_entity.dart';
 import '../../../home/domain/entities/timeline_item_entity.dart';
+import '../../../milestones/domain/entities/milestone_entity.dart';
 import '../../../profile/domain/entities/profile_entity.dart';
 import '../entities/bookmarked_peers_result.dart';
 import '../entities/geo_peer_entity.dart';
@@ -78,6 +79,8 @@ abstract class PeersRepository {
   Future<List<PeerEntity>> getCachedBookmarkedPeers();
 
   Future<List<IntroducedPeerEntity>> getMemberIntroducedPeers(String memberId);
+
+  Future<List<BadgeDetailEntity>> getPeerBadges(String peerId);
 
   Future<bool> blockPeer(String peerId, {String reason = 'Spam messages'});
 

@@ -17,6 +17,7 @@ import '../widgets/peer_profile/peer_profile_actions.dart';
 import '../widgets/peer_profile/peer_profile_business_card.dart';
 import '../widgets/peer_profile/peer_profile_chips_card.dart';
 import '../widgets/peer_profile/peer_profile_contact_card.dart';
+import '../widgets/peer_profile/peer_earned_badges_card.dart';
 import '../widgets/peer_profile/peer_profile_header.dart';
 import '../widgets/peer_profile/peer_profile_posts_section.dart';
 import '../widgets/peer_profile/peer_profile_skeleton_loader.dart';
@@ -389,9 +390,12 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
               onCancelRequest: () =>
                   bloc.add(const PeerProfileCancelRequestRequested()),
               onFollowToggle: () => bloc.add(const PeerProfileFollowToggled()),
+              onBookmarkToggle: () =>
+                  bloc.add(const PeerProfileBookmarkToggled()),
             ),
             const SizedBox(height: 10),
             PeerProfileStats(profile: profile),
+            PeerEarnedBadgesCard(profile: profile),
             const SizedBox(height: 10),
             PeerProfileContactCard(profile: profile),
             const SizedBox(height: 10),
@@ -399,11 +403,16 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
             const SizedBox(height: 10),
             PeerProfileBusinessCard(profile: profile),
             if (profile.circleMemberships.isNotEmpty ||
-                profile.activeCircle != null) ...[
+                (profile.activeCircle != null &&
+                    profile.activeCircle!.name.trim().isNotEmpty &&
+                    profile.activeCircle!.id.trim().isNotEmpty)) ...[
               const SizedBox(height: 10),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: ProfileCirclesCard(profile: profile),
+                child: ProfileCirclesCard(
+                  profile: profile,
+                  hideIfEmpty: true,
+                ),
               ),
             ],
             const SizedBox(height: 10),
@@ -420,6 +429,8 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
               child: TestimonialsCard(
                 peerId: profile.id,
                 peerName: profile.displayName,
+                peerCompany: profile.companyName,
+                peerPhotoUrl: profile.profilePhotoUrl,
               ),
             ),
             if (profile.skills.isNotEmpty) ...[
@@ -440,11 +451,7 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
                 items: profile.interests,
               ),
             ],
-            if (profile.media.isNotEmpty ||
-                (profile.profileVideoUrl != null &&
-                    profile.profileVideoUrl!.trim().isNotEmpty) ||
-                (profile.profileVideoId != null &&
-                    profile.profileVideoId!.trim().isNotEmpty)) ...[
+            if (profile.media.isNotEmpty) ...[
               const SizedBox(height: 10),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -455,7 +462,10 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: AppColor.lightBorder),
                   ),
-                  child: ProfileMediaTab(profile: profile),
+                  child: ProfileMediaTab(
+                    profile: profile,
+                    showProfileVideo: false,
+                  ),
                 ),
               ),
             ],

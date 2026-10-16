@@ -10,6 +10,7 @@ class CategoryGridSection extends StatefulWidget {
   final IconData icon;
   final Color iconColor;
   final List<CircleCategoryEntity> categories;
+  final String? highlightCircleName;
   final CircleJoinRequestEntity? Function(CircleCategoryEntity category)?
       joinRequestResolver;
   final bool Function(CircleCategoryEntity category)? isJoinedResolver;
@@ -22,11 +23,26 @@ class CategoryGridSection extends StatefulWidget {
     required this.icon,
     required this.iconColor,
     required this.categories,
+    this.highlightCircleName,
     this.joinRequestResolver,
     this.isJoinedResolver,
     required this.onCategoryTap,
     this.onViewAllTap,
   });
+
+  static bool matchesCategoryName(String? catName, String? target) {
+    if (catName == null || target == null) return false;
+    String clean(String s) {
+      return s
+          .toLowerCase()
+          .replaceAll(RegExp(r'\s+circles?$'), '')
+          .replaceAll(RegExp(r'[^a-z0-9]'), '');
+    }
+    final c = clean(catName);
+    final t = clean(target);
+    if (c.isEmpty || t.isEmpty) return false;
+    return c == t || c.contains(t) || t.contains(c);
+  }
 
   @override
   State<CategoryGridSection> createState() => _CategoryGridSectionState();
@@ -34,6 +50,30 @@ class CategoryGridSection extends StatefulWidget {
 
 class _CategoryGridSectionState extends State<CategoryGridSection> {
   bool _isExpanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkAutoExpand();
+  }
+
+  @override
+  void didUpdateWidget(CategoryGridSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.highlightCircleName != oldWidget.highlightCircleName) {
+      _checkAutoExpand();
+    }
+  }
+
+  void _checkAutoExpand() {
+    if (widget.highlightCircleName == null || widget.highlightCircleName!.isEmpty) return;
+    final matchIndex = widget.categories.indexWhere(
+      (c) => CategoryGridSection.matchesCategoryName(c.name, widget.highlightCircleName),
+    );
+    if (matchIndex >= 0) {
+      _isExpanded = true;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -116,10 +156,15 @@ class _CategoryGridSectionState extends State<CategoryGridSection> {
             itemCount: displayCategories.length,
             itemBuilder: (context, index) {
               final cat = displayCategories[index];
+              final isHighlighted = CategoryGridSection.matchesCategoryName(
+                cat.name,
+                widget.highlightCircleName,
+              );
               return CategoryTile(
                 category: cat,
                 joinRequest: widget.joinRequestResolver?.call(cat),
                 isJoined: widget.isJoinedResolver?.call(cat) ?? false,
+                isHighlighted: isHighlighted,
                 onTap: () => widget.onCategoryTap(cat),
               );
             },

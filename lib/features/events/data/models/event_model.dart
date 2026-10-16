@@ -215,24 +215,50 @@ class EventModel extends EventEntity {
                 '')
             .toString();
 
+    final occurrenceObj = json['occurrence'] is Map<String, dynamic>
+        ? json['occurrence'] as Map<String, dynamic>
+        : null;
+
     final startAt = AppDateFormatter.parseEventDateTime(
       json['start_at'] ??
           json['start_date'] ??
+          json['start_datetime'] ??
+          json['starts_at'] ??
+          occurrenceObj?['start_at'] ??
+          occurrenceObj?['start_date'] ??
+          occurrenceObj?['start_datetime'] ??
+          occurrenceObj?['starts_at'] ??
           eventObj?['start_at'] ??
-          eventObj?['start_date'],
+          eventObj?['start_date'] ??
+          eventObj?['start_datetime'] ??
+          eventObj?['starts_at'],
     );
     final endAt = AppDateFormatter.parseEventDateTime(
       json['end_at'] ??
           json['end_date'] ??
+          json['end_datetime'] ??
+          json['ends_at'] ??
+          occurrenceObj?['end_at'] ??
+          occurrenceObj?['end_date'] ??
+          occurrenceObj?['end_datetime'] ??
+          occurrenceObj?['ends_at'] ??
           eventObj?['end_at'] ??
-          eventObj?['end_date'],
+          eventObj?['end_date'] ??
+          eventObj?['end_datetime'] ??
+          eventObj?['ends_at'],
     );
     final formattedStartAt =
         json['formatted_start_at']?.toString() ??
+        occurrenceObj?['formatted_start_at']?.toString() ??
         eventObj?['formatted_start_at']?.toString();
     final recurrence =
-        json['recurrence']?.toString() ?? eventObj?['recurrence']?.toString();
-    final status = (json['status'] ?? eventObj?['status'] ?? 'scheduled')
+        json['recurrence']?.toString() ??
+        occurrenceObj?['recurrence']?.toString() ??
+        eventObj?['recurrence']?.toString();
+    final status = (json['status'] ??
+            occurrenceObj?['status'] ??
+            eventObj?['status'] ??
+            'scheduled')
         .toString();
 
     final registeredCount =

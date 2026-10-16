@@ -24,7 +24,12 @@ import '../widgets/my_requests_view.dart';
 
 class CirclesScreen extends StatefulWidget {
   final int initialTabIndex;
-  const CirclesScreen({super.key, this.initialTabIndex = 0});
+  final String? highlightCircleName;
+  const CirclesScreen({
+    super.key,
+    this.initialTabIndex = 0,
+    this.highlightCircleName,
+  });
 
   @override
   State<CirclesScreen> createState() => _CirclesScreenState();
@@ -39,8 +44,12 @@ class _CirclesScreenState extends State<CirclesScreen> {
   void initState() {
     super.initState();
     final bloc = context.read<CirclesBloc>();
-    if (widget.initialTabIndex != 0) {
-      bloc.add(CirclesTabChanged(widget.initialTabIndex));
+    final targetTab =
+        (widget.highlightCircleName != null && widget.highlightCircleName!.isNotEmpty)
+            ? 1
+            : widget.initialTabIndex;
+    if (targetTab != 0) {
+      bloc.add(CirclesTabChanged(targetTab));
     }
     if (bloc.state.status == CirclesStatus.initial) {
       bloc.add(const CirclesFetchRequested());
@@ -447,6 +456,7 @@ class _CirclesScreenState extends State<CirclesScreen> {
                             JoinCircleView(
                               industryCategories: state.industryCategories,
                               interestCategories: state.interestCategories,
+                              highlightCircleName: widget.highlightCircleName,
                               joinRequestResolver: (category) =>
                                   state.getJoinRequestForCategory(category),
                               isJoinedResolver: (category) =>

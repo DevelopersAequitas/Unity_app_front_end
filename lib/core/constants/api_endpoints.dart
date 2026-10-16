@@ -75,6 +75,8 @@ class ApiEndpoints {
   static const String bookmarkedPeers = '/bookmarked-peers';
   static String memberIntroducedPeers(String memberId) =>
       '/members/$memberId/introduced-peers';
+  static String peerBadges(String peerId) => '/peers/$peerId/badges';
+  static String memberBadges(String memberId) => '/members/$memberId/badges';
   static String blockPeer(String peerId) => '/peers/$peerId/block';
   static String unblockPeer(String peerId) => '/peers/$peerId/block';
   static const String blockedPeers = '/blocked-peers';
@@ -258,6 +260,9 @@ class ApiEndpoints {
       '/events/$eventId/payment/order';
   static String eventPaymentVerify(String eventId) =>
       '/events/$eventId/payment/verify';
+  static String eventFeedback(String eventId) => '/events/$eventId/feedback';
+  static String eventMyFeedback(String eventId) =>
+      '/events/$eventId/my-feedback';
   static String publicEventRegistrationForm(
     String eventId,
     String occurrenceId,

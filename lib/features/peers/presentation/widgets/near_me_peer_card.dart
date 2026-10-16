@@ -267,87 +267,116 @@ class NearMePeerCard extends StatelessWidget {
 
     return Row(
       children: [
-        // 1. Left Button: CONNECT / REQUESTED / SCHEDULE P2P
+        // 1. Left Button: CONNECT / REQUESTED / SCHEDULE P2P (Gradient Border and Text)
         Expanded(
           child: Container(
-            height: 28,
+            height: 25,
             decoration: BoxDecoration(
               gradient: (!isPending) ? AppColor.brandGradient : null,
               color: isPending ? AppColor.lightSurfaceSubtle : null,
-              borderRadius: BorderRadius.circular(7),
+              borderRadius: BorderRadius.circular(6),
               border: isPending ? Border.all(color: AppColor.lightBorder) : null,
             ),
-            child: Material(
-              color: AppColor.transparent,
-              child: InkWell(
-                onTap: hasScheduleP2P
-                    ? (onScheduleP2P ??
-                        () {
-                          Navigator.pushNamed(
-                            context,
-                            AppRoutes.addP2pMeeting,
-                            arguments: peer,
-                          );
-                        })
-                    : ((!isPending && !isConnected)
-                        ? () {
-                            if (!PaywallGateHelper.checkPro(context, message: 'Upgrade to Pro to send connection requests.')) {
-                              return;
+            padding: (!isPending) ? const EdgeInsets.all(1.0) : EdgeInsets.zero,
+            child: Container(
+              decoration: BoxDecoration(
+                color: isPending ? Colors.transparent : Colors.white,
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: Material(
+                color: AppColor.transparent,
+                child: InkWell(
+                  onTap: hasScheduleP2P
+                      ? (onScheduleP2P ??
+                          () {
+                            Navigator.pushNamed(
+                              context,
+                              AppRoutes.addP2pMeeting,
+                              arguments: peer,
+                            );
+                          })
+                      : ((!isPending && !isConnected)
+                          ? () {
+                              if (!PaywallGateHelper.checkPro(context, message: 'Upgrade to Pro to send connection requests.')) {
+                                return;
+                              }
+                              onConnect();
                             }
-                            onConnect();
-                          }
-                        : null),
-                borderRadius: BorderRadius.circular(7),
-                child: Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (hasScheduleP2P) ...[
-                        const Icon(
-                          Icons.calendar_month_rounded,
-                          color: AppColor.white,
-                          size: 11.5,
-                        ),
-                        const SizedBox(width: 2.5),
-                        const Flexible(
-                          child: Text(
-                            'SCHEDULE',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 0.1,
-                              color: AppColor.white,
+                          : null),
+                  borderRadius: BorderRadius.circular(5),
+                  child: Center(
+                    child: isPending
+                        ? const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  'REQUESTED',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w500,
+                                    letterSpacing: 0.1,
+                                    color: AppColor.lightTextSecondary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          )
+                        : ShaderMask(
+                            blendMode: BlendMode.srcIn,
+                            shaderCallback: (bounds) =>
+                                AppColor.brandGradient.createShader(
+                              Rect.fromLTWH(0, 0, bounds.width, bounds.height),
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ] else ...[
-                        if (!isPending) ...[
-                          const Icon(
-                            Icons.person_add_outlined,
-                            color: AppColor.white,
-                            size: 11.5,
-                          ),
-                          const SizedBox(width: 2.5),
-                        ],
-                        Flexible(
-                          child: Text(
-                            isPending ? 'REQUESTED' : 'CONNECT',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 0.1,
-                              color: (!isPending)
-                                  ? AppColor.white
-                                  : AppColor.lightTextSecondary,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (hasScheduleP2P) ...[
+                                  const Icon(
+                                    Icons.calendar_month_rounded,
+                                    color: Colors.white,
+                                    size: 11,
+                                  ),
+                                  const SizedBox(width: 2.5),
+                                  const Flexible(
+                                    child: Text(
+                                      'SCHEDULE',
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 0.1,
+                                        color: Colors.white,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ] else ...[
+                                  const Icon(
+                                    Icons.person_add_outlined,
+                                    color: Colors.white,
+                                    size: 11,
+                                  ),
+                                  const SizedBox(width: 2.5),
+                                  const Flexible(
+                                    child: Text(
+                                      'CONNECT',
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 0.1,
+                                        color: Colors.white,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                      ],
-                    ],
                   ),
                 ),
               ),
@@ -356,61 +385,51 @@ class NearMePeerCard extends StatelessWidget {
         ),
         const SizedBox(width: 4),
 
-        // 2. Middle Button: FOLLOW / FOLLOWING (Gradient Border)
+        // 2. Middle Button: FOLLOW / FOLLOWING (Primary Color Border & Text)
         Expanded(
           child: Container(
-            height: 28,
+            height: 25,
             decoration: BoxDecoration(
-              gradient: AppColor.brandGradient,
-              borderRadius: BorderRadius.circular(7),
-            ),
-            padding: const EdgeInsets.all(1.0),
-            child: Container(
-              decoration: BoxDecoration(
-                color: peer.isFollowing
-                    ? const Color(0xFFEFF4FF)
-                    : Colors.white,
-                borderRadius: BorderRadius.circular(6),
+              color: peer.isFollowing
+                  ? const Color(0xFFEFF4FF)
+                  : Colors.white,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: AppColor.primaryBlue,
+                width: 1.0,
               ),
-              child: Material(
-                color: AppColor.transparent,
-                child: InkWell(
-                  onTap: onFollow,
-                  borderRadius: BorderRadius.circular(6),
-                  child: Center(
-                    child: ShaderMask(
-                      blendMode: BlendMode.srcIn,
-                      shaderCallback: (bounds) =>
-                          AppColor.brandGradient.createShader(
-                        Rect.fromLTWH(0, 0, bounds.width, bounds.height),
+            ),
+            child: Material(
+              color: AppColor.transparent,
+              child: InkWell(
+                onTap: onFollow,
+                borderRadius: BorderRadius.circular(6),
+                child: Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        peer.isFollowing
+                            ? Icons.check_rounded
+                            : Icons.person_add_alt_1_outlined,
+                        size: 11,
+                        color: AppColor.primaryBlue,
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            peer.isFollowing
-                                ? Icons.check_rounded
-                                : Icons.person_add_alt_1_outlined,
-                            size: 11.5,
-                            color: Colors.white,
+                      const SizedBox(width: 2.5),
+                      Flexible(
+                        child: Text(
+                          peer.isFollowing ? 'FOLLOWING' : 'FOLLOW',
+                          style: const TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.1,
+                            color: AppColor.primaryBlue,
                           ),
-                          const SizedBox(width: 2.5),
-                          Flexible(
-                            child: Text(
-                              peer.isFollowing ? 'FOLLOWING' : 'FOLLOW',
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w500,
-                                letterSpacing: 0.1,
-                                color: Colors.white,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
@@ -422,10 +441,10 @@ class NearMePeerCard extends StatelessWidget {
         // 3. Right Button: MESSAGE
         Expanded(
           child: Container(
-            height: 28,
+            height: 25,
             decoration: BoxDecoration(
               color: AppColor.lightSurface,
-              borderRadius: BorderRadius.circular(7),
+              borderRadius: BorderRadius.circular(6),
               border: Border.all(color: AppColor.lightBorder),
             ),
             child: Material(
@@ -449,14 +468,14 @@ class NearMePeerCard extends StatelessWidget {
                     );
                   }
                 },
-                borderRadius: BorderRadius.circular(7),
+                borderRadius: BorderRadius.circular(6),
                 child: const Center(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
                         Icons.chat_bubble_outline_rounded,
-                        size: 11.5,
+                        size: 11,
                         color: AppColor.lightTextPrimary,
                       ),
                       SizedBox(width: 2.5),
@@ -464,7 +483,7 @@ class NearMePeerCard extends StatelessWidget {
                         child: Text(
                           'MESSAGE',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 9.5,
                             fontWeight: FontWeight.w500,
                             letterSpacing: 0.1,
                             color: AppColor.lightTextPrimary,

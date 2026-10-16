@@ -278,6 +278,7 @@ import '../../features/peers/domain/usecases/get_all_peers_usecase.dart';
 import '../../features/peers/domain/usecases/get_connection_requests_usecase.dart';
 import '../../features/peers/domain/usecases/get_match_peers_usecase.dart';
 import '../../features/peers/domain/usecases/get_member_introduced_peers_usecase.dart';
+import '../../features/peers/domain/usecases/get_peer_badges_usecase.dart';
 import '../../features/peers/domain/usecases/get_member_posts_usecase.dart';
 import '../../features/peers/domain/usecases/get_member_profile_usecase.dart';
 import '../../features/peers/domain/usecases/get_my_connections_usecase.dart';
@@ -611,6 +612,7 @@ class AppDependencies {
   final GetMemberProfileUseCase getMemberProfileUseCase;
   final GetMemberPostsUseCase getMemberPostsUseCase;
   final GetMemberIntroducedPeersUseCase getMemberIntroducedPeersUseCase;
+  final GetPeerBadgesUseCase getPeerBadgesUseCase;
   final FollowUserUseCase followUserUseCase;
   final UnfollowUserUseCase unfollowUserUseCase;
   final RemoveConnectionUseCase removeConnectionUseCase;
@@ -861,6 +863,7 @@ class AppDependencies {
     required this.getMemberProfileUseCase,
     required this.getMemberPostsUseCase,
     required this.getMemberIntroducedPeersUseCase,
+    required this.getPeerBadgesUseCase,
     required this.followUserUseCase,
     required this.unfollowUserUseCase,
     required this.removeConnectionUseCase,
@@ -1472,6 +1475,7 @@ class AppDependencies {
     final getMemberPostsUseCase = GetMemberPostsUseCase(peersRepository);
     final getMemberIntroducedPeersUseCase =
         GetMemberIntroducedPeersUseCase(peersRepository);
+    final getPeerBadgesUseCase = GetPeerBadgesUseCase(peersRepository);
     final followUserUseCase = FollowUserUseCase(peersRepository);
     final unfollowUserUseCase = UnfollowUserUseCase(peersRepository);
     final removeConnectionUseCase = RemoveConnectionUseCase(peersRepository);
@@ -1873,6 +1877,7 @@ class AppDependencies {
       getMemberProfileUseCase: getMemberProfileUseCase,
       getMemberPostsUseCase: getMemberPostsUseCase,
       getMemberIntroducedPeersUseCase: getMemberIntroducedPeersUseCase,
+      getPeerBadgesUseCase: getPeerBadgesUseCase,
       followUserUseCase: followUserUseCase,
       unfollowUserUseCase: unfollowUserUseCase,
       removeConnectionUseCase: removeConnectionUseCase,

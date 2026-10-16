@@ -47,36 +47,20 @@ class PeerProfileStats extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        children: [
-          _buildStatsCard([
-            _buildCell(
-              _formatCount(profile.lifeImpactedCount),
-              'Lives Impacted',
-            ),
-            _buildDivider(),
-            _buildCell(_formatCount(profile.connectionCount), 'Connections'),
-            _buildDivider(),
-            _buildCell(_formatCount(profile.followersCount), 'Followers'),
-            _buildDivider(),
-            _buildCell(_formatCount(profile.followingCount), 'Following'),
-            _buildDivider(),
-            _buildCell(_formatCount(profile.coinsBalance), 'Coins'),
-          ]),
-          const SizedBox(height: 8),
-          _buildStatsCard([
-            _buildCell(_formatCount(profile.badgesCount), 'Badges'),
-            _buildDivider(),
-            _buildCell(_formatCount(profile.p2pMeetingsCount), 'Meetings'),
-            _buildDivider(),
-            _buildCell(_formatCount(profile.referralsCount), 'Referrals'),
-            _buildDivider(),
-            _buildCell(_formatCount(profile.businessDealsCount), 'Deals'),
-            _buildDivider(),
-            _buildCell(_formatCount(profile.testimonialsCount), 'Testimonials'),
-          ]),
-        ],
-      ),
+      child: _buildStatsCard([
+        _buildCell(
+          _formatCount(profile.lifeImpactedCount),
+          'Lives Impacted',
+        ),
+        _buildDivider(),
+        _buildCell(_formatCount(profile.connectionCount), 'Connections'),
+        _buildDivider(),
+        _buildCell(_formatCount(profile.followersCount), 'Followers'),
+        _buildDivider(),
+        _buildCell(_formatCount(profile.followingCount), 'Following'),
+        _buildDivider(),
+        _buildCell(_formatCount(profile.coinsBalance), 'Coins'),
+      ]),
     );
   }
 
