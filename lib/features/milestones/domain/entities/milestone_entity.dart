@@ -108,11 +108,56 @@ class BadgeDetailEntity extends Equatable {
       ];
 }
 
+class UpcomingBadgeEntity extends Equatable {
+  final String badgeId;
+  final String title;
+  final String type;
+  final String description;
+  final String badgeImageUrl;
+  final int requiredCount;
+  final int achievedCount;
+  final int countNeeded;
+  final String status;
+
+  const UpcomingBadgeEntity({
+    this.badgeId = '',
+    required this.title,
+    this.type = '',
+    this.description = '',
+    this.badgeImageUrl = '',
+    this.requiredCount = 0,
+    this.achievedCount = 0,
+    this.countNeeded = 0,
+    this.status = 'locked',
+  });
+
+  double get progressPercentage {
+    if (requiredCount <= 0) return 0.0;
+    return (achievedCount / requiredCount).clamp(0.0, 1.0);
+  }
+
+  @override
+  List<Object?> get props => [
+        badgeId,
+        title,
+        type,
+        description,
+        badgeImageUrl,
+        requiredCount,
+        achievedCount,
+        countNeeded,
+        status,
+      ];
+}
+
 class LatestMilestoneEntity extends Equatable {
   final int currentCoinsBalance;
   final int totalLifeImpacted;
+  final int membersIntroducedCount;
   final MilestoneItemEntity? currentMilestone;
   final NextMilestoneEntity? nextMilestone;
+  final UpcomingBadgeEntity? upcomingLifeImpactBadge;
+  final UpcomingBadgeEntity? upcomingMemberIntroBadge;
   final List<BadgeDetailEntity> lifeImpactBadges;
   final List<BadgeDetailEntity> coinsBadges;
   final List<BadgeDetailEntity> memberIntroBadges;
@@ -121,8 +166,11 @@ class LatestMilestoneEntity extends Equatable {
   const LatestMilestoneEntity({
     required this.currentCoinsBalance,
     this.totalLifeImpacted = 0,
+    this.membersIntroducedCount = 0,
     this.currentMilestone,
     this.nextMilestone,
+    this.upcomingLifeImpactBadge,
+    this.upcomingMemberIntroBadge,
     this.lifeImpactBadges = const [],
     this.coinsBadges = const [],
     this.memberIntroBadges = const [],
@@ -133,8 +181,11 @@ class LatestMilestoneEntity extends Equatable {
   List<Object?> get props => [
         currentCoinsBalance,
         totalLifeImpacted,
+        membersIntroducedCount,
         currentMilestone,
         nextMilestone,
+        upcomingLifeImpactBadge,
+        upcomingMemberIntroBadge,
         lifeImpactBadges,
         coinsBadges,
         memberIntroBadges,

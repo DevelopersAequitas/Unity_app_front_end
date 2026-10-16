@@ -5,11 +5,10 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
-import '../../domain/entities/milestone_entity.dart';
 import '../bloc/milestone_bloc.dart';
 import '../bloc/milestone_event.dart';
 import '../bloc/milestone_state.dart';
-import '../widgets/badge_detail_card.dart';
+import '../widgets/badge_list_view.dart';
 
 class CoinMilestonesScreen extends StatelessWidget {
   final String? userId;
@@ -66,9 +65,11 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? AppColor.darkBackground : AppColor.lightBackground;
+    final textSecondary = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColor.darkBackground : AppColor.lightBackground,
+      backgroundColor: bg,
       appBar: AppCommonBar(
         title: 'My Badges',
         showBack: true,
@@ -76,7 +77,7 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView>
         showNotifications: false,
         showProfile: false,
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(44),
+          preferredSize: const Size.fromHeight(48),
           child: BlocBuilder<MilestoneBloc, MilestoneState>(
             buildWhen: (prev, curr) => prev.latestMilestone != curr.latestMilestone,
             builder: (context, state) {
@@ -85,16 +86,16 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView>
               final introCount = latest?.memberIntroBadges.length ?? 0;
 
               return Container(
-                color: isDark ? AppColor.darkBackground : AppColor.lightBackground,
+                color: bg,
                 child: TabBar(
                   controller: _tabController,
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
                   labelColor: AppColor.primaryBlue,
-                  unselectedLabelColor: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+                  unselectedLabelColor: textSecondary,
                   indicatorColor: AppColor.primaryBlue,
-                  indicatorWeight: 2.5,
-                  labelStyle: AppTypography.labelSmall.copyWith(fontWeight: FontWeight.w500),
+                  indicatorWeight: 2,
+                  labelStyle: AppTypography.labelSmall,
                   unselectedLabelStyle: AppTypography.labelSmall,
                   tabs: [
                     Tab(text: 'Lives Impacted ($lifeCount)'),
@@ -121,7 +122,8 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView>
               onRetry: () {
                 if (_resolvedUserId != null) {
                   context.read<MilestoneBloc>().add(
-                      FetchMilestonesEvent(userId: _resolvedUserId!));
+                    FetchMilestonesEvent(userId: _resolvedUserId!),
+                  );
                 } else {
                   _initUserId();
                 }
@@ -148,37 +150,23 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView>
             child: TabBarView(
               controller: _tabController,
               children: [
-                _buildBadgeList(lifeBadges, 'No Lives Impacted badges earned yet.'),
-                _buildBadgeList(introBadges, 'No Peers Introduced badges earned yet.'),
+                BadgeListView(
+                  badges: lifeBadges,
+                  emptyMsg: 'No Lives Impacted badges earned yet.',
+                  upcomingBadge: latest?.upcomingLifeImpactBadge,
+                  categoryLabel: 'Lives Impacted',
+                ),
+                BadgeListView(
+                  badges: introBadges,
+                  emptyMsg: 'No Peers Introduced badges earned yet.',
+                  upcomingBadge: latest?.upcomingMemberIntroBadge,
+                  categoryLabel: 'Peers Introduced',
+                ),
               ],
             ),
           );
         },
       ),
-    );
-  }
-
-  Widget _buildBadgeList(List<BadgeDetailEntity> badges, String emptyMsg) {
-    if (badges.isEmpty) {
-      return ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(height: MediaQuery.of(context).size.height * 0.25),
-          Center(
-            child: Text(
-              emptyMsg,
-              style: AppTypography.bodyMedium.copyWith(color: AppColor.lightTextSecondary),
-            ),
-          ),
-        ],
-      );
-    }
-
-    return ListView.builder(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      itemCount: badges.length,
-      itemBuilder: (context, index) => BadgeDetailCard(badge: badges[index]),
     );
   }
 }
