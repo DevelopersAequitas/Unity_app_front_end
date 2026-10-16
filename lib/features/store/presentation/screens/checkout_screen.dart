@@ -61,15 +61,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   void _showOtpDialog(BuildContext context, String? phoneHint) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
+    showModalBottomSheet(
+      context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
       builder: (_) => CheckoutOtpDialog(
         phoneHint: phoneHint,
-        onVerify: (otp) {
-          Navigator.of(context).pop();
-          context.read<CheckoutBloc>().add(CheckoutOtpVerifyRequested(otp));
-        },
+        onVerify: (otp) { Navigator.of(context).pop(); context.read<CheckoutBloc>().add(CheckoutOtpVerifyRequested(otp)); },
         onResend: () => context.read<CheckoutBloc>().add(const CheckoutOtpSendRequested()),
       ),
     );

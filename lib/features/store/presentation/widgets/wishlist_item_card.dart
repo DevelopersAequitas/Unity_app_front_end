@@ -6,10 +6,12 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/media_url_utils.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../domain/entities/store_product_entity.dart';
+import '../../domain/repositories/store_repository.dart';
 import '../bloc/cart/cart_bloc.dart';
 import '../bloc/cart/cart_event.dart';
 import '../bloc/wishlist/store_wishlist_bloc.dart';
 import '../bloc/wishlist/store_wishlist_event.dart';
+import 'wishlist_variant_picker_sheet.dart';
 
 class WishlistItemCard extends StatelessWidget {
   final StoreProductEntity product;
@@ -22,8 +24,8 @@ class WishlistItemCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColor.darkSurface : AppColor.lightSurface;
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final textPrimary = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPri = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final textSec = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
 
     return InkWell(
       onTap: onTap,
@@ -31,54 +33,33 @@ class WishlistItemCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: borderColor),
+          color: cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: borderColor),
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04), blurRadius: 8, offset: const Offset(0, 3))],
         ),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: 80,
-                height: 80,
-                color: isDark ? Colors.black26 : const Color(0xFFF8FAFC),
-                child: product.primaryImageUrl.isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: product.primaryImageUrl,
-                        fit: BoxFit.cover,
-                        httpHeaders: MediaUrlUtils.authHeaders,
-                        errorWidget: (_, url, err) => Icon(Icons.shopping_bag_outlined, color: textSecondary),
-                      )
-                    : Icon(Icons.shopping_bag_outlined, color: textSecondary),
-              ),
+        child: Row(children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: 80, height: 80, color: isDark ? Colors.black26 : const Color(0xFFF8FAFC),
+              child: product.primaryImageUrl.isNotEmpty
+                  ? CachedNetworkImage(imageUrl: product.primaryImageUrl, fit: BoxFit.cover, httpHeaders: MediaUrlUtils.authHeaders, errorWidget: (_, _, _) => Icon(Icons.shopping_bag_outlined, color: textSec))
+                  : Icon(Icons.shopping_bag_outlined, color: textSec),
             ),
-            const SizedBox(width: 12), 
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (product.categoryName.isNotEmpty)
-                    Text(product.categoryName.toUpperCase(), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w500, color: AppColor.primaryPink, letterSpacing: 0.5)),
-                  Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w500, color: textPrimary)),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Image.asset('assets/images/coin.png', width: 14, height: 14),
-                      const SizedBox(width: 4),
-                      Text('${product.coinPrice}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFD97706))),
-                      if (product.mrp > 0) ...[
-                        const SizedBox(width: 8),
-                        Text('₹${product.mrp}', style: TextStyle(decoration: TextDecoration.lineThrough, color: textSecondary, fontSize: 11)),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Column(
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            if (product.categoryName.isNotEmpty)
+              Text(product.categoryName.toUpperCase(), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w500, color: AppColor.primaryPink, letterSpacing: 0.5)),
+            Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w500, color: textPri)),
+            const SizedBox(height: 4),
+            Row(children: [
+              Image.asset('assets/images/coin.png', width: 14, height: 14),
+              const SizedBox(width: 4),
+              Text('${product.coinPrice}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFD97706))),
+              if (product.mrp > 0) ...[const SizedBox(width: 8), Text('₹${product.mrp}', style: TextStyle(decoration: TextDecoration.lineThrough, color: textSec, fontSize: 11))],
+            ]),
+          ])),
+          Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
@@ -89,12 +70,7 @@ class WishlistItemCard extends StatelessWidget {
                   },
                 ),
                 InkWell(
-                  onTap: () {
-                    final variantId = product.variants.isNotEmpty ? product.variants.first.id : null;
-                    context.read<StoreWishlistBloc>().add(StoreWishlistMoveToCartRequested(product.id));
-                    context.read<CartBloc>().add(CartItemAddRequested(productId: product.id, variantId: variantId, quantity: 1));
-                    AppSnackBar.showSuccess(context, 'Moved to cart');
-                  },
+                  onTap: () => _handleMove(context),
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -108,5 +84,29 @@ class WishlistItemCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _handleMove(BuildContext context) async {
+    try {
+      final detail = await context.read<StoreRepository>().getProductDetail(product.id);
+      if (!context.mounted) return;
+      if (detail.variants.length > 1 || detail.minPurchaseQuantity > 1) {
+        WishlistVariantPickerSheet.show(context, product: detail);
+      } else {
+        final vId = detail.variants.isNotEmpty ? detail.variants.first.id : null;
+        final minQ = detail.minPurchaseQuantity > 0 ? detail.minPurchaseQuantity : 1;
+        context.read<StoreWishlistBloc>().add(StoreWishlistRemoveRequested(product.id));
+        context.read<CartBloc>().add(CartItemAddRequested(productId: product.id, variantId: vId, quantity: minQ));
+      }
+    } catch (_) {
+      if (!context.mounted) return;
+      if (product.variants.length > 1 || product.minPurchaseQuantity > 1) {
+        WishlistVariantPickerSheet.show(context, product: product);
+      } else {
+        final minQ = product.minPurchaseQuantity > 0 ? product.minPurchaseQuantity : 1;
+        context.read<StoreWishlistBloc>().add(StoreWishlistRemoveRequested(product.id));
+        context.read<CartBloc>().add(CartItemAddRequested(productId: product.id, quantity: minQ));
+      }
+    }
   }
 }

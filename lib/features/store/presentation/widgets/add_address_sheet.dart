@@ -3,6 +3,7 @@ import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/location_picker_sheet.dart';
 import '../../domain/entities/store_address_entity.dart';
+import '../utils/address_user_autofill.dart';
 import 'address_form_fields.dart';
 import 'map_location_banner.dart';
 
@@ -29,16 +30,17 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
   void initState() {
     super.initState();
     if (widget.initialLocation != null) _applyLocation(widget.initialLocation!);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        AddressUserAutofill.fill(context, nameCtrl: _nameCtrl, phoneCtrl: _phoneCtrl, cityCtrl: _cityCtrl, stateCtrl: _stateCtrl, pincodeCtrl: _pincodeCtrl, line1Ctrl: _line1Ctrl);
+      }
+    });
   }
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
-    _phoneCtrl.dispose();
-    _line1Ctrl.dispose();
-    _cityCtrl.dispose();
-    _stateCtrl.dispose();
-    _pincodeCtrl.dispose();
+    _nameCtrl.dispose(); _phoneCtrl.dispose(); _line1Ctrl.dispose();
+    _cityCtrl.dispose(); _stateCtrl.dispose(); _pincodeCtrl.dispose();
     super.dispose();
   }
 
@@ -63,15 +65,10 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
   void _submit() {
     if (_formKey.currentState?.validate() != true) return;
     widget.onSaved(StoreAddressEntity(
-      id: '',
-      fullName: _nameCtrl.text.trim(),
-      phone: _phoneCtrl.text.trim(),
-      addressLine1: _line1Ctrl.text.trim(),
-      city: _cityCtrl.text.trim(),
-      state: _stateCtrl.text.trim(),
-      pincode: _pincodeCtrl.text.trim(),
-      addressType: 'HOME',
-      isDefault: true,
+      id: '', fullName: _nameCtrl.text.trim(), phone: _phoneCtrl.text.trim(),
+      addressLine1: _line1Ctrl.text.trim(), city: _cityCtrl.text.trim(),
+      state: _stateCtrl.text.trim(), pincode: _pincodeCtrl.text.trim(),
+      addressType: 'HOME', isDefault: true,
     ));
     Navigator.of(context).pop();
   }

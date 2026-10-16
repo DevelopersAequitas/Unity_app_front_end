@@ -16,7 +16,6 @@ import '../widgets/order_detail_items_card.dart';
 import '../widgets/order_detail_pricing_card.dart';
 import '../widgets/order_packing_slip_button.dart';
 import '../widgets/order_return_button.dart';
-import '../widgets/order_tracking_sheet.dart';
 import '../widgets/return_order_dialog.dart';
 import '../widgets/return_requested_card.dart';
 import '../widgets/store_order_timeline_stepper.dart';
@@ -46,8 +45,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
     if (widget.orderId.isNotEmpty) {
       context.read<OrderBloc>().add(OrderDetailRequested(widget.orderId));
       _pollTimer = Timer.periodic(const Duration(seconds: 6), (_) {
-        if (mounted)
+        if (mounted) {
           context.read<OrderBloc>().add(OrderDetailRequested(widget.orderId));
+        }
       });
     }
   }
@@ -66,21 +66,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
     _pollTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
-  }
-
-  void _showTracking(BuildContext context, StoreOrderEntity order) {
-    context.read<OrderBloc>().add(OrderTrackingRequested(widget.orderId));
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => BlocBuilder<OrderBloc, OrderState>(
-        builder: (ctx, state) =>
-            OrderTrackingSheet(tracking: state.tracking, order: order),
-      ),
-    );
   }
 
   void _confirmCancel(BuildContext context) {
@@ -174,11 +159,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
                     ? widget.initialOrder
                     : null) ??
                 state.orders.where((o) => o.id == widget.orderId).firstOrNull;
-            if (order == null && state.status == OrderStatusState.loading)
+            if (order == null && state.status == OrderStatusState.loading) {
               return const Padding(
                 padding: EdgeInsets.all(16),
                 child: StoreSkeletonLoader(),
               );
+            }
             if (order == null) {
               return Center(
                 child: Column(
@@ -240,7 +226,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
                   children: [
                     OrderDetailHeaderCard(order: order),
                     const SizedBox(height: 16),
-                    StoreOrderTimelineStepper(status: order.displayStatus),
+                    StoreOrderTimelineStepper(
+                      status: order.displayStatus,
+                      paymentStatus: order.paymentStatus,
+                    ),
                     const SizedBox(height: 16),
                     OrderDetailItemsCard(items: order.items),
                     const SizedBox(height: 16),
@@ -275,20 +264,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
                         isLoading: state.isSubmittingReturn,
                       ),
                     ],
-                    // const SizedBox(height: 24),
-                    // if (order.canTrack)
-                    //   Container(
-                    //     height: 48,
-                    //     decoration: BoxDecoration(gradient: AppColor.brandGradient, borderRadius: BorderRadius.circular(14), boxShadow: [
-                    //       BoxShadow(color: AppColor.primaryPink.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 4)),
-                    //     ]),
-                    //     child: ElevatedButton.icon(
-                    //       onPressed: () => _showTracking(context, order),
-                    //       icon: const Icon(Icons.location_on_outlined, size: 20, color: Colors.white),
-                    //       label: const Text('Track Order Live', style: TextStyle(fontWeight: FontWeight.w500, color: Colors.white)),
-                    //       style: ElevatedButton.styleFrom(backgroundColor: Colors.transparent, shadowColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                    //     ),
-                    //   ),
                     if (statusNorm == 'DELIVERED') ...[
                       const SizedBox(height: 12),
                       OrderPackingSlipButton(order: order),

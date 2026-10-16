@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/app_snack_bar.dart';
 import '../bloc/cart/cart_bloc.dart';
 import '../bloc/cart/cart_state.dart';
 import '../bloc/wishlist/store_wishlist_bloc.dart';
@@ -50,9 +51,30 @@ class WishlistScreen extends StatelessWidget {
           const SizedBox(width: 4),
         ],
       ),
-      body: BlocBuilder<StoreWishlistBloc, StoreWishlistState>(
-        builder: (context, state) {
-          final items = state.items;
+      body: MultiBlocListener(
+        listeners: [
+          BlocListener<CartBloc, CartState>(
+            listenWhen: (prev, curr) => prev.errorMessage != curr.errorMessage || prev.successMessage != curr.successMessage,
+            listener: (context, state) {
+              if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
+                AppSnackBar.showError(context, state.errorMessage!);
+              } else if (state.successMessage != null && state.successMessage!.isNotEmpty) {
+                AppSnackBar.showSuccess(context, state.successMessage!);
+              }
+            },
+          ),
+          BlocListener<StoreWishlistBloc, StoreWishlistState>(
+            listenWhen: (prev, curr) => prev.errorMessage != curr.errorMessage,
+            listener: (context, state) {
+              if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
+                AppSnackBar.showError(context, state.errorMessage!);
+              }
+            },
+          ),
+        ],
+        child: BlocBuilder<StoreWishlistBloc, StoreWishlistState>(
+          builder: (context, state) {
+            final items = state.items;
 
           if (items.isEmpty) {
             return Center(
@@ -130,6 +152,7 @@ class WishlistScreen extends StatelessWidget {
           );
         },
       ),
+    ),
     );
   }
 }

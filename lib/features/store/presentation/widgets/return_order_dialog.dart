@@ -9,7 +9,12 @@ class ReturnOrderDialog extends StatefulWidget {
   final void Function(String reason, String? description, List<String>? photos, String? orderItemId) onConfirm;
   const ReturnOrderDialog({super.key, this.items = const [], required this.onConfirm});
   static Future<void> show(BuildContext context, {List<StoreOrderItemEntity> items = const [], required void Function(String r, String? d, List<String>? p, String? itemId) onConfirm}) =>
-      showDialog(context: context, builder: (_) => ReturnOrderDialog(items: items, onConfirm: onConfirm));
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => ReturnOrderDialog(items: items, onConfirm: onConfirm),
+      );
   @override
   State<ReturnOrderDialog> createState() => _ReturnOrderDialogState();
 }
@@ -42,25 +47,21 @@ class _ReturnOrderDialogState extends State<ReturnOrderDialog> {
     final textPri = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
     final textSec = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
 
-    return Dialog(
-      backgroundColor: cardBg,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+    return Container(
+      decoration: BoxDecoration(color: cardBg, borderRadius: const BorderRadius.vertical(top: Radius.circular(22))),
+      padding: EdgeInsets.only(left: 20, right: 20, top: 12, bottom: MediaQuery.of(context).viewInsets.bottom + 20),
       child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Container(width: 40, height: 40, decoration: BoxDecoration(color: AppColor.primaryPink.withValues(alpha: 0.10), shape: BoxShape.circle), child: const Icon(Icons.assignment_return_outlined, size: 20, color: AppColor.primaryPink)),
-                const SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Request Return', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: textPri)),
-                  Text('Admin review required within 7 days', style: TextStyle(fontSize: 11.5, color: textSec)),
-                ])),
-              ]),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(2)))),
+          const SizedBox(height: 14),
+          Row(children: [
+            Container(width: 40, height: 40, decoration: BoxDecoration(color: AppColor.primaryPink.withValues(alpha: 0.10), shape: BoxShape.circle), child: const Icon(Icons.assignment_return_outlined, size: 20, color: AppColor.primaryPink)),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Request Return', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: textPri)),
+              Text('Admin review required within 7 days', style: TextStyle(fontSize: 11.5, color: textSec)),
+            ])),
+          ]),
               const SizedBox(height: 12),
               if (widget.items.length > 1) ...[
                 ReturnItemSelectorSection(items: widget.items, selectedItemId: _selectedItemId, onItemSelected: (id) => setState(() => _selectedItemId = id)),
@@ -112,7 +113,6 @@ class _ReturnOrderDialogState extends State<ReturnOrderDialog> {
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }
