@@ -28,6 +28,7 @@ class AppEnvironment {
     'dipak.aequitas@gmail.com',
     'harshchauhanwork26@gmail.com',
     'worktrushalijambukiya@gmail.com',
+    'rp913018@gmail.com',
   ];
 
   static const List<String> devPasswordEmails = [

@@ -144,6 +144,8 @@ import '../../features/events/presentation/screens/event_detail_screen.dart';
 import '../../features/events/presentation/screens/my_events_screen.dart';
 import '../../features/events/presentation/screens/event_qr_ticket_screen.dart';
 import '../../features/events/presentation/screens/speed_networking_call_screen.dart';
+import '../../features/events/presentation/screens/speed_networking_lobby_screen.dart';
+import '../../features/events/domain/entities/speed_networking_match_entity.dart';
 import '../../features/highlights/presentation/screens/highlights_screen.dart';
 import '../../features/shorts/presentation/screens/shorts_screen.dart';
 import '../../features/home/domain/entities/brand_partner_entity.dart';
@@ -305,6 +307,7 @@ class AppRoutes {
   static const String submitTicket = '/submit-ticket';
   static const String ticketHistory = '/ticket-history';
   static const String speedNetworkingCall = '/speed-networking-call';
+  static const String speedNetworkingLobby = '/speed-networking';
 }
 
 class AppRouter {
@@ -2272,6 +2275,11 @@ class AppRouter {
           builder: (_) => OrderDetailScreen(orderId: orderId, initialOrder: initialOrder),
           settings: settings,
         );
+      case AppRoutes.speedNetworkingLobby:
+        return MaterialPageRoute(
+          builder: (_) => const SpeedNetworkingLobbyScreen(),
+          settings: settings,
+        );
       case AppRoutes.speedNetworkingCall:
         final map = (settings.arguments is Map) ? settings.arguments as Map : const {};
         final eventId = map['eventId']?.toString() ?? 'event_demo';
@@ -2281,6 +2289,7 @@ class AppRouter {
         final duration = (map['roundDurationSeconds'] is int)
             ? map['roundDurationSeconds'] as int
             : 300;
+        final initialMatch = map['initialMatch'] as SpeedNetworkingMatchEntity?;
         return MaterialPageRoute(
           builder: (_) => SpeedNetworkingCallScreen(
             eventId: eventId,
@@ -2288,6 +2297,7 @@ class AppRouter {
             initialChannelId: channelId,
             token: token,
             roundDurationSeconds: duration,
+            initialMatch: initialMatch,
           ),
           settings: settings,
         );
@@ -2306,6 +2316,7 @@ class AppRouter {
     String? channelId,
     String? token,
     int? roundDurationSeconds,
+    SpeedNetworkingMatchEntity? initialMatch,
   }) {
     return Navigator.pushNamed(
       context,
@@ -2315,8 +2326,13 @@ class AppRouter {
         'eventTitle': eventTitle,
         'channelId': channelId ?? 'peers_event_${eventId}_round1',
         'token': token,
-        if (roundDurationSeconds != null) 'roundDurationSeconds': roundDurationSeconds,
+        'roundDurationSeconds': ?roundDurationSeconds,
+        'initialMatch': ?initialMatch,
       },
     );
+  }
+
+  static Future<dynamic> toSpeedNetworkingLobby(BuildContext context) {
+    return Navigator.pushNamed(context, AppRoutes.speedNetworkingLobby);
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'package:agora_token_service/agora_token_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../constants/agora_constants.dart';
@@ -10,6 +11,33 @@ class AgoraRtcService {
 
   RtcEngine? get engine => _engine;
   bool get isInitialized => _isInitialized;
+
+  /// Generate an RTC token dynamically if a certificate is provided
+  static String generateRtcToken({
+    required String channelId,
+    String? appId,
+    String? appCertificate,
+    int uid = 0,
+    int expireSeconds = 86400, // 24 hours
+  }) {
+    final cert = appCertificate ?? '';
+    if (cert.isEmpty) return '';
+    try {
+      final expireTimestamp =
+          (DateTime.now().millisecondsSinceEpoch ~/ 1000) + expireSeconds;
+      return RtcTokenBuilder.build(
+        appId: appId ?? AgoraConstants.appId,
+        appCertificate: cert,
+        channelName: channelId,
+        uid: uid.toString(),
+        role: RtcRole.publisher,
+        expireTimestamp: expireTimestamp,
+      );
+    } catch (e) {
+      debugPrint('Failed to generate Agora RTC token: $e');
+      return '';
+    }
+  }
 
   /// Request microphone and camera permissions required for Agora RTC
   static Future<bool> requestPermissions() async {
@@ -23,28 +51,43 @@ class AgoraRtcService {
     return micGranted && camGranted;
   }
 
+  Future<RtcEngine>? _initFuture;
+
   /// Initialize Agora RTC Engine with configured App ID
   Future<RtcEngine> initialize({
     String? appId,
     required RtcEngineEventHandler eventHandler,
   }) async {
     if (_engine != null && _isInitialized) {
-      await dispose();
+      _engine!.registerEventHandler(eventHandler);
+      return _engine!;
     }
+    if (_initFuture != null) {
+      final engine = await _initFuture!;
+      engine.registerEventHandler(eventHandler);
+      return engine;
+    }
+    _initFuture = _doInitialize(appId: appId, eventHandler: eventHandler);
+    return _initFuture!;
+  }
 
+  Future<RtcEngine> _doInitialize({
+    String? appId,
+    required RtcEngineEventHandler eventHandler,
+  }) async {
     final targetAppId = appId ?? AgoraConstants.appId;
     _engine = createAgoraRtcEngine();
 
     await _engine!.initialize(
       RtcEngineContext(
         appId: targetAppId,
-        channelProfile: ChannelProfileType.channelProfileCommunication,
+        channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
       ),
     );
 
     _engine!.registerEventHandler(eventHandler);
 
-    // Enable both video and audio explicitly
+    await _engine!.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
     await _engine!.enableVideo();
     await _engine!.enableAudio();
     await _engine!.enableLocalAudio(true);
@@ -67,19 +110,26 @@ class AgoraRtcService {
       throw StateError('Agora engine is not initialized');
     }
 
+    final tokenToUse = (token != null && token.isNotEmpty)
+        ? token
+        : generateRtcToken(channelId: channelId, uid: uid);
+
+    debugPrint('Agora joining channel "$channelId" (has token: ${tokenToUse.isNotEmpty})');
+
     await _engine!.joinChannel(
-      token: token ?? '',
+      token: tokenToUse,
       channelId: channelId,
       uid: uid,
       options: ChannelMediaOptions(
         clientRoleType: role,
-        channelProfile: ChannelProfileType.channelProfileCommunication,
         publishCameraTrack: true,
         publishMicrophoneTrack: true,
         autoSubscribeAudio: true,
         autoSubscribeVideo: true,
       ),
     );
+    await _engine!.muteLocalVideoStream(false);
+    await _engine!.muteLocalAudioStream(false);
   }
 
   /// Leave the current channel
@@ -126,6 +176,7 @@ class AgoraRtcService {
       } finally {
         _engine = null;
         _isInitialized = false;
+        _initFuture = null;
       }
     }
   }

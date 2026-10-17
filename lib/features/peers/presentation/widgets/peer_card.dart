@@ -601,8 +601,9 @@ class PeerCard extends StatelessWidget {
               color: AppColor.transparent,
               child: InkWell(
                 onTap: () {
-                  if (!OfflineGuard.check(context, actionName: 'message peers'))
+                  if (!OfflineGuard.check(context, actionName: 'message peers')) {
                     return;
+                  }
                   if (!PaywallGateHelper.checkPro(
                     context,
                     message: 'Upgrade to Pro to message peers.',
@@ -669,8 +670,9 @@ class PeerCard extends StatelessWidget {
             color: AppColor.transparent,
             child: InkWell(
               onTap: () {
-                if (!OfflineGuard.check(context, actionName: 'bookmark peers'))
+                if (!OfflineGuard.check(context, actionName: 'bookmark peers')) {
                   return;
+                }
                 onBookmark();
               },
               borderRadius: BorderRadius.circular(7),

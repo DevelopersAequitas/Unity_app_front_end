@@ -14,7 +14,7 @@ class SpeedNetworkingWaitingView extends StatelessWidget {
   });
 
   String _sanitizeStatus() {
-    if (statusMessage != null && !statusMessage!.toLowerCase().contains('agora')) {
+    if (statusMessage != null && statusMessage!.trim().isNotEmpty) {
       return statusMessage!;
     }
     return 'You will be connected to another member for a 1-on-1 networking round.';

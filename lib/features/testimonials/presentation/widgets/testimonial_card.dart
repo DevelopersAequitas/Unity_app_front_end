@@ -10,7 +10,6 @@ import '../../../../core/widgets/app_gradient_text.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/testimonial_entity.dart';
 import 'testimonial_detail_sheet.dart';
-import 'testimonial_options_sheet.dart';
 
 String _formatDateTime(String? raw) => AppDateFormatter.formatDateTime(raw);
 
@@ -53,20 +52,6 @@ class TestimonialCard extends StatelessWidget {
     if (peerId != null && peerId.isNotEmpty && peerId != currentUserId) {
       Navigator.pushNamed(context, AppRoutes.peerProfile, arguments: peerId);
     }
-  }
-
-  void _showOptions(BuildContext context) {
-    String? currentUserName;
-    try {
-      currentUserName = context.read<ProfileBloc>().state.profile?.displayName;
-    } catch (_) {}
-
-    TestimonialOptionsSheet.show(
-      context,
-      testimonial: testimonial,
-      currentUserName: currentUserName,
-      tabType: tabType,
-    );
   }
 
   void _openDetailSheet(BuildContext context, String dateStr) {

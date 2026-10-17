@@ -105,9 +105,7 @@ class ProfileCirclesCard extends StatelessWidget {
       m.expiresAt,
       defaultValue: 'Active',
     );
-    final isRoleLeader =
-        m.memberRole?.toLowerCase() == 'leader' ||
-        m.memberRole?.toLowerCase() == 'admin';
+    
 
     return Container(
       margin: const EdgeInsets.only(bottom: 6),

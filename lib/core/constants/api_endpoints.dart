@@ -686,4 +686,16 @@ class ApiEndpoints {
     String messageId,
   ) =>
       '/circles/$circleId/leadership-chat/messages/$messageId/delete-for-everyone';
+
+  // Speed Networking
+  static const String speedNetworkingActiveEvent =
+      '/speed-networking/active-event';
+  static String speedNetworkingJoin(String eventId) =>
+      '/speed-networking/events/$eventId/join';
+  static String speedNetworkingNextMatch(String eventId) =>
+      '/speed-networking/events/$eventId/next-match';
+  static String speedNetworkingLeave(String eventId) =>
+      '/speed-networking/events/$eventId/leave';
+  static String speedNetworkingHeartbeat(String eventId) =>
+      '/speed-networking/events/$eventId/heartbeat';
 }
