@@ -143,6 +143,7 @@ import '../../features/events/presentation/screens/events_screen.dart';
 import '../../features/events/presentation/screens/event_detail_screen.dart';
 import '../../features/events/presentation/screens/my_events_screen.dart';
 import '../../features/events/presentation/screens/event_qr_ticket_screen.dart';
+import '../../features/events/presentation/screens/speed_networking_call_screen.dart';
 import '../../features/highlights/presentation/screens/highlights_screen.dart';
 import '../../features/shorts/presentation/screens/shorts_screen.dart';
 import '../../features/home/domain/entities/brand_partner_entity.dart';
@@ -303,6 +304,7 @@ class AppRoutes {
   static const String helpSupport = '/help-support';
   static const String submitTicket = '/submit-ticket';
   static const String ticketHistory = '/ticket-history';
+  static const String speedNetworkingCall = '/speed-networking-call';
 }
 
 class AppRouter {
@@ -2270,11 +2272,51 @@ class AppRouter {
           builder: (_) => OrderDetailScreen(orderId: orderId, initialOrder: initialOrder),
           settings: settings,
         );
+      case AppRoutes.speedNetworkingCall:
+        final map = (settings.arguments is Map) ? settings.arguments as Map : const {};
+        final eventId = map['eventId']?.toString() ?? 'event_demo';
+        final eventTitle = map['eventTitle']?.toString() ?? 'Speed Networking';
+        final channelId = map['channelId']?.toString() ?? 'peers_event_${eventId}_round1';
+        final token = map['token'] as String?;
+        final duration = (map['roundDurationSeconds'] is int)
+            ? map['roundDurationSeconds'] as int
+            : 300;
+        return MaterialPageRoute(
+          builder: (_) => SpeedNetworkingCallScreen(
+            eventId: eventId,
+            eventTitle: eventTitle,
+            initialChannelId: channelId,
+            token: token,
+            roundDurationSeconds: duration,
+          ),
+          settings: settings,
+        );
       default:
         return MaterialPageRoute(
           builder: (_) => const HomeScreen(),
           settings: settings,
         );
     }
+  }
+
+  static Future<dynamic> toSpeedNetworkingCall(
+    BuildContext context, {
+    required String eventId,
+    required String eventTitle,
+    String? channelId,
+    String? token,
+    int? roundDurationSeconds,
+  }) {
+    return Navigator.pushNamed(
+      context,
+      AppRoutes.speedNetworkingCall,
+      arguments: {
+        'eventId': eventId,
+        'eventTitle': eventTitle,
+        'channelId': channelId ?? 'peers_event_${eventId}_round1',
+        'token': token,
+        if (roundDurationSeconds != null) 'roundDurationSeconds': roundDurationSeconds,
+      },
+    );
   }
 }

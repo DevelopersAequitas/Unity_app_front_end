@@ -45,6 +45,13 @@ class HighlightsNavigationHandler {
     final id = item.id.toLowerCase().trim();
 
     switch (id) {
+      case 'speed_networking':
+        AppRouter.toSpeedNetworkingCall(
+          context,
+          eventId: 'global_speed_networking',
+          eventTitle: 'Virtual Speed Networking',
+        );
+        break;
       case 'peers_store':
       case 'store':
       case 'redeem_store':
