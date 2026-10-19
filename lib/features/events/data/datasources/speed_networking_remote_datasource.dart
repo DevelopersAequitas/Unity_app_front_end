@@ -10,6 +10,7 @@ abstract class SpeedNetworkingRemoteDataSource {
   Future<SpeedNetworkingMatchModel?> joinEvent({required String eventId});
   Future<SpeedNetworkingMatchModel?> getNextMatch({required String eventId});
   Future<void> leaveEvent({required String eventId});
+  Future<void> sendHeartbeat({required String eventId});
 }
 
 class SpeedNetworkingRemoteDataSourceImpl implements SpeedNetworkingRemoteDataSource {
@@ -103,6 +104,17 @@ class SpeedNetworkingRemoteDataSourceImpl implements SpeedNetworkingRemoteDataSo
       );
     } catch (e) {
       debugPrint('SpeedNetworkingRemoteDataSource leaveEvent error: $e');
+    }
+  }
+
+  @override
+  Future<void> sendHeartbeat({required String eventId}) async {
+    try {
+      await _dioClient.dio.post(
+        ApiEndpoints.speedNetworkingHeartbeat(eventId),
+      );
+    } catch (e) {
+      debugPrint('SpeedNetworkingRemoteDataSource sendHeartbeat error: $e');
     }
   }
 }

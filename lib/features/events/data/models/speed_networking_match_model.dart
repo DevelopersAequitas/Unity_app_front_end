@@ -5,6 +5,10 @@ class SpeedNetworkingPeerInfo {
   final String? company;
   final String? avatarUrl;
   final String? city;
+  final String? bio;
+  final String? industry;
+  final List<String> skills;
+  final String? connectionStatus;
 
   const SpeedNetworkingPeerInfo({
     required this.id,
@@ -13,6 +17,10 @@ class SpeedNetworkingPeerInfo {
     this.company,
     this.avatarUrl,
     this.city,
+    this.bio,
+    this.industry,
+    this.skills = const [],
+    this.connectionStatus,
   });
 
   factory SpeedNetworkingPeerInfo.fromJson(Map<String, dynamic> json) {
@@ -23,6 +31,12 @@ class SpeedNetworkingPeerInfo {
       company: json['company']?.toString(),
       avatarUrl: json['avatar_url']?.toString() ?? json['profile_pic']?.toString(),
       city: json['city']?.toString(),
+      bio: json['bio']?.toString() ?? json['about']?.toString(),
+      industry: json['industry']?.toString() ?? json['category']?.toString(),
+      skills: (json['skills'] is List)
+          ? (json['skills'] as List).map((e) => e.toString()).toList()
+          : const [],
+      connectionStatus: json['connection_status']?.toString(),
     );
   }
 }
@@ -37,6 +51,8 @@ class SpeedNetworkingMatchModel {
   final String token;
   final String? agoraAppId;
   final bool isBreakRound;
+  final bool hasMetAllPeers;
+  final String? message;
   final SpeedNetworkingPeerInfo? peer;
   final int? remainingSeconds;
 
@@ -50,6 +66,8 @@ class SpeedNetworkingMatchModel {
     required this.token,
     this.agoraAppId,
     this.isBreakRound = false,
+    this.hasMetAllPeers = false,
+    this.message,
     this.peer,
     this.remainingSeconds,
   });
@@ -68,6 +86,8 @@ class SpeedNetworkingMatchModel {
       token: matchMap['agora_token']?.toString() ?? json['token']?.toString() ?? '',
       agoraAppId: json['agora_app_id']?.toString(),
       isBreakRound: matchMap['is_break_round'] as bool? ?? false,
+      hasMetAllPeers: (matchMap['has_met_all_peers'] ?? matchMap['all_peers_met'] ?? json['has_met_all_peers']) as bool? ?? false,
+      message: (matchMap['message'] ?? json['message'])?.toString(),
       remainingSeconds: (matchMap['remaining_seconds'] ?? json['remaining_seconds']) as int?,
       peer: matchMap['peer'] is Map
           ? SpeedNetworkingPeerInfo.fromJson(matchMap['peer'] as Map<String, dynamic>)

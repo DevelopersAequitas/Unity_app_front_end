@@ -7,6 +7,10 @@ class SpeedNetworkingPeerEntity extends Equatable {
   final String? company;
   final String? avatarUrl;
   final String? city;
+  final String? bio;
+  final String? industry;
+  final List<String> skills;
+  final String? connectionStatus;
 
   const SpeedNetworkingPeerEntity({
     required this.id,
@@ -15,10 +19,25 @@ class SpeedNetworkingPeerEntity extends Equatable {
     this.company,
     this.avatarUrl,
     this.city,
+    this.bio,
+    this.industry,
+    this.skills = const [],
+    this.connectionStatus,
   });
 
   @override
-  List<Object?> get props => [id, name, designation, company, avatarUrl, city];
+  List<Object?> get props => [
+        id,
+        name,
+        designation,
+        company,
+        avatarUrl,
+        city,
+        bio,
+        industry,
+        skills,
+        connectionStatus,
+      ];
 }
 
 class SpeedNetworkingMatchEntity extends Equatable {
@@ -31,6 +50,8 @@ class SpeedNetworkingMatchEntity extends Equatable {
   final String token;
   final String? agoraAppId;
   final bool isBreakRound;
+  final bool hasMetAllPeers;
+  final String? message;
   final SpeedNetworkingPeerEntity? peer;
   final int? remainingSeconds;
 
@@ -44,6 +65,8 @@ class SpeedNetworkingMatchEntity extends Equatable {
     required this.token,
     this.agoraAppId,
     this.isBreakRound = false,
+    this.hasMetAllPeers = false,
+    this.message,
     this.peer,
     this.remainingSeconds,
   });
@@ -59,6 +82,8 @@ class SpeedNetworkingMatchEntity extends Equatable {
         token,
         agoraAppId,
         isBreakRound,
+        hasMetAllPeers,
+        message,
         peer,
         remainingSeconds,
       ];

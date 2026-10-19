@@ -19,6 +19,7 @@ class SpeedNetworkingLoungeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nextRound = match.currentRound + 1;
+    final bool hasMetAll = match.hasMetAllPeers;
 
     return Center(
       child: SingleChildScrollView(
@@ -27,23 +28,33 @@ class SpeedNetworkingLoungeView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
-                color: AppColors.warning.withValues(alpha: 0.15),
+                color: hasMetAll
+                    ? const Color(0xFF10B981).withValues(alpha: 0.15)
+                    : AppColors.warning.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
+                border: Border.all(
+                  color: hasMetAll
+                      ? const Color(0xFF10B981).withValues(alpha: 0.4)
+                      : AppColors.warning.withValues(alpha: 0.4),
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.coffee_outlined, size: 16, color: AppColors.warning),
+                  Icon(
+                    hasMetAll ? Icons.check_circle_outline_rounded : Icons.coffee_outlined,
+                    size: 16,
+                    color: hasMetAll ? const Color(0xFF10B981) : AppColors.warning,
+                  ),
                   const SizedBox(width: 6),
                   Text(
-                    'NETWORKING LOUNGE (STANDBY)',
+                    hasMetAll ? 'ALL ATTENDEES MET' : 'NETWORKING LOUNGE (STANDBY)',
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.warning,
+                      fontWeight: FontWeight.w600,
+                      color: hasMetAll ? const Color(0xFF10B981) : AppColors.warning,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -57,26 +68,34 @@ class SpeedNetworkingLoungeView extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+                border: Border.all(
+                  color: hasMetAll
+                      ? const Color(0xFF10B981).withValues(alpha: 0.3)
+                      : Colors.white.withValues(alpha: 0.15),
+                ),
               ),
-              child: const Icon(
-                Icons.people_outline_rounded,
+              child: Icon(
+                hasMetAll ? Icons.celebration_rounded : Icons.people_outline_rounded,
                 size: 38,
-                color: Colors.white,
+                color: hasMetAll ? const Color(0xFF10B981) : Colors.white,
               ),
             ),
             const SizedBox(height: 20),
             Text(
-              'Round ${match.currentRound > 0 ? match.currentRound : 1} Standby',
+              hasMetAll
+                  ? "You've Met Everyone!"
+                  : 'Round ${match.currentRound > 0 ? match.currentRound : 1} Standby',
               style: const TextStyle(
                 fontSize: 20,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
                 color: Colors.white,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'You are in the lounge waiting for the next peer. You are auto-prioritized for Round $nextRound as soon as a peer connects.',
+              hasMetAll
+                  ? "There are no new unmet attendees in this session right now. You can stay in the lounge for new members to join, or exit whenever you're ready."
+                  : 'You are in the lounge waiting for the next peer. You are auto-prioritized for Round $nextRound as soon as a peer connects.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -99,7 +118,9 @@ class SpeedNetworkingLoungeView extends StatelessWidget {
                       )
                     : const Icon(Icons.refresh, size: 18),
                 label: Text(
-                  isChecking ? 'Checking For Peers...' : 'Check For Available Peer',
+                  isChecking
+                      ? 'Checking For New Attendees...'
+                      : (hasMetAll ? 'Check For New Joiners' : 'Check For Available Peer'),
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -114,7 +135,7 @@ class SpeedNetworkingLoungeView extends StatelessWidget {
             TextButton(
               onPressed: onExit,
               child: Text(
-                'Leave Session',
+                hasMetAll ? 'Exit Session & View Connections' : 'Leave Session',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,

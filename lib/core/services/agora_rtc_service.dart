@@ -8,9 +8,13 @@ import '../constants/agora_constants.dart';
 class AgoraRtcService {
   RtcEngine? _engine;
   bool _isInitialized = false;
+  bool _isSpeakerphone = true;
+  AudioRoute _currentAudioRoute = AudioRoute.routeSpeakerphone;
 
   RtcEngine? get engine => _engine;
   bool get isInitialized => _isInitialized;
+  bool get isSpeakerphone => _isSpeakerphone;
+  AudioRoute get currentAudioRoute => _currentAudioRoute;
 
   /// Generate an RTC token dynamically if a certificate is provided
   static String generateRtcToken({
@@ -161,6 +165,118 @@ class AgoraRtcService {
   Future<void> toggleMuteVideo(bool isVideoDisabled) async {
     if (_engine != null) {
       await _engine!.muteLocalVideoStream(isVideoDisabled);
+    }
+  }
+
+  /// Toggle or set speakerphone state
+  Future<void> setEnableSpeakerphone(bool enable) async {
+    if (_engine != null) {
+      try {
+        await _engine!.setEnableSpeakerphone(enable);
+        _isSpeakerphone = enable;
+        if (enable) {
+          _currentAudioRoute = AudioRoute.routeSpeakerphone;
+        } else {
+          _currentAudioRoute = AudioRoute.routeEarpiece;
+        }
+      } catch (e) {
+        debugPrint('Agora setEnableSpeakerphone error: $e');
+      }
+    }
+  }
+
+  /// Route audio to a specific output device (Speaker, Earpiece, Bluetooth, Headset)
+  Future<void> selectAudioRoute(AudioRoute route) async {
+    if (_engine == null) return;
+    try {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        int targetRoute = -1;
+        switch (route) {
+          case AudioRoute.routeSpeakerphone:
+          case AudioRoute.routeLoudspeaker:
+            targetRoute = 3;
+            break;
+          case AudioRoute.routeEarpiece:
+            targetRoute = 1;
+            break;
+          case AudioRoute.routeBluetoothDeviceHfp:
+            targetRoute = 5;
+            break;
+          case AudioRoute.routeHeadset:
+          case AudioRoute.routeHeadsetnomic:
+            targetRoute = 0;
+            break;
+          case AudioRoute.routeUsb:
+            targetRoute = 6;
+            break;
+          default:
+            targetRoute = -1;
+            break;
+        }
+        try {
+          await _engine!.setRouteInCommunicationMode(targetRoute);
+          _currentAudioRoute = route;
+          _isSpeakerphone = (route == AudioRoute.routeSpeakerphone || route == AudioRoute.routeLoudspeaker);
+          return;
+        } catch (e) {
+          debugPrint('setRouteInCommunicationMode error: $e, falling back to setEnableSpeakerphone');
+        }
+      }
+
+      final isSpeaker = (route == AudioRoute.routeSpeakerphone || route == AudioRoute.routeLoudspeaker);
+      await _engine!.setEnableSpeakerphone(isSpeaker);
+      _isSpeakerphone = isSpeaker;
+      _currentAudioRoute = route;
+    } catch (e) {
+      debugPrint('Agora selectAudioRoute error: $e');
+    }
+  }
+
+  /// Check whether speakerphone is currently enabled
+  Future<bool> isSpeakerphoneEnabled() async {
+    if (_engine != null) {
+      try {
+        final enabled = await _engine!.isSpeakerphoneEnabled();
+        _isSpeakerphone = enabled;
+        return enabled;
+      } catch (e) {
+        debugPrint('Agora isSpeakerphoneEnabled error: $e');
+      }
+    }
+    return _isSpeakerphone;
+  }
+
+  /// Update internally when routing changed from SDK
+  void updateAudioRoute(int routing) {
+    switch (routing) {
+      case 0:
+        _currentAudioRoute = AudioRoute.routeHeadset;
+        _isSpeakerphone = false;
+        break;
+      case 1:
+        _currentAudioRoute = AudioRoute.routeEarpiece;
+        _isSpeakerphone = false;
+        break;
+      case 2:
+        _currentAudioRoute = AudioRoute.routeHeadsetnomic;
+        _isSpeakerphone = false;
+        break;
+      case 3:
+      case 4:
+        _currentAudioRoute = AudioRoute.routeSpeakerphone;
+        _isSpeakerphone = true;
+        break;
+      case 5:
+        _currentAudioRoute = AudioRoute.routeBluetoothDeviceHfp;
+        _isSpeakerphone = false;
+        break;
+      case 6:
+        _currentAudioRoute = AudioRoute.routeUsb;
+        _isSpeakerphone = false;
+        break;
+      default:
+        _currentAudioRoute = AudioRoute.routeDefault;
+        break;
     }
   }
 

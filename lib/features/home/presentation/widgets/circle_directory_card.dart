@@ -19,7 +19,7 @@ class CircleDirectoryCard extends StatelessWidget {
         final hasCircle = state.myCircles.isNotEmpty;
         final circle = hasCircle ? state.myCircles.first : null;
         final title = hasCircle ? (circle?.name ?? 'My Circle') : 'Explore Circles';
-        final subtitle = hasCircle ? '${circle?.membersCount ?? 0} Members' : 'Tap to join a circle';
+        final subtitle = hasCircle ? '${circle?.membersCount ?? 0} Peers' : 'Tap to join a circle';
 
         return Container(
           decoration: BoxDecoration(

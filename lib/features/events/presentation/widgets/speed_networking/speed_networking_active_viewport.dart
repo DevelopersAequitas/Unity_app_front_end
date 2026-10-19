@@ -13,6 +13,8 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
   final bool isEngineReady;
   final bool isMicMuted;
   final bool isVideoDisabled;
+  final bool isSpeakerphone;
+  final AudioRoute audioRoute;
   final bool isSwitching;
   final String channelId;
   final String? statusMessage;
@@ -20,6 +22,7 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
   final SpeedNetworkingMatchEntity match;
   final VoidCallback onToggleMic;
   final VoidCallback onToggleVideo;
+  final ValueChanged<AudioRoute> onSelectAudioRoute;
   final VoidCallback onFlipCamera;
   final VoidCallback onNextPeer;
   final VoidCallback onEndCall;
@@ -32,6 +35,8 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
     required this.isEngineReady,
     required this.isMicMuted,
     required this.isVideoDisabled,
+    required this.isSpeakerphone,
+    required this.audioRoute,
     required this.isSwitching,
     required this.channelId,
     this.statusMessage,
@@ -39,6 +44,7 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
     required this.match,
     required this.onToggleMic,
     required this.onToggleVideo,
+    required this.onSelectAudioRoute,
     required this.onFlipCamera,
     required this.onNextPeer,
     required this.onEndCall,
@@ -92,9 +98,12 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
             child: SpeedNetworkingBottomBar(
               isMicMuted: isMicMuted,
               isVideoDisabled: isVideoDisabled,
+              isSpeakerphone: isSpeakerphone,
+              audioRoute: audioRoute,
               isSwitching: isSwitching,
               onToggleMic: onToggleMic,
               onToggleVideo: onToggleVideo,
+              onSelectAudioRoute: onSelectAudioRoute,
               onFlipCamera: onFlipCamera,
               onNextPeer: onNextPeer,
               onEndCall: onEndCall,

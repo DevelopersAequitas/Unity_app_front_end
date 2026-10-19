@@ -33,6 +33,11 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
     return remoteDataSource.leaveEvent(eventId: eventId);
   }
 
+  @override
+  Future<void> sendHeartbeat({required String eventId}) {
+    return remoteDataSource.sendHeartbeat(eventId: eventId);
+  }
+
   SpeedNetworkingMatchEntity _mapModelToEntity(SpeedNetworkingMatchModel model) {
     return SpeedNetworkingMatchEntity(
       eventId: model.eventId,
@@ -44,6 +49,8 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       token: model.token,
       agoraAppId: model.agoraAppId,
       isBreakRound: model.isBreakRound,
+      hasMetAllPeers: model.hasMetAllPeers,
+      message: model.message,
       remainingSeconds: model.remainingSeconds,
       peer: model.peer != null
           ? SpeedNetworkingPeerEntity(
@@ -53,6 +60,10 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
               company: model.peer!.company,
               avatarUrl: model.peer!.avatarUrl,
               city: model.peer!.city,
+              bio: model.peer!.bio,
+              industry: model.peer!.industry,
+              skills: model.peer!.skills,
+              connectionStatus: model.peer!.connectionStatus,
             )
           : null,
     );

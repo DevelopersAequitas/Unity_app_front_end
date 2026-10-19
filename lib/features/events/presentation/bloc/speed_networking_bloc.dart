@@ -103,6 +103,7 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
             channelId: '',
             token: '',
             isBreakRound: true,
+            hasMetAllPeers: true,
           ),
         ));
       } else {
