@@ -34,8 +34,9 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
   }
 
   @override
-  Future<void> sendHeartbeat({required String eventId}) {
-    return remoteDataSource.sendHeartbeat(eventId: eventId);
+  Future<SpeedNetworkingMatchEntity?> sendHeartbeat({required String eventId}) async {
+    final model = await remoteDataSource.sendHeartbeat(eventId: eventId);
+    return model != null ? _mapModelToEntity(model) : null;
   }
 
   SpeedNetworkingMatchEntity _mapModelToEntity(SpeedNetworkingMatchModel model) {
@@ -52,6 +53,10 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       hasMetAllPeers: model.hasMetAllPeers,
       message: model.message,
       remainingSeconds: model.remainingSeconds,
+      eventStatus: model.eventStatus,
+      roundPhase: model.roundPhase,
+      activeAttendeesCount: model.activeAttendeesCount,
+      breakDurationSeconds: model.breakDurationSeconds,
       peer: model.peer != null
           ? SpeedNetworkingPeerEntity(
               id: model.peer!.id,

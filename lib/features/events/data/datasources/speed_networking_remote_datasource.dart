@@ -10,7 +10,7 @@ abstract class SpeedNetworkingRemoteDataSource {
   Future<SpeedNetworkingMatchModel?> joinEvent({required String eventId});
   Future<SpeedNetworkingMatchModel?> getNextMatch({required String eventId});
   Future<void> leaveEvent({required String eventId});
-  Future<void> sendHeartbeat({required String eventId});
+  Future<SpeedNetworkingMatchModel?> sendHeartbeat({required String eventId});
 }
 
 class SpeedNetworkingRemoteDataSourceImpl implements SpeedNetworkingRemoteDataSource {
@@ -108,13 +108,24 @@ class SpeedNetworkingRemoteDataSourceImpl implements SpeedNetworkingRemoteDataSo
   }
 
   @override
-  Future<void> sendHeartbeat({required String eventId}) async {
+  Future<SpeedNetworkingMatchModel?> sendHeartbeat({required String eventId}) async {
     try {
-      await _dioClient.dio.post(
+      final response = await _dioClient.dio.post(
         ApiEndpoints.speedNetworkingHeartbeat(eventId),
       );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = response.data;
+        if (data is Map<String, dynamic>) {
+          final payload = data['data'] is Map<String, dynamic>
+              ? data['data'] as Map<String, dynamic>
+              : data;
+          return SpeedNetworkingMatchModel.fromJson(payload);
+        }
+      }
+      return null;
     } catch (e) {
       debugPrint('SpeedNetworkingRemoteDataSource sendHeartbeat error: $e');
+      return null;
     }
   }
 }

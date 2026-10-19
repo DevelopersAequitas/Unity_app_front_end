@@ -6,6 +6,6 @@ abstract class SpeedNetworkingRepository {
   Future<SpeedNetworkingMatchEntity?> joinEvent({required String eventId});
   Future<SpeedNetworkingMatchEntity?> getNextMatch({required String eventId});
   Future<void> leaveEvent({required String eventId});
-  Future<void> sendHeartbeat({required String eventId});
+  Future<SpeedNetworkingMatchEntity?> sendHeartbeat({required String eventId});
 }
 

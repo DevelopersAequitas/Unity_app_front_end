@@ -55,6 +55,10 @@ class SpeedNetworkingMatchModel {
   final String? message;
   final SpeedNetworkingPeerInfo? peer;
   final int? remainingSeconds;
+  final String eventStatus;
+  final String roundPhase;
+  final int activeAttendeesCount;
+  final int breakDurationSeconds;
 
   const SpeedNetworkingMatchModel({
     required this.eventId,
@@ -70,28 +74,48 @@ class SpeedNetworkingMatchModel {
     this.message,
     this.peer,
     this.remainingSeconds,
+    this.eventStatus = 'in_progress',
+    this.roundPhase = 'round',
+    this.activeAttendeesCount = 0,
+    this.breakDurationSeconds = 15,
   });
 
   factory SpeedNetworkingMatchModel.fromJson(Map<String, dynamic> json) {
     final eventMap = json['event'] is Map ? json['event'] as Map<String, dynamic> : json;
     final matchMap = json['match'] is Map ? json['match'] as Map<String, dynamic> : json;
+    final rawPhase = (json['round_phase'] ?? matchMap['round_phase'])?.toString();
+    final isBreak = (matchMap['is_break_round'] ?? json['is_break_round']) as bool? ?? false;
+    final chId = (matchMap['channel_id'] ?? json['channel_id'])?.toString() ?? '';
+
+    String computedPhase = 'round';
+    if (rawPhase != null && rawPhase.isNotEmpty) {
+      computedPhase = rawPhase.toLowerCase();
+    } else if (isBreak) {
+      computedPhase = 'break';
+    } else if (chId.isEmpty) {
+      computedPhase = 'lobby';
+    }
 
     return SpeedNetworkingMatchModel(
-      eventId: (matchMap['event_id'] ?? eventMap['id'])?.toString() ?? '',
-      eventTitle: (eventMap['title'] ?? eventMap['name'])?.toString() ?? 'Speed Networking',
-      roundDurationSeconds: (matchMap['round_duration_seconds'] ?? eventMap['round_duration_seconds']) as int? ?? 300,
-      currentRound: (matchMap['current_round'] ?? json['round']) as int? ?? 1,
-      totalRounds: (matchMap['total_rounds'] ?? eventMap['total_rounds']) as int? ?? 5,
-      channelId: matchMap['channel_id']?.toString() ?? '',
-      token: matchMap['agora_token']?.toString() ?? json['token']?.toString() ?? '',
-      agoraAppId: json['agora_app_id']?.toString(),
-      isBreakRound: matchMap['is_break_round'] as bool? ?? false,
+      eventId: (matchMap['event_id'] ?? eventMap['id'] ?? json['event_id'])?.toString() ?? '',
+      eventTitle: (eventMap['title'] ?? eventMap['name'] ?? json['title'])?.toString() ?? 'Speed Networking',
+      roundDurationSeconds: (matchMap['round_duration_seconds'] ?? eventMap['round_duration_seconds'] ?? json['round_duration_seconds']) as int? ?? 300,
+      currentRound: (matchMap['current_round'] ?? json['current_round'] ?? json['round']) as int? ?? 1,
+      totalRounds: (matchMap['total_rounds'] ?? eventMap['total_rounds'] ?? json['total_rounds']) as int? ?? 5,
+      channelId: chId,
+      token: (matchMap['agora_token'] ?? json['agora_token'] ?? json['token'])?.toString() ?? '',
+      agoraAppId: (json['agora_app_id'] ?? matchMap['agora_app_id'])?.toString(),
+      isBreakRound: isBreak,
       hasMetAllPeers: (matchMap['has_met_all_peers'] ?? matchMap['all_peers_met'] ?? json['has_met_all_peers']) as bool? ?? false,
       message: (matchMap['message'] ?? json['message'])?.toString(),
       remainingSeconds: (matchMap['remaining_seconds'] ?? json['remaining_seconds']) as int?,
+      eventStatus: (json['event_status'] ?? matchMap['event_status'] ?? eventMap['status'])?.toString() ?? 'in_progress',
+      roundPhase: computedPhase,
+      activeAttendeesCount: (json['active_attendees_count'] ?? matchMap['active_attendees_count']) as int? ?? 0,
+      breakDurationSeconds: (json['break_duration_seconds'] ?? matchMap['break_duration_seconds']) as int? ?? 15,
       peer: matchMap['peer'] is Map
           ? SpeedNetworkingPeerInfo.fromJson(matchMap['peer'] as Map<String, dynamic>)
-          : null,
+          : (json['peer'] is Map ? SpeedNetworkingPeerInfo.fromJson(json['peer'] as Map<String, dynamic>) : null),
     );
   }
 }

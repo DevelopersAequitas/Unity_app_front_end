@@ -42,3 +42,21 @@ class LeaveSpeedNetworkingSessionEvent extends SpeedNetworkingEvent {
   @override
   List<Object?> get props => [eventId];
 }
+
+class HeartbeatSpeedNetworkingEvent extends SpeedNetworkingEvent {
+  final String eventId;
+
+  const HeartbeatSpeedNetworkingEvent({required this.eventId});
+
+  @override
+  List<Object?> get props => [eventId];
+}
+
+class TransitionToBreakSpeedNetworkingEvent extends SpeedNetworkingEvent {
+  final int? breakSeconds;
+
+  const TransitionToBreakSpeedNetworkingEvent({this.breakSeconds});
+
+  @override
+  List<Object?> get props => [breakSeconds];
+}

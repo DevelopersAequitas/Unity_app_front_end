@@ -54,6 +54,10 @@ class SpeedNetworkingMatchEntity extends Equatable {
   final String? message;
   final SpeedNetworkingPeerEntity? peer;
   final int? remainingSeconds;
+  final String eventStatus;
+  final String roundPhase;
+  final int activeAttendeesCount;
+  final int breakDurationSeconds;
 
   const SpeedNetworkingMatchEntity({
     required this.eventId,
@@ -69,6 +73,10 @@ class SpeedNetworkingMatchEntity extends Equatable {
     this.message,
     this.peer,
     this.remainingSeconds,
+    this.eventStatus = 'in_progress',
+    this.roundPhase = 'round',
+    this.activeAttendeesCount = 0,
+    this.breakDurationSeconds = 15,
   });
 
   @override
@@ -86,5 +94,9 @@ class SpeedNetworkingMatchEntity extends Equatable {
         message,
         peer,
         remainingSeconds,
+        eventStatus,
+        roundPhase,
+        activeAttendeesCount,
+        breakDurationSeconds,
       ];
 }

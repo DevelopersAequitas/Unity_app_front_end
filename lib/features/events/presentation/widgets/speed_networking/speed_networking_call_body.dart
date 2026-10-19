@@ -11,7 +11,7 @@ import 'package:unity_app/features/events/presentation/bloc/speed_networking_blo
 import 'package:unity_app/features/events/presentation/bloc/speed_networking_event.dart';
 import 'package:unity_app/features/events/presentation/bloc/speed_networking_state.dart';
 import 'speed_networking_active_viewport.dart';
-import 'speed_networking_expired_dialog.dart';
+import 'speed_networking_break_view.dart';
 import 'speed_networking_lounge_view.dart';
 
 class SpeedNetworkingCallBody extends StatefulWidget {
@@ -34,24 +34,25 @@ class SpeedNetworkingCallBody extends StatefulWidget {
 
 class _SpeedNetworkingCallBodyState extends State<SpeedNetworkingCallBody> {
   final AgoraRtcService _agoraService = AgoraRtcService();
-  final SpeedNetworkingRemoteDataSource _remoteDataSource = SpeedNetworkingRemoteDataSourceImpl();
   String? _joinedChannelId, _rtcStatusMessage, _activeMatchKey;
   int? _localUid, _remoteUid;
   bool _isEngineReady = false, _isMicMuted = false, _isVideoDisabled = false;
   bool _isSpeakerphone = true;
   AudioRoute _audioRoute = AudioRoute.routeSpeakerphone;
   SpeedNetworkingPeerEntity? _currentPeer;
+  SpeedNetworkingPeerEntity? _lastMetPeer;
   final Set<String> _seenPeerIds = <String>{};
   late int _remainingSeconds;
-  Timer? _countdownTimer, _loungePollTimer, _heartbeatTimer;
+  Timer? _countdownTimer, _heartbeatTimer;
   Future<void>? _initFuture;
+  int _currentHeartbeatInterval = 4;
 
   @override
   void initState() {
     super.initState();
     _remainingSeconds = widget.fallbackDuration;
     _ensureAgoraInitialized();
-    _startHeartbeat();
+    _startHeartbeat(intervalSeconds: 3);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final state = context.read<SpeedNetworkingBloc>().state;
@@ -111,22 +112,33 @@ class _SpeedNetworkingCallBodyState extends State<SpeedNetworkingCallBody> {
         setState(() => _remainingSeconds--);
       } else {
         t.cancel();
-        SpeedNetworkingExpiredDialog.show(
-          context: context,
-          peer: _currentPeer,
-          onExit: _exitCall,
-          onNextPeer: _requestNextPeer,
-        );
+        // Time is up for this round!
+        // Synchronized transition to Break Screen (Meetaway standard: do not call /next-match manually)
+        _lastMetPeer = _currentPeer;
+        _leaveActiveChannel();
+        if (mounted) {
+          context.read<SpeedNetworkingBloc>().add(const TransitionToBreakSpeedNetworkingEvent());
+        }
       }
     });
   }
 
-  void _startLoungePolling() {
-    _loungePollTimer?.cancel();
-    if (mounted) context.read<SpeedNetworkingBloc>().add(PollSpeedNetworkingMatchEvent(eventId: widget.eventId));
-    _loungePollTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (mounted) context.read<SpeedNetworkingBloc>().add(PollSpeedNetworkingMatchEvent(eventId: widget.eventId));
+  void _startHeartbeat({int intervalSeconds = 4}) {
+    if (_heartbeatTimer != null && _heartbeatTimer!.isActive && _currentHeartbeatInterval == intervalSeconds) {
+      return;
+    }
+    _currentHeartbeatInterval = intervalSeconds;
+    _heartbeatTimer?.cancel();
+    _dispatchHeartbeat();
+    _heartbeatTimer = Timer.periodic(Duration(seconds: intervalSeconds), (_) {
+      _dispatchHeartbeat();
     });
+  }
+
+  void _dispatchHeartbeat() {
+    if (mounted) {
+      context.read<SpeedNetworkingBloc>().add(HeartbeatSpeedNetworkingEvent(eventId: widget.eventId));
+    }
   }
 
   Future<void> _joinMatchChannel(SpeedNetworkingMatchEntity match) async {
@@ -151,25 +163,16 @@ class _SpeedNetworkingCallBodyState extends State<SpeedNetworkingCallBody> {
     }
   }
 
-  void _requestNextPeer() {
-    _activeMatchKey = null; _leaveActiveChannel();
+  void _manualNextPeer() {
+    _lastMetPeer = _currentPeer;
+    _activeMatchKey = null;
+    _leaveActiveChannel();
     context.read<SpeedNetworkingBloc>().add(GetNextPeerSpeedNetworkingEvent(eventId: widget.eventId));
-  }
-
-  void _startHeartbeat() {
-    _heartbeatTimer?.cancel();
-    _remoteDataSource.sendHeartbeat(eventId: widget.eventId);
-    _heartbeatTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (mounted) {
-        _remoteDataSource.sendHeartbeat(eventId: widget.eventId);
-      }
-    });
   }
 
   Future<void> _exitCall() async {
     _activeMatchKey = null;
     _countdownTimer?.cancel();
-    _loungePollTimer?.cancel();
     _heartbeatTimer?.cancel();
     context.read<SpeedNetworkingBloc>().add(LeaveSpeedNetworkingSessionEvent(eventId: widget.eventId));
     await _agoraService.dispose();
@@ -179,7 +182,6 @@ class _SpeedNetworkingCallBodyState extends State<SpeedNetworkingCallBody> {
   @override
   void dispose() {
     _countdownTimer?.cancel();
-    _loungePollTimer?.cancel();
     _heartbeatTimer?.cancel();
     _agoraService.dispose();
     super.dispose();
@@ -199,12 +201,28 @@ class _SpeedNetworkingCallBodyState extends State<SpeedNetworkingCallBody> {
   }
 
   void _handleSuccessState(SpeedNetworkingSuccess state) {
-    final peer = state.match.peer;
+    final match = state.match;
+    final isCompleted = match.eventStatus == 'completed' || match.roundPhase == 'completed';
+    final isBreak = match.roundPhase == 'break';
+    final isLobby = match.roundPhase == 'lobby' || match.eventStatus == 'pending' || match.currentRound == 0;
+
+    // 1. Break / Lobby / Completed: No active video call
+    if (isCompleted || isBreak || isLobby) {
+      if (_currentPeer != null) _lastMetPeer = _currentPeer;
+      _leaveActiveChannel();
+      _activeMatchKey = null;
+      _countdownTimer?.cancel();
+      _startHeartbeat(intervalSeconds: 3);
+      return;
+    }
+
+    // 2. Active Round Phase
+    final peer = match.peer;
     final bool isDuplicatePeer = peer != null &&
         _seenPeerIds.contains(peer.id) &&
         (_currentPeer == null || _currentPeer!.id != peer.id);
-    final bool shouldEnterLounge = state.match.isBreakRound ||
-        state.match.hasMetAllPeers ||
+    final bool shouldEnterLounge = match.isBreakRound ||
+        match.hasMetAllPeers ||
         peer == null ||
         isDuplicatePeer;
 
@@ -213,54 +231,76 @@ class _SpeedNetworkingCallBodyState extends State<SpeedNetworkingCallBody> {
       _activeMatchKey = null;
       _countdownTimer?.cancel();
       _leaveActiveChannel();
-      _startLoungePolling();
+      _startHeartbeat(intervalSeconds: 3);
     } else {
       _currentPeer = peer;
       _seenPeerIds.add(peer.id);
-      _loungePollTimer?.cancel();
-      final key = '${state.match.eventId}_r${state.match.currentRound}_p${peer.id}';
+      _startHeartbeat(intervalSeconds: 5);
+
+      final key = '${match.eventId}_r${match.currentRound}_p${peer.id}';
       if (_activeMatchKey != key) {
         _activeMatchKey = key;
-        final seconds = (state.match.remainingSeconds != null && state.match.remainingSeconds! > 0)
-            ? state.match.remainingSeconds!
-            : state.match.roundDurationSeconds;
+        final seconds = (match.remainingSeconds != null && match.remainingSeconds! > 0)
+            ? match.remainingSeconds!
+            : match.roundDurationSeconds;
         _startTimer(seconds);
       }
-      _joinMatchChannel(state.match);
+      _joinMatchChannel(match);
     }
   }
 
   Widget _buildViewport(SpeedNetworkingSuccess state) {
-    final peer = state.match.peer;
+    final match = state.match;
+    final isCompleted = match.eventStatus == 'completed' || match.roundPhase == 'completed';
+    final isBreak = match.roundPhase == 'break';
+    final isLobby = match.roundPhase == 'lobby' || match.eventStatus == 'pending' || match.currentRound == 0;
+
+    // A. Transition Break View (Meetaway standard between rounds)
+    if (isBreak) {
+      return SpeedNetworkingBreakView(
+        match: match,
+        lastPeer: _lastMetPeer ?? _currentPeer ?? match.peer,
+        onExit: _exitCall,
+      );
+    }
+
+    // B. Standby Lounge / Lobby / Completed / All-Peers-Met
+    final peer = match.peer;
     final bool isDuplicatePeer = peer != null &&
         _seenPeerIds.contains(peer.id) &&
         (_currentPeer == null || _currentPeer!.id != peer.id);
-    final bool showLounge = state.match.isBreakRound ||
-        state.match.hasMetAllPeers ||
+    final bool showLounge = isCompleted ||
+        isLobby ||
+        match.isBreakRound ||
+        match.hasMetAllPeers ||
         peer == null ||
         isDuplicatePeer;
 
     if (showLounge) {
-      final loungeMatch = (state.match.hasMetAllPeers || isDuplicatePeer)
+      final loungeMatch = (match.hasMetAllPeers || isDuplicatePeer)
           ? SpeedNetworkingMatchEntity(
-              eventId: state.match.eventId,
-              eventTitle: state.match.eventTitle,
-              roundDurationSeconds: state.match.roundDurationSeconds,
-              currentRound: state.match.currentRound,
-              totalRounds: state.match.totalRounds,
-              channelId: state.match.channelId,
-              token: state.match.token,
-              agoraAppId: state.match.agoraAppId,
+              eventId: match.eventId,
+              eventTitle: match.eventTitle,
+              roundDurationSeconds: match.roundDurationSeconds,
+              currentRound: match.currentRound,
+              totalRounds: match.totalRounds,
+              channelId: match.channelId,
+              token: match.token,
+              agoraAppId: match.agoraAppId,
               isBreakRound: true,
               hasMetAllPeers: true,
-              message: state.match.message,
+              message: match.message,
               peer: null,
+              eventStatus: match.eventStatus,
+              roundPhase: match.roundPhase,
+              activeAttendeesCount: match.activeAttendeesCount,
+              breakDurationSeconds: match.breakDurationSeconds,
             )
-          : state.match;
+          : match;
       return SpeedNetworkingLoungeView(
         match: loungeMatch,
         isChecking: state.isSwitchingPeer,
-        onCheckNow: _requestNextPeer,
+        onCheckNow: _dispatchHeartbeat,
         onExit: _exitCall,
       );
     }
@@ -283,7 +323,7 @@ class _SpeedNetworkingCallBodyState extends State<SpeedNetworkingCallBody> {
       onToggleVideo: _toggleVideo,
       onSelectAudioRoute: _selectAudioRoute,
       onFlipCamera: () => _agoraService.switchCamera(),
-      onNextPeer: _requestNextPeer,
+      onNextPeer: _manualNextPeer,
       onEndCall: _exitCall,
     );
   }
