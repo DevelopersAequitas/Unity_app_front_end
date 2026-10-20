@@ -46,7 +46,5 @@ void main() async {
     }
   } catch (_) {}
 
-  runApp(
-    MyApp(dependencies: dependencies, config: AppConfig.current),
-  );
+  runApp(MyApp(dependencies: dependencies, config: AppConfig.current));
 }

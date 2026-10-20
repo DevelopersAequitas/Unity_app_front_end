@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/core/services/agora_rtc_service.dart';
 import 'package:unity_app/core/theme/app_color.dart';
-import 'package:unity_app/core/widgets/app_gradient_background.dart';
-import 'package:unity_app/features/events/data/datasources/speed_networking_remote_datasource.dart';
 import 'package:unity_app/features/events/domain/entities/speed_networking_match_entity.dart';
 import 'package:unity_app/features/events/presentation/bloc/speed_networking_bloc.dart';
 import 'package:unity_app/features/events/presentation/bloc/speed_networking_event.dart';
@@ -260,6 +258,7 @@ class _SpeedNetworkingCallBodyState extends State<SpeedNetworkingCallBody> {
       return SpeedNetworkingBreakView(
         match: match,
         lastPeer: _lastMetPeer ?? _currentPeer ?? match.peer,
+        onBreakFinished: _manualNextPeer,
         onExit: _exitCall,
       );
     }
@@ -300,7 +299,12 @@ class _SpeedNetworkingCallBodyState extends State<SpeedNetworkingCallBody> {
       return SpeedNetworkingLoungeView(
         match: loungeMatch,
         isChecking: state.isSwitchingPeer,
-        onCheckNow: _dispatchHeartbeat,
+        onCheckNow: () {
+          _dispatchHeartbeat();
+          context.read<SpeedNetworkingBloc>().add(
+            GetNextPeerSpeedNetworkingEvent(eventId: widget.eventId),
+          );
+        },
         onExit: _exitCall,
       );
     }
@@ -333,7 +337,10 @@ class _SpeedNetworkingCallBodyState extends State<SpeedNetworkingCallBody> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) { if (!didPop) _exitCall(); },
-      child: AppGradientBackground(
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: AppColor.darkBgGradient,
+        ),
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: SafeArea(
@@ -341,7 +348,57 @@ class _SpeedNetworkingCallBodyState extends State<SpeedNetworkingCallBody> {
               listener: (context, state) { if (state is SpeedNetworkingSuccess) _handleSuccessState(state); },
               builder: (context, state) {
                 if (state is SpeedNetworkingLoading) return Center(child: Text(state.message, style: const TextStyle(color: Colors.white, fontSize: 14)));
-                if (state is SpeedNetworkingError) return Center(child: Text(state.message, style: const TextStyle(color: AppColor.error, fontSize: 14)));
+                if (state is SpeedNetworkingError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 64,
+                            height: 64,
+                            decoration: BoxDecoration(
+                              color: AppColor.error.withValues(alpha: 0.15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.error_outline_rounded, color: AppColor.error, size: 32),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            state.message,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4),
+                          ),
+                          const SizedBox(height: 24),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 44,
+                            child: ElevatedButton.icon(
+                              onPressed: () {
+                                context.read<SpeedNetworkingBloc>().add(
+                                  JoinSpeedNetworkingEvent(eventId: widget.eventId),
+                                );
+                              },
+                              icon: const Icon(Icons.refresh, size: 18),
+                              label: const Text('Retry Connection'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColor.primaryBlue,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextButton(
+                            onPressed: _exitCall,
+                            child: const Text('Exit Session', style: TextStyle(color: Colors.white70)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
                 if (state is SpeedNetworkingSuccess) return _buildViewport(state);
                 return const SizedBox.shrink();
               },

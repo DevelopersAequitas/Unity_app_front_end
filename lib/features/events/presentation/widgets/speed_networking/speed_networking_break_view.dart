@@ -13,12 +13,14 @@ class SpeedNetworkingBreakView extends StatefulWidget {
   final SpeedNetworkingMatchEntity match;
   final SpeedNetworkingPeerEntity? lastPeer;
   final VoidCallback onExit;
+  final VoidCallback? onBreakFinished;
 
   const SpeedNetworkingBreakView({
     super.key,
     required this.match,
     this.lastPeer,
     required this.onExit,
+    this.onBreakFinished,
   });
 
   @override
@@ -44,6 +46,7 @@ class _SpeedNetworkingBreakViewState extends State<SpeedNetworkingBreakView> {
         setState(() => _secondsLeft--);
       } else {
         timer.cancel();
+        widget.onBreakFinished?.call();
       }
     });
   }

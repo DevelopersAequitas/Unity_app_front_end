@@ -52,14 +52,36 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
   ) async {
     emit(const SpeedNetworkingLoading(message: 'Joining speed networking...'));
     try {
-      final match = await joinUseCase(eventId: event.eventId);
-      if (match != null) {
-        emit(SpeedNetworkingSuccess(match: match));
-      } else {
-        emit(const SpeedNetworkingError(
-          'Unable to join event: No active session or round available for this event.',
-        ));
+      SpeedNetworkingMatchEntity? match;
+      try {
+        match = await joinUseCase(eventId: event.eventId);
+      } catch (_) {}
+
+      // Fallback: If join failed (e.g. backend 500 when event is already live) or returned no peer, check next-match
+      if (match == null || match.peer == null) {
+        try {
+          final nextMatch = await getNextMatchUseCase(eventId: event.eventId);
+          if (nextMatch != null) {
+            match = nextMatch;
+          }
+        } catch (_) {}
       }
+
+      // If backend returned an error or no active match yet, gracefully place user in standby lounge
+      match ??= SpeedNetworkingMatchEntity(
+        eventId: event.eventId,
+        eventTitle: 'Speed Networking',
+        roundDurationSeconds: 300,
+        currentRound: 1,
+        totalRounds: 5,
+        channelId: '',
+        token: '',
+        isBreakRound: true,
+        roundPhase: 'lobby',
+        message: 'Connecting to event lobby...',
+      );
+
+      emit(SpeedNetworkingSuccess(match: match));
     } catch (e) {
       emit(SpeedNetworkingError('Failed to join event: $e'));
     }
@@ -69,14 +91,48 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     PollSpeedNetworkingMatchEvent event,
     Emitter<SpeedNetworkingState> emit,
   ) async {
-    await _handleHeartbeatSync(event.eventId, emit);
+    await _pollMatchAndSync(event.eventId, emit);
   }
 
   Future<void> _onHeartbeat(
     HeartbeatSpeedNetworkingEvent event,
     Emitter<SpeedNetworkingState> emit,
   ) async {
-    await _handleHeartbeatSync(event.eventId, emit);
+    final current = state;
+    final bool needsMatchPoll = current is! SpeedNetworkingSuccess ||
+        current.match.peer == null ||
+        current.match.channelId.isEmpty ||
+        current.match.roundPhase == 'lobby' ||
+        current.match.roundPhase == 'break';
+
+    if (needsMatchPoll) {
+      await _pollMatchAndSync(event.eventId, emit);
+    } else {
+      await _handleHeartbeatSync(event.eventId, emit);
+    }
+  }
+
+  Future<void> _pollMatchAndSync(
+    String eventId,
+    Emitter<SpeedNetworkingState> emit,
+  ) async {
+    await _handleHeartbeatSync(eventId, emit);
+
+    try {
+      // 1. Try getNextMatch first to retrieve assigned table/peer when live
+      final nextMatch = await getNextMatchUseCase(eventId: eventId);
+      if (nextMatch != null && nextMatch.peer != null && nextMatch.channelId.isNotEmpty) {
+        emit(SpeedNetworkingSuccess(match: nextMatch));
+        return;
+      }
+
+      // 2. Fall back to joinUseCase if getNextMatch returned nothing
+      final match = await joinUseCase(eventId: eventId);
+      if (match != null && match.peer != null && match.channelId.isNotEmpty) {
+        emit(SpeedNetworkingSuccess(match: match));
+        return;
+      }
+    } catch (_) {}
   }
 
   Future<void> _handleHeartbeatSync(
@@ -89,6 +145,13 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
         final current = state;
         if (current is SpeedNetworkingSuccess) {
           final old = current.match;
+          if (old.channelId.isNotEmpty &&
+              syncMatch.channelId.isEmpty &&
+              syncMatch.roundPhase != 'break' &&
+              syncMatch.roundPhase != 'completed' &&
+              !syncMatch.hasMetAllPeers) {
+            return;
+          }
           if (old.channelId != syncMatch.channelId ||
               old.roundPhase != syncMatch.roundPhase ||
               old.currentRound != syncMatch.currentRound ||

@@ -119,7 +119,14 @@ class SpeedNetworkingRemoteDataSourceImpl implements SpeedNetworkingRemoteDataSo
           final payload = data['data'] is Map<String, dynamic>
               ? data['data'] as Map<String, dynamic>
               : data;
-          return SpeedNetworkingMatchModel.fromJson(payload);
+          final hasMatchData = payload.containsKey('match') ||
+              payload.containsKey('channel_id') ||
+              payload.containsKey('round_phase') ||
+              payload.containsKey('peer') ||
+              (payload.containsKey('event') && payload['event'] is Map);
+          if (hasMatchData) {
+            return SpeedNetworkingMatchModel.fromJson(payload);
+          }
         }
       }
       return null;

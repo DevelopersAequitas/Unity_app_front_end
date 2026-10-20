@@ -25,12 +25,15 @@ class SpeedNetworkingPeerInfo {
 
   factory SpeedNetworkingPeerInfo.fromJson(Map<String, dynamic> json) {
     return SpeedNetworkingPeerInfo(
-      id: json['id']?.toString() ?? '',
-      name: json['name']?.toString() ?? 'Peer Member',
-      designation: json['designation']?.toString(),
-      company: json['company']?.toString(),
-      avatarUrl: json['avatar_url']?.toString() ?? json['profile_pic']?.toString(),
-      city: json['city']?.toString(),
+      id: json['id']?.toString() ?? json['user_id']?.toString() ?? '',
+      name: json['name']?.toString() ?? json['full_name']?.toString() ?? 'Peer Member',
+      designation: json['designation']?.toString() ?? json['title']?.toString(),
+      company: json['company']?.toString() ?? json['company_name']?.toString(),
+      avatarUrl: json['avatar_url']?.toString() ??
+          json['profile_pic']?.toString() ??
+          json['avatar']?.toString() ??
+          json['photo']?.toString(),
+      city: json['city']?.toString() ?? json['location']?.toString(),
       bio: json['bio']?.toString() ?? json['about']?.toString(),
       industry: json['industry']?.toString() ?? json['category']?.toString(),
       skills: (json['skills'] is List)
@@ -85,7 +88,18 @@ class SpeedNetworkingMatchModel {
     final matchMap = json['match'] is Map ? json['match'] as Map<String, dynamic> : json;
     final rawPhase = (json['round_phase'] ?? matchMap['round_phase'])?.toString();
     final isBreak = (matchMap['is_break_round'] ?? json['is_break_round']) as bool? ?? false;
-    final chId = (matchMap['channel_id'] ?? json['channel_id'])?.toString() ?? '';
+    final chId = (matchMap['channel_id'] ??
+            json['channel_id'] ??
+            matchMap['channel_name'] ??
+            json['channel_name'] ??
+            matchMap['agora_channel'] ??
+            json['agora_channel'] ??
+            matchMap['room_name'] ??
+            json['room_name'] ??
+            matchMap['room_id'] ??
+            json['room_id'])
+            ?.toString() ??
+        '';
 
     String computedPhase = 'round';
     if (rawPhase != null && rawPhase.isNotEmpty) {
@@ -96,6 +110,15 @@ class SpeedNetworkingMatchModel {
       computedPhase = 'lobby';
     }
 
+    final rawPeer = matchMap['peer'] ??
+        json['peer'] ??
+        matchMap['partner'] ??
+        json['partner'] ??
+        matchMap['matched_user'] ??
+        json['matched_user'] ??
+        matchMap['participant'] ??
+        json['participant'];
+
     return SpeedNetworkingMatchModel(
       eventId: (matchMap['event_id'] ?? eventMap['id'] ?? json['event_id'])?.toString() ?? '',
       eventTitle: (eventMap['title'] ?? eventMap['name'] ?? json['title'])?.toString() ?? 'Speed Networking',
@@ -103,7 +126,14 @@ class SpeedNetworkingMatchModel {
       currentRound: (matchMap['current_round'] ?? json['current_round'] ?? json['round']) as int? ?? 1,
       totalRounds: (matchMap['total_rounds'] ?? eventMap['total_rounds'] ?? json['total_rounds']) as int? ?? 5,
       channelId: chId,
-      token: (matchMap['agora_token'] ?? json['agora_token'] ?? json['token'])?.toString() ?? '',
+      token: (matchMap['agora_token'] ??
+              json['agora_token'] ??
+              matchMap['token'] ??
+              json['token'] ??
+              matchMap['rtc_token'] ??
+              json['rtc_token'])
+              ?.toString() ??
+          '',
       agoraAppId: (json['agora_app_id'] ?? matchMap['agora_app_id'])?.toString(),
       isBreakRound: isBreak,
       hasMetAllPeers: (matchMap['has_met_all_peers'] ?? matchMap['all_peers_met'] ?? json['has_met_all_peers']) as bool? ?? false,
@@ -113,9 +143,7 @@ class SpeedNetworkingMatchModel {
       roundPhase: computedPhase,
       activeAttendeesCount: (json['active_attendees_count'] ?? matchMap['active_attendees_count']) as int? ?? 0,
       breakDurationSeconds: (json['break_duration_seconds'] ?? matchMap['break_duration_seconds']) as int? ?? 15,
-      peer: matchMap['peer'] is Map
-          ? SpeedNetworkingPeerInfo.fromJson(matchMap['peer'] as Map<String, dynamic>)
-          : (json['peer'] is Map ? SpeedNetworkingPeerInfo.fromJson(json['peer'] as Map<String, dynamic>) : null),
+      peer: rawPeer is Map<String, dynamic> ? SpeedNetworkingPeerInfo.fromJson(rawPeer) : null,
     );
   }
 }
