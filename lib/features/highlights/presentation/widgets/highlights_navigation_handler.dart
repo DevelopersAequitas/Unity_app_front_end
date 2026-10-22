@@ -45,9 +45,6 @@ class HighlightsNavigationHandler {
     final id = item.id.toLowerCase().trim();
 
     switch (id) {
-      case 'speed_networking':
-        AppRouter.toSpeedNetworkingLobby(context);
-        break;
       case 'peers_store':
       case 'store':
       case 'redeem_store':
@@ -402,6 +399,22 @@ class HighlightsNavigationHandler {
             builder: (_) => const WelcomeCreativeTemplateScreen(),
           ),
         );
+        break;
+      case 'speed_networking':
+        Navigator.pushNamed(context, AppRoutes.speedNetworkingLobby);
+        break;
+      case 'highest_givers':
+        Navigator.pushNamed(
+          context,
+          AppRoutes.referrals,
+          arguments: 'leaderboard',
+        );
+        break;
+      case 'top_contributors':
+        Navigator.pushNamed(context, AppRoutes.leaderboard);
+        break;
+      case 'peers_qr':
+        Navigator.pushNamed(context, AppRoutes.qrCode);
         break;
       default:
         AppSnackBar.showInfo(context, '${item.title} section');

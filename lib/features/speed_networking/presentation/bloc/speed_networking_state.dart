@@ -1,0 +1,119 @@
+import 'package:equatable/equatable.dart';
+import '../../domain/entities/speed_networking_match_entity.dart';
+
+abstract class SpeedNetworkingState extends Equatable {
+  const SpeedNetworkingState();
+
+  @override
+  List<Object?> get props => [];
+}
+
+class SpeedNetworkingInitial extends SpeedNetworkingState {
+  const SpeedNetworkingInitial();
+}
+
+class SpeedNetworkingLoading extends SpeedNetworkingState {
+  final String message;
+
+  const SpeedNetworkingLoading({this.message = 'Connecting...'});
+
+  @override
+  List<Object?> get props => [message];
+}
+
+class SpeedNetworkingWaitingRoom extends SpeedNetworkingState {
+  final String eventId;
+  final String title;
+  final int activeAttendeesCount;
+  final String message;
+
+  const SpeedNetworkingWaitingRoom({
+    required this.eventId,
+    required this.title,
+    required this.activeAttendeesCount,
+    required this.message,
+  });
+
+  @override
+  List<Object?> get props => [eventId, title, activeAttendeesCount, message];
+}
+
+class SpeedNetworkingInCall extends SpeedNetworkingState {
+  final String eventId;
+  final SpeedNetworkingMatchEntity match;
+  final int secondsRemaining;
+  final bool isMicMuted;
+  final bool isVideoDisabled;
+  final bool isFrontCamera;
+  final int? remoteUid;
+
+  const SpeedNetworkingInCall({
+    required this.eventId,
+    required this.match,
+    required this.secondsRemaining,
+    this.isMicMuted = false,
+    this.isVideoDisabled = false,
+    this.isFrontCamera = true,
+    this.remoteUid,
+  });
+
+  SpeedNetworkingInCall copyWith({
+    String? eventId,
+    SpeedNetworkingMatchEntity? match,
+    int? secondsRemaining,
+    bool? isMicMuted,
+    bool? isVideoDisabled,
+    bool? isFrontCamera,
+    int? remoteUid,
+    bool clearRemoteUid = false,
+  }) {
+    return SpeedNetworkingInCall(
+      eventId: eventId ?? this.eventId,
+      match: match ?? this.match,
+      secondsRemaining: secondsRemaining ?? this.secondsRemaining,
+      isMicMuted: isMicMuted ?? this.isMicMuted,
+      isVideoDisabled: isVideoDisabled ?? this.isVideoDisabled,
+      isFrontCamera: isFrontCamera ?? this.isFrontCamera,
+      remoteUid: clearRemoteUid ? null : (remoteUid ?? this.remoteUid),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        eventId,
+        match,
+        secondsRemaining,
+        isMicMuted,
+        isVideoDisabled,
+        isFrontCamera,
+        remoteUid,
+      ];
+}
+
+class SpeedNetworkingCompleted extends SpeedNetworkingState {
+  final String eventId;
+  final String message;
+  final int roundsCompleted;
+
+  const SpeedNetworkingCompleted({
+    required this.eventId,
+    required this.message,
+    required this.roundsCompleted,
+  });
+
+  @override
+  List<Object?> get props => [eventId, message, roundsCompleted];
+}
+
+class SpeedNetworkingError extends SpeedNetworkingState {
+  final String message;
+  final String eventId;
+
+  const SpeedNetworkingError({
+    required this.message,
+    required this.eventId,
+  });
+
+  @override
+  List<Object?> get props => [message, eventId];
+}

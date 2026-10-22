@@ -7,13 +7,21 @@ class AppColor {
   static const Color white = Color(0xFFFFFFFF);
   static const Color transparent = Color(0x00000000);
 
-  // Brand Colors
-  static const Color primaryBlue = Color(0xFF1D4ED8);
-  static const Color primaryPink = Color(0xFFE11D48);
+  // Brand Colors (Peers signature Blue & Red)
+  static const Color primaryBlue = Color(0xFF1D4ED8); // Royal Blue
+  static const Color primaryPink = Color(0xFFE11D48); // Crimson Red
+  static const Color secondaryBlue = Color(0xFF2563EB); // Vibrant Accent Blue
 
-  // Gradient
+  // Gradient (Signature Blue & Red)
   static const LinearGradient brandGradient = LinearGradient(
     colors: [Color(0xFF1D4ED8), Color(0xFFE11D48)],
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+  );
+
+  // Subtle / light variant for surfaces and cards
+  static const LinearGradient brandGradientLight = LinearGradient(
+    colors: [Color(0x181D4ED8), Color(0x18E11D48)],
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
   );
@@ -72,4 +80,3 @@ class AppColor {
   static const Color background = lightScaffoldBg;
   static const Color backgroundSubtle = lightSurfaceSubtle;
 }
-

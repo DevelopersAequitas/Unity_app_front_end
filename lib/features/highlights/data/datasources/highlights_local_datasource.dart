@@ -11,18 +11,12 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
     return const [
       // Category 1: Highlights
       HighlightSectionModel(
-        id: 'speed_networking',
-        title: 'Speed Networking',
-        category: 'Highlights',
-        icon: Icons.video_call_outlined,
-        accentColor: Color(0xFFE11D48),
-      ),
-      HighlightSectionModel(
         id: 'peers_store',
         title: 'Peers Store',
         category: 'Highlights',
-        icon: Icons.storefront_outlined,
+        icon: Icons.storefront_rounded,
         accentColor: Color(0xFF2563EB),
+        assetImage: 'assets/images/peers_store_3d.png',
       ),
       HighlightSectionModel(
         id: 'top_community_builders',
@@ -30,6 +24,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.emoji_events_rounded,
         accentColor: Color(0xFFF59E0B),
+        assetImage: 'assets/images/community_builders_3d.png',
       ),
       HighlightSectionModel(
         id: 'events',
@@ -37,6 +32,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.event_available_rounded,
         accentColor: Color(0xFFE11D48),
+        assetImage: 'assets/images/events_3d.png',
       ),
       HighlightSectionModel(
         id: 'invite_friends',
@@ -44,6 +40,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.group_add_rounded,
         accentColor: Color(0xFF2563EB),
+        assetImage: 'assets/images/invite_friends_3d.png',
       ),
       HighlightSectionModel(
         id: 'gratitude_script',
@@ -51,6 +48,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.favorite_rounded,
         accentColor: Color(0xFFF43F5E),
+        assetImage: 'assets/images/gratitude_script_3d.png',
       ),
       HighlightSectionModel(
         id: 'last_month_activity',
@@ -58,6 +56,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.insert_chart_rounded,
         accentColor: Color(0xFF10B981),
+        assetImage: 'assets/images/last_month_activity_3d.png',
       ),
       HighlightSectionModel(
         id: 'circle_chat',
@@ -65,6 +64,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.chat_bubble_rounded,
         accentColor: Color(0xFF8B5CF6),
+        assetImage: 'assets/images/circle_chat_3d.png',
       ),
       HighlightSectionModel(
         id: 'bookmarked_peers',
@@ -72,6 +72,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.bookmark_rounded,
         accentColor: Color(0xFF8B5CF6),
+        assetImage: 'assets/images/bookmarks_3d.png',
       ),
       HighlightSectionModel(
         id: 'intro_videos',
@@ -79,6 +80,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.play_circle_fill_rounded,
         accentColor: Color(0xFFEC4899),
+        assetImage: 'assets/images/intro_videos_3d.png',
       ),
       HighlightSectionModel(
         id: 'leadership_role',
@@ -86,6 +88,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.co_present_rounded,
         accentColor: Color(0xFF9333EA),
+        assetImage: 'assets/images/leadership_role_3d.png',
       ),
       HighlightSectionModel(
         id: 'recommend_peer',
@@ -93,6 +96,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.person_add_alt_1_rounded,
         accentColor: Color(0xFFEC4899),
+        assetImage: 'assets/images/recommend_peer_3d.png',
       ),
       HighlightSectionModel(
         id: 'become_mentor',
@@ -100,6 +104,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.workspace_premium_rounded,
         accentColor: Color(0xFF059669),
+        assetImage: 'assets/images/become_mentor_3d.png',
       ),
       HighlightSectionModel(
         id: 'become_speaker',
@@ -107,6 +112,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.mic_rounded,
         accentColor: Color(0xFFEA580C),
+        assetImage: 'assets/images/become_speaker_3d.png',
       ),
       HighlightSectionModel(
         id: 'partner_with_us',
@@ -114,6 +120,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.handshake_rounded,
         accentColor: Color(0xFF2563EB),
+        assetImage: 'assets/images/partner_with_us_3d.png',
       ),
       HighlightSectionModel(
         id: 'vyapaar_jagat_story',
@@ -121,6 +128,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.auto_stories_rounded,
         accentColor: Color(0xFF0284C7),
+        assetImage: 'assets/images/vyapaar_story_3d.png',
       ),
       HighlightSectionModel(
         id: 'leadership_certificate',
@@ -128,6 +136,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.verified_rounded,
         accentColor: Color(0xFF7C3AED),
+        assetImage: 'assets/images/leadership_cert_3d.png',
       ),
       HighlightSectionModel(
         id: 'entrepreneur_certificate',
@@ -135,6 +144,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.military_tech_rounded,
         accentColor: Color(0xFFD97706),
+        assetImage: 'assets/images/entrepreneur_cert_3d.png',
       ),
 
       // Category 2: Leaderboards
@@ -144,6 +154,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Leaderboards',
         icon: Icons.business_center_rounded,
         accentColor: Color(0xFF059669),
+        assetImage: 'assets/images/business_deal_3d.png',
       ),
       HighlightSectionModel(
         id: 'p2p_meetings_leaderboard',
@@ -151,6 +162,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Leaderboards',
         icon: Icons.groups_rounded,
         accentColor: Color(0xFF7C3AED),
+        assetImage: 'assets/images/p2p_meeting_3d.png',
       ),
       HighlightSectionModel(
         id: 'testimonials_leaderboard',
@@ -158,6 +170,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Leaderboards',
         icon: Icons.thumb_up_rounded,
         accentColor: Color(0xFFD97706),
+        assetImage: 'assets/images/testimonial_3d.png',
       ),
       HighlightSectionModel(
         id: 'referrals_leaderboard',
@@ -165,6 +178,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Leaderboards',
         icon: Icons.person_pin_circle_rounded,
         accentColor: Color(0xFF2563EB),
+        assetImage: 'assets/images/referral_3d.png',
       ),
       HighlightSectionModel(
         id: 'impact_leaderboard',
@@ -172,6 +186,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Leaderboards',
         icon: Icons.volunteer_activism_rounded,
         accentColor: Color(0xFFF43F5E),
+        assetImage: 'assets/images/life_impact_3d.png',
       ),
       HighlightSectionModel(
         id: 'coins_leaderboard',
@@ -179,6 +194,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Leaderboards',
         icon: Icons.monetization_on_rounded,
         accentColor: Color(0xFFF59E0B),
+        assetImage: 'assets/images/coins_stack_3d.png',
       ),
 
       // Category: Asks & Needs (3 Flows)
@@ -188,6 +204,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Asks & Needs',
         icon: Icons.handshake_rounded,
         accentColor: Color(0xFF8B5CF6),
+        assetImage: 'assets/images/partner_with_us_3d.png',
       ),
       HighlightSectionModel(
         id: 'asks_referral',
@@ -195,6 +212,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Asks & Needs',
         icon: Icons.share_location_rounded,
         accentColor: Color(0xFF2563EB),
+        assetImage: 'assets/images/referral_3d.png',
       ),
       HighlightSectionModel(
         id: 'asks_help',
@@ -202,6 +220,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Asks & Needs',
         icon: Icons.help_outline_rounded,
         accentColor: Color(0xFF10B981),
+        assetImage: 'assets/images/get_help_3d.png',
       ),
 
       // Category 3: Core Collaboration Actions
@@ -211,6 +230,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Core Collaboration Actions',
         icon: Icons.person_pin_circle_rounded,
         accentColor: Color(0xFF2563EB),
+        assetImage: 'assets/images/referral_3d.png',
       ),
       HighlightSectionModel(
         id: 'business_deal',
@@ -218,6 +238,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Core Collaboration Actions',
         icon: Icons.business_center_rounded,
         accentColor: Color(0xFF059669),
+        assetImage: 'assets/images/business_deal_3d.png',
       ),
       HighlightSectionModel(
         id: 'p2p_meeting',
@@ -225,6 +246,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Core Collaboration Actions',
         icon: Icons.groups_rounded,
         accentColor: Color(0xFF7C3AED),
+        assetImage: 'assets/images/p2p_meeting_3d.png',
       ),
       HighlightSectionModel(
         id: 'testimonial',
@@ -232,6 +254,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Core Collaboration Actions',
         icon: Icons.thumb_up_rounded,
         accentColor: Color(0xFFD97706),
+        assetImage: 'assets/images/testimonial_3d.png',
       ),
       HighlightSectionModel(
         id: 'register_visitor',
@@ -239,6 +262,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Core Collaboration Actions',
         icon: Icons.person_add_rounded,
         accentColor: Color(0xFF10B981),
+        assetImage: 'assets/images/register_visitor_3d.png',
       ),
       HighlightSectionModel(
         id: 'add_impact',
@@ -246,6 +270,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Core Collaboration Actions',
         icon: Icons.volunteer_activism_rounded,
         accentColor: Color(0xFFF43F5E),
+        assetImage: 'assets/images/life_impact_3d.png',
       ),
       HighlightSectionModel(
         id: 'claim_coins',
@@ -253,6 +278,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Core Collaboration Actions',
         icon: Icons.monetization_on_rounded,
         accentColor: Color(0xFFF59E0B),
+        assetImage: 'assets/images/coins_stack_3d.png',
       ),
 
       // Category 3: Impact Dashboard
@@ -262,6 +288,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Impact Dashboard',
         icon: Icons.speed_rounded,
         accentColor: Color(0xFF0284C7),
+        assetImage: 'assets/images/impact_score_3d.png',
       ),
       HighlightSectionModel(
         id: 'badges',
@@ -269,6 +296,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Impact Dashboard',
         icon: Icons.stars_rounded,
         accentColor: Color(0xFFF59E0B),
+        assetImage: 'assets/images/badges_3d.png',
       ),
       HighlightSectionModel(
         id: 'coins_wallet',
@@ -276,6 +304,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Impact Dashboard',
         icon: Icons.account_balance_wallet_rounded,
         accentColor: Color(0xFF10B981),
+        assetImage: 'assets/images/coins_stack_3d.png',
       ),
 
       // Category 4: Menu / More Options
@@ -285,6 +314,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Menu / More Options',
         icon: Icons.campaign_rounded,
         accentColor: Color(0xFFE11D48),
+        assetImage: 'assets/images/circulars_3d.png',
       ),
       HighlightSectionModel(
         id: 'gallery',
@@ -292,6 +322,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Menu / More Options',
         icon: Icons.photo_library_rounded,
         accentColor: Color(0xFF3B82F6),
+        assetImage: 'assets/images/gallery_3d.png',
       ),
       HighlightSectionModel(
         id: 'videos',
@@ -299,6 +330,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Menu / More Options',
         icon: Icons.video_library_rounded,
         accentColor: Color(0xFFEA580C),
+        assetImage: 'assets/images/intro_videos_3d.png',
       ),
       HighlightSectionModel(
         id: 'tutorials',
@@ -306,6 +338,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Menu / More Options',
         icon: Icons.school_rounded,
         accentColor: Color(0xFF059669),
+        assetImage: 'assets/images/become_mentor_3d.png',
       ),
       HighlightSectionModel(
         id: 'meeting_schedule',
@@ -313,6 +346,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Menu / More Options',
         icon: Icons.calendar_month_rounded,
         accentColor: Color(0xFF7C3AED),
+        assetImage: 'assets/images/p2p_meeting_3d.png',
       ),
       HighlightSectionModel(
         id: 'welcome_creative',
@@ -320,6 +354,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Menu / More Options',
         icon: Icons.auto_fix_high_rounded,
         accentColor: Color(0xFFEC4899),
+        assetImage: 'assets/images/welcome_creative_3d.png',
       ),
     ];
   }

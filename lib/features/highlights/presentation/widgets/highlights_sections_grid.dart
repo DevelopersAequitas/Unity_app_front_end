@@ -22,7 +22,7 @@ class HighlightsSectionsGrid extends StatelessWidget {
     final screenWidth = MediaQuery.of(context).size.width;
     final isTablet = screenWidth >= 600;
     final crossAxisCount = isTablet ? 6 : 4;
-    final cardAspectRatio = isTablet ? 0.95 : 0.84;
+    final cardAspectRatio = isTablet ? 0.95 : 0.80;
 
     // Group sections by category preserving order
     final categories = <String, List<HighlightSection>>{};

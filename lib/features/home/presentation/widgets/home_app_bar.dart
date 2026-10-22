@@ -85,7 +85,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                 width: 34,
                 height: 34,
                 margin: const EdgeInsets.only(right: 12),
-                decoration: const BoxDecoration(
+                decoration:  BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: AppColor.brandGradient,
                 ),

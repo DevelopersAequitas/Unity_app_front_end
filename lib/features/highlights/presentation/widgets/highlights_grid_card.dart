@@ -31,27 +31,30 @@ class HighlightsGridCard extends StatelessWidget {
         splashColor: AppColor.primaryBlue.withValues(alpha: 0.12),
         highlightColor: AppColor.primaryBlue.withValues(alpha: 0.05),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               _buildIconBadge(isDark),
-              const SizedBox(height: 6),
-              Flexible(
-                child: Text(
-                  item.title,
-                  style: AppTypography.labelSmall.copyWith(
-                    color: isDark ? AppColor.darkTextPrimary : const Color(0xFF1E293B),
-                    fontWeight: FontWeight.w400,
-                    height: 1.15,
-                    fontSize: 11.5,
-                    letterSpacing: -0.1,
+              const SizedBox(height: 5),
+              SizedBox(
+                height: 28,
+                child: Center(
+                  child: Text(
+                    item.title,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: isDark ? AppColor.darkTextPrimary : const Color(0xFF1E293B),
+                      fontWeight: FontWeight.w500,
+                      height: 1.15,
+                      fontSize: 11,
+                      letterSpacing: -0.1,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -62,65 +65,69 @@ class HighlightsGridCard extends StatelessWidget {
   }
 
   Widget _buildIconBadge(bool isDark) {
+    final assetImage = item.assetImage;
     final isCoin = item.id.contains('coin') || item.title.toLowerCase().contains('coin');
+    final bool hasAsset = (assetImage != null && assetImage.isNotEmpty) || isCoin;
 
-    Widget iconContent;
-    if (isCoin) {
-      iconContent = Image.asset(
-        'assets/images/coin.png',
-        width: 22,
-        height: 22,
+    Widget iconWidget;
+    if (hasAsset) {
+      iconWidget = Image.asset(
+        assetImage ?? 'assets/images/coin.png',
+        width: isCoin ? 34 : 38,
+        height: isCoin ? 34 : 38,
         fit: BoxFit.contain,
         errorBuilder: (_, _, _) => ShaderMask(
           shaderCallback: (bounds) => AppColor.brandGradient.createShader(
             Rect.fromLTWH(0, 0, bounds.width, bounds.height),
           ),
-          child: const Icon(
-            Icons.monetization_on_rounded,
-            size: 22,
+          child: Icon(
+            item.icon,
+            size: 26,
             color: Colors.white,
           ),
         ),
       );
     } else {
-      iconContent = ShaderMask(
+      iconWidget = ShaderMask(
         shaderCallback: (bounds) => AppColor.brandGradient.createShader(
           Rect.fromLTWH(0, 0, bounds.width, bounds.height),
         ),
         child: Icon(
           item.icon,
-          size: 22,
+          size: 26,
           color: Colors.white,
         ),
       );
     }
 
+    // PhonePe style unified smooth tile container
+    final badgeContent = Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E2433) : const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : const Color(0xFFE2E8F0).withValues(alpha: 0.9),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.03),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Center(child: iconWidget),
+    );
+
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Container(
-          width: 48,
-          height: 48,
-          padding: const EdgeInsets.all(1.5),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(15),
-            gradient: AppColor.brandGradient,
-            boxShadow: [
-              BoxShadow(
-                color: AppColor.primaryBlue.withValues(alpha: 0.10),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: isDark ? AppColor.darkSurface : Colors.white,
-              borderRadius: BorderRadius.circular(13.5),
-            ),
-            child: Center(child: iconContent),
-          ),
-        ),
+        badgeContent,
         if (item.isLocked)
           Positioned(
             top: -2,

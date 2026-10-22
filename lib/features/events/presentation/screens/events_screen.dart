@@ -12,6 +12,7 @@ import '../bloc/events_state.dart';
 import '../widgets/event_card_item.dart';
 import '../widgets/event_search_filter_bar.dart';
 import '../widgets/featured_event_card.dart';
+import '../widgets/speed_networking_banner_card.dart';
 
 class EventsScreen extends StatefulWidget {
   const EventsScreen({super.key});
@@ -128,6 +129,12 @@ class _EventsScreenState extends State<EventsScreen> {
                     onFilterChanged: (f) => context.read<EventsBloc>().add(ChangeEventFilterTabEvent(f)),
                   ),
                   const SizedBox(height: 10),
+
+                  // Speed Networking Quick Entry Banner
+                  if (state.searchQuery.isEmpty) ...[
+                    const SpeedNetworkingBannerCard(),
+                    const SizedBox(height: 10),
+                  ],
 
                   // Featured Event Card (shown only on 'all' and when not searching)
                   if (featured != null && state.activeFilter == 'all' && state.searchQuery.isEmpty) ...[

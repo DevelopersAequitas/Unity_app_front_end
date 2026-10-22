@@ -384,8 +384,46 @@ import '../../features/store/domain/repositories/store_wishlist_repository.dart'
 import '../../features/store/data/datasources/store_wishlist_local_datasource.dart';
 import '../../features/store/data/datasources/store_wishlist_remote_datasource.dart';
 import '../../features/store/data/repositories_impl/store_wishlist_repository_impl.dart';
+import '../services/agora_rtc_service.dart';
+import '../../features/speed_networking/data/datasources/speed_networking_remote_datasource.dart';
+import '../../features/speed_networking/data/repositories_impl/speed_networking_repository_impl.dart';
+import '../../features/speed_networking/domain/repositories/speed_networking_repository.dart';
+import '../../features/speed_networking/domain/usecases/get_active_speed_networking_event_usecase.dart';
+import '../../features/speed_networking/domain/usecases/join_speed_networking_usecase.dart';
+import '../../features/speed_networking/domain/usecases/send_speed_networking_heartbeat_usecase.dart';
+import '../../features/speed_networking/domain/usecases/get_next_speed_networking_match_usecase.dart';
+import '../../features/speed_networking/domain/usecases/leave_speed_networking_usecase.dart';
+import '../../features/speed_networking/presentation/bloc/speed_networking_bloc.dart';
+import '../../features/speed_networking/presentation/bloc/speed_networking_call_coordinator.dart';
+import '../../features/speed_networking/presentation/bloc/speed_networking_lobby_bloc.dart';
 
 class AppDependencies {
+  static AppDependencies? _instance;
+  static AppDependencies get instance => _instance!;
+
+  static SpeedNetworkingLobbyBloc get speedNetworkingLobbyBloc =>
+      SpeedNetworkingLobbyBloc(
+        getActiveEventUseCase: instance.getActiveSpeedNetworkingEventUseCase,
+      );
+
+  static SpeedNetworkingBloc get speedNetworkingBloc =>
+      SpeedNetworkingBloc(
+        joinUseCase: instance.joinSpeedNetworkingUseCase,
+        heartbeatUseCase: instance.sendSpeedNetworkingHeartbeatUseCase,
+        nextMatchUseCase: instance.getNextSpeedNetworkingMatchUseCase,
+        leaveUseCase: instance.leaveSpeedNetworkingUseCase,
+        coordinator: SpeedNetworkingCallCoordinator(instance.agoraRtcService),
+      );
+
+  // Speed Networking
+  final SpeedNetworkingRemoteDataSource speedNetworkingRemoteDataSource;
+  final SpeedNetworkingRepository speedNetworkingRepository;
+  final GetActiveSpeedNetworkingEventUseCase getActiveSpeedNetworkingEventUseCase;
+  final JoinSpeedNetworkingUseCase joinSpeedNetworkingUseCase;
+  final SendSpeedNetworkingHeartbeatUseCase sendSpeedNetworkingHeartbeatUseCase;
+  final GetNextSpeedNetworkingMatchUseCase getNextSpeedNetworkingMatchUseCase;
+  final LeaveSpeedNetworkingUseCase leaveSpeedNetworkingUseCase;
+  final AgoraRtcService agoraRtcService;
   // Core
   final HiveCacheStore cacheStore;
   final DioClient dioClient;
@@ -992,6 +1030,14 @@ class AppDependencies {
     required this.getStoreMembershipQuoteUseCase,
     required this.renewStoreMembershipUseCase,
     required this.storeWishlistRepository,
+    required this.speedNetworkingRemoteDataSource,
+    required this.speedNetworkingRepository,
+    required this.getActiveSpeedNetworkingEventUseCase,
+    required this.joinSpeedNetworkingUseCase,
+    required this.sendSpeedNetworkingHeartbeatUseCase,
+    required this.getNextSpeedNetworkingMatchUseCase,
+    required this.leaveSpeedNetworkingUseCase,
+    required this.agoraRtcService,
   });
 
   static Future<AppDependencies> initialize() async {
@@ -1730,7 +1776,23 @@ class AppDependencies {
       localDataSource: storeWishlistLocalDataSource,
     );
 
-    return AppDependencies(
+    final speedNetworkingRemoteDataSource =
+        SpeedNetworkingRemoteDataSourceImpl(dioClient);
+    final speedNetworkingRepository =
+        SpeedNetworkingRepositoryImpl(speedNetworkingRemoteDataSource);
+    final getActiveSpeedNetworkingEventUseCase =
+        GetActiveSpeedNetworkingEventUseCase(speedNetworkingRepository);
+    final joinSpeedNetworkingUseCase =
+        JoinSpeedNetworkingUseCase(speedNetworkingRepository);
+    final sendSpeedNetworkingHeartbeatUseCase =
+        SendSpeedNetworkingHeartbeatUseCase(speedNetworkingRepository);
+    final getNextSpeedNetworkingMatchUseCase =
+        GetNextSpeedNetworkingMatchUseCase(speedNetworkingRepository);
+    final leaveSpeedNetworkingUseCase =
+        LeaveSpeedNetworkingUseCase(speedNetworkingRepository);
+    final agoraRtcService = AgoraRtcService();
+
+    final deps = AppDependencies(
       menuRepository: menuRepository,
       getMenuSummaryUseCase: getMenuSummaryUseCase,
       getNotificationPreferencesUseCase: getNotificationPreferencesUseCase,
@@ -2015,6 +2077,19 @@ class AppDependencies {
       getStoreMembershipQuoteUseCase: getStoreMembershipQuoteUseCase,
       renewStoreMembershipUseCase: renewStoreMembershipUseCase,
       storeWishlistRepository: storeWishlistRepository,
+      speedNetworkingRemoteDataSource: speedNetworkingRemoteDataSource,
+      speedNetworkingRepository: speedNetworkingRepository,
+      getActiveSpeedNetworkingEventUseCase:
+          getActiveSpeedNetworkingEventUseCase,
+      joinSpeedNetworkingUseCase: joinSpeedNetworkingUseCase,
+      sendSpeedNetworkingHeartbeatUseCase:
+          sendSpeedNetworkingHeartbeatUseCase,
+      getNextSpeedNetworkingMatchUseCase:
+          getNextSpeedNetworkingMatchUseCase,
+      leaveSpeedNetworkingUseCase: leaveSpeedNetworkingUseCase,
+      agoraRtcService: agoraRtcService,
     );
+    _instance = deps;
+    return deps;
   }
 }

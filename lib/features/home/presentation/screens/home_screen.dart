@@ -39,6 +39,7 @@ import '../widgets/home_brand_partners_section.dart';
 import '../widgets/home_directory_cards_section.dart';
 import '../widgets/home_metric_cards.dart';
 import '../widgets/home_quick_actions.dart';
+import '../widgets/home_create_speed_dial.dart';
 import '../widgets/home_skeleton_loader.dart';
 import '../widgets/home_timeline_header.dart';
 import '../widgets/timeline_card.dart';
@@ -908,7 +909,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget? _buildFloatingActionButtons(BuildContext context) {
     if (_currentNavIndex != 0) return null;
 
-    final createPostBtn = _buildCreatePostFloatingButton(context);
+    const createPostBtn = HomeCreateSpeedDialButton();
 
     if (!_showReferralBadge) {
       return createPostBtn;
@@ -939,40 +940,6 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 12),
         createPostBtn,
       ],
-    );
-  }
-
-  Widget _buildCreatePostFloatingButton(BuildContext context) {
-    return Container(
-      width: 52,
-      height: 52,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: AppColor.brandGradient,
-        boxShadow: [
-          BoxShadow(
-            color: AppColor.primaryBlue.withValues(alpha: 0.35),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          onTap: () {
-            if (!OfflineGuard.check(context, actionName: 'create posts')) {
-              return;
-            }
-            Navigator.of(context).pushNamed(AppRoutes.createPost);
-          },
-          customBorder: const CircleBorder(),
-          child: const Center(
-            child: Icon(Icons.add_rounded, color: Colors.white, size: 26),
-          ),
-        ),
-      ),
     );
   }
 }

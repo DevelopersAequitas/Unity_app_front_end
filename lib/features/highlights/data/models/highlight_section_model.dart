@@ -11,6 +11,7 @@ class HighlightSectionModel extends HighlightSection {
     super.isLocked,
     super.category = 'Highlights',
     super.route,
+    super.assetImage,
   });
 
   factory HighlightSectionModel.fromJson(Map<String, dynamic> json) {
@@ -23,6 +24,7 @@ class HighlightSectionModel extends HighlightSection {
       isLocked: json['isLocked'] as bool? ?? false,
       category: json['category'] as String? ?? 'Highlights',
       route: json['route'] as String?,
+      assetImage: json['assetImage'] as String?,
     );
   }
 
@@ -36,6 +38,7 @@ class HighlightSectionModel extends HighlightSection {
       'isLocked': isLocked,
       'category': category,
       'route': route,
+      if (assetImage != null) 'assetImage': assetImage,
     };
   }
 

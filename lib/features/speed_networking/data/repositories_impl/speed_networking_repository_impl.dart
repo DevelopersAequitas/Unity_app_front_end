@@ -1,0 +1,114 @@
+import '../../domain/entities/peer_profile_entity.dart';
+import '../../domain/entities/speed_networking_event_entity.dart';
+import '../../domain/entities/speed_networking_heartbeat_entity.dart';
+import '../../domain/entities/speed_networking_match_entity.dart';
+import '../../domain/repositories/speed_networking_repository.dart';
+import '../datasources/speed_networking_remote_datasource.dart';
+import '../models/peer_profile_model.dart';
+import '../models/speed_networking_event_model.dart';
+import '../models/speed_networking_heartbeat_model.dart';
+import '../models/speed_networking_match_model.dart';
+
+class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
+  final SpeedNetworkingRemoteDataSource remoteDataSource;
+
+  SpeedNetworkingRepositoryImpl(this.remoteDataSource);
+
+  @override
+  Future<SpeedNetworkingEventEntity?> getActiveEvent() async {
+    final model = await remoteDataSource.getActiveEvent();
+    if (model == null) return null;
+    return _mapEventModelToEntity(model);
+  }
+
+  @override
+  Future<SpeedNetworkingMatchEntity> joinEvent(String eventId) async {
+    final model = await remoteDataSource.joinEvent(eventId);
+    return _mapMatchModelToEntity(model);
+  }
+
+  @override
+  Future<SpeedNetworkingHeartbeatEntity> sendHeartbeat(String eventId) async {
+    final model = await remoteDataSource.sendHeartbeat(eventId);
+    return _mapHeartbeatModelToEntity(model);
+  }
+
+  @override
+  Future<SpeedNetworkingMatchEntity> getNextMatch(String eventId) async {
+    final model = await remoteDataSource.getNextMatch(eventId);
+    return _mapMatchModelToEntity(model);
+  }
+
+  @override
+  Future<void> leaveEvent(String eventId) async {
+    await remoteDataSource.leaveEvent(eventId);
+  }
+
+  SpeedNetworkingEventEntity _mapEventModelToEntity(
+    SpeedNetworkingEventModel model,
+  ) {
+    return SpeedNetworkingEventEntity(
+      id: model.id,
+      title: model.title,
+      description: model.description,
+      bannerUrl: model.bannerUrl,
+      status: model.status,
+      roundDurationSeconds: model.roundDurationSeconds,
+      breakDurationSeconds: model.breakDurationSeconds,
+      totalRounds: model.totalRounds,
+      currentRound: model.currentRound,
+      scheduledStartTime: model.scheduledStartTime,
+      actualStartTime: model.actualStartTime,
+      participantsCount: model.participantsCount,
+      isRegistered: model.isRegistered,
+    );
+  }
+
+  SpeedNetworkingMatchEntity _mapMatchModelToEntity(
+    SpeedNetworkingMatchModel model,
+  ) {
+    return SpeedNetworkingMatchEntity(
+      eventId: model.eventId,
+      title: model.title,
+      currentRound: model.currentRound,
+      totalRounds: model.totalRounds,
+      roundDurationSeconds: model.roundDurationSeconds,
+      breakDurationSeconds: model.breakDurationSeconds,
+      remainingSeconds: model.remainingSeconds,
+      channelId: model.channelId,
+      agoraToken: model.agoraToken,
+      isBreakRound: model.isBreakRound,
+      isWaiting: model.isWaiting,
+      hasMetAllPeers: model.hasMetAllPeers,
+      completed: model.completed,
+      message: model.message,
+      peer: model.peer != null ? _mapPeerProfileModelToEntity(model.peer!) : null,
+    );
+  }
+
+  PeerProfileEntity _mapPeerProfileModelToEntity(PeerProfileModel model) {
+    return PeerProfileEntity(
+      id: model.id,
+      name: model.name,
+      designation: model.designation,
+      company: model.company,
+      avatarUrl: model.avatarUrl,
+      city: model.city,
+      bio: model.bio,
+      industry: model.industry,
+      skills: model.skills,
+      connectionStatus: model.connectionStatus,
+    );
+  }
+
+  SpeedNetworkingHeartbeatEntity _mapHeartbeatModelToEntity(
+    SpeedNetworkingHeartbeatModel model,
+  ) {
+    return SpeedNetworkingHeartbeatEntity(
+      activeAttendeesCount: model.activeAttendeesCount,
+      hasActiveMatch: model.hasActiveMatch,
+      lastHeartbeatAt: model.lastHeartbeatAt,
+      match: model.match != null ? _mapMatchModelToEntity(model.match!) : null,
+    );
+  }
+}

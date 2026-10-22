@@ -1,0 +1,45 @@
+import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import '../../../../core/services/agora_rtc_service.dart';
+import 'speed_networking_state.dart';
+
+class SpeedNetworkingCallCoordinator {
+  final AgoraRtcService agoraService;
+
+  SpeedNetworkingCallCoordinator(this.agoraService);
+
+  Future<void> init({
+    required void Function(int uid) onUserJoined,
+    required void Function() onUserLeft,
+  }) async {
+    await agoraService.initialize(
+      eventHandler: RtcEngineEventHandler(
+        onUserJoined: (_, uid, _) => onUserJoined(uid),
+        onUserOffline: (_, _, _) => onUserLeft(),
+      ),
+    );
+  }
+
+  Future<void> join(String channelId, String token) =>
+      agoraService.joinChannel(channelId: channelId, token: token);
+
+  Future<void> leave() => agoraService.leaveChannel();
+
+  Future<SpeedNetworkingInCall> toggleMicState(SpeedNetworkingInCall cur) async {
+    final next = !cur.isMicMuted;
+    await agoraService.toggleMuteAudio(next);
+    return cur.copyWith(isMicMuted: next);
+  }
+
+  Future<SpeedNetworkingInCall> toggleVideoState(SpeedNetworkingInCall cur) async {
+    final next = !cur.isVideoDisabled;
+    await agoraService.toggleMuteVideo(next);
+    return cur.copyWith(isVideoDisabled: next);
+  }
+
+  Future<SpeedNetworkingInCall> switchCamState(SpeedNetworkingInCall cur) async {
+    await agoraService.switchCamera();
+    return cur.copyWith(isFrontCamera: !cur.isFrontCamera);
+  }
+
+  void dispose() => agoraService.dispose();
+}

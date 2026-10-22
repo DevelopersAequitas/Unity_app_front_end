@@ -10,6 +10,7 @@ class HighlightSection extends Equatable {
   final bool isLocked;
   final String category;
   final String? route;
+  final String? assetImage;
 
   const HighlightSection({
     required this.id,
@@ -20,6 +21,7 @@ class HighlightSection extends Equatable {
     this.isLocked = false,
     this.category = 'Highlights',
     this.route,
+    this.assetImage,
   });
 
   @override
@@ -32,5 +34,6 @@ class HighlightSection extends Equatable {
         isLocked,
         category,
         route,
+        assetImage,
       ];
 }

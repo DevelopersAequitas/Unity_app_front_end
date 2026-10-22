@@ -1,0 +1,67 @@
+import 'package:equatable/equatable.dart';
+
+abstract class SpeedNetworkingEvent extends Equatable {
+  const SpeedNetworkingEvent();
+
+  @override
+  List<Object?> get props => [];
+}
+
+class JoinSpeedNetworkingSession extends SpeedNetworkingEvent {
+  final String eventId;
+
+  const JoinSpeedNetworkingSession(this.eventId);
+
+  @override
+  List<Object?> get props => [eventId];
+}
+
+class HeartbeatTriggered extends SpeedNetworkingEvent {
+  const HeartbeatTriggered();
+}
+
+class CallTimerTicked extends SpeedNetworkingEvent {
+  const CallTimerTicked();
+}
+
+class NextMatchRequested extends SpeedNetworkingEvent {
+  const NextMatchRequested();
+}
+
+class LeaveSpeedNetworkingSession extends SpeedNetworkingEvent {
+  const LeaveSpeedNetworkingSession();
+}
+
+class ToggleMicrophone extends SpeedNetworkingEvent {
+  const ToggleMicrophone();
+}
+
+class ToggleVideoCamera extends SpeedNetworkingEvent {
+  const ToggleVideoCamera();
+}
+
+class SwitchCameraDevice extends SpeedNetworkingEvent {
+  const SwitchCameraDevice();
+}
+
+class RemoteUserJoined extends SpeedNetworkingEvent {
+  final int uid;
+
+  const RemoteUserJoined(this.uid);
+
+  @override
+  List<Object?> get props => [uid];
+}
+
+class RemoteUserLeft extends SpeedNetworkingEvent {
+  final int uid;
+
+  const RemoteUserLeft(this.uid);
+
+  @override
+  List<Object?> get props => [uid];
+}
+
+class InCallSyncTriggered extends SpeedNetworkingEvent {
+  const InCallSyncTriggered();
+}
