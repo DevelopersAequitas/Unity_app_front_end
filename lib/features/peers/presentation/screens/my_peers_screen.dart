@@ -11,6 +11,7 @@ import '../bloc/peers_bloc.dart';
 import '../bloc/peers_event.dart';
 import '../bloc/peers_state.dart';
 import '../widgets/peer_card.dart';
+import '../../../p2p_meetings/presentation/widgets/scheduled/schedule_p2p_meeting_sheet.dart';
 import '../widgets/peers_invite_header_card.dart';
 import '../widgets/peers_skeleton_loader.dart';
 import 'connections_screen.dart';
@@ -299,10 +300,15 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                         },
                         onScheduleP2P: isConnected
                             ? () {
-                                Navigator.pushNamed(
+                                ScheduleP2pMeetingSheet.show(
                                   context,
-                                  AppRoutes.addP2pMeeting,
-                                  arguments: peer,
+                                  initialPeer: peer,
+                                  onSuccess: () {
+                                    AppSnackBar.showSuccess(
+                                      context,
+                                      'Meeting invitation sent successfully',
+                                    );
+                                  },
                                 );
                               }
                             : null,

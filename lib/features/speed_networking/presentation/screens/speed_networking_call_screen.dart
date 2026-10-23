@@ -10,6 +10,7 @@ import '../bloc/speed_networking_state.dart';
 import '../widgets/speed_networking_active_viewport.dart';
 import '../widgets/speed_networking_call_loading_view.dart';
 import '../widgets/speed_networking_completed_view.dart';
+import '../widgets/speed_networking_leave_sheet.dart';
 import '../widgets/speed_networking_waiting_view.dart';
 
 class SpeedNetworkingCallScreen extends StatelessWidget {
@@ -120,33 +121,7 @@ class _SpeedNetworkingCallView extends StatelessWidget {
   }
 
   void _confirmLeave(BuildContext context) {
-    showDialog<bool>(
-      context: context,
-      builder: (dialogCtx) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text(
-            'Leave Speed Networking?',
-            style: TextStyle(fontWeight: FontWeight.w500, fontSize: 18),
-          ),
-          content: const Text(
-            'Are you sure you want to leave the active session?',
-            style: TextStyle(fontWeight: FontWeight.w400, fontSize: 14),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(false),
-              child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w500)),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppColor.error),
-              onPressed: () => Navigator.of(dialogCtx).pop(true),
-              child: const Text('Leave', style: TextStyle(fontWeight: FontWeight.w500)),
-            ),
-          ],
-        );
-      },
-    ).then((confirmed) {
+    SpeedNetworkingLeaveBottomSheet.show(context).then((confirmed) {
       if (confirmed == true && context.mounted) {
         context
             .read<SpeedNetworkingBloc>()

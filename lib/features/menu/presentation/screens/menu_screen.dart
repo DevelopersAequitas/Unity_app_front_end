@@ -152,7 +152,10 @@ class _MenuScreenState extends State<MenuScreen> {
                       iconColor: AppColor.primaryBlue,
                       badgeCount: s.meetingRequestsCount,
                       onTap: () => _navigateTo(
-                        const P2pMeetingsScreen(initialTabIndex: 2),
+                        const P2pMeetingsScreen(
+                          initialTabIndex: 1,
+                          autoOpenScheduleSheet: true,
+                        ),
                       ),
                     ),
                     MenuItemTile(

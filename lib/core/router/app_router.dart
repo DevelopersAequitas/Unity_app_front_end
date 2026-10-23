@@ -997,6 +997,7 @@ class AppRouter {
       case '/p2p_meeting_request':
         int initialTab = 0;
         int initialSubTab = 0;
+        bool autoOpen = false;
         if (settings.arguments is int) {
           initialTab = settings.arguments as int;
         } else if (settings.arguments is Map) {
@@ -1010,11 +1011,14 @@ class AppRouter {
                       map['subTab'] ??
                       0)
                   as int;
+          autoOpen = map['autoOpenScheduleSheet'] == true ||
+              map['openScheduleSheet'] == true;
         }
         return MaterialPageRoute(
           builder: (_) => P2pMeetingsScreen(
             initialTabIndex: initialTab,
             initialSubTabIndex: initialSubTab,
+            autoOpenScheduleSheet: autoOpen,
           ),
           settings: settings,
         );

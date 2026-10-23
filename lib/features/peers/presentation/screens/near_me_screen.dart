@@ -8,6 +8,8 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
+import '../../../../core/widgets/app_snack_bar.dart';
+import '../../../p2p_meetings/presentation/widgets/scheduled/schedule_p2p_meeting_sheet.dart';
 import '../bloc/near_me_bloc.dart';
 import '../bloc/near_me_event.dart';
 import '../bloc/near_me_state.dart';
@@ -319,10 +321,15 @@ class _NearMeScreenState extends State<NearMeScreen> {
                                               );
                                         },
                                         onScheduleP2P: () {
-                                          Navigator.pushNamed(
+                                          ScheduleP2pMeetingSheet.show(
                                             context,
-                                            AppRoutes.addP2pMeeting,
-                                            arguments: peer,
+                                            initialPeer: peer,
+                                            onSuccess: () {
+                                              AppSnackBar.showSuccess(
+                                                context,
+                                                'Meeting invitation sent successfully',
+                                              );
+                                            },
                                           );
                                         },
                                         onBookmark: () {

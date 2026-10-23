@@ -92,8 +92,11 @@ class _P2pMeetingLocationFieldState extends State<P2pMeetingLocationField> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
+                      gradient: _meetingType == 'In-Person'
+                          ? AppColor.brandGradient
+                          : null,
                       color: _meetingType == 'In-Person'
-                          ? AppColor.primaryBlue
+                          ? null
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -142,8 +145,11 @@ class _P2pMeetingLocationFieldState extends State<P2pMeetingLocationField> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
+                      gradient: _meetingType == 'Virtual'
+                          ? AppColor.brandGradient
+                          : null,
                       color: _meetingType == 'Virtual'
-                          ? AppColor.primaryBlue
+                          ? null
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -221,7 +227,7 @@ class _P2pMeetingLocationFieldState extends State<P2pMeetingLocationField> {
               prefixIcon: const Icon(
                 Icons.link_rounded,
                 size: 19,
-                color: AppColor.primaryBlue,
+                color: AppColor.primaryPink,
               ),
               filled: true,
               fillColor: AppColor.lightSurface,
@@ -236,7 +242,7 @@ class _P2pMeetingLocationFieldState extends State<P2pMeetingLocationField> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColor.primaryBlue),
+                borderSide: const BorderSide(color: AppColor.primaryPink, width: 1.2),
               ),
             ),
             validator: (v) {
@@ -268,14 +274,14 @@ class _P2pMeetingLocationFieldState extends State<P2pMeetingLocationField> {
                 onTap: _openMapPicker,
                 child: Row(
                   children: const [
-                    Icon(Icons.map_outlined, size: 14, color: AppColor.primaryBlue),
+                    Icon(Icons.map_outlined, size: 14, color: AppColor.primaryPink),
                     SizedBox(width: 4),
                     Text(
                       'Pick on Map',
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w500,
-                        color: AppColor.primaryBlue,
+                        color: AppColor.primaryPink,
                       ),
                     ),
                   ],
@@ -299,10 +305,10 @@ class _P2pMeetingLocationFieldState extends State<P2pMeetingLocationField> {
               prefixIcon: const Icon(
                 Icons.location_on_outlined,
                 size: 19,
-                color: AppColor.primaryBlue,
+                color: AppColor.primaryPink,
               ),
               suffixIcon: IconButton(
-                icon: const Icon(Icons.map_outlined, size: 19, color: AppColor.primaryBlue),
+                icon: const Icon(Icons.map_outlined, size: 19, color: AppColor.primaryPink),
                 onPressed: _openMapPicker,
                 tooltip: 'Select on Map',
               ),
@@ -319,7 +325,7 @@ class _P2pMeetingLocationFieldState extends State<P2pMeetingLocationField> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColor.primaryBlue),
+                borderSide: const BorderSide(color: AppColor.primaryPink, width: 1.2),
               ),
             ),
             validator: (v) =>
@@ -350,12 +356,22 @@ class _P2pMeetingLocationFieldState extends State<P2pMeetingLocationField> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6.5),
         decoration: BoxDecoration(
-          color: isSelected ? AppColor.primaryBlue : AppColor.lightSurface,
+          gradient: isSelected ? AppColor.brandGradient : null,
+          color: isSelected ? null : AppColor.lightSurface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? AppColor.primaryBlue : AppColor.lightBorder,
+            color: isSelected ? Colors.transparent : AppColor.lightBorder,
             width: 0.9,
           ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: AppColor.primaryPink.withValues(alpha: 0.25),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -363,7 +379,7 @@ class _P2pMeetingLocationFieldState extends State<P2pMeetingLocationField> {
             Icon(
               icon,
               size: 14,
-              color: isSelected ? Colors.white : AppColor.primaryBlue,
+              color: isSelected ? Colors.white : AppColor.primaryPink,
             ),
             const SizedBox(width: 5),
             Text(

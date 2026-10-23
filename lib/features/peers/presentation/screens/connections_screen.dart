@@ -6,6 +6,8 @@ import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../../../core/widgets/app_error_view.dart';
+import '../../../../core/widgets/app_snack_bar.dart';
+import '../../../p2p_meetings/presentation/widgets/scheduled/schedule_p2p_meeting_sheet.dart';
 import '../bloc/connections_bloc.dart';
 import '../bloc/connections_event.dart';
 import '../bloc/connections_state.dart';
@@ -152,10 +154,15 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                                   );
                             },
                             onScheduleP2P: () {
-                              Navigator.pushNamed(
+                              ScheduleP2pMeetingSheet.show(
                                 context,
-                                AppRoutes.addP2pMeeting,
-                                arguments: peer,
+                                initialPeer: peer,
+                                onSuccess: () {
+                                  AppSnackBar.showSuccess(
+                                    context,
+                                    'Meeting invitation sent successfully',
+                                  );
+                                },
                               );
                             },
                             onMessage: () {

@@ -20,11 +20,13 @@ import '../widgets/scheduled/schedule_p2p_meeting_sheet.dart';
 class P2pMeetingsScreen extends StatelessWidget {
   final int initialTabIndex;
   final int initialSubTabIndex;
+  final bool autoOpenScheduleSheet;
 
   const P2pMeetingsScreen({
     super.key,
     this.initialTabIndex = 0,
     this.initialSubTabIndex = 0,
+    this.autoOpenScheduleSheet = false,
   });
 
   @override
@@ -74,6 +76,7 @@ class P2pMeetingsScreen extends StatelessWidget {
       child: _P2pMeetingsView(
         initialTabIndex: initialTabIndex,
         initialSubTabIndex: initialSubTabIndex,
+        autoOpenScheduleSheet: autoOpenScheduleSheet,
       ),
     );
   }
@@ -82,10 +85,12 @@ class P2pMeetingsScreen extends StatelessWidget {
 class _P2pMeetingsView extends StatefulWidget {
   final int initialTabIndex;
   final int initialSubTabIndex;
+  final bool autoOpenScheduleSheet;
 
   const _P2pMeetingsView({
     required this.initialTabIndex,
     this.initialSubTabIndex = 0,
+    this.autoOpenScheduleSheet = false,
   });
 
   @override
@@ -119,6 +124,13 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
       _completedSubIndex = widget.initialSubTabIndex.clamp(0, 1);
     } else if (_mainTabIndex == 1) {
       _scheduledSubIndex = widget.initialSubTabIndex.clamp(0, 2);
+    }
+    if (widget.autoOpenScheduleSheet) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _onFabPressed();
+        }
+      });
     }
   }
 

@@ -125,7 +125,39 @@ class _LoginScreenState extends State<LoginScreen> {
         (route) => false,
       );
     } else if (state is AuthError) {
-      AppSnackBar.showError(context, state.message);
+      final raw = state.message;
+      final lower = raw.toLowerCase();
+
+      final isNetworkError = lower.contains('network') ||
+          lower.contains('internet') ||
+          lower.contains('connection') ||
+          lower.contains('timeout') ||
+          lower.contains('server is temporarily unavailable');
+
+      final isPasswordSpecific = lower.contains('password');
+
+      final String displayMessage;
+      final SnackBarAction? action;
+
+      if (isNetworkError || isPasswordSpecific) {
+        displayMessage = raw;
+        action = null;
+      } else {
+        displayMessage =
+            "You aren't registered in our system just yet. Create your profile to unlock collaboration with inspiring entrepreneurs and start building your impact.";
+        action = SnackBarAction(
+          label: 'Register',
+          textColor: Colors.white,
+          onPressed: _onCreateAccount,
+        );
+      }
+
+      AppSnackBar.showError(
+        context,
+        displayMessage,
+        duration: const Duration(milliseconds: 4000),
+        action: action,
+      );
     }
   }
 

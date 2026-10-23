@@ -30,7 +30,7 @@ class _WelcomeCreativeTemplateScreenState
   final GlobalKey _cardKey = GlobalKey();
   final TextEditingController _noteController = TextEditingController(
     text:
-        'Excited to be part of the Peers Global Unity network! Let us connect and grow together.',
+        'Proud to be part of the Peers Global - A Peer Advisory Community! Together, let’s connect, collaborate, and grow by helping each other succeed.',
   );
   bool _isExporting = false;
 
@@ -162,7 +162,7 @@ class _WelcomeCreativeTemplateScreenState
 
       final shareText = customNote.isNotEmpty
           ? '$customNote\n\n#PeersGlobal #UnityPeer #Networking\n\n$footer'
-          : 'Proud to be a member of Peers Global Unity network!\n\n#PeersGlobal #UnityPeer #Networking\n\n$footer';
+          : 'Proud to be part of the Peers Global - A Peer Advisory Community! Together, let’s connect, collaborate, and grow by helping each other succeed.\n\n#PeersGlobal #UnityPeer #Networking\n\n$footer';
 
       await SharePlus.instance.share(
         ShareParams(
@@ -345,9 +345,11 @@ class _WelcomeCreativeTemplateScreenState
                     const SizedBox(height: 6),
                     TextField(
                       controller: _noteController,
-                      maxLines: 2,
+                      minLines: 3,
+                      maxLines: 5,
                       style: AppTypography.bodyMedium.copyWith(
                         fontSize: 13,
+                        height: 1.4,
                         color: isDark
                             ? AppColor.darkTextPrimary
                             : AppColor.lightTextPrimary,

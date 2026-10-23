@@ -11,6 +11,7 @@ import '../../../peers/domain/usecases/follow_user_usecase.dart';
 import '../../../peers/domain/usecases/send_connection_request_usecase.dart';
 import '../../../peers/domain/usecases/toggle_peer_bookmark_usecase.dart';
 import '../../../peers/domain/usecases/unfollow_user_usecase.dart';
+import '../../../p2p_meetings/presentation/widgets/scheduled/schedule_p2p_meeting_sheet.dart';
 import '../../../peers/presentation/widgets/peer_card.dart';
 import '../../../peers/presentation/widgets/peers_skeleton_loader.dart';
 import '../../domain/usecases/get_followers_usecase.dart';
@@ -266,10 +267,15 @@ class _FollowersScreenState extends State<FollowersScreen> {
                                 },
                                 onScheduleP2P: peer.isConnected
                                     ? () {
-                                        Navigator.pushNamed(
+                                        ScheduleP2pMeetingSheet.show(
                                           context,
-                                          AppRoutes.addP2pMeeting,
-                                          arguments: peer,
+                                          initialPeer: peer,
+                                          onSuccess: () {
+                                            AppSnackBar.showSuccess(
+                                              context,
+                                              'Meeting invitation sent successfully',
+                                            );
+                                          },
                                         );
                                       }
                                     : null,

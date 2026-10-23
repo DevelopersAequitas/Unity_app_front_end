@@ -18,6 +18,7 @@ class AppSnackBar {
     EdgeInsets? margin,
     double? bottomMargin,
     Duration duration = const Duration(milliseconds: 2800),
+    SnackBarAction? action,
   }) {
     final cleanMessage = AppErrorHandler.toUserFriendlyMessage(messageOrError);
     if (cleanMessage.isEmpty) return;
@@ -29,6 +30,7 @@ class AppSnackBar {
           cleanMessage,
           style: AppTypography.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.w500),
         ),
+        action: action,
         backgroundColor: AppColor.error,
         behavior: SnackBarBehavior.floating,
         duration: duration,

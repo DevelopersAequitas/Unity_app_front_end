@@ -4,6 +4,7 @@ import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/utils/paywall_gate_helper.dart';
 import 'package:unity_app/core/widgets/app_snack_bar.dart';
 import 'package:unity_app/core/widgets/offline_prompt_dialog.dart';
+import 'package:unity_app/features/p2p_meetings/presentation/widgets/scheduled/schedule_p2p_meeting_sheet.dart';
 import 'package:unity_app/features/peers/domain/entities/peer_entity.dart';
 import 'package:unity_app/features/profile/domain/entities/profile_entity.dart';
 
@@ -244,10 +245,15 @@ class PeerProfileActions extends StatelessWidget {
                         isFollowing: profile.isFollowing,
                         isBookmarked: profile.isBookmark,
                       );
-                      Navigator.pushNamed(
+                      ScheduleP2pMeetingSheet.show(
                         context,
-                        AppRoutes.addP2pMeeting,
-                        arguments: peer,
+                        initialPeer: peer,
+                        onSuccess: () {
+                          AppSnackBar.showSuccess(
+                            context,
+                            'Meeting invitation sent successfully',
+                          );
+                        },
                       );
                     },
                     child: const Padding(
