@@ -81,7 +81,7 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                     'Leave Speed Networking?',
                     style: TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: textPrimary,
                       letterSpacing: -0.2,
                     ),
@@ -131,7 +131,7 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                               'Stay in Session',
                               style: TextStyle(
                                 fontSize: 14,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 color: textPrimary,
                               ),
                             ),
@@ -168,7 +168,7 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                                   'Leave Session',
                                   style: TextStyle(
                                     fontSize: 14,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                     color: AppColor.white,
                                   ),
                                 ),

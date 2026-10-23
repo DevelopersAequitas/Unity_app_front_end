@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/speed_networking_event_model.dart';
@@ -6,7 +7,14 @@ import '../models/speed_networking_match_model.dart';
 
 abstract class SpeedNetworkingRemoteDataSource {
   Future<SpeedNetworkingEventModel?> getActiveEvent();
+  Future<SpeedNetworkingEventModel?> getEventDetails(String eventId);
   Future<SpeedNetworkingMatchModel> joinEvent(String eventId);
+  Future<bool> verifyPayment({
+    required String eventId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  });
   Future<SpeedNetworkingHeartbeatModel> sendHeartbeat(String eventId);
   Future<SpeedNetworkingMatchModel> getNextMatch(String eventId);
   Future<void> leaveEvent(String eventId);
@@ -35,16 +43,82 @@ class SpeedNetworkingRemoteDataSourceImpl
   }
 
   @override
-  Future<SpeedNetworkingMatchModel> joinEvent(String eventId) async {
-    final response = await dioClient.dio.post(
-      ApiEndpoints.speedNetworkingJoin(eventId),
+  Future<SpeedNetworkingEventModel?> getEventDetails(String eventId) async {
+    final response = await dioClient.dio.get(
+      ApiEndpoints.speedNetworkingEventDetails(eventId),
     );
 
-    final json = response.data as Map<String, dynamic>;
-    final rawData = json['data'] is Map<String, dynamic>
-        ? json['data'] as Map<String, dynamic>
-        : json;
-    return SpeedNetworkingMatchModel.fromJson(rawData);
+    if (response.data != null && response.data is Map<String, dynamic>) {
+      final json = response.data as Map<String, dynamic>;
+      final rawData = json['data'] is Map<String, dynamic>
+          ? json['data'] as Map<String, dynamic>
+          : json;
+      return SpeedNetworkingEventModel.fromJson(rawData);
+    }
+    return null;
+  }
+
+  @override
+  Future<SpeedNetworkingMatchModel> joinEvent(String eventId) async {
+    try {
+      final response = await dioClient.dio.post(
+        ApiEndpoints.speedNetworkingJoin(eventId),
+      );
+
+      final json = response.data as Map<String, dynamic>;
+      final rawData = json['data'] is Map<String, dynamic>
+          ? json['data'] as Map<String, dynamic>
+          : json;
+
+      // Inject root-level status if present
+      if (json['status'] != null && rawData['status'] == null) {
+        rawData['status'] = json['status'];
+      }
+      if (json['requires_payment'] != null && rawData['requires_payment'] == null) {
+        rawData['requires_payment'] = json['requires_payment'];
+      }
+      if (json['message'] != null && rawData['message'] == null) {
+        rawData['message'] = json['message'];
+      }
+
+      return SpeedNetworkingMatchModel.fromJson(rawData);
+    } on DioException catch (e) {
+      if (e.response != null && e.response?.data is Map<String, dynamic>) {
+        final json = e.response!.data as Map<String, dynamic>;
+        return SpeedNetworkingMatchModel.fromJson(json);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<bool> verifyPayment({
+    required String eventId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    final response = await dioClient.dio.post(
+      ApiEndpoints.speedNetworkingVerifyPayment(eventId),
+      data: {
+        'razorpay_order_id': razorpayOrderId,
+        'razorpay_payment_id': razorpayPaymentId,
+        'razorpay_signature': razorpaySignature,
+      },
+    );
+
+    if (response.data != null && response.data is Map<String, dynamic>) {
+      final json = response.data as Map<String, dynamic>;
+      final isSuccess = json['success'] == true || json['status'] == 'success';
+      final data = json['data'] is Map<String, dynamic>
+          ? json['data'] as Map<String, dynamic>
+          : null;
+      final isPaid = data?['is_paid'] == true ||
+          data?['payment_status'] == 'paid' ||
+          data?['can_join'] == true;
+      return isSuccess && (isPaid || data == null);
+    }
+    return false;
   }
 
   @override

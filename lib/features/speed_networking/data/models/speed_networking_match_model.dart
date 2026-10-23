@@ -16,6 +16,12 @@ class SpeedNetworkingMatchModel {
   final bool completed;
   final String? message;
   final PeerProfileModel? peer;
+  final String status;
+  final bool requiresPayment;
+  final bool canJoin;
+  final bool circleRestricted;
+  final String? registrationId;
+  final Map<String, dynamic>? razorpayPayload;
 
   SpeedNetworkingMatchModel({
     required this.eventId,
@@ -33,31 +39,96 @@ class SpeedNetworkingMatchModel {
     required this.completed,
     this.message,
     this.peer,
+    this.status = 'success',
+    this.requiresPayment = false,
+    this.canJoin = true,
+    this.circleRestricted = false,
+    this.registrationId,
+    this.razorpayPayload,
   });
 
   factory SpeedNetworkingMatchModel.fromJson(Map<String, dynamic> json) {
+    // Top level or nested inside data
+    final data = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : json;
+
+    final status = (json['status'] ?? data['status'] ?? 'success').toString().toLowerCase();
+    final requiresPayment = json['requires_payment'] == true ||
+        data['requires_payment'] == true ||
+        data['payment_required'] == true ||
+        status == 'payment_required';
+
+    final circleRestricted = json['circle_restricted'] == true ||
+        data['circle_restricted'] == true ||
+        status == 'circle_restricted';
+
+    final isRegistrationRequired = status == 'registration_required' ||
+        json['registration_required'] == true ||
+        data['registration_required'] == true;
+
+    final isAccessRestricted = circleRestricted ||
+        isRegistrationRequired ||
+        status == 'forbidden' ||
+        status == 'access_restricted' ||
+        json['can_join'] == false ||
+        data['can_join'] == false;
+
+    final canJoin = !isAccessRestricted && !requiresPayment;
+
+    final rzPayload = data['razorpay'] is Map<String, dynamic>
+        ? data['razorpay'] as Map<String, dynamic>
+        : (json['razorpay'] is Map<String, dynamic>
+            ? json['razorpay'] as Map<String, dynamic>
+            : null);
+
     return SpeedNetworkingMatchModel(
-      eventId: json['event_id']?.toString() ?? '',
-      title: json['title']?.toString() ??
-          json['event_title']?.toString() ??
-          '',
-      currentRound: _parseInt(json['current_round']) ?? 0,
-      totalRounds: _parseInt(json['total_rounds']) ?? 0,
+      eventId: (data['event_id'] ?? data['id'] ?? json['event_id'] ?? '')
+          .toString(),
+      title: (data['title'] ??
+              data['event_title'] ??
+              json['title'] ??
+              json['event_title'] ??
+              '')
+          .toString(),
+      currentRound: _parseInt(data['current_round']) ??
+          _parseInt(json['current_round']) ??
+          0,
+      totalRounds: _parseInt(data['total_rounds']) ??
+          _parseInt(json['total_rounds']) ??
+          0,
       roundDurationSeconds:
-          _parseInt(json['round_duration_seconds']) ?? 180,
+          _parseInt(data['round_duration_seconds']) ??
+              _parseInt(json['round_duration_seconds']) ??
+              180,
       breakDurationSeconds:
-          _parseInt(json['break_duration_seconds']) ?? 20,
-      remainingSeconds: _parseInt(json['remaining_seconds']) ?? 0,
-      channelId: json['channel_id']?.toString() ?? '',
-      agoraToken: json['agora_token']?.toString() ?? '',
-      isBreakRound: json['is_break_round'] == true,
-      isWaiting: json['is_waiting'] == true,
-      hasMetAllPeers: json['has_met_all_peers'] == true,
-      completed: json['completed'] == true,
-      message: json['message']?.toString(),
-      peer: json['peer'] != null && json['peer'] is Map<String, dynamic>
-          ? PeerProfileModel.fromJson(json['peer'] as Map<String, dynamic>)
-          : null,
+          _parseInt(data['break_duration_seconds']) ??
+              _parseInt(json['break_duration_seconds']) ??
+              20,
+      remainingSeconds: _parseInt(data['remaining_seconds']) ??
+          _parseInt(json['remaining_seconds']) ??
+          0,
+      channelId: (data['channel_id'] ?? json['channel_id'] ?? '').toString(),
+      agoraToken: (data['agora_token'] ?? json['agora_token'] ?? '').toString(),
+      isBreakRound: data['is_break_round'] == true ||
+          json['is_break_round'] == true,
+      isWaiting: data['is_waiting'] == true || json['is_waiting'] == true,
+      hasMetAllPeers: data['has_met_all_peers'] == true ||
+          json['has_met_all_peers'] == true,
+      completed: data['completed'] == true || json['completed'] == true,
+      message: (json['message'] ?? data['message'])?.toString(),
+      peer: data['peer'] != null && data['peer'] is Map<String, dynamic>
+          ? PeerProfileModel.fromJson(data['peer'] as Map<String, dynamic>)
+          : (json['peer'] != null && json['peer'] is Map<String, dynamic>
+              ? PeerProfileModel.fromJson(json['peer'] as Map<String, dynamic>)
+              : null),
+      status: status,
+      requiresPayment: requiresPayment,
+      canJoin: canJoin,
+      circleRestricted: circleRestricted,
+      registrationId: (data['registration_id'] ?? json['registration_id'])
+          ?.toString(),
+      razorpayPayload: rzPayload,
     );
   }
 
@@ -84,6 +155,12 @@ class SpeedNetworkingMatchModel {
       'completed': completed,
       'message': message,
       'peer': peer?.toJson(),
+      'status': status,
+      'requires_payment': requiresPayment,
+      'can_join': canJoin,
+      'circle_restricted': circleRestricted,
+      'registration_id': registrationId,
+      'razorpay': razorpayPayload,
     };
   }
 }

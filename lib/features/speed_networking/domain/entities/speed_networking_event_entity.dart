@@ -14,6 +14,18 @@ class SpeedNetworkingEventEntity extends Equatable {
   final String actualStartTime;
   final int participantsCount;
   final bool isRegistered;
+  final double ticketPrice;
+  final String amount;
+  final String currency;
+  final bool isPaid;
+  final bool paymentRequired;
+  final String paymentStatus;
+  final String? circleId;
+  final String? circleName;
+  final bool circleRestricted;
+  final bool canJoin;
+  final String? registrationId;
+  final Map<String, dynamic>? razorpayPayload;
 
   const SpeedNetworkingEventEntity({
     required this.id,
@@ -29,6 +41,18 @@ class SpeedNetworkingEventEntity extends Equatable {
     required this.actualStartTime,
     required this.participantsCount,
     required this.isRegistered,
+    this.ticketPrice = 0.0,
+    this.amount = '0.00',
+    this.currency = 'INR',
+    this.isPaid = false,
+    this.paymentRequired = false,
+    this.paymentStatus = 'free',
+    this.circleId,
+    this.circleName,
+    this.circleRestricted = false,
+    this.canJoin = true,
+    this.registrationId,
+    this.razorpayPayload,
   });
 
   @override
@@ -46,5 +70,17 @@ class SpeedNetworkingEventEntity extends Equatable {
         actualStartTime,
         participantsCount,
         isRegistered,
+        ticketPrice,
+        amount,
+        currency,
+        isPaid,
+        paymentRequired,
+        paymentStatus,
+        circleId,
+        circleName,
+        circleRestricted,
+        canJoin,
+        registrationId,
+        razorpayPayload,
       ];
 }

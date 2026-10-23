@@ -29,6 +29,11 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final isCompact = screenHeight < 680;
+    final gap = isCompact ? 8.0 : 12.0;
+    final bottomPad = isCompact ? 8.0 : 16.0;
+
     return Stack(
       children: [
         Positioned.fill(
@@ -63,24 +68,32 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
           ),
         ),
         Positioned(
-          bottom: 100,
-          left: 0,
-          right: 0,
-          child: SpeedNetworkingPeerInfoSheet(peer: state.match.peer),
-        ),
-        Positioned(
-          bottom: 24,
+          bottom: 0,
           left: 0,
           right: 0,
           child: SafeArea(
+            top: false,
             child: Center(
-              child: SpeedNetworkingCallControls(
-                isMicMuted: state.isMicMuted,
-                isVideoDisabled: state.isVideoDisabled,
-                onToggleMic: onToggleMic,
-                onToggleVideo: onToggleVideo,
-                onSwitchCamera: onSwitchCamera,
-                onNextPeer: onNextPeer,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 500),
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: bottomPad),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SpeedNetworkingPeerInfoSheet(peer: state.match.peer),
+                      SizedBox(height: gap),
+                      SpeedNetworkingCallControls(
+                        isMicMuted: state.isMicMuted,
+                        isVideoDisabled: state.isVideoDisabled,
+                        onToggleMic: onToggleMic,
+                        onToggleVideo: onToggleVideo,
+                        onSwitchCamera: onSwitchCamera,
+                        onNextPeer: onNextPeer,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

@@ -5,6 +5,7 @@ import '../../domain/usecases/get_next_speed_networking_match_usecase.dart';
 import '../../domain/usecases/join_speed_networking_usecase.dart';
 import '../../domain/usecases/leave_speed_networking_usecase.dart';
 import '../../domain/usecases/send_speed_networking_heartbeat_usecase.dart';
+import '../../domain/usecases/verify_speed_networking_payment_usecase.dart';
 import '../../../../core/services/agora_rtc_service.dart';
 import 'speed_networking_call_coordinator.dart';
 import 'speed_networking_event.dart';
@@ -16,6 +17,7 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
   final SendSpeedNetworkingHeartbeatUseCase heartbeatUseCase;
   final GetNextSpeedNetworkingMatchUseCase nextMatchUseCase;
   final LeaveSpeedNetworkingUseCase leaveUseCase;
+  final VerifySpeedNetworkingPaymentUseCase verifyPaymentUseCase;
   final SpeedNetworkingCallCoordinator coordinator;
   final SpeedNetworkingTimerManager _timers = SpeedNetworkingTimerManager();
   String _eventId = '';
@@ -25,25 +27,21 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     required this.heartbeatUseCase,
     required this.nextMatchUseCase,
     required this.leaveUseCase,
+    required this.verifyPaymentUseCase,
     required this.coordinator,
   }) : super(const SpeedNetworkingInitial()) {
     on<JoinSpeedNetworkingSession>(_onJoin);
+    on<VerifyPaymentAndJoin>(_onVerifyPayment);
     on<HeartbeatTriggered>(_onHeartbeat);
     on<InCallSyncTriggered>(_onInCallSync);
     on<CallTimerTicked>(_onTimerTick);
     on<NextMatchRequested>(_onNextMatch);
     on<LeaveSpeedNetworkingSession>(_onLeave);
-    on<ToggleMicrophone>((_, emit) async {
-      if (state is SpeedNetworkingInCall) emit(await coordinator.toggleMicState(state as SpeedNetworkingInCall));
-    });
-    on<ToggleVideoCamera>((_, emit) async {
-      if (state is SpeedNetworkingInCall) emit(await coordinator.toggleVideoState(state as SpeedNetworkingInCall));
-    });
-    on<SwitchCameraDevice>((_, emit) async {
-      if (state is SpeedNetworkingInCall) emit(await coordinator.switchCamState(state as SpeedNetworkingInCall));
-    });
-    on<RemoteUserJoined>((e, emit) => _setRemote(e.uid, emit));
-    on<RemoteUserLeft>((_, emit) => _onPeerLeft(emit));
+    on<ToggleMicrophone>((_, emit) async { if (state is SpeedNetworkingInCall) emit(await coordinator.toggleMicState(state as SpeedNetworkingInCall)); });
+    on<ToggleVideoCamera>((_, emit) async { if (state is SpeedNetworkingInCall) emit(await coordinator.toggleVideoState(state as SpeedNetworkingInCall)); });
+    on<SwitchCameraDevice>((_, emit) async { if (state is SpeedNetworkingInCall) emit(await coordinator.switchCamState(state as SpeedNetworkingInCall)); });
+    on<RemoteUserJoined>((e, emit) { if (state is SpeedNetworkingInCall) emit((state as SpeedNetworkingInCall).copyWith(remoteUid: e.uid)); });
+    on<RemoteUserLeft>((_, emit) { if (state is SpeedNetworkingInCall) { emit((state as SpeedNetworkingInCall).copyWith(clearRemoteUid: true)); add(const NextMatchRequested()); } });
   }
 
   Future<void> _onJoin(JoinSpeedNetworkingSession e, Emitter<SpeedNetworkingState> emit) async {
@@ -51,25 +49,43 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     emit(const SpeedNetworkingLoading(message: 'Joining session...'));
     try {
       await AgoraRtcService.requestPermissions();
-      await coordinator.init(
-        onUserJoined: (uid) => add(RemoteUserJoined(uid)),
-        onUserLeft: () => add(const RemoteUserLeft(0)),
-      );
-      final match = await joinUseCase(e.eventId);
-      await _handleMatch(match, emit);
+      await coordinator.init(onUserJoined: (uid) => add(RemoteUserJoined(uid)), onUserLeft: () => add(const RemoteUserLeft(0)));
+      await _handleMatch(await joinUseCase(e.eventId), emit);
     } catch (err) {
       emit(SpeedNetworkingError(message: err.toString(), eventId: _eventId));
     }
   }
 
+  Future<void> _onVerifyPayment(VerifyPaymentAndJoin e, Emitter<SpeedNetworkingState> emit) async {
+    emit(const SpeedNetworkingLoading(message: 'Verifying payment...'));
+    try {
+      final ok = await verifyPaymentUseCase(eventId: e.eventId, razorpayOrderId: e.orderId, razorpayPaymentId: e.paymentId, razorpaySignature: e.signature);
+      if (ok) {
+        add(JoinSpeedNetworkingSession(e.eventId));
+      } else {
+        emit(SpeedNetworkingError(message: 'Payment verification failed', eventId: e.eventId));
+      }
+    } catch (err) {
+      emit(SpeedNetworkingError(message: err.toString(), eventId: e.eventId));
+    }
+  }
+
   Future<void> _handleMatch(SpeedNetworkingMatchEntity m, Emitter<SpeedNetworkingState> emit) async {
     _timers.stopAll();
-    if (m.completed || m.hasMetAllPeers) {
-      await coordinator.leave();
-      emit(SpeedNetworkingCompleted(eventId: _eventId, message: m.message ?? 'Met all peers', roundsCompleted: m.currentRound));
+    if (m.requiresPayment && m.razorpayPayload != null) {
+      emit(SpeedNetworkingPaymentRequired(eventId: _eventId, razorpayPayload: m.razorpayPayload!, message: m.message ?? 'Payment required to join.'));
       return;
     }
-    if (m.peer != null && m.channelId.isNotEmpty) {
+    if (m.circleRestricted || !m.canJoin) {
+      emit(SpeedNetworkingAccessRestricted(eventId: _eventId, message: m.message ?? 'Session access restricted', isCircleRestricted: m.circleRestricted));
+      return;
+    }
+    if (m.completed || m.hasMetAllPeers) {
+      await coordinator.leave();
+      emit(SpeedNetworkingCompleted(eventId: _eventId, message: m.message ?? 'You have met all peers in this session.', roundsCompleted: m.currentRound));
+      return;
+    }
+    if (!m.isWaiting && !m.isBreakRound && m.channelId.isNotEmpty) {
       final s = m.remainingSeconds > 0 ? m.remainingSeconds : 180;
       emit(SpeedNetworkingInCall(eventId: _eventId, match: m, secondsRemaining: s));
       _timers.startCallCountdown(() => add(const CallTimerTicked()));
@@ -78,7 +94,12 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
       return;
     }
     await coordinator.leave();
-    emit(SpeedNetworkingWaitingRoom(eventId: _eventId, title: m.title, activeAttendeesCount: 0, message: m.message ?? 'Waiting for peer...'));
+    emit(SpeedNetworkingWaitingRoom(
+      eventId: _eventId,
+      title: m.title,
+      activeAttendeesCount: 0,
+      message: m.message?.isNotEmpty == true ? m.message! : (m.isBreakRound ? 'Break between rounds...' : 'Waiting for next available peer...'),
+    ));
     _timers.startHeartbeat(() => add(const HeartbeatTriggered()));
   }
 
@@ -86,11 +107,11 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     if (state is! SpeedNetworkingWaitingRoom) return;
     try {
       final hb = await heartbeatUseCase(_eventId);
-      if (hb.hasActiveMatch && hb.match != null) {
+      if (hb.hasActiveMatch && hb.match != null && !hb.match!.isWaiting && !hb.match!.isBreakRound) {
         await _handleMatch(hb.match!, emit);
       } else {
         final cur = state as SpeedNetworkingWaitingRoom;
-        emit(SpeedNetworkingWaitingRoom(eventId: cur.eventId, title: cur.title, activeAttendeesCount: hb.activeAttendeesCount, message: cur.message));
+        emit(SpeedNetworkingWaitingRoom(eventId: cur.eventId, title: cur.title, activeAttendeesCount: hb.activeAttendeesCount, message: hb.match?.message ?? cur.message));
       }
     } catch (_) {}
   }
@@ -101,8 +122,7 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
       final hb = await heartbeatUseCase(_eventId);
       if (hb.match != null) {
         final cur = state as SpeedNetworkingInCall;
-        if (hb.match!.completed || hb.match!.hasMetAllPeers || hb.match!.isWaiting ||
-            (hb.match!.channelId.isNotEmpty && hb.match!.channelId != cur.match.channelId)) {
+        if (hb.match!.completed || hb.match!.hasMetAllPeers || hb.match!.isWaiting || hb.match!.isBreakRound || (hb.match!.channelId.isNotEmpty && hb.match!.channelId != cur.match.channelId)) {
           await _handleMatch(hb.match!, emit);
         }
       }
@@ -124,8 +144,7 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     await coordinator.leave();
     emit(const SpeedNetworkingLoading(message: 'Finding next peer...'));
     try {
-      final match = await nextMatchUseCase(_eventId);
-      await _handleMatch(match, emit);
+      await _handleMatch(await nextMatchUseCase(_eventId), emit);
     } catch (err) {
       emit(SpeedNetworkingError(message: err.toString(), eventId: _eventId));
     }
@@ -136,19 +155,6 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     await coordinator.leave();
     try { await leaveUseCase(_eventId); } catch (_) {}
     emit(SpeedNetworkingCompleted(eventId: _eventId, message: 'You have left the session.', roundsCompleted: 0));
-  }
-
-  void _onPeerLeft(Emitter<SpeedNetworkingState> emit) {
-    if (state is SpeedNetworkingInCall) {
-      _setRemote(null, emit);
-      add(const NextMatchRequested());
-    }
-  }
-
-  void _setRemote(int? uid, Emitter<SpeedNetworkingState> emit) {
-    if (state is SpeedNetworkingInCall) {
-      emit((state as SpeedNetworkingInCall).copyWith(remoteUid: uid, clearRemoteUid: uid == null));
-    }
   }
 
   @override

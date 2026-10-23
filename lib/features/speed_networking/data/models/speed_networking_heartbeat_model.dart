@@ -22,19 +22,31 @@ class SpeedNetworkingHeartbeatModel {
         _parseInt(json['active_attendees_count']) ??
         0;
 
+    final rawMatch = data['match'] is Map<String, dynamic>
+        ? data['match'] as Map<String, dynamic>
+        : (data['current_match'] is Map<String, dynamic>
+            ? data['current_match'] as Map<String, dynamic>
+            : (json['match'] is Map<String, dynamic>
+                ? json['match'] as Map<String, dynamic>
+                : (data['channel_id'] != null &&
+                        data['channel_id'].toString().isNotEmpty
+                    ? data
+                    : null)));
+
+    SpeedNetworkingMatchModel? matchModel;
+    if (rawMatch != null) {
+      matchModel = SpeedNetworkingMatchModel.fromJson(rawMatch);
+    }
+
     final hasMatch = data['has_active_match'] == true ||
         data['has_active_match'] == 1 ||
-        data['match'] != null;
+        json['has_active_match'] == true ||
+        (matchModel != null &&
+            matchModel.channelId.isNotEmpty &&
+            !matchModel.isWaiting);
 
     final lastHeartbeat = data['last_heartbeat_at']?.toString() ??
         DateTime.now().toIso8601String();
-
-    SpeedNetworkingMatchModel? matchModel;
-    if (data['match'] != null && data['match'] is Map<String, dynamic>) {
-      matchModel = SpeedNetworkingMatchModel.fromJson(
-        data['match'] as Map<String, dynamic>,
-      );
-    }
 
     return SpeedNetworkingHeartbeatModel(
       activeAttendeesCount: count,

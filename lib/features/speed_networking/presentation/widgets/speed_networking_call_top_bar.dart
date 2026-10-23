@@ -39,7 +39,7 @@ class SpeedNetworkingCallTopBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              'Round $currentRound of $totalRounds',
+              'Round $currentRound',
               style: const TextStyle(
                 color: AppColor.white,
                 fontSize: 12,

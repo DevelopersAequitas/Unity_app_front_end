@@ -16,6 +16,23 @@ class JoinSpeedNetworkingSession extends SpeedNetworkingEvent {
   List<Object?> get props => [eventId];
 }
 
+class VerifyPaymentAndJoin extends SpeedNetworkingEvent {
+  final String eventId;
+  final String orderId;
+  final String paymentId;
+  final String signature;
+
+  const VerifyPaymentAndJoin({
+    required this.eventId,
+    required this.orderId,
+    required this.paymentId,
+    required this.signature,
+  });
+
+  @override
+  List<Object?> get props => [eventId, orderId, paymentId, signature];
+}
+
 class HeartbeatTriggered extends SpeedNetworkingEvent {
   const HeartbeatTriggered();
 }

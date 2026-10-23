@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
@@ -83,6 +84,22 @@ class _SpeedNetworkingLobbyView extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context, SpeedNetworkingEventEntity event) {
+    final isCircleRestricted = event.circleRestricted && !event.canJoin;
+    final isPaymentNeeded = event.paymentRequired && !event.isPaid && event.ticketPrice > 0;
+
+    final String buttonLabel;
+    final IconData buttonIcon;
+    if (isCircleRestricted) {
+      buttonLabel = 'Circle Members Only';
+      buttonIcon = Icons.lock_outline_rounded;
+    } else if (isPaymentNeeded) {
+      buttonLabel = 'Pay ₹${event.ticketPrice.toInt()} & Join';
+      buttonIcon = Icons.payment_rounded;
+    } else {
+      buttonLabel = 'Join Speed Networking';
+      buttonIcon = Icons.bolt_rounded;
+    }
+
     return Column(
       children: [
         Expanded(
@@ -98,17 +115,43 @@ class _SpeedNetworkingLobbyView extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(16),
           child: PrimaryPillButton(
-            label: 'Join Speed Networking',
-            iconData: Icons.bolt_rounded,
+            label: buttonLabel,
+            iconData: buttonIcon,
             height: 48,
-            onPressed: () => AppRouter.toSpeedNetworkingCall(
-              context,
-              eventId: event.id,
-              eventTitle: event.title,
-            ),
+            onPressed: () {
+              if (isCircleRestricted) {
+                _showCircleRestrictionNotice(context, event);
+              } else {
+                AppRouter.toSpeedNetworkingCall(
+                  context,
+                  eventId: event.id,
+                  eventTitle: event.title,
+                );
+              }
+            },
           ),
         ),
       ],
+    );
+  }
+
+  void _showCircleRestrictionNotice(BuildContext context, SpeedNetworkingEventEntity event) {
+    final circle = event.circleName?.isNotEmpty == true ? event.circleName! : 'this Circle';
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Circle Exclusive', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+        content: Text(
+          'This speed networking session is exclusive to active members of $circle. Please join the circle to participate.',
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Understood', style: TextStyle(fontWeight: FontWeight.w500, color: AppColor.primaryBlue)),
+          ),
+        ],
+      ),
     );
   }
 }

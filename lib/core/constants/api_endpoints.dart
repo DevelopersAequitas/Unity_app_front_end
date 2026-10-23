@@ -690,8 +690,12 @@ class ApiEndpoints {
   // Speed Networking
   static const String speedNetworkingActiveEvent =
       '/speed-networking/active-event';
+  static String speedNetworkingEventDetails(String eventId) =>
+      '/speed-networking/events/$eventId';
   static String speedNetworkingJoin(String eventId) =>
       '/speed-networking/events/$eventId/join';
+  static String speedNetworkingVerifyPayment(String eventId) =>
+      '/speed-networking/events/$eventId/verify-payment';
   static String speedNetworkingHeartbeat(String eventId) =>
       '/speed-networking/events/$eventId/heartbeat';
   static String speedNetworkingNextMatch(String eventId) =>

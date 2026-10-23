@@ -17,6 +17,12 @@ class SpeedNetworkingMatchEntity extends Equatable {
   final bool completed;
   final String? message;
   final PeerProfileEntity? peer;
+  final String status;
+  final bool requiresPayment;
+  final bool canJoin;
+  final bool circleRestricted;
+  final String? registrationId;
+  final Map<String, dynamic>? razorpayPayload;
 
   const SpeedNetworkingMatchEntity({
     required this.eventId,
@@ -34,6 +40,12 @@ class SpeedNetworkingMatchEntity extends Equatable {
     required this.completed,
     this.message,
     this.peer,
+    this.status = 'success',
+    this.requiresPayment = false,
+    this.canJoin = true,
+    this.circleRestricted = false,
+    this.registrationId,
+    this.razorpayPayload,
   });
 
   @override
@@ -53,5 +65,11 @@ class SpeedNetworkingMatchEntity extends Equatable {
         completed,
         message,
         peer,
+        status,
+        requiresPayment,
+        canJoin,
+        circleRestricted,
+        registrationId,
+        razorpayPayload,
       ];
 }

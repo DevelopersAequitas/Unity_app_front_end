@@ -145,7 +145,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                         'PEERS GLOBAL • SPEED NETWORKING',
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: AppColor.white,
                           letterSpacing: 0.8,
                         ),
@@ -283,7 +283,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                 'Finding Your Next Match',
                 style: TextStyle(
                   fontSize: 20,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: textPrimary,
                   letterSpacing: -0.3,
                 ),
@@ -348,7 +348,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                         '${widget.attendeesCount} peers active in session',
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: textPrimary,
                         ),
                       ),
@@ -405,7 +405,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                             'Quick Tip for Founders',
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: textPrimary,
                             ),
                           ),
@@ -427,6 +427,8 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
               ),
 
               const SizedBox(height: 36),
+
+
 
               // Leave Waiting Room Button (High Contrast, Solid Surface, No Blending)
               Material(
@@ -481,7 +483,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                           'Leave Waiting Room',
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: textPrimary,
                             letterSpacing: 0.2,
                           ),

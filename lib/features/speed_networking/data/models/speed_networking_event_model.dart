@@ -12,6 +12,18 @@ class SpeedNetworkingEventModel {
   final String actualStartTime;
   final int participantsCount;
   final bool isRegistered;
+  final double ticketPrice;
+  final String amount;
+  final String currency;
+  final bool isPaid;
+  final bool paymentRequired;
+  final String paymentStatus;
+  final String? circleId;
+  final String? circleName;
+  final bool circleRestricted;
+  final bool canJoin;
+  final String? registrationId;
+  final Map<String, dynamic>? razorpayPayload;
 
   SpeedNetworkingEventModel({
     required this.id,
@@ -27,12 +39,48 @@ class SpeedNetworkingEventModel {
     required this.actualStartTime,
     required this.participantsCount,
     required this.isRegistered,
+    this.ticketPrice = 0.0,
+    this.amount = '0.00',
+    this.currency = 'INR',
+    this.isPaid = false,
+    this.paymentRequired = false,
+    this.paymentStatus = 'free',
+    this.circleId,
+    this.circleName,
+    this.circleRestricted = false,
+    this.canJoin = true,
+    this.registrationId,
+    this.razorpayPayload,
   });
 
   factory SpeedNetworkingEventModel.fromJson(Map<String, dynamic> json) {
+    final rawPrice = json['ticket_price'] ?? json['price'];
+    final price = rawPrice is num
+        ? rawPrice.toDouble()
+        : double.tryParse(rawPrice?.toString() ?? '') ?? 0.0;
+
+    final isRegistered = json['is_registered'] == true ||
+        json['is_registered'] == 1 ||
+        json['is_registered'] == '1' ||
+        json['registered'] == true;
+
+    final isPaid = json['is_paid'] == true ||
+        json['is_paid'] == 1 ||
+        json['is_paid'] == '1' ||
+        json['payment_status'] == 'paid' ||
+        json['payment_status'] == 'completed' ||
+        (isRegistered && json['payment_required'] != true && json['requires_payment'] != true);
+
+    final paymentReq = (json['payment_required'] == true ||
+        json['requires_payment'] == true ||
+        (price > 0 && !isPaid)) && !isPaid;
+
+    final canJoin = json['can_join'] == true ||
+        (json['can_join'] != false && !paymentReq && json['circle_restricted'] != true);
+
     return SpeedNetworkingEventModel(
-      id: json['id']?.toString() ?? '',
-      title: json['title']?.toString() ?? '',
+      id: json['id']?.toString() ?? json['event_id']?.toString() ?? '',
+      title: json['title']?.toString() ?? json['event_title']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       bannerUrl: json['banner_url']?.toString() ?? '',
       status: json['status']?.toString() ?? '',
@@ -48,6 +96,20 @@ class SpeedNetworkingEventModel {
       isRegistered: json['is_registered'] == true ||
           json['is_registered'] == 1 ||
           json['is_registered'] == '1',
+      ticketPrice: price,
+      amount: json['amount']?.toString() ?? price.toStringAsFixed(2),
+      currency: json['currency']?.toString() ?? 'INR',
+      isPaid: isPaid,
+      paymentRequired: paymentReq,
+      paymentStatus: json['payment_status']?.toString() ?? (isPaid ? 'paid' : (price > 0 ? 'pending' : 'free')),
+      circleId: json['circle_id']?.toString(),
+      circleName: json['circle_name']?.toString(),
+      circleRestricted: json['circle_restricted'] == true,
+      canJoin: canJoin,
+      registrationId: json['registration_id']?.toString(),
+      razorpayPayload: json['razorpay'] is Map<String, dynamic>
+          ? json['razorpay'] as Map<String, dynamic>
+          : null,
     );
   }
 
@@ -72,6 +134,18 @@ class SpeedNetworkingEventModel {
       'actual_start_time': actualStartTime,
       'participants_count': participantsCount,
       'is_registered': isRegistered,
+      'ticket_price': ticketPrice,
+      'amount': amount,
+      'currency': currency,
+      'is_paid': isPaid,
+      'payment_required': paymentRequired,
+      'payment_status': paymentStatus,
+      'circle_id': circleId,
+      'circle_name': circleName,
+      'circle_restricted': circleRestricted,
+      'can_join': canJoin,
+      'registration_id': registrationId,
+      'razorpay': razorpayPayload,
     };
   }
 }

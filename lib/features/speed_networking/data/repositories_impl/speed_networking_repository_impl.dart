@@ -22,9 +22,31 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
   }
 
   @override
+  Future<SpeedNetworkingEventEntity?> getEventDetails(String eventId) async {
+    final model = await remoteDataSource.getEventDetails(eventId);
+    if (model == null) return null;
+    return _mapEventModelToEntity(model);
+  }
+
+  @override
   Future<SpeedNetworkingMatchEntity> joinEvent(String eventId) async {
     final model = await remoteDataSource.joinEvent(eventId);
     return _mapMatchModelToEntity(model);
+  }
+
+  @override
+  Future<bool> verifyPayment({
+    required String eventId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) {
+    return remoteDataSource.verifyPayment(
+      eventId: eventId,
+      razorpayOrderId: razorpayOrderId,
+      razorpayPaymentId: razorpayPaymentId,
+      razorpaySignature: razorpaySignature,
+    );
   }
 
   @override
@@ -61,6 +83,18 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       actualStartTime: model.actualStartTime,
       participantsCount: model.participantsCount,
       isRegistered: model.isRegistered,
+      ticketPrice: model.ticketPrice,
+      amount: model.amount,
+      currency: model.currency,
+      isPaid: model.isPaid,
+      paymentRequired: model.paymentRequired,
+      paymentStatus: model.paymentStatus,
+      circleId: model.circleId,
+      circleName: model.circleName,
+      circleRestricted: model.circleRestricted,
+      canJoin: model.canJoin,
+      registrationId: model.registrationId,
+      razorpayPayload: model.razorpayPayload,
     );
   }
 
@@ -83,6 +117,12 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       completed: model.completed,
       message: model.message,
       peer: model.peer != null ? _mapPeerProfileModelToEntity(model.peer!) : null,
+      status: model.status,
+      requiresPayment: model.requiresPayment,
+      canJoin: model.canJoin,
+      circleRestricted: model.circleRestricted,
+      registrationId: model.registrationId,
+      razorpayPayload: model.razorpayPayload,
     );
   }
 

@@ -3,7 +3,6 @@ import '../../domain/entities/speed_networking_match_entity.dart';
 
 abstract class SpeedNetworkingState extends Equatable {
   const SpeedNetworkingState();
-
   @override
   List<Object?> get props => [];
 }
@@ -14,9 +13,7 @@ class SpeedNetworkingInitial extends SpeedNetworkingState {
 
 class SpeedNetworkingLoading extends SpeedNetworkingState {
   final String message;
-
   const SpeedNetworkingLoading({this.message = 'Connecting...'});
-
   @override
   List<Object?> get props => [message];
 }
@@ -33,9 +30,36 @@ class SpeedNetworkingWaitingRoom extends SpeedNetworkingState {
     required this.activeAttendeesCount,
     required this.message,
   });
-
   @override
   List<Object?> get props => [eventId, title, activeAttendeesCount, message];
+}
+
+class SpeedNetworkingPaymentRequired extends SpeedNetworkingState {
+  final String eventId;
+  final Map<String, dynamic> razorpayPayload;
+  final String message;
+
+  const SpeedNetworkingPaymentRequired({
+    required this.eventId,
+    required this.razorpayPayload,
+    required this.message,
+  });
+  @override
+  List<Object?> get props => [eventId, razorpayPayload, message];
+}
+
+class SpeedNetworkingAccessRestricted extends SpeedNetworkingState {
+  final String eventId;
+  final String message;
+  final bool isCircleRestricted;
+
+  const SpeedNetworkingAccessRestricted({
+    required this.eventId,
+    required this.message,
+    this.isCircleRestricted = false,
+  });
+  @override
+  List<Object?> get props => [eventId, message, isCircleRestricted];
 }
 
 class SpeedNetworkingInCall extends SpeedNetworkingState {
@@ -79,15 +103,7 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
   }
 
   @override
-  List<Object?> get props => [
-        eventId,
-        match,
-        secondsRemaining,
-        isMicMuted,
-        isVideoDisabled,
-        isFrontCamera,
-        remoteUid,
-      ];
+  List<Object?> get props => [eventId, match, secondsRemaining, isMicMuted, isVideoDisabled, isFrontCamera, remoteUid];
 }
 
 class SpeedNetworkingCompleted extends SpeedNetworkingState {
@@ -100,7 +116,6 @@ class SpeedNetworkingCompleted extends SpeedNetworkingState {
     required this.message,
     required this.roundsCompleted,
   });
-
   @override
   List<Object?> get props => [eventId, message, roundsCompleted];
 }
@@ -109,11 +124,7 @@ class SpeedNetworkingError extends SpeedNetworkingState {
   final String message;
   final String eventId;
 
-  const SpeedNetworkingError({
-    required this.message,
-    required this.eventId,
-  });
-
+  const SpeedNetworkingError({required this.message, required this.eventId});
   @override
   List<Object?> get props => [message, eventId];
 }
