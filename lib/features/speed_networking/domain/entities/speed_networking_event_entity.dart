@@ -18,6 +18,8 @@ class SpeedNetworkingEventEntity extends Equatable {
   final String amount;
   final String currency;
   final bool isPaid;
+  final bool isFree;
+  final bool hasPaid;
   final bool paymentRequired;
   final String paymentStatus;
   final String? circleId;
@@ -26,6 +28,7 @@ class SpeedNetworkingEventEntity extends Equatable {
   final bool canJoin;
   final String? registrationId;
   final Map<String, dynamic>? razorpayPayload;
+  final Map<String, dynamic>? actionButton;
 
   const SpeedNetworkingEventEntity({
     required this.id,
@@ -45,6 +48,8 @@ class SpeedNetworkingEventEntity extends Equatable {
     this.amount = '0.00',
     this.currency = 'INR',
     this.isPaid = false,
+    this.isFree = true,
+    this.hasPaid = false,
     this.paymentRequired = false,
     this.paymentStatus = 'free',
     this.circleId,
@@ -53,7 +58,77 @@ class SpeedNetworkingEventEntity extends Equatable {
     this.canJoin = true,
     this.registrationId,
     this.razorpayPayload,
+    this.actionButton,
   });
+
+  bool get isPaidEvent => !isFree || ticketPrice > 0 || isPaid;
+  bool get userHasPaid => hasPaid || (!paymentRequired && isPaidEvent && isRegistered);
+  String? get actionButtonLabel => actionButton?['label']?.toString();
+  String? get actionButtonHelperText => actionButton?['helper_text']?.toString();
+  String? get actionButtonType => actionButton?['action_type']?.toString();
+  bool get actionButtonEnabled => actionButton?['is_enabled'] != false;
+
+  SpeedNetworkingEventEntity copyWith({
+    String? id,
+    String? title,
+    String? description,
+    String? bannerUrl,
+    String? status,
+    int? roundDurationSeconds,
+    int? breakDurationSeconds,
+    int? totalRounds,
+    int? currentRound,
+    String? scheduledStartTime,
+    String? actualStartTime,
+    int? participantsCount,
+    bool? isRegistered,
+    double? ticketPrice,
+    String? amount,
+    String? currency,
+    bool? isPaid,
+    bool? isFree,
+    bool? hasPaid,
+    bool? paymentRequired,
+    String? paymentStatus,
+    String? circleId,
+    String? circleName,
+    bool? circleRestricted,
+    bool? canJoin,
+    String? registrationId,
+    Map<String, dynamic>? razorpayPayload,
+    Map<String, dynamic>? actionButton,
+  }) {
+    return SpeedNetworkingEventEntity(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      bannerUrl: bannerUrl ?? this.bannerUrl,
+      status: status ?? this.status,
+      roundDurationSeconds: roundDurationSeconds ?? this.roundDurationSeconds,
+      breakDurationSeconds: breakDurationSeconds ?? this.breakDurationSeconds,
+      totalRounds: totalRounds ?? this.totalRounds,
+      currentRound: currentRound ?? this.currentRound,
+      scheduledStartTime: scheduledStartTime ?? this.scheduledStartTime,
+      actualStartTime: actualStartTime ?? this.actualStartTime,
+      participantsCount: participantsCount ?? this.participantsCount,
+      isRegistered: isRegistered ?? this.isRegistered,
+      ticketPrice: ticketPrice ?? this.ticketPrice,
+      amount: amount ?? this.amount,
+      currency: currency ?? this.currency,
+      isPaid: isPaid ?? this.isPaid,
+      isFree: isFree ?? this.isFree,
+      hasPaid: hasPaid ?? this.hasPaid,
+      paymentRequired: paymentRequired ?? this.paymentRequired,
+      paymentStatus: paymentStatus ?? this.paymentStatus,
+      circleId: circleId ?? this.circleId,
+      circleName: circleName ?? this.circleName,
+      circleRestricted: circleRestricted ?? this.circleRestricted,
+      canJoin: canJoin ?? this.canJoin,
+      registrationId: registrationId ?? this.registrationId,
+      razorpayPayload: razorpayPayload ?? this.razorpayPayload,
+      actionButton: actionButton ?? this.actionButton,
+    );
+  }
 
   @override
   List<Object?> get props => [
@@ -74,6 +149,8 @@ class SpeedNetworkingEventEntity extends Equatable {
         amount,
         currency,
         isPaid,
+        isFree,
+        hasPaid,
         paymentRequired,
         paymentStatus,
         circleId,
@@ -82,5 +159,6 @@ class SpeedNetworkingEventEntity extends Equatable {
         canJoin,
         registrationId,
         razorpayPayload,
+        actionButton,
       ];
 }

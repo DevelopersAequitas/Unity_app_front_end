@@ -39,6 +39,7 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
         Positioned.fill(
           child: SpeedNetworkingRemoteVideoView(
             remoteUid: state.remoteUid,
+            isRemoteVideoMuted: state.isRemoteVideoMuted,
             channelId: state.match.channelId,
             peer: state.match.peer,
             agoraService: agoraService,

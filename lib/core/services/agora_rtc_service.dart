@@ -165,6 +165,10 @@ class AgoraRtcService {
   Future<void> toggleMuteVideo(bool isVideoDisabled) async {
     if (_engine != null) {
       await _engine!.muteLocalVideoStream(isVideoDisabled);
+      await _engine!.enableLocalVideo(!isVideoDisabled);
+      if (!isVideoDisabled) {
+        await _engine!.startPreview();
+      }
     }
   }
 

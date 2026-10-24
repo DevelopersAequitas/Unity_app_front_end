@@ -55,8 +55,17 @@ class SpeedNetworkingMatchModel {
 
     final status = (json['status'] ?? data['status'] ?? 'success').toString().toLowerCase();
     final requiresPayment = json['requires_payment'] == true ||
+        json['requires_payment'] == 1 ||
+        json['requires_payment'] == '1' ||
         data['requires_payment'] == true ||
+        data['requires_payment'] == 1 ||
+        data['requires_payment'] == '1' ||
+        json['payment_required'] == true ||
+        json['payment_required'] == 1 ||
+        json['payment_required'] == '1' ||
         data['payment_required'] == true ||
+        data['payment_required'] == 1 ||
+        data['payment_required'] == '1' ||
         status == 'payment_required';
 
     final circleRestricted = json['circle_restricted'] == true ||
@@ -76,11 +85,20 @@ class SpeedNetworkingMatchModel {
 
     final canJoin = !isAccessRestricted && !requiresPayment;
 
-    final rzPayload = data['razorpay'] is Map<String, dynamic>
-        ? data['razorpay'] as Map<String, dynamic>
-        : (json['razorpay'] is Map<String, dynamic>
-            ? json['razorpay'] as Map<String, dynamic>
-            : null);
+    Map<String, dynamic>? rzPayload;
+    if (data['razorpay'] is Map<String, dynamic>) {
+      rzPayload = Map<String, dynamic>.from(data['razorpay'] as Map);
+    } else if (json['razorpay'] is Map<String, dynamic>) {
+      rzPayload = Map<String, dynamic>.from(json['razorpay'] as Map);
+    }
+    if (rzPayload != null) {
+      if (rzPayload['key'] == null && rzPayload['key_id'] != null) {
+        rzPayload['key'] = rzPayload['key_id'];
+      }
+      if (rzPayload['key_id'] == null && rzPayload['key'] != null) {
+        rzPayload['key_id'] = rzPayload['key'];
+      }
+    }
 
     return SpeedNetworkingMatchModel(
       eventId: (data['event_id'] ?? data['id'] ?? json['event_id'] ?? '')
@@ -108,8 +126,21 @@ class SpeedNetworkingMatchModel {
       remainingSeconds: _parseInt(data['remaining_seconds']) ??
           _parseInt(json['remaining_seconds']) ??
           0,
-      channelId: (data['channel_id'] ?? json['channel_id'] ?? '').toString(),
-      agoraToken: (data['agora_token'] ?? json['agora_token'] ?? '').toString(),
+      channelId: (data['channel_id'] ??
+              data['channel'] ??
+              data['channel_name'] ??
+              data['room_id'] ??
+              json['channel_id'] ??
+              json['channel'] ??
+              '')
+          .toString(),
+      agoraToken: (data['agora_token'] ??
+              data['token'] ??
+              data['rtc_token'] ??
+              json['agora_token'] ??
+              json['token'] ??
+              '')
+          .toString(),
       isBreakRound: data['is_break_round'] == true ||
           json['is_break_round'] == true,
       isWaiting: data['is_waiting'] == true || json['is_waiting'] == true,
