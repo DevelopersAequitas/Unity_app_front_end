@@ -108,6 +108,15 @@ class EventEntity extends Equatable {
   bool get isInPerson => mode == 'in_person';
   bool get isOnline => mode == 'online';
 
+  bool get isSpeedNetworking {
+    final type = eventType.toLowerCase();
+    final cat = eventCategory.toLowerCase();
+    final t = title.toLowerCase();
+    return type.contains('speed') ||
+        cat.contains('speed') ||
+        t.contains('speed networking');
+  }
+
   bool get isPaidEvent {
     if (pricing != null && !pricing!.isFree) return true;
     if (isPaid) return true;
@@ -280,6 +289,17 @@ class EventActionButton extends Equatable {
       actionType == 'REGISTER_TO_ATTEND' || actionType == 'REGISTER_ATTEND';
   bool get isViewQr => actionType == 'VIEW_QR';
   bool get isClosed => actionType == 'EVENT_CLOSED';
+  bool get isSpeedNetworking {
+    final t = actionType.toUpperCase();
+    final l = label.toLowerCase();
+    return t == 'JOIN_SPEED_NETWORKING' ||
+        t == 'SPEED_NETWORKING' ||
+        t == 'JOIN_CALL' ||
+        t == 'JOIN_SESSION' ||
+        t.contains('SPEED_NETWORKING') ||
+        l.contains('speed networking') ||
+        (l.contains('join') && l.contains('networking'));
+  }
 
   @override
   List<Object?> get props => [actionType, label, isEnabled, helperText];

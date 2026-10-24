@@ -40,8 +40,30 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     on<ToggleMicrophone>((_, emit) async { if (state is SpeedNetworkingInCall) emit(await coordinator.toggleMicState(state as SpeedNetworkingInCall)); });
     on<ToggleVideoCamera>((_, emit) async { if (state is SpeedNetworkingInCall) emit(await coordinator.toggleVideoState(state as SpeedNetworkingInCall)); });
     on<SwitchCameraDevice>((_, emit) async { if (state is SpeedNetworkingInCall) emit(await coordinator.switchCamState(state as SpeedNetworkingInCall)); });
-    on<RemoteUserJoined>((e, emit) { if (state is SpeedNetworkingInCall) emit((state as SpeedNetworkingInCall).copyWith(remoteUid: e.uid)); });
-    on<RemoteUserLeft>((_, emit) { if (state is SpeedNetworkingInCall) { emit((state as SpeedNetworkingInCall).copyWith(clearRemoteUid: true)); add(const NextMatchRequested()); } });
+    on<RemoteUserJoined>((e, emit) {
+      if (state is SpeedNetworkingInCall) {
+        emit((state as SpeedNetworkingInCall).copyWith(
+          remoteUid: e.uid,
+          isRemoteVideoMuted: false,
+        ));
+      }
+    });
+    on<RemoteUserLeft>((_, emit) {
+      if (state is SpeedNetworkingInCall) {
+        emit((state as SpeedNetworkingInCall).copyWith(
+          clearRemoteUid: true,
+          isRemoteVideoMuted: false,
+        ));
+        add(const NextMatchRequested());
+      }
+    });
+    on<RemoteVideoMutedChanged>((e, emit) {
+      if (state is SpeedNetworkingInCall) {
+        emit((state as SpeedNetworkingInCall).copyWith(
+          isRemoteVideoMuted: e.isMuted,
+        ));
+      }
+    });
   }
 
   Future<void> _onJoin(JoinSpeedNetworkingSession e, Emitter<SpeedNetworkingState> emit) async {
@@ -49,7 +71,12 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     emit(const SpeedNetworkingLoading(message: 'Joining session...'));
     try {
       await AgoraRtcService.requestPermissions();
-      await coordinator.init(onUserJoined: (uid) => add(RemoteUserJoined(uid)), onUserLeft: () => add(const RemoteUserLeft(0)));
+      await coordinator.init(
+        onUserJoined: (uid) => add(RemoteUserJoined(uid)),
+        onUserLeft: () => add(const RemoteUserLeft(0)),
+        onRemoteVideoMuted: (uid, isMuted) =>
+            add(RemoteVideoMutedChanged(uid: uid, isMuted: isMuted)),
+      );
       await _handleMatch(await joinUseCase(e.eventId), emit);
     } catch (err) {
       emit(SpeedNetworkingError(message: err.toString(), eventId: _eventId));

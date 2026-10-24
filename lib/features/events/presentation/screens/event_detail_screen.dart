@@ -464,6 +464,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 currentEvent,
                 isInEventCircle: isInEventCircle,
               ),
+              onJoinSpeedNetworking: () =>
+                  _navigateToSpeedNetworking(currentEvent),
               onGiveFeedback: (_isEventCompleted(currentEvent) && !_feedbackSubmitted)
                   ? _showFeedbackModal
                   : null,
@@ -507,7 +509,22 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 
+  void _navigateToSpeedNetworking(EventEntity event) {
+    AppRouter.toSpeedNetworkingCall(
+      context,
+      eventId: event.eventId,
+      eventTitle: event.title.isNotEmpty ? event.title : 'Speed Networking',
+    );
+  }
+
   Future<void> _handleAttend(EventEntity event) async {
+    if (event.isSpeedNetworking ||
+        event.actionButton?.isSpeedNetworking == true ||
+        event.actionButton?.label.toLowerCase().contains('speed networking') ==
+            true) {
+      _navigateToSpeedNetworking(event);
+      return;
+    }
     if (event.actionButton?.isAttending == true) {
       try {
         final repo = context.read<EventsRepository>();
@@ -767,23 +784,28 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       isRefresh: true,
                     ),
                   );
-                  final ticketReg = EventRegistrationEntity(
-                    registrationId: ticket.ticketId,
-                    eventId: currentEvent.eventId,
-                    occurrenceId: currentEvent.occurrenceId,
-                    status: 'CONFIRMED',
-                    qrCodeUrl: ticket.qrImageUrl,
-                    qrToken: ticket.qrCodeData,
-                    eventTitle: currentEvent.title,
-                    location: currentEvent.location,
-                    startAt: currentEvent.startAt,
-                    endAt: currentEvent.endAt,
-                  );
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.eventQrTicket,
-                    arguments: ticketReg,
-                  );
+                  if (currentEvent.isSpeedNetworking ||
+                      currentEvent.actionButton?.isSpeedNetworking == true) {
+                    _navigateToSpeedNetworking(currentEvent);
+                  } else {
+                    final ticketReg = EventRegistrationEntity(
+                      registrationId: ticket.ticketId,
+                      eventId: currentEvent.eventId,
+                      occurrenceId: currentEvent.occurrenceId,
+                      status: 'CONFIRMED',
+                      qrCodeUrl: ticket.qrImageUrl,
+                      qrToken: ticket.qrCodeData,
+                      eventTitle: currentEvent.title,
+                      location: currentEvent.location,
+                      startAt: currentEvent.startAt,
+                      endAt: currentEvent.endAt,
+                    );
+                    Navigator.pushNamed(
+                      context,
+                      AppRoutes.eventQrTicket,
+                      arguments: ticketReg,
+                    );
+                  }
                 } catch (e) {
                   if (!mounted) return;
                   AppSnackBar.showError(

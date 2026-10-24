@@ -70,6 +70,7 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
   final bool isVideoDisabled;
   final bool isFrontCamera;
   final int? remoteUid;
+  final bool isRemoteVideoMuted;
 
   const SpeedNetworkingInCall({
     required this.eventId,
@@ -79,6 +80,7 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
     this.isVideoDisabled = false,
     this.isFrontCamera = true,
     this.remoteUid,
+    this.isRemoteVideoMuted = false,
   });
 
   SpeedNetworkingInCall copyWith({
@@ -89,6 +91,7 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
     bool? isVideoDisabled,
     bool? isFrontCamera,
     int? remoteUid,
+    bool? isRemoteVideoMuted,
     bool clearRemoteUid = false,
   }) {
     return SpeedNetworkingInCall(
@@ -99,11 +102,21 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
       isVideoDisabled: isVideoDisabled ?? this.isVideoDisabled,
       isFrontCamera: isFrontCamera ?? this.isFrontCamera,
       remoteUid: clearRemoteUid ? null : (remoteUid ?? this.remoteUid),
+      isRemoteVideoMuted: isRemoteVideoMuted ?? this.isRemoteVideoMuted,
     );
   }
 
   @override
-  List<Object?> get props => [eventId, match, secondsRemaining, isMicMuted, isVideoDisabled, isFrontCamera, remoteUid];
+  List<Object?> get props => [
+        eventId,
+        match,
+        secondsRemaining,
+        isMicMuted,
+        isVideoDisabled,
+        isFrontCamera,
+        remoteUid,
+        isRemoteVideoMuted,
+      ];
 }
 
 class SpeedNetworkingCompleted extends SpeedNetworkingState {

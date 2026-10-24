@@ -15,6 +15,12 @@ class SpeedNetworkingLobbyCard extends StatelessWidget {
     final textPrimary = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
     final textSecondary = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
 
+    final isPaidEvent = !event.isFree || event.ticketPrice > 0 || event.isPaid;
+    final userPaid = event.userHasPaid;
+    final priceText = event.ticketPrice > 0
+        ? '₹${event.ticketPrice % 1 == 0 ? event.ticketPrice.toInt() : event.ticketPrice.toStringAsFixed(2)}'
+        : 'Paid Event';
+
     return Container(
       decoration: BoxDecoration(
         color: surface,
@@ -32,9 +38,15 @@ class SpeedNetworkingLobbyCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 _buildTag(event.circleName?.isNotEmpty == true ? event.circleName! : 'Circle Only', AppColor.warning),
               ],
-              if (event.ticketPrice > 0) ...[
+              if (userPaid) ...[
                 const SizedBox(width: 8),
-                _buildTag(event.isPaid ? 'Paid' : '₹${event.ticketPrice.toInt()}', event.isPaid ? AppColor.success : AppColor.primaryPink),
+                _buildTag('✓ Paid ($priceText)', AppColor.success),
+              ] else if (isPaidEvent) ...[
+                const SizedBox(width: 8),
+                _buildTag(priceText, AppColor.primaryBlue),
+              ] else ...[
+                const SizedBox(width: 8),
+                _buildTag('Free Event', AppColor.success),
               ],
               const Spacer(),
               const Icon(Icons.people_outline_rounded, size: 20, color: AppColor.primaryBlue),
@@ -53,7 +65,14 @@ class SpeedNetworkingLobbyCard extends StatelessWidget {
             children: [
               _buildMetaPill(Icons.timer_outlined, '${event.roundDurationSeconds ~/ 60}m per round', isDark),
               _buildMetaPill(Icons.repeat_rounded, '${event.totalRounds} rounds', isDark),
-              if (event.isRegistered) _buildMetaPill(Icons.check_circle_outline_rounded, 'Registered', isDark),
+              if (isPaidEvent)
+                _buildMetaPill(
+                  userPaid ? Icons.check_circle_rounded : Icons.confirmation_number_outlined,
+                  userPaid ? 'Paid' : 'Ticket: $priceText',
+                  isDark,
+                ),
+              if (event.isRegistered)
+                _buildMetaPill(Icons.check_circle_outline_rounded, 'Registered', isDark),
             ],
           ),
         ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity_app/features/events/domain/entities/user_registration_info.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/primary_pill_button.dart';
 import '../../domain/entities/event_entity.dart';
@@ -18,6 +19,7 @@ class EventDetailBottomBar extends StatelessWidget {
   final VoidCallback onProceedToPay;
   final VoidCallback onViewQr;
   final VoidCallback? onGiveFeedback;
+  final VoidCallback? onJoinSpeedNetworking;
 
   const EventDetailBottomBar({
     super.key,
@@ -33,6 +35,7 @@ class EventDetailBottomBar extends StatelessWidget {
     required this.onProceedToPay,
     required this.onViewQr,
     this.onGiveFeedback,
+    this.onJoinSpeedNetworking,
   });
 
   @override
@@ -152,6 +155,23 @@ class EventDetailBottomBar extends StatelessWidget {
         } else {
           icon = Icons.info_outline_rounded;
         }
+      } else if (action.isSpeedNetworking ||
+          action.label.toLowerCase().contains('speed networking') ||
+          action.actionType.toUpperCase().contains('SPEED_NETWORKING') ||
+          (event.isSpeedNetworking &&
+              (action.actionType.toUpperCase().contains('JOIN') ||
+                  action.label.toLowerCase().contains('join')))) {
+        btnText = action.label.isNotEmpty ? action.label : '⚡ Join Speed Networking';
+        onTap = onJoinSpeedNetworking ??
+            () => AppRouter.toSpeedNetworkingCall(
+                  context,
+                  eventId: event.eventId,
+                  eventTitle: event.title,
+                );
+        icon = Icons.bolt_rounded;
+        gradient = const LinearGradient(
+          colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
+        );
       } else if (action.isViewQr) {
         onTap = onViewQr;
         icon = Icons.qr_code_rounded;
@@ -209,12 +229,26 @@ class EventDetailBottomBar extends StatelessWidget {
               registration?.isConfirmed == true);
 
       if (isAttendingOrConfirmed) {
-        btnText = 'View QR Code';
-        onTap = onViewQr;
-        icon = Icons.qr_code_rounded;
-        gradient = const LinearGradient(
-          colors: [Color(0xFF059669), Color(0xFF10B981)],
-        );
+        if (event.isSpeedNetworking) {
+          btnText = '⚡ Join Speed Networking';
+          onTap = onJoinSpeedNetworking ??
+              () => AppRouter.toSpeedNetworkingCall(
+                    context,
+                    eventId: event.eventId,
+                    eventTitle: event.title,
+                  );
+          icon = Icons.bolt_rounded;
+          gradient = const LinearGradient(
+            colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
+          );
+        } else {
+          btnText = 'View QR Code';
+          onTap = onViewQr;
+          icon = Icons.qr_code_rounded;
+          gradient = const LinearGradient(
+            colors: [Color(0xFF059669), Color(0xFF10B981)],
+          );
+        }
       } else {
         btnText = "I'm Attending";
         onTap = onAttend;
@@ -226,12 +260,26 @@ class EventDetailBottomBar extends StatelessWidget {
     // =========================================================================
     else if (isVisitorWithoutCircle) {
       if (hasActiveReg && isPaidPaymentStatus) {
-        btnText = 'View QR Code';
-        onTap = onViewQr;
-        icon = Icons.qr_code_rounded;
-        gradient = const LinearGradient(
-          colors: [Color(0xFF059669), Color(0xFF10B981)],
-        );
+        if (event.isSpeedNetworking) {
+          btnText = '⚡ Join Speed Networking';
+          onTap = onJoinSpeedNetworking ??
+              () => AppRouter.toSpeedNetworkingCall(
+                    context,
+                    eventId: event.eventId,
+                    eventTitle: event.title,
+                  );
+          icon = Icons.bolt_rounded;
+          gradient = const LinearGradient(
+            colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
+          );
+        } else {
+          btnText = 'View QR Code';
+          onTap = onViewQr;
+          icon = Icons.qr_code_rounded;
+          gradient = const LinearGradient(
+            colors: [Color(0xFF059669), Color(0xFF10B981)],
+          );
+        }
       } else if (isPaidEvent) {
        
         btnText = 'Pay Now';
@@ -275,14 +323,28 @@ class EventDetailBottomBar extends StatelessWidget {
         onTap = null;
         icon = Icons.cancel_outlined;
       }
-      // 3. Paid & Confirmed -> View QR Code
+      // 3. Paid & Confirmed -> View QR Code or Join Speed Networking
       else if (hasActiveReg && isPaidPaymentStatus) {
-        btnText = 'View QR Code';
-        onTap = onViewQr;
-        icon = Icons.qr_code_rounded;
-        gradient = const LinearGradient(
-          colors: [Color(0xFF059669), Color(0xFF10B981)],
-        );
+        if (event.isSpeedNetworking) {
+          btnText = '⚡ Join Speed Networking';
+          onTap = onJoinSpeedNetworking ??
+              () => AppRouter.toSpeedNetworkingCall(
+                    context,
+                    eventId: event.eventId,
+                    eventTitle: event.title,
+                  );
+          icon = Icons.bolt_rounded;
+          gradient = const LinearGradient(
+            colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
+          );
+        } else {
+          btnText = 'View QR Code';
+          onTap = onViewQr;
+          icon = Icons.qr_code_rounded;
+          gradient = const LinearGradient(
+            colors: [Color(0xFF059669), Color(0xFF10B981)],
+          );
+        }
       }
       // 4. Admin Approved or Payment Pending -> Pay Now
       else if (isApproved || isPendingPayment) {

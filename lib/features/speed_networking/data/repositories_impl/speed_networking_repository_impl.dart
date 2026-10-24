@@ -87,6 +87,8 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       amount: model.amount,
       currency: model.currency,
       isPaid: model.isPaid,
+      isFree: model.isFree,
+      hasPaid: model.hasPaid,
       paymentRequired: model.paymentRequired,
       paymentStatus: model.paymentStatus,
       circleId: model.circleId,
@@ -95,6 +97,7 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       canJoin: model.canJoin,
       registrationId: model.registrationId,
       razorpayPayload: model.razorpayPayload,
+      actionButton: model.actionButton,
     );
   }
 

@@ -26,12 +26,20 @@ class SpeedNetworkingHeartbeatModel {
         ? data['match'] as Map<String, dynamic>
         : (data['current_match'] is Map<String, dynamic>
             ? data['current_match'] as Map<String, dynamic>
-            : (json['match'] is Map<String, dynamic>
-                ? json['match'] as Map<String, dynamic>
-                : (data['channel_id'] != null &&
-                        data['channel_id'].toString().isNotEmpty
-                    ? data
-                    : null)));
+            : (data['active_match'] is Map<String, dynamic>
+                ? data['active_match'] as Map<String, dynamic>
+                : (json['match'] is Map<String, dynamic>
+                    ? json['match'] as Map<String, dynamic>
+                    : (json['current_match'] is Map<String, dynamic>
+                        ? json['current_match'] as Map<String, dynamic>
+                        : (json['active_match'] is Map<String, dynamic>
+                            ? json['active_match'] as Map<String, dynamic>
+                            : ((data['channel_id'] != null &&
+                                        data['channel_id'].toString().isNotEmpty) ||
+                                    (data['channel'] != null &&
+                                        data['channel'].toString().isNotEmpty)
+                                ? data
+                                : null))))));
 
     SpeedNetworkingMatchModel? matchModel;
     if (rawMatch != null) {

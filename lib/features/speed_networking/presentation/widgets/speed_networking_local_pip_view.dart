@@ -34,11 +34,26 @@ class SpeedNetworkingLocalPipView extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: isVideoDisabled || engine == null
-          ? const Center(
-              child: Icon(
-                Icons.videocam_off_outlined,
-                color: AppColor.white,
-                size: 28,
+          ? Container(
+              color: const Color(0xFF0F172A),
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.videocam_off_rounded,
+                    color: Color(0xFF94A3B8),
+                    size: 26,
+                  ),
+                  SizedBox(height: 6),
+                  Text(
+                    'Camera Off',
+                    style: TextStyle(
+                      color: Color(0xFF94A3B8),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             )
           : AgoraVideoView(

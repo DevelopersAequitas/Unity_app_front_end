@@ -82,3 +82,16 @@ class RemoteUserLeft extends SpeedNetworkingEvent {
 class InCallSyncTriggered extends SpeedNetworkingEvent {
   const InCallSyncTriggered();
 }
+
+class RemoteVideoMutedChanged extends SpeedNetworkingEvent {
+  final int uid;
+  final bool isMuted;
+
+  const RemoteVideoMutedChanged({
+    required this.uid,
+    required this.isMuted,
+  });
+
+  @override
+  List<Object?> get props => [uid, isMuted];
+}
