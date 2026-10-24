@@ -23,6 +23,11 @@ class RegisterParams extends Equatable {
   final String dob;
   final String? referralCode;
   final String? profilePhotoId;
+  final String? profilePhotoUrl;
+  final String? designation;
+  final String? linkedInCode;
+  final String? linkedInToken;
+  final String? linkedInRedirectUri;
   final double? latitude;
   final double? longitude;
 
@@ -49,6 +54,11 @@ class RegisterParams extends Equatable {
     this.dob = '',
     this.referralCode,
     this.profilePhotoId,
+    this.profilePhotoUrl,
+    this.designation,
+    this.linkedInCode,
+    this.linkedInToken,
+    this.linkedInRedirectUri,
     this.latitude,
     this.longitude,
   });
@@ -76,6 +86,11 @@ class RegisterParams extends Equatable {
     String? dob,
     String? referralCode,
     String? profilePhotoId,
+    String? profilePhotoUrl,
+    String? designation,
+    String? linkedInCode,
+    String? linkedInToken,
+    String? linkedInRedirectUri,
     double? latitude,
     double? longitude,
   }) {
@@ -104,6 +119,11 @@ class RegisterParams extends Equatable {
       dob: dob ?? this.dob,
       referralCode: referralCode ?? this.referralCode,
       profilePhotoId: profilePhotoId ?? this.profilePhotoId,
+      profilePhotoUrl: profilePhotoUrl ?? this.profilePhotoUrl,
+      designation: designation ?? this.designation,
+      linkedInCode: linkedInCode ?? this.linkedInCode,
+      linkedInToken: linkedInToken ?? this.linkedInToken,
+      linkedInRedirectUri: linkedInRedirectUri ?? this.linkedInRedirectUri,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
     );
@@ -133,6 +153,11 @@ class RegisterParams extends Equatable {
       'dob': dob,
       'referralCode': referralCode,
       'profilePhotoId': profilePhotoId,
+      'profilePhotoUrl': profilePhotoUrl,
+      'designation': designation,
+      'linkedInCode': linkedInCode,
+      'linkedInToken': linkedInToken,
+      'linkedInRedirectUri': linkedInRedirectUri,
       'latitude': latitude,
       'longitude': longitude,
     };
@@ -162,6 +187,11 @@ class RegisterParams extends Equatable {
       dob: map['dob'] as String? ?? '',
       referralCode: map['referralCode'] as String?,
       profilePhotoId: map['profilePhotoId'] as String?,
+      profilePhotoUrl: map['profilePhotoUrl'] as String?,
+      designation: map['designation'] as String?,
+      linkedInCode: map['linkedInCode'] as String?,
+      linkedInToken: map['linkedInToken'] as String?,
+      linkedInRedirectUri: map['linkedInRedirectUri'] as String?,
       latitude: (map['latitude'] as num?)?.toDouble(),
       longitude: (map['longitude'] as num?)?.toDouble(),
     );
@@ -191,6 +221,11 @@ class RegisterParams extends Equatable {
     dob,
     referralCode,
     profilePhotoId,
+    profilePhotoUrl,
+    designation,
+    linkedInCode,
+    linkedInToken,
+    linkedInRedirectUri,
     latitude,
     longitude,
   ];

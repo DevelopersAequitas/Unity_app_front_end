@@ -32,26 +32,76 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
   static const List<Map<String, dynamic>> _defaultFlows = [
     {
       'code': 'collaboration',
-      'name': 'Connect to Collaborate',
-      'desc': 'Find a partner, co-founder, or peer to create and build together',
+      'name': 'Find a Collaborator',
+      'desc':
+          'Find co-founders, business partners, joint venture partners, or distributors.',
       'icon': Icons.hub_rounded,
-      'bgGradient': [Color(0xFF1D4ED8), Color(0xFFE11D48)],
+      'imageAsset': 'assets/images/collaboration_3d.png',
+      'badge': 'CO-FOUNDERS & PARTNERS',
+      'bgGradient': [Color(0xFF1D4ED8), Color(0xFFE11D48)], // App Brand Gradient
     },
     {
       'code': 'referral',
-      'name': 'Help Me Connect',
-      'desc': 'Facilitate a meaningful introduction with the right person or organization',
+      'name': 'Ask for a Referral',
+      'desc': 'Ask peers for a relevant introduction.',
       'icon': Icons.person_pin_circle_rounded,
-      'bgGradient': [Color(0xFF1E40AF), Color(0xFF1D4ED8)],
+      'imageAsset': 'assets/images/referral_3d.png',
+      'badge': 'WARM INTRODUCTIONS',
+      'bgGradient': [Color(0xFF1D4ED8), Color(0xFF2563EB)], // Vibrant Blue
     },
     {
       'code': 'help',
-      'name': 'Seek Guidance & Support',
-      'desc': 'Gain mentorship, advisory support, or peer insights on your journey',
+      'name': 'Get Help',
+      'desc':
+          'Ask peers for advice, mentorship, tasks, introductions and support.',
       'icon': Icons.help_outline_rounded,
-      'bgGradient': [Color(0xFF0F172A), Color(0xFF334155)],
+      'imageAsset': 'assets/images/get_help_3d.png',
+      'badge': 'ADVICE & MENTORSHIP',
+      'bgGradient': [Color(0xFFE11D48), Color(0xFFBE123C)], // Lives Impacted Red
     },
   ];
+
+  List<Color> _resolveGradient(int index, String code) {
+    final clean = code.toLowerCase().trim();
+    if (index == 0 || clean.contains('collab') || clean.contains('partner')) {
+      // 1st: App's signature brand gradient (Blue to Red)
+      return const [Color(0xFF1D4ED8), Color(0xFFE11D48)];
+    } else if (index == 1 || clean.contains('refer')) {
+      // 2nd: Vibrant Blue gradient
+      return const [Color(0xFF1D4ED8), Color(0xFF2563EB)];
+    } else {
+      // 3rd / last: Lives Impacted red section gradient
+      return const [Color(0xFFE11D48), Color(0xFFBE123C)];
+    }
+  }
+
+  String _resolveAssetImage(String code) {
+    final clean = code.toLowerCase().trim();
+    if (clean.contains('collab') || clean.contains('partner')) {
+      return 'assets/images/collaboration_3d.png';
+    } else if (clean.contains('refer')) {
+      return 'assets/images/referral_3d.png';
+    } else if (clean.contains('help') ||
+        clean.contains('support') ||
+        clean.contains('guid')) {
+      return 'assets/images/get_help_3d.png';
+    }
+    return 'assets/images/collaboration_3d.png';
+  }
+
+  String _resolveBadgeText(String code) {
+    final clean = code.toLowerCase().trim();
+    if (clean.contains('collab') || clean.contains('partner')) {
+      return 'CO-FOUNDERS & PARTNERS';
+    } else if (clean.contains('refer')) {
+      return 'WARM INTRODUCTIONS';
+    } else if (clean.contains('help') ||
+        clean.contains('support') ||
+        clean.contains('guid')) {
+      return 'ADVICE & MENTORSHIP';
+    }
+    return 'PEER CONNECT';
+  }
 
   void _onFlowSelected(AskFlowEntity flow) {
     Navigator.of(context).pushNamed(
@@ -108,19 +158,19 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
                     Text(
                       'How can your Peers support you today?',
                       style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
                         color: titleColor,
-                        letterSpacing: -0.3,
+                        letterSpacing: -0.4,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
-                      'Select how you would like to connect and collaborate with the community.',
+                      'Choose an option below to connect with and be supported by peers across the community.',
                       style: TextStyle(
                         fontSize: 13,
                         color: subtitleColor,
-                        height: 1.35,
+                        height: 1.4,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -134,6 +184,9 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
                           orElse: () =>
                               _defaultFlows[index % _defaultFlows.length],
                         );
+                        final image = _resolveAssetImage(flow.code);
+                        final badge = _resolveBadgeText(flow.code);
+                        final gradient = _resolveGradient(index, flow.code);
                         return _buildFlowCard(
                           flow: flow,
                           title: flow.name,
@@ -141,11 +194,15 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
                               ? flow.description
                               : (defaultMeta['desc'] as String),
                           icon: defaultMeta['icon'] as IconData,
-                          bgGradient: defaultMeta['bgGradient'] as List<Color>,
+                          imageAsset: image,
+                          badgeText: badge,
+                          bgGradient: gradient,
                         );
                       })
                     else
-                      ..._defaultFlows.map((meta) {
+                      ..._defaultFlows.asMap().entries.map((entry) {
+                        final index = entry.key;
+                        final meta = entry.value;
                         final flow = AskFlowEntity(
                           id: meta['code'] as String,
                           code: meta['code'] as String,
@@ -154,12 +211,18 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
                           isActive: true,
                           sortOrder: 0,
                         );
+                        final gradient = _resolveGradient(
+                          index,
+                          meta['code'] as String,
+                        );
                         return _buildFlowCard(
                           flow: flow,
                           title: meta['name'] as String,
                           desc: meta['desc'] as String,
                           icon: meta['icon'] as IconData,
-                          bgGradient: meta['bgGradient'] as List<Color>,
+                          imageAsset: meta['imageAsset'] as String,
+                          badgeText: meta['badge'] as String,
+                          bgGradient: gradient,
                         );
                       }),
                   ],
@@ -177,20 +240,32 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
     required String title,
     required String desc,
     required IconData icon,
+    required String imageAsset,
+    required String badgeText,
     required List<Color> bgGradient,
   }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: bgGradient,
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.24),
+          width: 1.0,
+        ),
         boxShadow: [
           BoxShadow(
-            color: bgGradient.first.withValues(alpha: 0.3),
+            color: bgGradient.first.withValues(alpha: 0.32),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
+            spreadRadius: -1,
+          ),
+          BoxShadow(
+            color: bgGradient.last.withValues(alpha: 0.22),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -199,57 +274,171 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(22),
+          splashColor: Colors.white.withValues(alpha: 0.15),
+          highlightColor: Colors.white.withValues(alpha: 0.08),
           onTap: () => _onFlowSelected(flow),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: Stack(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(10),
+                // Decorative ambient smooth glass glow in top-right corner
+                Positioned(
+                  top: -24,
+                  right: -24,
+                  child: Container(
+                    width: 104,
+                    height: 104,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.08),
+                    ),
                   ),
-                  child: Icon(icon, color: Colors.white, size: 20),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                Positioned(
+                  bottom: -35,
+                  left: 48,
+                  child: Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.04),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(17),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                      // ── 3D Image Tile with Glass Container ──
+                      Container(
+                        width: 66,
+                        height: 66,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Colors.white.withValues(alpha: 0.26),
+                              Colors.white.withValues(alpha: 0.12),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.40),
+                            width: 1.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.16),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        padding: const EdgeInsets.all(7),
+                        child: Image.asset(
+                          imageAsset,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.medium,
+                          errorBuilder: (_, _, _) => Icon(
+                            icon,
+                            color: Colors.white,
+                            size: 28,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        desc,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: Colors.white.withValues(alpha: 0.88),
-                          height: 1.3,
+                      const SizedBox(width: 15),
+
+                      // ── Content Column ──
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Badge Pill
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.22),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.32),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Text(
+                                badgeText,
+                                style: const TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.5,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              title,
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              desc,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: Colors.white.withValues(alpha: 0.92),
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+
+                      // ── Chevron Button ──
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Colors.white.withValues(alpha: 0.28),
+                              Colors.white.withValues(alpha: 0.14),
+                            ],
+                          ),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.38),
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.10),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: Colors.white,
+                          size: 16,
                         ),
                       ),
                     ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    color: Colors.white,
-                    size: 12,
                   ),
                 ),
               ],

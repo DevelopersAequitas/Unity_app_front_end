@@ -23,6 +23,11 @@ class ApiEndpoints {
   static const String requestWhatsappOtp = '/auth/request-whatsapp-otp';
   static const String verifyWhatsappOtp = '/auth/verify-whatsapp-otp';
   static const String register = '/auth/register';
+  static const String linkedInAuthUrl = '/auth/linkedin/url';
+  static const String linkedInProfile = '/auth/linkedin/profile';
+  static const String linkedInLogin = '/auth/linkedin/login';
+  static const String linkedInRegister = '/auth/linkedin/register';
+  static const String aiSuggestCategory = '/ai/suggest-category';
   static const String countries = '/countries';
   static const String cities = '/cities';
   static const String mainBusinessCategories = '/business-categories/main';

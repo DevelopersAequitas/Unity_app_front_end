@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity_app/features/auth/domain/entities/register_params.dart';
 import '../../../../core/utils/app_error_handler.dart';
 import '../../domain/usecases/clear_registration_draft_usecase.dart';
 import '../../domain/usecases/get_main_categories_usecase.dart';
@@ -36,6 +37,10 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     on<RegisterReferralCodeCleared>(_onReferralCodeCleared);
     on<RegisterStep1Submitted>(_onStep1Submitted);
     on<RegisterStep2Submitted>(_onStep2Submitted);
+    on<RegisterLinkedInSubmitted>(_onLinkedInSubmitted);
+    on<RegisterStepChanged>((event, emit) {
+      emit(state.copyWith(currentStep: event.step, status: RegisterStatus.stepReady));
+    });
     on<RegisterPreviousStepRequested>(_onPreviousStepRequested);
     on<RegisterResetState>(_onResetState);
   }
@@ -216,7 +221,12 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
       return;
     }
     final photo = event.profilePhotoId?.trim() ?? '';
-    if (photo.isEmpty) {
+    final isLinkedInFlow = (event.linkedInCode != null && event.linkedInCode!.isNotEmpty) ||
+        (event.linkedInToken != null && event.linkedInToken!.isNotEmpty) ||
+        (state.params.linkedInCode != null && state.params.linkedInCode!.isNotEmpty) ||
+        (state.params.linkedInToken != null && state.params.linkedInToken!.isNotEmpty);
+
+    if (photo.isEmpty && !isLinkedInFlow) {
       emit(
         state.copyWith(
           status: RegisterStatus.error,
@@ -235,7 +245,10 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
       dob: dob,
       cityId: event.cityId,
       city: city,
-      profilePhotoId: photo,
+      profilePhotoId: photo.isNotEmpty ? photo : state.params.profilePhotoId,
+      linkedInCode: event.linkedInCode ?? state.params.linkedInCode,
+      linkedInToken: event.linkedInToken ?? state.params.linkedInToken,
+      linkedInRedirectUri: event.linkedInRedirectUri ?? state.params.linkedInRedirectUri,
     );
     saveRegistrationDraftUseCase(updated);
     emit(
@@ -302,6 +315,7 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
 
     final updated = state.params.copyWith(
       companyName: event.companyName.trim(),
+      designation: event.designation?.trim() ?? state.params.designation,
       mainBusinessCategoryId: event.mainCategoryId,
       mainBusinessCategoryName: event.mainCategoryName,
       businessCategoryId: event.categoryId,
@@ -316,8 +330,110 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
       referralCode: event.referralCode?.trim(),
       latitude: event.latitude,
       longitude: event.longitude,
+      linkedInCode: event.linkedInCode ?? state.params.linkedInCode,
+      linkedInToken: event.linkedInToken ?? state.params.linkedInToken,
+      linkedInRedirectUri: event.linkedInRedirectUri ?? state.params.linkedInRedirectUri,
     );
     saveRegistrationDraftUseCase(updated);
+
+    emit(
+      state.copyWith(
+        status: RegisterStatus.submitting,
+        params: updated,
+        errorMessage: null,
+      ),
+    );
+
+    try {
+      final result = await registerUseCase(updated);
+      await clearRegistrationDraftUseCase?.call();
+      emit(
+        state.copyWith(
+          status: RegisterStatus.success,
+          successMessage: 'Registration successful.',
+          user: result.user,
+          token: result.token,
+        ),
+      );
+    } catch (e, stackTrace) {
+      final friendlyMsg = AppErrorHandler.toUserFriendlyMessage(e, stackTrace);
+      emit(
+        state.copyWith(status: RegisterStatus.error, errorMessage: friendlyMsg),
+      );
+    }
+  }
+
+  Future<void> _onLinkedInSubmitted(
+    RegisterLinkedInSubmitted event,
+    Emitter<RegisterState> emit,
+  ) async {
+    if (event.companyName.trim().isEmpty) {
+      emit(
+        state.copyWith(
+          status: RegisterStatus.error,
+          errorMessage: 'Please enter your company name.',
+        ),
+      );
+      return;
+    }
+    if (event.mainCategoryId == null) {
+      emit(
+        state.copyWith(
+          status: RegisterStatus.error,
+          errorMessage: 'Please select an industry / main category.',
+        ),
+      );
+      return;
+    }
+    if (!event.isOtherCategory && event.categoryId == null) {
+      emit(
+        state.copyWith(
+          status: RegisterStatus.error,
+          errorMessage: 'Please select a business category or Other.',
+        ),
+      );
+      return;
+    }
+    if (event.isOtherCategory &&
+        (event.otherCategoryName == null ||
+            event.otherCategoryName!.trim().isEmpty)) {
+      emit(
+        state.copyWith(
+          status: RegisterStatus.error,
+          errorMessage: 'Please enter your custom category name.',
+        ),
+      );
+      return;
+    }
+
+    final updated = RegisterParams(
+      companyName: event.companyName.trim(),
+      designation: event.designation?.trim(),
+      mainBusinessCategoryId: event.mainCategoryId,
+      mainBusinessCategoryName: event.mainCategoryName,
+      businessCategoryId: event.categoryId,
+      businessCategoryName: event.categoryName,
+      level1CategoryId: event.mainCategoryId,
+      level4CategoryId: event.categoryId,
+      isOtherCategory: event.isOtherCategory,
+      otherCategoryName: event.otherCategoryName?.trim(),
+      referralCode: event.referralCode?.trim(),
+      profilePhotoUrl:
+          event.profilePhotoUrl ?? state.params.profilePhotoUrl,
+      profilePhotoId: state.params.profilePhotoId,
+      linkedInCode: event.linkedInCode ?? state.params.linkedInCode,
+      linkedInToken: event.linkedInToken ?? state.params.linkedInToken,
+      linkedInRedirectUri:
+          event.linkedInRedirectUri ?? state.params.linkedInRedirectUri,
+      firstName: state.params.firstName,
+      lastName: state.params.lastName,
+      email: state.params.email,
+      phone: '',
+      city: '',
+      cityId: null,
+      dob: '',
+      companyAddress: '',
+    );
 
     emit(
       state.copyWith(

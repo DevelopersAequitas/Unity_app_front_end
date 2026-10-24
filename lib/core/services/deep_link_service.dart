@@ -11,13 +11,18 @@ import '../../features/auth/data/models/referral_validation_model.dart';
 import '../../features/auth/domain/entities/user_entity.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
+import '../../features/auth/presentation/utils/linkedin_auth_helper.dart';
 import '../../features/events/domain/entities/event_entity.dart';
 import '../../features/profile/domain/entities/profile_entity.dart';
 import '../../features/profile/presentation/bloc/profile_bloc.dart';
 
-class DeepLinkService {
+class DeepLinkService with WidgetsBindingObserver {
   DeepLinkService._();
   static final DeepLinkService instance = DeepLinkService._();
+
+  void Function(Uri uri)? onLinkedInCallback;
+  Uri? _lastHandledUri;
+  DateTime? _lastHandledTime;
 
   static const List<String> canonicalCircleNames = [
     'Manufacturing & Engineering Circles',
@@ -87,6 +92,10 @@ class DeepLinkService {
     if (code != null && code.trim().isNotEmpty) {
       _queuedReferralCode = code.trim().toUpperCase();
     }
+  }
+
+  void clearQueuedReferralCode() {
+    _queuedReferralCode = null;
   }
 
   void queueEvent(
@@ -197,6 +206,7 @@ class DeepLinkService {
 
   Future<void> init() async {
     _appLinks = AppLinks();
+    WidgetsBinding.instance.addObserver(this);
 
     // 1. Handle app launch from terminated state (only once per session)
     try {
@@ -232,7 +242,44 @@ class DeepLinkService {
     );
   }
 
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
+    final uri = routeInformation.uri;
+    debugPrint('[DeepLinkService] 🧭 didPushRouteInformation intercepted: $uri');
+    _handleIncomingPlatformUri(uri);
+    return true; // Crucial: tells WidgetsApp that the route is consumed so it won't push raw URI to Navigator!
+  }
+
+  @override
+  Future<bool> didPushRoute(String route) async {
+    debugPrint('[DeepLinkService] 🧭 didPushRoute intercepted: $route');
+    try {
+      final uri = Uri.parse(route);
+      _handleIncomingPlatformUri(uri);
+    } catch (_) {}
+    return true;
+  }
+
+  void _handleIncomingPlatformUri(Uri uri) {
+    if (_isAppReadyForNavigation) {
+      _handleUriWithRetry(uri);
+    } else {
+      _pendingDeepLink = uri;
+    }
+  }
+
   void _handleUriWithRetry(Uri uri, {int retryCount = 0}) {
+    // Avoid double-processing the exact same URI fired within 1.5s (e.g. from app_links and didPushRouteInformation)
+    final now = DateTime.now();
+    if (_lastHandledUri == uri &&
+        _lastHandledTime != null &&
+        now.difference(_lastHandledTime!).inMilliseconds < 1500) {
+      debugPrint('[DeepLinkService] ⏭️ Skipping duplicate URI callback within 1.5s: $uri');
+      return;
+    }
+    _lastHandledUri = uri;
+    _lastHandledTime = now;
+
     if (!_isAppReadyForNavigation) {
       _pendingDeepLink = uri;
       return;
@@ -254,6 +301,21 @@ class DeepLinkService {
   Future<void> _handleUri(Uri uri, BuildContext context) async {
     debugPrint(
         '[DeepLinkService] Handling URI: $uri (path: ${uri.path}, host: ${uri.host}, query: ${uri.queryParameters})');
+
+    // ── Special Case: LinkedIn OAuth Deep Link Callback ──
+    final isLinkedIn = uri.path.contains('linkedin') ||
+        (uri.scheme == 'peersunity' &&
+            (uri.host.contains('linkedin') || uri.path.contains('linkedin')));
+    if (isLinkedIn) {
+      debugPrint('[DeepLinkService] 🔗 Intercepted LinkedIn OAuth deep link: $uri');
+      final code = uri.queryParameters['code'];
+      if (onLinkedInCallback != null) {
+        onLinkedInCallback!(uri);
+      } else if (code != null && code.trim().isNotEmpty) {
+        LinkedInAuthHelper.processOAuthCode(context, code.trim());
+      }
+      return;
+    }
 
     String? type = uri.queryParameters['type'];
     String? id = uri.queryParameters['id'];

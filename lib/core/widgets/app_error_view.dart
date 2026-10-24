@@ -52,7 +52,7 @@ class AppErrorView extends StatelessWidget {
 
   String get _resolvedMessage {
     if (message != null && message!.isNotEmpty) {
-      return AppErrorHandler.toUserFriendlyMessage(message);
+      return message!;
     }
     if (error != null) {
       return AppErrorHandler.toUserFriendlyMessage(error, stackTrace);

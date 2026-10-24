@@ -35,9 +35,25 @@ class HomeAskBanner extends StatelessWidget {
           ],
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Row(
             children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppColor.darkSurfaceSubtle
+                      : const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                padding: const EdgeInsets.all(4),
+                child: Image.asset(
+                  'assets/images/collaboration_3d.png',
+                  fit: BoxFit.contain,
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Material(
                   color: Colors.transparent,
@@ -54,19 +70,22 @@ class HomeAskBanner extends StatelessWidget {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                'How can your Peers support you today?',
-                                style: AppTypography.titleMedium.copyWith(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                  color: titleColor,
-                                  letterSpacing: -0.2,
+                              Flexible(
+                                child: Text(
+                                  'How can your Peers support you today?',
+                                  style: AppTypography.titleMedium.copyWith(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: titleColor,
+                                    letterSpacing: -0.2,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               const SizedBox(width: 4),
                               Icon(
                                 Icons.arrow_forward_ios_rounded,
-                                size: 10.5,
+                                size: 10,
                                 color: AppColor.primaryBlue,
                               ),
                             ],

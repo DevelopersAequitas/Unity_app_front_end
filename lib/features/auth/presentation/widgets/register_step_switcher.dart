@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../data/models/ai_category_suggestion_model.dart';
 import '../bloc/register_state.dart';
 import 'register_step1_view.dart';
 import 'register_step2_view.dart';
@@ -14,6 +15,7 @@ class RegisterStepSwitcher extends StatelessWidget {
   final String countryCode;
   final ValueChanged<String> onCountryCodeChanged;
   final TextEditingController companyNameController;
+  final TextEditingController? designationController;
   final TextEditingController companyAddressController;
   final TextEditingController otherCategoryController;
   final TextEditingController referralController;
@@ -23,8 +25,14 @@ class RegisterStepSwitcher extends StatelessWidget {
   final String? city;
   final String? dob;
   final String? profilePhotoPath;
+  final bool isLinkedIn;
   final double? latitude;
   final double? longitude;
+  final AiCategorySuggestionModel? aiSuggestion;
+  final bool isAiSuggesting;
+  final VoidCallback? onSuggestWithAi;
+  final VoidCallback? onApplyAiSuggestion;
+  final bool isAiApplied;
   final VoidCallback onSelectMainCategory;
   final VoidCallback onSelectCategory;
   final VoidCallback onSelectCity;
@@ -48,6 +56,7 @@ class RegisterStepSwitcher extends StatelessWidget {
     required this.countryCode,
     required this.onCountryCodeChanged,
     required this.companyNameController,
+    this.designationController,
     required this.companyAddressController,
     required this.otherCategoryController,
     required this.referralController,
@@ -57,8 +66,14 @@ class RegisterStepSwitcher extends StatelessWidget {
     this.city,
     this.dob,
     this.profilePhotoPath,
+    this.isLinkedIn = false,
     this.latitude,
     this.longitude,
+    this.aiSuggestion,
+    this.isAiSuggesting = false,
+    this.onSuggestWithAi,
+    this.onApplyAiSuggestion,
+    this.isAiApplied = false,
     required this.onSelectMainCategory,
     required this.onSelectCategory,
     required this.onSelectCity,
@@ -86,6 +101,7 @@ class RegisterStepSwitcher extends StatelessWidget {
           dob: dob,
           city: city,
           profilePhotoPath: profilePhotoPath,
+          isLinkedIn: isLinkedIn,
           onCountryCodeChanged: onCountryCodeChanged,
           onSelectDob: onSelectDob,
           onSelectCity: onSelectCity,
@@ -94,6 +110,7 @@ class RegisterStepSwitcher extends StatelessWidget {
         ),
         RegisterStep2View(
           companyNameController: companyNameController,
+          designationController: designationController,
           companyAddressController: companyAddressController,
           otherCategoryController: otherCategoryController,
           referralController: referralController,
@@ -105,6 +122,11 @@ class RegisterStepSwitcher extends StatelessWidget {
           isLoading: isLoading,
           isValidatingReferral: state.isReferralValidating,
           referralValidation: state.referralValidation,
+          aiSuggestion: aiSuggestion,
+          isAiSuggesting: isAiSuggesting,
+          onSuggestWithAi: onSuggestWithAi,
+          onApplyAiSuggestion: onApplyAiSuggestion,
+          isAiApplied: isAiApplied,
           onSelectMainCategory: onSelectMainCategory,
           onSelectCategory: onSelectCategory,
           onPickLocation: onPickLocation,
