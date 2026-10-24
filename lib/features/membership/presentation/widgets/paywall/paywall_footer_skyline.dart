@@ -19,14 +19,7 @@ class PaywallFooterSkyline extends StatelessWidget {
         height: 140,
         fit: BoxFit.cover,
         alignment: Alignment.bottomCenter,
-        errorBuilder: (_, _, _) => Image.asset(
-          'assets/images/end_screen_image.png',
-          width: double.infinity,
-          height: 160,
-          fit: BoxFit.cover,
-          alignment: Alignment.bottomCenter,
-          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-        ),
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
       ),
     );
   }
