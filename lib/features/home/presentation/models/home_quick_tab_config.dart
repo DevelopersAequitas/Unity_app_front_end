@@ -322,14 +322,6 @@ class HomeQuickTabConfig {
           imageAsset: 'assets/images/gallery_3d.png',
         ),
         HomeQuickTabItem(
-          id: 'videos',
-          title: 'Videos',
-          icon: Icons.video_library_rounded,
-          color: Color(0xFFEA580C),
-          imageAsset: 'assets/images/intro_videos_3d.png',
-          route: AppRoutes.eventVideos,
-        ),
-        HomeQuickTabItem(
           id: 'entrepreneur_certificate',
           title: 'Entrepreneur Certificate',
           icon: Icons.military_tech_rounded,

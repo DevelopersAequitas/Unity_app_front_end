@@ -3,6 +3,8 @@ import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/primary_pill_button.dart';
 import '../../domain/entities/referral_validation_entity.dart';
+import '../../data/models/ai_category_suggestion_model.dart';
+import 'gemini_category_suggestion_card.dart';
 import 'register_dropdown_field.dart';
 import 'register_geo_location_card.dart';
 import 'register_referral_section.dart';
@@ -11,6 +13,7 @@ import 'register_terms_notice.dart';
 
 class RegisterStep2View extends StatelessWidget {
   final TextEditingController companyNameController;
+  final TextEditingController? designationController;
   final TextEditingController companyAddressController;
   final TextEditingController otherCategoryController;
   final TextEditingController referralController;
@@ -22,6 +25,11 @@ class RegisterStep2View extends StatelessWidget {
   final bool isLoading;
   final bool isValidatingReferral;
   final ReferralValidationEntity? referralValidation;
+  final AiCategorySuggestionModel? aiSuggestion;
+  final bool isAiSuggesting;
+  final VoidCallback? onSuggestWithAi;
+  final VoidCallback? onApplyAiSuggestion;
+  final bool isAiApplied;
   final VoidCallback onSelectMainCategory;
   final VoidCallback onSelectCategory;
   final VoidCallback onPickLocation;
@@ -32,6 +40,7 @@ class RegisterStep2View extends StatelessWidget {
   const RegisterStep2View({
     super.key,
     required this.companyNameController,
+    this.designationController,
     required this.companyAddressController,
     required this.otherCategoryController,
     required this.referralController,
@@ -43,6 +52,11 @@ class RegisterStep2View extends StatelessWidget {
     required this.isLoading,
     this.isValidatingReferral = false,
     this.referralValidation,
+    this.aiSuggestion,
+    this.isAiSuggesting = false,
+    this.onSuggestWithAi,
+    this.onApplyAiSuggestion,
+    this.isAiApplied = false,
     required this.onSelectMainCategory,
     required this.onSelectCategory,
     required this.onPickLocation,
@@ -69,9 +83,26 @@ class RegisterStep2View extends StatelessWidget {
                   AppTextField(
                     controller: companyNameController,
                     hintText: 'Company name',
-                    prefixIcon: const Icon(Icons.business_center_outlined, size: 20),
+                    prefixIcon:
+                        const Icon(Icons.business_center_outlined, size: 20),
                   ),
+                  if (designationController != null) ...[
+                    const SizedBox(height: 14),
+                    AppTextField(
+                      controller: designationController!,
+                      hintText: 'Designation / Role (e.g. Founder, CEO)',
+                      prefixIcon: const Icon(Icons.badge_outlined, size: 20),
+                    ),
+                  ],
                   const SizedBox(height: 14),
+                  if (onSuggestWithAi != null)
+                    GeminiCategorySuggestionCard(
+                      suggestion: aiSuggestion,
+                      isLoading: isAiSuggesting,
+                      onSuggest: onSuggestWithAi!,
+                      onApply: onApplyAiSuggestion ?? () {},
+                      isApplied: isAiApplied,
+                    ),
                   RegisterDropdownField(
                     hintText: 'Select your Industry / Interests',
                     value: mainCategoryName,

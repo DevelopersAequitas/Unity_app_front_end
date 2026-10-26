@@ -13,6 +13,7 @@ class RegisterFormControllers {
   final email = TextEditingController();
   final phone = TextEditingController();
   final companyName = TextEditingController();
+  final designation = TextEditingController();
   final companyAddress = TextEditingController();
   final otherCategory = TextEditingController();
   final referral = TextEditingController();
@@ -37,6 +38,9 @@ class RegisterFormControllers {
     if (draft.companyName.isNotEmpty) {
       companyName.text = draft.companyName;
     }
+    if (draft.designation != null && draft.designation!.isNotEmpty) {
+      designation.text = draft.designation!;
+    }
     if (draft.companyAddress.isNotEmpty) {
       companyAddress.text = draft.companyAddress;
     }
@@ -54,6 +58,7 @@ class RegisterFormControllers {
     email.dispose();
     phone.dispose();
     companyName.dispose();
+    designation.dispose();
     companyAddress.dispose();
     otherCategory.dispose();
     referral.dispose();

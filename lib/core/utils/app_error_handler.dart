@@ -30,7 +30,9 @@ class AppErrorHandler {
 
   static String toUserFriendlyMessage(dynamic error, [StackTrace? stackTrace]) {
     // 1. Log real error & stacktrace for developers
-    _logRealError(error, stackTrace);
+    if (error is! String) {
+      _logRealError(error, stackTrace);
+    }
 
     // 2. Extract and sanitize message for UI
     if (error is DioException) {

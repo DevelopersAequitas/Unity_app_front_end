@@ -18,6 +18,9 @@ import '../../../highlights/presentation/bloc/highlights_event.dart';
 import '../../../highlights/presentation/bloc/highlights_state.dart';
 import '../../../shorts/presentation/screens/shorts_screen.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/theme/app_color.dart';
@@ -94,6 +97,29 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _activeHighlightPostId = widget.highlightPostId;
     _scrollController.addListener(_onScroll);
+
+    // Guard: Do not fetch protected data if user is not authenticated
+    final authState = context.read<AuthBloc>().state;
+    bool isAuthed = authState is AuthAuthenticated || authState is AuthVerifySuccess;
+    if (!isAuthed) {
+      try {
+        if (Hive.isBoxOpen(AppCacheBoxes.authBox)) {
+          final token = Hive.box(AppCacheBoxes.authBox).get(AppCacheKeys.authToken);
+          if (token != null && token.toString().trim().isNotEmpty) {
+            isAuthed = true;
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (!isAuthed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).pushReplacementNamed(AppRoutes.welcome);
+        }
+      });
+      return;
+    }
 
     // Initial fetch for Home feed & Ask flows
     final homeBloc = context.read<HomeBloc>();

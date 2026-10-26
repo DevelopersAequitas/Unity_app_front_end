@@ -10,10 +10,8 @@ import '../../../../core/widgets/app_error_view.dart';
 import '../bloc/highlights_bloc.dart';
 import '../bloc/highlights_event.dart';
 import '../bloc/highlights_state.dart';
-import '../widgets/highlights_bottom_banner.dart';
 import '../widgets/highlights_navigation_handler.dart';
 import '../widgets/highlights_sections_grid.dart';
-import 'welcome_creative_template_screen.dart';
 
 class HighlightsScreen extends StatefulWidget {
   const HighlightsScreen({super.key});
@@ -107,17 +105,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _buildBody(state),
-                      const SizedBox(height: 8),
-                      HighlightsBottomBanner(
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  const WelcomeCreativeTemplateScreen(),
-                            ),
-                          );
-                        },
-                      ),
+
                       SizedBox(height: 24 + MediaQuery.of(context).padding.bottom),
                     ],
                   ),

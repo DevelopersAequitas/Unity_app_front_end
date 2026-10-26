@@ -22,14 +22,19 @@ import '../bloc/register_event.dart';
 import '../bloc/register_state.dart';
 import '../widgets/register_progress_header.dart';
 import '../widgets/register_step_switcher.dart';
+import '../../data/datasources/auth_remote_datasource.dart';
+import '../../data/models/ai_category_suggestion_model.dart';
+import '../../data/models/linkedin_profile_model.dart';
 import 'register_form_controllers.dart';
 
 class RegisterScreen extends StatefulWidget {
   final String? initialReferralCode;
+  final LinkedInProfileModel? linkedInProfile;
 
   const RegisterScreen({
     super.key,
     this.initialReferralCode,
+    this.linkedInProfile,
   });
 
   @override
@@ -55,12 +60,43 @@ class _RegisterScreenState extends State<RegisterScreen> {
   double? _latitude;
   double? _longitude;
   bool _isDraftLoaded = false;
+  AiCategorySuggestionModel? _aiSuggestion;
+  bool _isAiSuggesting = false;
+  bool _isAiApplied = false;
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController();
+    _pageController = PageController(
+      initialPage: widget.linkedInProfile != null ? 1 : 0,
+    );
     _setupDraftAutoSave();
+
+    // Prefill profile if registering through LinkedIn
+    if (widget.linkedInProfile != null) {
+      final p = widget.linkedInProfile!;
+      if (p.firstName.isNotEmpty) _form.firstName.text = p.firstName;
+      if (p.lastName.isNotEmpty) _form.lastName.text = p.lastName;
+      if (p.email.isNotEmpty) _form.email.text = p.email;
+      if (p.avatar != null && p.avatar!.isNotEmpty) {
+        _profilePhotoId = p.avatar;
+      }
+      if (p.phone != null && p.phone!.isNotEmpty) {
+        _form.phone.text = p.phone!;
+      }
+      if (p.dob != null && p.dob!.isNotEmpty) {
+        _selectedDob = p.dob;
+      }
+      if (p.city != null && p.city!.isNotEmpty) {
+        _selectedCity = p.city;
+      }
+      if (p.companyName != null && p.companyName!.isNotEmpty) {
+        _form.companyName.text = p.companyName!;
+      }
+      if (p.designation != null && p.designation!.isNotEmpty) {
+        _form.designation.text = p.designation!;
+      }
+    }
 
     final queuedRef = DeepLinkService.instance.queuedReferralCode;
     final initialRef = (widget.initialReferralCode != null &&
@@ -84,6 +120,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
           initialRef.trim().toUpperCase(),
         ),
       );
+    }
+
+    // If arriving with a LinkedIn profile, navigate directly to Step 2 for category things
+    // and run Gemini AI Category suggestion
+    if (widget.linkedInProfile != null) {
+      final p = widget.linkedInProfile!;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        bloc.add(const RegisterStepChanged(2));
+        _suggestCategoryWithGemini(linkedIn: p, showSnackbar: false);
+      });
     }
   }
 
@@ -129,6 +175,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _form.email.addListener(_autoSaveDraft);
     _form.phone.addListener(_autoSaveDraft);
     _form.companyName.addListener(_autoSaveDraft);
+    _form.designation.addListener(_autoSaveDraft);
     _form.companyAddress.addListener(_autoSaveDraft);
     _form.otherCategory.addListener(_autoSaveDraft);
     _form.referral.addListener(_autoSaveDraft);
@@ -140,6 +187,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _form.email.removeListener(_autoSaveDraft);
     _form.phone.removeListener(_autoSaveDraft);
     _form.companyName.removeListener(_autoSaveDraft);
+    _form.designation.removeListener(_autoSaveDraft);
     _form.companyAddress.removeListener(_autoSaveDraft);
     _form.otherCategory.removeListener(_autoSaveDraft);
     _form.referral.removeListener(_autoSaveDraft);
@@ -166,6 +214,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           city: _selectedCity ?? '',
           profilePhotoId: _profilePhotoId,
           companyName: _form.companyName.text,
+          designation: _form.designation.text.trim(),
           mainBusinessCategoryId: _mainCategoryId,
           mainBusinessCategoryName: _mainCategoryName,
           businessCategoryId: isOther ? null : _categoryId,
@@ -180,6 +229,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           referralCode: _form.referral.text.isNotEmpty
               ? _form.referral.text
               : null,
+          linkedInCode: widget.linkedInProfile?.code,
+          linkedInToken: widget.linkedInProfile?.token,
+          linkedInRedirectUri: widget.linkedInProfile?.redirectUri,
         ),
       ),
     );
@@ -214,21 +266,68 @@ class _RegisterScreenState extends State<RegisterScreen> {
         cityId: _selectedCityId,
         city: _selectedCity ?? '',
         profilePhotoId: _profilePhotoId,
+        linkedInCode: widget.linkedInProfile?.code,
+        linkedInToken: widget.linkedInProfile?.token,
+        linkedInRedirectUri: widget.linkedInProfile?.redirectUri,
       ),
     );
   }
 
   void _submitStep2(BuildContext context) {
     FocusScope.of(context).unfocus();
+
+    final cleanPhone = _form.phone.text.replaceAll(RegExp(r'\D'), '');
+    if (cleanPhone.isEmpty || cleanPhone.length < 5) {
+      AppSnackBar.showInfo(
+        context,
+        'Please enter your mobile phone number on Step 1 to complete registration.',
+      );
+      context.read<RegisterBloc>().add(const RegisterStepChanged(1));
+      return;
+    }
+
     final isOther = _isOtherCategory ||
         (_categoryName != null &&
             (_categoryName!.trim().toLowerCase() == 'other' ||
                 _categoryName!.trim().toLowerCase() == 'others'));
     final otherName = isOther ? _form.otherCategory.text.trim() : null;
 
+    final updatedDraft = RegisterParams(
+      firstName: _form.firstName.text.trim(),
+      lastName: _form.lastName.text.trim(),
+      email: _form.email.text.trim(),
+      phone: cleanPhone,
+      countryCode: _form.countryCode,
+      dob: _selectedDob ?? '',
+      cityId: _selectedCityId,
+      city: _selectedCity ?? '',
+      profilePhotoId: _profilePhotoId,
+      companyName: _form.companyName.text.trim(),
+      designation: _form.designation.text.trim(),
+      companyAddress: _form.companyAddress.text.trim(),
+      mainBusinessCategoryId: _mainCategoryId,
+      mainBusinessCategoryName: _mainCategoryName,
+      businessCategoryId: isOther ? null : _categoryId,
+      businessCategoryName: isOther ? 'Other' : _categoryName,
+      level1CategoryId: _mainCategoryId,
+      level4CategoryId: isOther ? null : _categoryId,
+      isOtherCategory: isOther,
+      otherCategoryName: otherName,
+      latitude: _latitude,
+      longitude: _longitude,
+      referralCode: _form.referral.text.trim().isNotEmpty
+          ? _form.referral.text.trim()
+          : null,
+      linkedInCode: widget.linkedInProfile?.code,
+      linkedInToken: widget.linkedInProfile?.token,
+      linkedInRedirectUri: widget.linkedInProfile?.redirectUri,
+    );
+    context.read<RegisterBloc>().add(RegisterDraftSaveRequested(updatedDraft));
+
     context.read<RegisterBloc>().add(
       RegisterStep2Submitted(
         companyName: _form.companyName.text,
+        designation: _form.designation.text.trim(),
         mainCategoryId: _mainCategoryId,
         mainCategoryName: _mainCategoryName,
         categoryId: isOther ? null : _categoryId,
@@ -241,6 +340,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         latitude: _latitude,
         longitude: _longitude,
         referralCode: _form.referral.text,
+        linkedInCode: widget.linkedInProfile?.code,
+        linkedInToken: widget.linkedInProfile?.token,
+        linkedInRedirectUri: widget.linkedInProfile?.redirectUri,
       ),
     );
   }
@@ -345,8 +447,145 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  Future<void> _suggestCategoryWithGemini({
+    LinkedInProfileModel? linkedIn,
+    bool showSnackbar = true,
+  }) async {
+    final lp = linkedIn ?? widget.linkedInProfile;
+    final company = _form.companyName.text.trim().isNotEmpty
+        ? _form.companyName.text.trim()
+        : (lp?.companyName?.trim() ?? '');
+    final designation = _form.designation.text.trim().isNotEmpty
+        ? _form.designation.text.trim()
+        : (lp?.designation?.trim() ?? lp?.headline?.trim() ?? '');
+    final address = _form.companyAddress.text.trim().isNotEmpty
+        ? _form.companyAddress.text.trim()
+        : (_selectedCity ?? lp?.city ?? '');
+
+    final effectiveCompany = company.isNotEmpty
+        ? company
+        : (designation.isNotEmpty
+            ? designation
+            : (lp != null && lp.firstName.isNotEmpty
+                ? '${lp.firstName} ${lp.lastName} Services'
+                : ''));
+
+    if (effectiveCompany.isEmpty && designation.isEmpty) {
+      if (showSnackbar && mounted) {
+        AppSnackBar.showInfo(
+          context,
+          'Please enter your Company Name or Designation first.',
+        );
+      }
+      return;
+    }
+
+    setState(() {
+      _isAiSuggesting = true;
+      _isAiApplied = false;
+    });
+
+    try {
+      final remoteDataSource = AuthRemoteDataSourceImpl(dioClient: DioClient());
+      final suggestion = await remoteDataSource.suggestCategory(
+        companyName: effectiveCompany,
+        designation: designation.isNotEmpty ? designation : null,
+        description:
+            'LinkedIn Member: ${lp?.fullName ?? _form.firstName.text}. Location: $address',
+      );
+
+      if (mounted) {
+        setState(() {
+          _aiSuggestion = suggestion;
+          _isAiSuggesting = false;
+        });
+        if (suggestion != null && suggestion.mainCategoryName.isNotEmpty) {
+          _applyAiSuggestion(showSuccessToast: showSnackbar);
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isAiSuggesting = false;
+        });
+        if (showSnackbar) {
+          AppSnackBar.showError(
+            context,
+            'Could not generate AI category suggestion. Please select manually.',
+          );
+        }
+      }
+    }
+  }
+
+  void _applyAiSuggestion({bool showSuccessToast = true}) {
+    if (_aiSuggestion == null) return;
+    final state = context.read<RegisterBloc>().state;
+    final suggestedMain = _aiSuggestion!.suggestedMainCategory;
+
+    dynamic matchedMain;
+    if (suggestedMain.id != null) {
+      for (final c in state.mainCategories) {
+        if (c.id.toString() == suggestedMain.id.toString()) {
+          matchedMain = c;
+          break;
+        }
+      }
+    }
+    if (matchedMain == null && suggestedMain.name.isNotEmpty) {
+      for (final c in state.mainCategories) {
+        if (c.name.toLowerCase().contains(suggestedMain.name.toLowerCase()) ||
+            suggestedMain.name.toLowerCase().contains(c.name.toLowerCase())) {
+          matchedMain = c;
+          break;
+        }
+      }
+    }
+
+    setState(() {
+      if (matchedMain != null) {
+        _mainCategoryId = matchedMain.id is int
+            ? matchedMain.id as int
+            : int.tryParse(matchedMain.id.toString());
+        _mainCategoryName = matchedMain.name;
+      } else {
+        _mainCategoryId = suggestedMain.id;
+        _mainCategoryName = suggestedMain.name;
+      }
+      _isOtherCategory = false;
+      _form.otherCategory.clear();
+      _isAiApplied = true;
+    });
+
+    if (_mainCategoryId != null) {
+      context.read<RegisterBloc>().add(
+        RegisterSubcategoriesRequested(_mainCategoryId!),
+      );
+    }
+
+    _autoSaveDraft();
+    if (showSuccessToast && mounted) {
+      AppSnackBar.showSuccess(
+        context,
+        'Applied category: ${_mainCategoryName ?? suggestedMain.name}',
+      );
+    }
+  }
+
   void _applyDraft(RegisterParams draft) {
     _form.populateFromDraft(draft);
+
+    // Keep LinkedIn prefill if arriving through LinkedIn
+    if (widget.linkedInProfile != null) {
+      final p = widget.linkedInProfile!;
+      if (p.firstName.isNotEmpty) _form.firstName.text = p.firstName;
+      if (p.lastName.isNotEmpty) _form.lastName.text = p.lastName;
+      if (p.email.isNotEmpty) _form.email.text = p.email;
+      if (p.avatar != null && p.avatar!.isNotEmpty) {
+        _profilePhotoId = p.avatar;
+      }
+    }
+
     setState(() {
       if (draft.dob.isNotEmpty) _selectedDob = draft.dob;
       if (draft.city.isNotEmpty) _selectedCity = draft.city;
@@ -387,6 +626,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _applyDraft(state.params);
     } else if (!_isDraftLoaded && state.status == RegisterStatus.stepReady) {
       _isDraftLoaded = true;
+    }
+
+    if (state.mainCategories.isNotEmpty && _aiSuggestion != null && !_isAiApplied) {
+      _applyAiSuggestion(showSuccessToast: false);
     }
 
     if (_pageController.hasClients &&
@@ -480,6 +723,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             _autoSaveDraft();
                           },
                           companyNameController: _form.companyName,
+                          designationController: _form.designation,
                           companyAddressController: _form.companyAddress,
                           otherCategoryController: _form.otherCategory,
                           referralController: _form.referral,
@@ -489,8 +733,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           city: _selectedCity,
                           dob: _selectedDob,
                           profilePhotoPath: _profilePhotoId,
+                          isLinkedIn: widget.linkedInProfile != null,
                           latitude: _latitude,
                           longitude: _longitude,
+                          aiSuggestion: _aiSuggestion,
+                          isAiSuggesting: _isAiSuggesting,
+                          onSuggestWithAi: _suggestCategoryWithGemini,
+                          onApplyAiSuggestion: _applyAiSuggestion,
+                          isAiApplied: _isAiApplied,
                           onSelectMainCategory: () =>
                               _pickMainCategory(context, state),
                           onSelectCategory: () =>

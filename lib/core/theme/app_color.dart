@@ -71,6 +71,7 @@ class AppColor {
   static const Color lightTextTertiary = lightTextDisabled;
   static const Color darkTextTertiary = darkTextDisabled;
   static const Color accentGreen = success;
+  static const Color primaryGreen = success;
   static const Color primary = primaryBlue;
   static const Color primaryGradientEnd = primaryPink;
   static const Color textPrimary = lightTextPrimary;

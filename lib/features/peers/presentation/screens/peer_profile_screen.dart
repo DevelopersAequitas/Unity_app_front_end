@@ -502,14 +502,6 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
               },
             ),
             const SizedBox(height: 18),
-            // Padding(
-            //   padding: const EdgeInsets.symmetric(horizontal: 16),
-            //   child: Image.asset(
-            //     'assets/images/end_screen_image.png',
-            //     width: double.infinity,
-            //     fit: BoxFit.fitWidth,
-            //   ),
-            // ),
             const SizedBox(height: 32),
           ],
         ),

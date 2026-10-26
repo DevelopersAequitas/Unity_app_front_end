@@ -8,7 +8,7 @@ enum Product { peers }
 class AppEnvironment {
   static Product get product => Product.peers;
 
-  static Flavor flavor = Flavor.prod;
+  static Flavor flavor = kDebugMode ? Flavor.dev : Flavor.prod;
 
   static const List<String> devEmails = [
     'usera125@gmail.com',
@@ -100,15 +100,22 @@ class AppEnvironment {
 
   /// Strictly checks if a user identifier (email or phone) or active environment belongs to a verified dev account.
   static bool isDevAccount({String? email, String? phone}) {
-    if (flavor == Flavor.dev) return true;
+    if (kDebugMode || flavor == Flavor.dev) return true;
     if (isDevEmail(email) || isDevPhone(phone)) return true;
     return false;
   }
 
-  /// Strictly adjusts AppEnvironment flavor based ONLY on user identifier (email or phone).
-  /// Dev base URL is ONLY called for verified dev accounts.
-  /// All other accounts (or when in debug/release) strictly use Production base URL.
+  /// Strictly adjusts AppEnvironment flavor.
+  /// In debug mode (kDebugMode), it ALWAYS retains Flavor.dev so all calls use Dev base URL.
+  /// In release mode, it adjusts based on verified dev accounts.
   static void adjustEnvironmentForIdentifier(String? identifier) {
+    if (kDebugMode) {
+      flavor = Flavor.dev;
+      debugPrint(
+        '[AppEnvironment] 🛠️ Debug Mode active -> Defaulting to DEV base URL: $baseUrl',
+      );
+      return;
+    }
     if (identifier == null || identifier.trim().isEmpty) {
       flavor = Flavor.prod;
       return;
@@ -127,21 +134,24 @@ class AppEnvironment {
     }
   }
 
-  /// Resets environment back to Production base URL
+  /// Resets environment back to default base URL (Dev in debug mode, Prod in release mode)
   static void resetToDefault() {
-    flavor = Flavor.prod;
+    flavor = kDebugMode ? Flavor.dev : Flavor.prod;
     debugPrint(
-      '[AppEnvironment] 🔄 Environment reset to PROD default base URL: $baseUrl',
+      '[AppEnvironment] 🔄 Environment reset to default base URL: $baseUrl',
     );
   }
 
   static String get baseUrl {
+    final isDev = kDebugMode || flavor == Flavor.dev;
     if (AppConfig.isInitialized) {
-      return flavor == Flavor.prod
-          ? AppConfig.current.prodBaseUrl
-          : AppConfig.current.devBaseUrl;
+      return isDev
+          ? AppConfig.current.devBaseUrl
+          : AppConfig.current.prodBaseUrl;
     }
-    return 'https://peersunity.com/api/v1';
+    return isDev
+        ? 'https://dev.peersunity.com/api/v1'
+        : 'https://peersunity.com/api/v1';
   }
 
   static String get packageName => AppConfig.isInitialized
@@ -165,9 +175,16 @@ class AppEnvironment {
   static String get appScheme =>
       AppConfig.isInitialized ? AppConfig.current.appScheme : 'peersunity';
 
-  static String get appDomain => AppConfig.isInitialized
-      ? AppConfig.current.appDomain
-      : (flavor == Flavor.dev ? 'dev.peersunity.com' : 'peersunity.com');
+  static String get appDomain {
+    final isDev = kDebugMode || flavor == Flavor.dev;
+    if (AppConfig.isInitialized) {
+      if (isDev && AppConfig.current.appDomain == 'peersunity.com') {
+        return 'dev.peersunity.com';
+      }
+      return AppConfig.current.appDomain;
+    }
+    return isDev ? 'dev.peersunity.com' : 'peersunity.com';
+  }
 
   /// 1. Peer Profile Deep Link
   static String getPeerProfileDeepLink(String peerId) {

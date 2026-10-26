@@ -31,8 +31,8 @@ class HomeBottomNavBar extends StatelessWidget {
     final borderColor = isShorts
         ? Colors.white12
         : (isDark
-            ? Colors.white.withValues(alpha: 0.10)
-            : const Color(0x15000000));
+              ? Colors.white.withValues(alpha: 0.10)
+              : const Color(0x15000000));
 
     final activeColor = AppColor.primaryBlue;
 
@@ -44,9 +44,7 @@ class HomeBottomNavBar extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: bgColor,
-        border: Border(
-          top: BorderSide(color: borderColor, width: 0.8),
-        ),
+        border: Border(top: BorderSide(color: borderColor, width: 0.8)),
         boxShadow: isShorts
             ? null
             : [
@@ -119,10 +117,7 @@ class _CenterNavButton extends StatefulWidget {
   final VoidCallback? onTap;
   final bool isShorts;
 
-  const _CenterNavButton({
-    this.onTap,
-    this.isShorts = false,
-  });
+  const _CenterNavButton({this.onTap, this.isShorts = false});
 
   @override
   State<_CenterNavButton> createState() => _CenterNavButtonState();
@@ -320,8 +315,7 @@ class _NavItem extends StatelessWidget {
   Widget _buildLabel(Color color) {
     if (isSelected) {
       return ShaderMask(
-        shaderCallback: (bounds) =>
-            AppColor.brandGradient.createShader(bounds),
+        shaderCallback: (bounds) => AppColor.brandGradient.createShader(bounds),
         blendMode: BlendMode.srcIn,
         child: Text(
           label,

@@ -12,6 +12,14 @@ class RegisterDraftLoadRequested extends RegisterEvent {
   const RegisterDraftLoadRequested();
 }
 
+class RegisterStepChanged extends RegisterEvent {
+  final int step;
+  const RegisterStepChanged(this.step);
+
+  @override
+  List<Object?> get props => [step];
+}
+
 class RegisterDraftSaveRequested extends RegisterEvent {
   final RegisterParams params;
   const RegisterDraftSaveRequested(this.params);
@@ -54,6 +62,9 @@ class RegisterStep1Submitted extends RegisterEvent {
   final String? profilePhotoId;
   final String? cityId;
   final String city;
+  final String? linkedInCode;
+  final String? linkedInToken;
+  final String? linkedInRedirectUri;
 
   const RegisterStep1Submitted({
     required this.firstName,
@@ -65,6 +76,9 @@ class RegisterStep1Submitted extends RegisterEvent {
     this.profilePhotoId,
     this.cityId,
     required this.city,
+    this.linkedInCode,
+    this.linkedInToken,
+    this.linkedInRedirectUri,
   });
 
   @override
@@ -78,11 +92,15 @@ class RegisterStep1Submitted extends RegisterEvent {
     profilePhotoId,
     cityId,
     city,
+    linkedInCode,
+    linkedInToken,
+    linkedInRedirectUri,
   ];
 }
 
 class RegisterStep2Submitted extends RegisterEvent {
   final String companyName;
+  final String? designation;
   final int? mainCategoryId;
   final String? mainCategoryName;
   final int? categoryId;
@@ -97,9 +115,13 @@ class RegisterStep2Submitted extends RegisterEvent {
   final String? referralCode;
   final double? latitude;
   final double? longitude;
+  final String? linkedInCode;
+  final String? linkedInToken;
+  final String? linkedInRedirectUri;
 
   const RegisterStep2Submitted({
     required this.companyName,
+    this.designation,
     this.mainCategoryId,
     this.mainCategoryName,
     this.categoryId,
@@ -114,11 +136,15 @@ class RegisterStep2Submitted extends RegisterEvent {
     this.referralCode,
     this.latitude,
     this.longitude,
+    this.linkedInCode,
+    this.linkedInToken,
+    this.linkedInRedirectUri,
   });
 
   @override
   List<Object?> get props => [
     companyName,
+    designation,
     mainCategoryId,
     mainCategoryName,
     categoryId,
@@ -133,6 +159,58 @@ class RegisterStep2Submitted extends RegisterEvent {
     referralCode,
     latitude,
     longitude,
+    linkedInCode,
+    linkedInToken,
+    linkedInRedirectUri,
+  ];
+}
+
+class RegisterLinkedInSubmitted extends RegisterEvent {
+  final String companyName;
+  final String? designation;
+  final int? mainCategoryId;
+  final String? mainCategoryName;
+  final int? categoryId;
+  final String? categoryName;
+  final bool isOtherCategory;
+  final String? otherCategoryName;
+  final String? referralCode;
+  final String? profilePhotoUrl;
+  final String? linkedInCode;
+  final String? linkedInToken;
+  final String? linkedInRedirectUri;
+
+  const RegisterLinkedInSubmitted({
+    required this.companyName,
+    this.designation,
+    this.mainCategoryId,
+    this.mainCategoryName,
+    this.categoryId,
+    this.categoryName,
+    this.isOtherCategory = false,
+    this.otherCategoryName,
+    this.referralCode,
+    this.profilePhotoUrl,
+    this.linkedInCode,
+    this.linkedInToken,
+    this.linkedInRedirectUri,
+  });
+
+  @override
+  List<Object?> get props => [
+    companyName,
+    designation,
+    mainCategoryId,
+    mainCategoryName,
+    categoryId,
+    categoryName,
+    isOtherCategory,
+    otherCategoryName,
+    referralCode,
+    profilePhotoUrl,
+    linkedInCode,
+    linkedInToken,
+    linkedInRedirectUri,
   ];
 }
 

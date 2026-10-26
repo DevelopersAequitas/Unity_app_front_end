@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
@@ -17,6 +18,7 @@ class RegisterStep1View extends StatelessWidget {
   final String? dob;
   final String? city;
   final String? profilePhotoPath;
+  final bool isLinkedIn;
   final ValueChanged<String> onCountryCodeChanged;
   final VoidCallback onSelectDob;
   final VoidCallback onSelectCity;
@@ -33,6 +35,7 @@ class RegisterStep1View extends StatelessWidget {
     this.dob,
     this.city,
     this.profilePhotoPath,
+    this.isLinkedIn = false,
     required this.onCountryCodeChanged,
     required this.onSelectDob,
     required this.onSelectCity,
@@ -77,6 +80,43 @@ class RegisterStep1View extends StatelessWidget {
                       color: secondaryTextColor,
                     ),
                   ),
+                  if (isLinkedIn) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0A66C2).withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: const Color(0xFF0A66C2).withValues(alpha: 0.3),
+                          width: 1,
+                        ),
+                      ),
+                      child: const Row(
+                        children: [
+                          FaIcon(
+                            FontAwesomeIcons.linkedinIn,
+                            size: 15,
+                            color: Color(0xFF0A66C2),
+                          ),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Connected via LinkedIn. Name & email have been prefilled for you.',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF0A66C2),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   Row(
                     children: [

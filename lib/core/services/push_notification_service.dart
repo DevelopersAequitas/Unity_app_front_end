@@ -225,6 +225,23 @@ class PushNotificationService {
     }
   }
 
+  /// Returns the current device FCM push token, checking cache first then FirebaseMessaging
+  Future<String?> getDeviceToken() async {
+    try {
+      final store = _cacheStore ?? HiveCacheStore();
+      final cached = await store.get<String>(
+        AppCacheBoxes.authBox,
+        'last_fcm_token',
+      );
+      if (cached != null && cached.trim().isNotEmpty) {
+        return cached.trim();
+      }
+      return await _messaging.getToken();
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Ensures APNS token is ready on iOS
   Future<void> _ensureAPNSTokenAvailable() async {
     if (!Platform.isIOS) return;

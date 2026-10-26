@@ -21,6 +21,11 @@ class RegisterRequestModel {
   final String dob;
   final String? referralCode;
   final String? profilePhotoId;
+  final String? profilePhotoUrl;
+  final String? designation;
+  final String? linkedInCode;
+  final String? linkedInToken;
+  final String? linkedInRedirectUri;
   final double? latitude;
   final double? longitude;
 
@@ -45,9 +50,18 @@ class RegisterRequestModel {
     required this.dob,
     this.referralCode,
     this.profilePhotoId,
+    this.profilePhotoUrl,
+    this.designation,
+    this.linkedInCode,
+    this.linkedInToken,
+    this.linkedInRedirectUri,
     this.latitude,
     this.longitude,
   });
+
+  bool get isLinkedIn =>
+      (linkedInCode != null && linkedInCode!.isNotEmpty) ||
+      (linkedInToken != null && linkedInToken!.isNotEmpty);
 
   factory RegisterRequestModel.fromEntity(RegisterParams params) {
     // Sanitized full phone
@@ -90,9 +104,67 @@ class RegisterRequestModel {
       dob: params.dob.trim(),
       referralCode: params.referralCode?.trim(),
       profilePhotoId: params.profilePhotoId?.trim(),
+      profilePhotoUrl: params.profilePhotoUrl?.trim(),
+      designation: params.designation?.trim(),
+      linkedInCode: params.linkedInCode,
+      linkedInToken: params.linkedInToken,
+      linkedInRedirectUri: params.linkedInRedirectUri,
       latitude: params.latitude,
       longitude: params.longitude,
     );
+  }
+
+  Map<String, dynamic> toLinkedInJson({String? deviceToken, String platform = 'mobile'}) {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    final hasPhone = digits.length >= 7;
+    final cleanPhone = hasPhone ? (phone.startsWith('+') ? phone : '+$phone') : null;
+    final map = <String, dynamic>{
+      if (linkedInToken != null && linkedInToken!.isNotEmpty)
+        'token': linkedInToken,
+      if (linkedInCode != null && linkedInCode!.isNotEmpty)
+        'code': linkedInCode,
+      if (linkedInRedirectUri != null && linkedInRedirectUri!.isNotEmpty)
+        'redirect_uri': linkedInRedirectUri,
+      'company_name': companyName,
+      'platform': platform,
+    };
+    final photoUrl = profilePhotoUrl ??
+        ((profilePhotoId != null && profilePhotoId!.startsWith('http'))
+            ? profilePhotoId
+            : null);
+    if (photoUrl != null && photoUrl.isNotEmpty) {
+      map['profile_photo_url'] = photoUrl;
+      map['avatar'] = photoUrl;
+    }
+    if (cleanPhone != null) {
+      map['phone'] = cleanPhone;
+    }
+    if (designation != null && designation!.isNotEmpty) {
+      map['designation'] = designation;
+    }
+    if (mainBusinessCategoryId != null) {
+      map['main_business_category_id'] = mainBusinessCategoryId;
+    }
+    final catId = businessCategoryId ?? mainBusinessCategoryId;
+    if (catId != null) {
+      map['business_category_id'] = catId;
+    }
+    if (cityId != null && cityId!.isNotEmpty) {
+      map['city_id'] = cityId;
+    }
+    if (city.isNotEmpty) {
+      map['city'] = city;
+    }
+    if (dob.isNotEmpty) {
+      map['dob'] = dob;
+    }
+    if (referralCode != null && referralCode!.isNotEmpty) {
+      map['referral_code'] = referralCode;
+    }
+    if (deviceToken != null && deviceToken.isNotEmpty) {
+      map['device_token'] = deviceToken;
+    }
+    return map;
   }
 
   Map<String, dynamic> toJson() {

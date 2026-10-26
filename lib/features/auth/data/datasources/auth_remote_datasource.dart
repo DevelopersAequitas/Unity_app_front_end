@@ -1,8 +1,12 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/services/push_notification_service.dart';
+import '../models/ai_category_suggestion_model.dart';
 import '../models/auth_response_model.dart';
+import '../models/linkedin_profile_model.dart';
 import '../models/register_request_model.dart';
 import '../models/user_model.dart';
 
@@ -28,6 +32,22 @@ abstract class AuthRemoteDataSource {
     String? deviceName,
   });
   Future<AuthResponseModel> register(RegisterRequestModel request);
+  Future<String> getLinkedInAuthUrl(String redirectUri);
+  Future<LinkedInProfileModel> getLinkedInProfile({
+    required String code,
+    required String redirectUri,
+  });
+  Future<AuthResponseModel> loginWithLinkedIn({
+    required String code,
+    required String redirectUri,
+    String? deviceToken,
+    String? platform,
+  });
+  Future<AiCategorySuggestionModel?> suggestCategory({
+    required String companyName,
+    String? designation,
+    String? description,
+  });
   Future<void> updateGeoLocation({
     required double latitude,
     required double longitude,
@@ -255,6 +275,40 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<AuthResponseModel> register(RegisterRequestModel request) async {
     try {
+      if (request.isLinkedIn) {
+        final pushToken =
+            await PushNotificationService.instance.getDeviceToken();
+        final linkedInPayload = request.toLinkedInJson(
+          deviceToken: pushToken,
+          platform: Platform.isIOS ? 'ios' : 'android',
+        );
+
+        debugPrint('\n====================================================');
+        debugPrint('🚀 [SUBMIT REQUEST / LINKEDIN USER REGISTRATION]');
+        debugPrint('📍 URL: ${ApiEndpoints.linkedInRegister}');
+        debugPrint('📦 Payload: $linkedInPayload');
+        debugPrint('====================================================\n');
+
+        final response = await _dio.post(
+          ApiEndpoints.linkedInRegister,
+          data: linkedInPayload,
+        );
+
+        debugPrint(
+          '✅ [LINKEDIN REGISTRATION RESPONSE]: ${response.statusCode} -> ${response.data}',
+        );
+
+        if (response.statusCode != null &&
+            response.statusCode! >= 200 &&
+            response.statusCode! < 300 &&
+            response.data is Map<String, dynamic>) {
+          return AuthResponseModel.fromJson(
+            response.data as Map<String, dynamic>,
+          );
+        }
+        throw Exception('Invalid LinkedIn registration response');
+      }
+
       dynamic payload;
       final photoPath = request.profilePhotoId;
       final isLocalFile = photoPath != null &&
@@ -547,6 +601,149 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       return const ReferralValidationModel(valid: false);
     } catch (_) {
       return const ReferralValidationModel(valid: false);
+    }
+  }
+
+  @override
+  Future<String> getLinkedInAuthUrl(String redirectUri) async {
+    try {
+      final response = await _dio.get(
+        ApiEndpoints.linkedInAuthUrl,
+        queryParameters: {'redirect_uri': redirectUri},
+      );
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300 &&
+          response.data is Map<String, dynamic>) {
+        final resData = response.data as Map<String, dynamic>;
+        final data = resData['data'] is Map<String, dynamic>
+            ? resData['data'] as Map<String, dynamic>
+            : resData;
+        final url = data['url'] as String?;
+        if (url != null && url.isNotEmpty) {
+          return url;
+        }
+      }
+      throw Exception('Failed to generate LinkedIn authorization URL');
+    } on DioException catch (e) {
+      if (e.response?.data is Map<String, dynamic>) {
+        final resData = e.response!.data as Map<String, dynamic>;
+        final msg = resData['message'] as String?;
+        if (msg != null && msg.isNotEmpty) throw Exception(msg);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<LinkedInProfileModel> getLinkedInProfile({
+    required String code,
+    required String redirectUri,
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.linkedInProfile,
+        data: {
+          'code': code,
+          'redirect_uri': redirectUri,
+        },
+      );
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300 &&
+          response.data is Map<String, dynamic>) {
+        final resData = response.data as Map<String, dynamic>;
+        final data = resData['data'] is Map<String, dynamic>
+            ? resData['data'] as Map<String, dynamic>
+            : resData;
+        return LinkedInProfileModel.fromJson(
+          data,
+          code: code,
+          redirectUri: redirectUri,
+        );
+      }
+      throw Exception('Failed to inspect LinkedIn profile');
+    } on DioException catch (e) {
+      if (e.response?.data is Map<String, dynamic>) {
+        final resData = e.response!.data as Map<String, dynamic>;
+        final msg = resData['message'] as String?;
+        if (msg != null && msg.isNotEmpty) throw Exception(msg);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<AuthResponseModel> loginWithLinkedIn({
+    required String code,
+    required String redirectUri,
+    String? deviceToken,
+    String? platform,
+  }) async {
+    try {
+      final token = deviceToken ??
+          await PushNotificationService.instance.getDeviceToken();
+      final response = await _dio.post(
+        ApiEndpoints.linkedInLogin,
+        data: {
+          'code': code,
+          'redirect_uri': redirectUri,
+          if (token != null && token.isNotEmpty) 'device_token': token,
+          'platform': platform ?? (Platform.isIOS ? 'ios' : 'android'),
+        },
+      );
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300 &&
+          response.data is Map<String, dynamic>) {
+        return AuthResponseModel.fromJson(
+          response.data as Map<String, dynamic>,
+        );
+      }
+      throw Exception('LinkedIn sign-in failed');
+    } on DioException catch (e) {
+      if (e.response?.data is Map<String, dynamic>) {
+        final resData = e.response!.data as Map<String, dynamic>;
+        final msg = resData['message'] as String?;
+        if (msg != null && msg.isNotEmpty) throw Exception(msg);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<AiCategorySuggestionModel?> suggestCategory({
+    required String companyName,
+    String? designation,
+    String? description,
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.aiSuggestCategory,
+        data: {
+          'company_name': companyName,
+          if (designation != null && designation.isNotEmpty)
+            'designation': designation,
+          if (description != null && description.isNotEmpty)
+            'description': description,
+        },
+      );
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300 &&
+          response.data is Map<String, dynamic>) {
+        final resData = response.data as Map<String, dynamic>;
+        final data = resData['data'] is Map<String, dynamic>
+            ? resData['data'] as Map<String, dynamic>
+            : null;
+        if (data != null) {
+          return AiCategorySuggestionModel.fromJson(data);
+        }
+      }
+      return null;
+    } catch (e) {
+      debugPrint('⚠️ [GEMINI AI] Category suggestion error: $e');
+      return null;
     }
   }
 }

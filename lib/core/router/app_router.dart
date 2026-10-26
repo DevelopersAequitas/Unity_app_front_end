@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import '../cache/app_cache_keys.dart';
 import 'package:unity_app/features/asks/domain/entities/ask_item_entity.dart';
 import 'package:unity_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:unity_app/features/home/presentation/screens/brand_partner_details_screen.dart';
@@ -7,6 +9,8 @@ import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
+import '../../features/auth/presentation/screens/linkedin_complete_profile_screen.dart';
+import '../../features/auth/data/models/linkedin_profile_model.dart';
 import '../../features/auth/presentation/screens/verify_otp_screen.dart';
 import '../../features/home/presentation/screens/create_post_screen.dart';
 import '../../features/home/domain/entities/timeline_item_entity.dart';
@@ -178,6 +182,7 @@ class AppRoutes {
   static const String login = '/login';
   static const String verifyOtp = '/verify-otp';
   static const String register = '/register';
+  static const String linkedInRegister = '/linkedin-register';
   static const String home = '/home';
   static const String profile = '/profile';
   static const String followers = '/followers';
@@ -316,6 +321,24 @@ class AppRouter {
       RouteObserver<ModalRoute<void>>();
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
+    final name = settings.name ?? '';
+
+    // Ignore OAuth callback URLs and raw API endpoint URLs so Navigator never attempts
+    // to map external web callbacks to visual screens or HomeScreen
+    if (name.contains('/auth/linkedin/callback') ||
+        (name.contains('linkedin') && name.contains('code=')) ||
+        name.startsWith('/api/v1/auth/') ||
+        name.startsWith('/api/') ||
+        name.startsWith('https://') ||
+        name.startsWith('http://') ||
+        name.startsWith('peersunity://')) {
+      debugPrint('[AppRouter] 🛑 Intercepted non-screen OAuth/external callback route: $name');
+      return MaterialPageRoute<void>(
+        builder: (_) => const SizedBox.shrink(),
+        settings: settings,
+      );
+    }
+
     switch (settings.name) {
       case AppRoutes.splash:
         return MaterialPageRoute(
@@ -333,17 +356,37 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.register:
+      case AppRoutes.linkedInRegister:
         String? initialReferralCode;
+        LinkedInProfileModel? linkedInProfile;
         if (settings.arguments is String) {
           initialReferralCode = settings.arguments as String;
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
           initialReferralCode =
               (map['ref'] ?? map['referral_code'] ?? map['code']) as String?;
+          if (map['linkedInProfile'] is LinkedInProfileModel) {
+            linkedInProfile = map['linkedInProfile'] as LinkedInProfileModel;
+          }
+        } else if (settings.arguments is LinkedInProfileModel) {
+          linkedInProfile = settings.arguments as LinkedInProfileModel;
         }
+
+        if (linkedInProfile != null) {
+          return MaterialPageRoute(
+            builder: (_) => LinkedInCompleteProfileScreen(
+              linkedInProfile: linkedInProfile!,
+              initialReferralCode: initialReferralCode,
+            ),
+            settings: settings,
+          );
+        }
+
         return MaterialPageRoute(
-          builder: (_) =>
-              RegisterScreen(initialReferralCode: initialReferralCode),
+          builder: (_) => RegisterScreen(
+            initialReferralCode: initialReferralCode,
+            linkedInProfile: linkedInProfile,
+          ),
           settings: settings,
         );
       case AppRoutes.verifyOtp:
@@ -2295,8 +2338,40 @@ class AppRouter {
           settings: settings,
         );
       default:
+        // Do not route OAuth callbacks, API endpoints, or external URLs to HomeScreen
+        final name = settings.name?.toLowerCase() ?? '';
+        if (name.startsWith('http') ||
+            name.startsWith('/api') ||
+            name.contains('callback') ||
+            name.contains('linkedin') ||
+            name.contains('peersunity:')) {
+          debugPrint('[AppRouter] 🛑 Ignoring external URL / OAuth callback route: ${settings.name}');
+          return PageRouteBuilder(
+            pageBuilder: (context, _, _) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                }
+              });
+              return const SizedBox.shrink();
+            },
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: Duration.zero,
+            settings: settings,
+          );
+        }
+
+        debugPrint('[AppRouter] ⚠️ Unknown route requested: "${settings.name}"');
+        bool isAuthenticated = false;
+        try {
+          if (Hive.isBoxOpen(AppCacheBoxes.authBox)) {
+            final token = Hive.box(AppCacheBoxes.authBox).get(AppCacheKeys.authToken);
+            isAuthenticated = token != null && token.toString().trim().isNotEmpty;
+          }
+        } catch (_) {}
+
         return MaterialPageRoute(
-          builder: (_) => const HomeScreen(),
+          builder: (_) => isAuthenticated ? const HomeScreen() : const WelcomeScreen(),
           settings: settings,
         );
     }
