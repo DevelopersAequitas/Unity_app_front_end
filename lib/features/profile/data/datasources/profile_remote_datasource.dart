@@ -557,22 +557,15 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
 
   @override
   Future<void> recordProfileView(String viewedId) async {
+    final cleanId = viewedId.trim();
+    if (cleanId.isEmpty) return;
     try {
-      final response = await dioClient.dio.post(
+      await dioClient.dio.post(
         ApiEndpoints.profileView,
-        data: {'viewed_id': viewedId, 'user_id': viewedId, 'peer_id': viewedId},
+        data: {'viewed_id': cleanId, 'user_id': cleanId, 'peer_id': cleanId},
       );
-      if (response.statusCode != 200 && response.statusCode != 201) {
-        throw ApiException(
-          message: 'Failed to record profile view',
-          statusCode: response.statusCode,
-        );
-      }
-    } on DioException catch (e) {
-      if (e.error is ApiException) {
-        throw e.error as ApiException;
-      }
-      // Silently ignore or rethrow if needed
+    } catch (_) {
+      // Silently ignore background profile view recording errors so they never interrupt profile viewing
     }
   }
 

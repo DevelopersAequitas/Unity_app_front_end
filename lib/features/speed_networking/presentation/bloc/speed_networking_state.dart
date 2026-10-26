@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../domain/entities/peer_profile_entity.dart';
 import '../../domain/entities/speed_networking_match_entity.dart';
 
 abstract class SpeedNetworkingState extends Equatable {
@@ -123,14 +124,21 @@ class SpeedNetworkingCompleted extends SpeedNetworkingState {
   final String eventId;
   final String message;
   final int roundsCompleted;
+  final List<PeerProfileEntity> interactedPeers;
 
   const SpeedNetworkingCompleted({
     required this.eventId,
     required this.message,
     required this.roundsCompleted,
+    this.interactedPeers = const [],
   });
   @override
-  List<Object?> get props => [eventId, message, roundsCompleted];
+  List<Object?> get props => [
+        eventId,
+        message,
+        roundsCompleted,
+        interactedPeers,
+      ];
 }
 
 class SpeedNetworkingError extends SpeedNetworkingState {

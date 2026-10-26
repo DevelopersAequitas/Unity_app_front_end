@@ -1,18 +1,29 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../app/app_config.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../../../core/widgets/app_avatar.dart';
+import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/responsive_container.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../features/p2p_meetings/presentation/widgets/scheduled/schedule_p2p_meeting_sheet.dart';
+import '../../../../features/peers/domain/entities/peer_entity.dart';
+import '../../../../features/peers/presentation/bloc/peers_bloc.dart';
+import '../../../../features/peers/presentation/bloc/peers_event.dart';
+import '../../domain/entities/peer_profile_entity.dart';
 
 class SpeedNetworkingCompletedView extends StatefulWidget {
   final String message;
   final int roundsCompleted;
+  final List<PeerProfileEntity> interactedPeers;
   final VoidCallback onExit;
 
   const SpeedNetworkingCompletedView({
     super.key,
     required this.message,
     required this.roundsCompleted,
+    this.interactedPeers = const [],
     required this.onExit,
   });
 
@@ -27,6 +38,10 @@ class _SpeedNetworkingCompletedViewState
   late final AnimationController _pulseController;
   late final AnimationController _rotateController;
   late final AnimationController _breathController;
+
+  final Set<String> _requestedPeerIds = {};
+  final Set<String> _followingPeerIds = {};
+  final Set<String> _bookmarkedPeerIds = {};
 
   @override
   void initState() {
@@ -412,9 +427,57 @@ class _SpeedNetworkingCompletedViewState
                       ],
                     ),
                   ),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 24),
                 ] else
                   const SizedBox(height: 10),
+
+                // Interacted Peers Section
+                if (widget.interactedPeers.isNotEmpty) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 4,
+                          height: 16,
+                          decoration: BoxDecoration(
+                            gradient: AppColor.brandGradient,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Peers You Met (${widget.interactedPeers.length})',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: textPrimary,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: widget.interactedPeers.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final peer = widget.interactedPeers[index];
+                      return _buildPeerCard(
+                        context,
+                        peer,
+                        index + 1,
+                        isDark,
+                        textPrimary,
+                        textSecondary,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                ],
 
                 // Next Steps Tip Card
                 Container(
@@ -546,5 +609,656 @@ class _SpeedNetworkingCompletedViewState
         ),
       ),
     );
+  }
+
+  Widget _buildPeerCard(
+    BuildContext context,
+    PeerProfileEntity peer,
+    int index,
+    bool isDark,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
+    final hasDesignationOrCompany =
+        peer.designation.trim().isNotEmpty || peer.company.trim().isNotEmpty;
+    final hasCity = peer.city.trim().isNotEmpty;
+    final categoryText = peer.industry.isNotEmpty
+        ? peer.industry
+        : (peer.skills.isNotEmpty ? peer.skills.first : '');
+    final hasCategory = categoryText.trim().isNotEmpty;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          onTap: () => _openPeerProfile(context, peer),
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header Row
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppAvatar(
+                      imageUrl: peer.avatarUrl,
+                      name: peer.name,
+                      size: 38,
+                      showOnlineBadge: true,
+                      isOnline: true,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Row 1: Name UPPERCASE + Verified + PRO Badge
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  peer.name.isNotEmpty
+                                      ? peer.name.toUpperCase()
+                                      : 'PEER PARTICIPANT',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: textPrimary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 3),
+                              const Icon(
+                                Icons.verified_rounded,
+                                size: 13,
+                                color: AppColor.primaryBlue,
+                              ),
+                              const SizedBox(width: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: AppColor.brandGradient,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: const Text(
+                                  'PRO',
+                                  style: TextStyle(
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          // Row 2: City (after peer name)
+                          if (hasCity) ...[
+                            const SizedBox(height: 1.5),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.location_on_rounded,
+                                  size: 10,
+                                  color: textSecondary,
+                                ),
+                                const SizedBox(width: 2.5),
+                                Expanded(
+                                  child: Text(
+                                    peer.city.trim(),
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: textSecondary,
+                                      height: 1.2,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+
+                          // Row 3: Designation · Company
+                          if (hasDesignationOrCompany) ...[
+                            const SizedBox(height: 1.5),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.business_center_rounded,
+                                  size: 10,
+                                  color: textSecondary,
+                                ),
+                                const SizedBox(width: 2.5),
+                                Expanded(
+                                  child: Text(
+                                    [
+                                      if (peer.designation.trim().isNotEmpty)
+                                        peer.designation.trim(),
+                                      if (peer.company.trim().isNotEmpty)
+                                        peer.company.trim(),
+                                    ].join(' · '),
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: textSecondary,
+                                      height: 1.2,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+
+                          // Row 4: Category / Industry (Gradient Colored Text, No Background)
+                          if (hasCategory) ...[
+                            const SizedBox(height: 2.5),
+                            ShaderMask(
+                              blendMode: BlendMode.srcIn,
+                              shaderCallback: (bounds) =>
+                                  AppColor.brandGradient.createShader(
+                                Rect.fromLTWH(0, 0, bounds.width, bounds.height),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.sell_outlined,
+                                    size: 9.0,
+                                    color: Colors.white,
+                                  ),
+                                  const SizedBox(width: 3.0),
+                                  Flexible(
+                                    child: Text(
+                                      categoryText.trim(),
+                                      style: const TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: Colors.white,
+                                        letterSpacing: 0.1,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+
+                    // Top-right Impact Badge
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? AppColor.darkSurfaceSubtle
+                            : AppColor.lightSurfaceMuted,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: isDark
+                              ? AppColor.darkBorder
+                              : AppColor.lightBorder.withValues(alpha: 0.8),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.person_rounded,
+                            size: 13,
+                            color: AppColor.primaryBlue,
+                          ),
+                          SizedBox(width: 3),
+                          Text(
+                            '0',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColor.primaryBlue,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 8),
+
+                // Actions Row: CONNECT, FOLLOW, MESSAGE, BOOKMARK
+                _buildCardActions(context, peer, isDark, textPrimary, textSecondary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCardActions(
+    BuildContext context,
+    PeerProfileEntity peer,
+    bool isDark,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
+    final statusLower = peer.connectionStatus.toLowerCase();
+    final isConnected = statusLower == 'connected' ||
+        statusLower == 'approved' ||
+        statusLower == 'accepted';
+    final isPending = statusLower == 'pending' ||
+        statusLower == 'pending_sent' ||
+        statusLower == 'requested' ||
+        _requestedPeerIds.contains(peer.id);
+    final isFollowing = _followingPeerIds.contains(peer.id);
+    final isBookmarked = _bookmarkedPeerIds.contains(peer.id);
+    final hasScheduleP2P = isConnected;
+
+    return Row(
+      children: [
+        // 1. CONNECT / SCHEDULE P2P (Gradient Border and Text)
+        Expanded(
+          child: Container(
+            height: 25,
+            decoration: BoxDecoration(
+              gradient: (!isPending) ? AppColor.brandGradient : null,
+              color: isPending
+                  ? (isDark
+                      ? AppColor.darkSurfaceSubtle
+                      : AppColor.lightSurfaceSubtle)
+                  : null,
+              borderRadius: BorderRadius.circular(6),
+              border: isPending
+                  ? Border.all(
+                      color: isDark ? AppColor.darkBorder : AppColor.lightBorder)
+                  : null,
+            ),
+            padding: (!isPending) ? const EdgeInsets.all(1.0) : EdgeInsets.zero,
+            child: Container(
+              decoration: BoxDecoration(
+                color: isPending
+                    ? Colors.transparent
+                    : (isDark ? AppColor.darkSurface : Colors.white),
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => _handleConnect(context, peer, hasScheduleP2P, isPending),
+                  borderRadius: BorderRadius.circular(5),
+                  child: Center(
+                    child: isPending
+                        ? Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  'REQUESTED',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w500,
+                                    letterSpacing: 0.1,
+                                    color: textSecondary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          )
+                        : ShaderMask(
+                            blendMode: BlendMode.srcIn,
+                            shaderCallback: (bounds) =>
+                                AppColor.brandGradient.createShader(
+                              Rect.fromLTWH(0, 0, bounds.width, bounds.height),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (hasScheduleP2P) ...[
+                                  const Icon(
+                                    Icons.calendar_month_rounded,
+                                    color: Colors.white,
+                                    size: 11,
+                                  ),
+                                  const SizedBox(width: 2.5),
+                                  const Flexible(
+                                    child: Text(
+                                      'SCHEDULE',
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 0.1,
+                                        color: Colors.white,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ] else ...[
+                                  const Icon(
+                                    Icons.person_add_outlined,
+                                    color: Colors.white,
+                                    size: 11,
+                                  ),
+                                  const SizedBox(width: 2.5),
+                                  const Flexible(
+                                    child: Text(
+                                      'CONNECT',
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 0.1,
+                                        color: Colors.white,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+
+        // 2. Middle Button: FOLLOW / FOLLOWING (Primary Color Border & Text)
+        Expanded(
+          child: Container(
+            height: 25,
+            decoration: BoxDecoration(
+              color: isFollowing
+                  ? (isDark
+                      ? AppColor.primaryBlue.withValues(alpha: 0.15)
+                      : const Color(0xFFEFF4FF))
+                  : (isDark ? AppColor.darkSurface : Colors.white),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: AppColor.primaryBlue,
+                width: 1.0,
+              ),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => _handleFollow(context, peer),
+                borderRadius: BorderRadius.circular(6),
+                child: Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        isFollowing
+                            ? Icons.check_rounded
+                            : Icons.person_add_alt_1_outlined,
+                        size: 11,
+                        color: AppColor.primaryBlue,
+                      ),
+                      const SizedBox(width: 2.5),
+                      Flexible(
+                        child: Text(
+                          isFollowing ? 'FOLLOWING' : 'FOLLOW',
+                          style: const TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.1,
+                            color: AppColor.primaryBlue,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+
+        // 3. Right Button: MESSAGE
+        Expanded(
+          child: Container(
+            height: 25,
+            decoration: BoxDecoration(
+              color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                  color: isDark ? AppColor.darkBorder : AppColor.lightBorder),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () {
+                  if (peer.id.isNotEmpty && !peer.id.startsWith('demo_')) {
+                    Navigator.pushNamed(
+                      context,
+                      AppRoutes.directChat,
+                      arguments: {
+                        'peer_id': peer.id,
+                        'peer_name': peer.name,
+                        'peer_avatar': peer.avatarUrl,
+                      },
+                    );
+                  } else {
+                    AppSnackBar.showInfo(
+                      context,
+                      'In a live session, this opens a direct chat with ${peer.name}.',
+                    );
+                  }
+                },
+                borderRadius: BorderRadius.circular(6),
+                child: Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 11,
+                        color: textPrimary,
+                      ),
+                      const SizedBox(width: 2.5),
+                      Flexible(
+                        child: Text(
+                          'MESSAGE',
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 0.1,
+                            color: textPrimary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+
+        // 4. Bookmark Button
+        Container(
+          width: 28,
+          height: 25,
+          decoration: BoxDecoration(
+            color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+                color: isDark ? AppColor.darkBorder : AppColor.lightBorder),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => _handleBookmark(context, peer),
+              borderRadius: BorderRadius.circular(6),
+              child: Icon(
+                isBookmarked
+                    ? Icons.bookmark_rounded
+                    : Icons.bookmark_border_rounded,
+                size: 14,
+                color: isBookmarked ? AppColor.primaryBlue : textPrimary,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _handleConnect(BuildContext context, PeerProfileEntity peer, bool hasScheduleP2P, bool isPending) {
+    if (hasScheduleP2P) {
+      // If connected, SCHEDULE 1-on-1 P2P Meeting!
+      final peerEntity = PeerEntity(
+        id: peer.id,
+        displayName: peer.name,
+        profilePhotoUrl: peer.avatarUrl,
+        designation: peer.designation,
+        companyName: peer.company,
+        city: peer.city,
+        category: peer.industry,
+        connectionStatus: 'connected',
+      );
+      ScheduleP2pMeetingSheet.show(
+        context,
+        initialPeer: peerEntity,
+        onSuccess: () {
+          AppSnackBar.showSuccess(
+            context,
+            'Meeting invitation sent successfully to ${peer.name}',
+          );
+        },
+      );
+      return;
+    }
+
+    if (isPending) return;
+
+    setState(() {
+      _requestedPeerIds.add(peer.id);
+    });
+
+    if (peer.id.isNotEmpty && !peer.id.startsWith('demo_')) {
+      try {
+        context.read<PeersBloc>().add(PeerConnectRequested(peer.id));
+      } catch (_) {}
+    }
+
+    AppSnackBar.showSuccess(
+      context,
+      'Connection request sent to ${peer.name}',
+    );
+  }
+
+  void _handleFollow(BuildContext context, PeerProfileEntity peer) {
+    final isFollowing = _followingPeerIds.contains(peer.id);
+    setState(() {
+      if (isFollowing) {
+        _followingPeerIds.remove(peer.id);
+      } else {
+        _followingPeerIds.add(peer.id);
+      }
+    });
+
+    if (peer.id.isNotEmpty && !peer.id.startsWith('demo_')) {
+      try {
+        context.read<PeersBloc>().add(
+          PeerFollowToggled(
+            peerId: peer.id,
+            isCurrentlyFollowing: isFollowing,
+          ),
+        );
+      } catch (_) {}
+    }
+
+    if (!isFollowing) {
+      AppSnackBar.showSuccess(context, 'You are now following ${peer.name}');
+    } else {
+      AppSnackBar.showInfo(context, 'Unfollowed ${peer.name}');
+    }
+  }
+
+  void _handleBookmark(BuildContext context, PeerProfileEntity peer) {
+    final isBookmarked = _bookmarkedPeerIds.contains(peer.id);
+    setState(() {
+      if (isBookmarked) {
+        _bookmarkedPeerIds.remove(peer.id);
+      } else {
+        _bookmarkedPeerIds.add(peer.id);
+      }
+    });
+
+    if (peer.id.isNotEmpty && !peer.id.startsWith('demo_')) {
+      try {
+        context.read<PeersBloc>().add(
+          PeerBookmarkToggled(
+            peerId: peer.id,
+            isCurrentlyBookmarked: isBookmarked,
+          ),
+        );
+      } catch (_) {}
+    }
+
+    if (!isBookmarked) {
+      AppSnackBar.showSuccess(context, '${peer.name} saved to bookmarks');
+    } else {
+      AppSnackBar.showInfo(context, 'Removed ${peer.name} from bookmarks');
+    }
+  }
+
+  void _openPeerProfile(BuildContext context, PeerProfileEntity peer) {
+    if (peer.id.isNotEmpty && !peer.id.startsWith('demo_')) {
+      Navigator.pushNamed(
+        context,
+        AppRoutes.peerProfile,
+        arguments: peer.id,
+      );
+    } else {
+      AppSnackBar.showInfo(
+        context,
+        'This is a demo preview card. In a live session, this opens the peer\'s full profile.',
+      );
+    }
   }
 }

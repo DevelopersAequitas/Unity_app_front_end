@@ -126,6 +126,9 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       circleRestricted: model.circleRestricted,
       registrationId: model.registrationId,
       razorpayPayload: model.razorpayPayload,
+      interactedPeers: model.interactedPeers
+          .map(_mapPeerProfileModelToEntity)
+          .toList(),
     );
   }
 
