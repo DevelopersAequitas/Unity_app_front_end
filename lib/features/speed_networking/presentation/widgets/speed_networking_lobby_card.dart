@@ -64,7 +64,6 @@ class SpeedNetworkingLobbyCard extends StatelessWidget {
             runSpacing: 8,
             children: [
               _buildMetaPill(Icons.timer_outlined, '${event.roundDurationSeconds ~/ 60}m per round', isDark),
-              _buildMetaPill(Icons.repeat_rounded, '${event.totalRounds} rounds', isDark),
               if (isPaidEvent)
                 _buildMetaPill(
                   userPaid ? Icons.check_circle_rounded : Icons.confirmation_number_outlined,

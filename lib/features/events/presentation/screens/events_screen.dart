@@ -23,6 +23,8 @@ class EventsScreen extends StatefulWidget {
 
 class _EventsScreenState extends State<EventsScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final GlobalKey<SpeedNetworkingBannerCardState> _speedNetworkingKey =
+      GlobalKey<SpeedNetworkingBannerCardState>();
   bool _isSearching = false;
 
   @override
@@ -118,6 +120,7 @@ class _EventsScreenState extends State<EventsScreen> {
               color: AppColor.primaryBlue,
               onRefresh: () async {
                 context.read<EventsBloc>().add(const FetchAllEventsEvent(isRefresh: true));
+                await _speedNetworkingKey.currentState?.checkActiveEvent();
               },
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -132,8 +135,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
                   // Speed Networking Quick Entry Banner
                   if (state.searchQuery.isEmpty) ...[
-                    const SpeedNetworkingBannerCard(),
-                    const SizedBox(height: 10),
+                    SpeedNetworkingBannerCard(key: _speedNetworkingKey),
                   ],
 
                   // Featured Event Card (shown only on 'all' and when not searching)
