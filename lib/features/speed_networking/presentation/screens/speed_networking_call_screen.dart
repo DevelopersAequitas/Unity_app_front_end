@@ -58,7 +58,14 @@ class _SpeedNetworkingCallView extends StatelessWidget {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _confirmLeave(context);
+        if (!didPop) {
+          final currentState = context.read<SpeedNetworkingBloc>().state;
+          if (currentState is SpeedNetworkingCompleted) {
+            Navigator.of(context).pop();
+            return;
+          }
+          _confirmLeave(context);
+        }
       },
       child: Scaffold(
         backgroundColor: AppColor.darkBackground,
@@ -111,11 +118,13 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                 return SpeedNetworkingCompletedView(
                   message: state.message,
                   roundsCompleted: state.roundsCompleted,
+                  interactedPeers: state.interactedPeers,
                   onExit: () => Navigator.of(context).pop(),
                 );
               }
               if (state is SpeedNetworkingError) {
                 return AppErrorView(
+                  isDark: true,
                   title: 'Connection Error',
                   message: state.message.contains('MissingPluginException')
                       ? 'The live video plugin requires a full app rebuild. Please stop the app and run it again (flutter run).'

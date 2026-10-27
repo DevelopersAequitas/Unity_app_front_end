@@ -22,6 +22,7 @@ class SpeedNetworkingMatchModel {
   final bool circleRestricted;
   final String? registrationId;
   final Map<String, dynamic>? razorpayPayload;
+  final List<PeerProfileModel> interactedPeers;
 
   SpeedNetworkingMatchModel({
     required this.eventId,
@@ -45,6 +46,7 @@ class SpeedNetworkingMatchModel {
     this.circleRestricted = false,
     this.registrationId,
     this.razorpayPayload,
+    this.interactedPeers = const [],
   });
 
   factory SpeedNetworkingMatchModel.fromJson(Map<String, dynamic> json) {
@@ -160,6 +162,22 @@ class SpeedNetworkingMatchModel {
       registrationId: (data['registration_id'] ?? json['registration_id'])
           ?.toString(),
       razorpayPayload: rzPayload,
+      interactedPeers: () {
+        final raw = data['interacted_peers'] ??
+            data['peers_met'] ??
+            json['interacted_peers'] ??
+            json['peers_met'];
+        if (raw is List) {
+          final list = <PeerProfileModel>[];
+          for (final item in raw) {
+            if (item is Map<String, dynamic>) {
+              list.add(PeerProfileModel.fromJson(item));
+            }
+          }
+          return list;
+        }
+        return const <PeerProfileModel>[];
+      }(),
     );
   }
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../domain/entities/peer_profile_entity.dart';
 import '../../domain/entities/speed_networking_match_entity.dart';
 import '../../domain/usecases/get_next_speed_networking_match_usecase.dart';
 import '../../domain/usecases/join_speed_networking_usecase.dart';
@@ -20,6 +21,7 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
   final VerifySpeedNetworkingPaymentUseCase verifyPaymentUseCase;
   final SpeedNetworkingCallCoordinator coordinator;
   final SpeedNetworkingTimerManager _timers = SpeedNetworkingTimerManager();
+  final Map<String, PeerProfileEntity> _accumulatedPeers = {};
   String _eventId = '';
 
   SpeedNetworkingBloc({
@@ -66,8 +68,22 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     });
   }
 
+  List<PeerProfileEntity> _buildInteractedPeers(SpeedNetworkingMatchEntity? m) {
+    final map = <String, PeerProfileEntity>{};
+    for (final p in _accumulatedPeers.values) {
+      if (p.id.isNotEmpty) map[p.id] = p;
+    }
+    if (m != null) {
+      for (final p in m.interactedPeers) {
+        if (p.id.isNotEmpty) map[p.id] = p;
+      }
+    }
+    return map.values.toList();
+  }
+
   Future<void> _onJoin(JoinSpeedNetworkingSession e, Emitter<SpeedNetworkingState> emit) async {
     _eventId = e.eventId;
+    _accumulatedPeers.clear();
     emit(const SpeedNetworkingLoading(message: 'Joining session...'));
     try {
       await AgoraRtcService.requestPermissions();
@@ -109,10 +125,19 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     }
     if (m.completed || m.hasMetAllPeers) {
       await coordinator.leave();
-      emit(SpeedNetworkingCompleted(eventId: _eventId, message: m.message ?? 'You have met all peers in this session.', roundsCompleted: m.currentRound));
+      final peers = _buildInteractedPeers(m);
+      emit(SpeedNetworkingCompleted(
+        eventId: _eventId,
+        message: m.message ?? 'You have met all peers in this session.',
+        roundsCompleted: m.currentRound > 0 ? m.currentRound : peers.length,
+        interactedPeers: peers,
+      ));
       return;
     }
     if (!m.isWaiting && !m.isBreakRound && m.channelId.isNotEmpty) {
+      if (m.peer != null && m.peer!.id.isNotEmpty) {
+        _accumulatedPeers[m.peer!.id] = m.peer!;
+      }
       final s = m.remainingSeconds > 0 ? m.remainingSeconds : 180;
       emit(SpeedNetworkingInCall(eventId: _eventId, match: m, secondsRemaining: s));
       _timers.startCallCountdown(() => add(const CallTimerTicked()));
@@ -181,7 +206,13 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     _timers.stopAll();
     await coordinator.leave();
     try { await leaveUseCase(_eventId); } catch (_) {}
-    emit(SpeedNetworkingCompleted(eventId: _eventId, message: 'You have left the session.', roundsCompleted: 0));
+    final peers = _buildInteractedPeers(null);
+    emit(SpeedNetworkingCompleted(
+      eventId: _eventId,
+      message: 'You have left the session.',
+      roundsCompleted: peers.length,
+      interactedPeers: peers,
+    ));
   }
 
   @override

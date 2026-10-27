@@ -18,6 +18,7 @@ class AppErrorView extends StatelessWidget {
   final String? screenName;
   final bool isCompact;
   final EdgeInsetsGeometry? padding;
+  final bool? isDark;
 
   const AppErrorView({
     super.key,
@@ -30,6 +31,7 @@ class AppErrorView extends StatelessWidget {
     this.screenName,
     this.isCompact = false,
     this.padding,
+    this.isDark,
   });
 
   Future<void> _handleHelpSupport(BuildContext context) async {
@@ -62,6 +64,11 @@ class AppErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = isDark ?? (Theme.of(context).brightness == Brightness.dark);
+    final textPrimary = dark ? AppColor.white : AppColor.lightTextPrimary;
+    final textSecondary = dark ? AppColor.white.withValues(alpha: 0.72) : AppColor.lightTextSecondary;
+    final borderColor = dark ? AppColor.white.withValues(alpha: 0.28) : AppColor.lightBorder;
+
     final displayMsg = _resolvedMessage;
     final displayTitle = title ?? 'Unable to Load Data';
 
@@ -81,7 +88,7 @@ class AppErrorView extends StatelessWidget {
               Text(
                 displayMsg,
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColor.lightTextSecondary,
+                  color: textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -108,11 +115,14 @@ class AppErrorView extends StatelessWidget {
                   TextButton.icon(
                     onPressed: () => _handleHelpSupport(context),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColor.lightTextSecondary,
+                      foregroundColor: textSecondary,
                       visualDensity: VisualDensity.compact,
                     ),
-                    icon: const Icon(Icons.help_outline_rounded, size: 14),
-                    label: const Text('Help & Support'),
+                    icon: Icon(Icons.help_outline_rounded, size: 14, color: textSecondary),
+                    label: Text(
+                      'Help & Support',
+                      style: TextStyle(color: textSecondary),
+                    ),
                   ),
                 ],
               ),
@@ -134,7 +144,7 @@ class AppErrorView extends StatelessWidget {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: AppColor.error.withValues(alpha: 0.08),
+                color: AppColor.error.withValues(alpha: dark ? 0.15 : 0.08),
                 shape: BoxShape.circle,
               ),
               child: const Center(
@@ -152,7 +162,7 @@ class AppErrorView extends StatelessWidget {
               displayTitle,
               style: AppTypography.titleMedium.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppColor.lightTextPrimary,
+                color: textPrimary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -164,7 +174,7 @@ class AppErrorView extends StatelessWidget {
               child: Text(
                 displayMsg,
                 style: AppTypography.bodyMedium.copyWith(
-                  color: AppColor.lightTextSecondary,
+                  color: textSecondary,
                   height: 1.4,
                 ),
                 textAlign: TextAlign.center,
@@ -207,22 +217,25 @@ class AppErrorView extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: () => _handleHelpSupport(context),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColor.lightTextPrimary,
-                  side: const BorderSide(color: AppColor.lightBorder),
+                  foregroundColor: textPrimary,
+                  backgroundColor: dark ? Colors.white.withValues(alpha: 0.08) : Colors.transparent,
+                  side: BorderSide(
+                    color: dark ? Colors.white.withValues(alpha: 0.35) : borderColor,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                icon: const Icon(
+                icon: Icon(
                   Icons.help_outline_rounded,
                   size: 16,
-                  color: AppColor.primaryBlue,
+                  color: dark ? Colors.white : AppColor.primaryBlue,
                 ),
                 label: Text(
                   'Help & Support',
                   style: AppTypography.bodySmall.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: AppColor.lightTextPrimary,
+                    fontWeight: FontWeight.w600,
+                    color: textPrimary,
                   ),
                 ),
               ),

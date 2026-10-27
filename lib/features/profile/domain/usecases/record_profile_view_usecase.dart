@@ -7,6 +7,8 @@ class RecordProfileViewUseCase {
 
   Future<void> call(String viewedId) async {
     if (viewedId.trim().isEmpty) return;
-    await repository.recordProfileView(viewedId);
+    try {
+      await repository.recordProfileView(viewedId);
+    } catch (_) {}
   }
 }
