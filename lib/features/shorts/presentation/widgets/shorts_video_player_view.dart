@@ -67,7 +67,7 @@ class ShortsVideoPlayerView extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               decoration: const BoxDecoration(
                 color: Colors.black45,
-                shape: BoxShape.circle,
+                shape: BoxShape.circle
               ),
               child: Icon(
                 controller!.value.isPlaying ? Icons.play_arrow_rounded : Icons.pause_rounded,

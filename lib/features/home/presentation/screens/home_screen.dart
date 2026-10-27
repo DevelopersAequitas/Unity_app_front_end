@@ -13,6 +13,7 @@ import '../../../circles/presentation/bloc/circles_bloc.dart';
 import '../../../circles/presentation/bloc/circles_event.dart';
 import '../../../circles/presentation/bloc/circles_state.dart';
 import '../../../events/data/services/event_popup_service.dart';
+import '../../../events/presentation/widgets/speed_networking_banner_card.dart';
 import '../../../highlights/presentation/bloc/highlights_bloc.dart';
 import '../../../highlights/presentation/bloc/highlights_event.dart';
 import '../../../highlights/presentation/bloc/highlights_state.dart';
@@ -70,6 +71,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   final PageController _pageController = PageController();
+  final GlobalKey<SpeedNetworkingBannerCardState> _speedNetworkingKey =
+      GlobalKey<SpeedNetworkingBannerCardState>();
   final Map<String, GlobalKey> _postKeys = {};
   Timer? _debounceTimer;
   Timer? _floatingBadgeTimer;
@@ -631,6 +634,7 @@ class _HomeScreenState extends State<HomeScreen> {
             RefreshIndicator(
               color: AppColor.primaryBlue,
               onRefresh: () async {
+                _speedNetworkingKey.currentState?.checkActiveEvent();
                 context.read<HomeBloc>().add(const HomeFeedRefreshRequested());
                 context.read<ProfileBloc>().add(
                   const ProfileRefreshRequested(),
@@ -644,6 +648,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: SpeedNetworkingBannerCard(key: _speedNetworkingKey),
+                    ),
+                  ),
                   const SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.only(top: 12, bottom: 12),

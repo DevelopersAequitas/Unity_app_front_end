@@ -725,4 +725,8 @@ class ApiEndpoints {
       '/speed-networking/events/$eventId/next-match';
   static String speedNetworkingLeave(String eventId) =>
       '/speed-networking/events/$eventId/leave';
+  static String speedNetworkingSummary(String eventId) =>
+      '/speed-networking/events/$eventId/summary';
+  static String speedNetworkingCompleteP2p(String eventId) =>
+      '/speed-networking/events/$eventId/complete-p2p';
 }

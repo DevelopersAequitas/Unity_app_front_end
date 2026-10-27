@@ -10,6 +10,12 @@ class PeerProfileModel {
   final List<String> skills;
   final String connectionStatus;
 
+  final String? creativeUrl;
+  final String? p2pMeetingId;
+  final bool p2pLogged;
+  final int round;
+  final int interactionDurationSeconds;
+
   PeerProfileModel({
     required this.id,
     required this.name,
@@ -21,6 +27,11 @@ class PeerProfileModel {
     required this.industry,
     required this.skills,
     required this.connectionStatus,
+    this.creativeUrl,
+    this.p2pMeetingId,
+    this.p2pLogged = false,
+    this.round = 1,
+    this.interactionDurationSeconds = 0,
   });
 
   factory PeerProfileModel.fromJson(Map<String, dynamic> json) {
@@ -43,7 +54,21 @@ class PeerProfileModel {
             )
           : const [],
       connectionStatus: json['connection_status']?.toString() ?? 'none',
+      creativeUrl: json['creative_url']?.toString(),
+      p2pMeetingId: json['p2p_meeting_id']?.toString(),
+      p2pLogged: json['p2p_logged'] == true ||
+          json['p2p_logged'] == 1 ||
+          json['p2p_logged'] == '1',
+      round: _parseInt(json['round']) ?? 1,
+      interactionDurationSeconds:
+          _parseInt(json['interaction_duration_seconds']) ?? 0,
     );
+  }
+
+  static int? _parseInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    return int.tryParse(value.toString());
   }
 
   Map<String, dynamic> toJson() {
@@ -58,6 +83,11 @@ class PeerProfileModel {
       'industry': industry,
       'skills': skills,
       'connection_status': connectionStatus,
+      'creative_url': creativeUrl,
+      'p2p_meeting_id': p2pMeetingId,
+      'p2p_logged': p2pLogged,
+      'round': round,
+      'interaction_duration_seconds': interactionDurationSeconds,
     };
   }
 }

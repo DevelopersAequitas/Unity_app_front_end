@@ -4,6 +4,7 @@ import '../../../../core/network/dio_client.dart';
 import '../models/speed_networking_event_model.dart';
 import '../models/speed_networking_heartbeat_model.dart';
 import '../models/speed_networking_match_model.dart';
+import '../models/speed_networking_summary_model.dart';
 
 abstract class SpeedNetworkingRemoteDataSource {
   Future<SpeedNetworkingEventModel?> getActiveEvent();
@@ -18,6 +19,7 @@ abstract class SpeedNetworkingRemoteDataSource {
   Future<SpeedNetworkingHeartbeatModel> sendHeartbeat(String eventId);
   Future<SpeedNetworkingMatchModel> getNextMatch(String eventId);
   Future<void> leaveEvent(String eventId);
+  Future<SpeedNetworkingSummaryModel> getSummary(String eventId);
 }
 
 class SpeedNetworkingRemoteDataSourceImpl
@@ -149,5 +151,15 @@ class SpeedNetworkingRemoteDataSourceImpl
     await dioClient.dio.post(
       ApiEndpoints.speedNetworkingLeave(eventId),
     );
+  }
+
+  @override
+  Future<SpeedNetworkingSummaryModel> getSummary(String eventId) async {
+    final response = await dioClient.dio.get(
+      ApiEndpoints.speedNetworkingSummary(eventId),
+    );
+
+    final json = response.data as Map<String, dynamic>;
+    return SpeedNetworkingSummaryModel.fromJson(json);
   }
 }
