@@ -33,7 +33,7 @@ class PeersAsksHubScreen extends StatefulWidget {
 
   const PeersAsksHubScreen({
     super.key,
-    this.initialTabIndex = 0,
+    this.initialTabIndex = 1,
     this.highlightAskId,
     this.flowCode,
     this.flowTitle,
@@ -209,6 +209,26 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
     }
   }
 
+  String _getFabLabel() {
+    final code = (widget.flowCode ?? '').toLowerCase().trim();
+    final title = (widget.flowTitle ?? '').toLowerCase().trim();
+
+    if (code == 'collaboration' ||
+        code == 'collaborator' ||
+        title.contains('collaboration')) {
+      return 'Post Your Collaboration Ask';
+    } else if (code == 'referral' ||
+        code == 'introduction' ||
+        title.contains('referral')) {
+      return 'Post Your Referral Ask';
+    } else if (code == 'help' ||
+        code == 'get_help' ||
+        title.contains('help')) {
+      return 'Post Your Help Ask';
+    }
+    return 'Post Ask';
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -229,7 +249,10 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
         activeTab: _activeTab,
         onTabChanged: (tab) => setState(() => _activeTab = tab),
       ),
-      floatingActionButton: AddAskFab(onTap: _openCreateAsk),
+      floatingActionButton: AddAskFab(
+        label: _getFabLabel(),
+        onTap: _openCreateAsk,
+      ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }

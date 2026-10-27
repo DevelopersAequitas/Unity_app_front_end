@@ -115,6 +115,14 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         assetImage: 'assets/images/become_speaker_3d.png',
       ),
       HighlightSectionModel(
+        id: 'become_brand_partner',
+        title: 'Become a Partner',
+        category: 'Highlights',
+        icon: Icons.handshake_rounded,
+        accentColor: Color(0xFF2563EB),
+        assetImage: 'assets/images/partner_with_us_3d.png',
+      ),
+      HighlightSectionModel(
         id: 'partner_with_us',
         title: 'Partner with Us',
         category: 'Highlights',

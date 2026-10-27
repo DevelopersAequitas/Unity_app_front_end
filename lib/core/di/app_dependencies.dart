@@ -398,10 +398,35 @@ import '../../features/speed_networking/domain/usecases/get_speed_networking_eve
 import '../../features/speed_networking/presentation/bloc/speed_networking_bloc.dart';
 import '../../features/speed_networking/presentation/bloc/speed_networking_call_coordinator.dart';
 import '../../features/speed_networking/presentation/bloc/speed_networking_lobby_bloc.dart';
+import '../../features/brand_partner/data/datasources/brand_partner_remote_datasource.dart';
+import '../../features/brand_partner/data/repositories_impl/brand_partner_repository_impl.dart';
+import '../../features/brand_partner/domain/repositories/brand_partner_repository.dart';
+import '../../features/brand_partner/domain/usecases/create_advertiser_payment_order_usecase.dart';
+import '../../features/brand_partner/domain/usecases/extend_advertiser_subscription_usecase.dart';
+import '../../features/brand_partner/domain/usecases/get_advertiser_dashboard_usecase.dart';
+import '../../features/brand_partner/domain/usecases/get_advertiser_packages_usecase.dart';
+import '../../features/brand_partner/domain/usecases/get_brand_partner_application_usecase.dart';
+import '../../features/brand_partner/domain/usecases/get_my_brand_partner_applications_usecase.dart';
+import '../../features/brand_partner/domain/usecases/submit_brand_partner_application_usecase.dart';
+import '../../features/brand_partner/domain/usecases/upload_brand_partner_asset_usecase.dart';
+import '../../features/brand_partner/domain/usecases/verify_advertiser_payment_usecase.dart';
+import '../../features/brand_partner/domain/usecases/verify_brand_partner_email_usecase.dart';
+import '../../features/brand_partner/presentation/bloc/brand_partner_bloc.dart';
 
 class AppDependencies {
   static AppDependencies? _instance;
   static AppDependencies get instance => _instance!;
+
+  static BrandPartnerBloc get brandPartnerBloc => BrandPartnerBloc(
+        getPackagesUseCase: instance.getAdvertiserPackagesUseCase,
+        submitApplicationUseCase: instance.submitBrandPartnerApplicationUseCase,
+        getApplicationUseCase: instance.getBrandPartnerApplicationUseCase,
+        getMyApplicationsUseCase: instance.getMyBrandPartnerApplicationsUseCase,
+        verifyEmailUseCase: instance.verifyBrandPartnerEmailUseCase,
+        uploadAssetUseCase: instance.uploadBrandPartnerAssetUseCase,
+        createPaymentOrderUseCase: instance.createAdvertiserPaymentOrderUseCase,
+        verifyPaymentUseCase: instance.verifyAdvertiserPaymentUseCase,
+      );
 
   static SpeedNetworkingLobbyBloc get speedNetworkingLobbyBloc =>
       SpeedNetworkingLobbyBloc(
@@ -417,6 +442,20 @@ class AppDependencies {
         verifyPaymentUseCase: instance.verifySpeedNetworkingPaymentUseCase,
         coordinator: SpeedNetworkingCallCoordinator(instance.agoraRtcService),
       );
+
+  // Brand Partner
+  final BrandPartnerRemoteDataSource brandPartnerRemoteDataSource;
+  final BrandPartnerRepository brandPartnerRepository;
+  final GetAdvertiserPackagesUseCase getAdvertiserPackagesUseCase;
+  final SubmitBrandPartnerApplicationUseCase submitBrandPartnerApplicationUseCase;
+  final GetBrandPartnerApplicationUseCase getBrandPartnerApplicationUseCase;
+  final GetMyBrandPartnerApplicationsUseCase getMyBrandPartnerApplicationsUseCase;
+  final VerifyBrandPartnerEmailUseCase verifyBrandPartnerEmailUseCase;
+  final UploadBrandPartnerAssetUseCase uploadBrandPartnerAssetUseCase;
+  final CreateAdvertiserPaymentOrderUseCase createAdvertiserPaymentOrderUseCase;
+  final ExtendAdvertiserSubscriptionUseCase extendAdvertiserSubscriptionUseCase;
+  final VerifyAdvertiserPaymentUseCase verifyAdvertiserPaymentUseCase;
+  final GetAdvertiserDashboardUseCase getAdvertiserDashboardUseCase;
 
   // Speed Networking
   final SpeedNetworkingRemoteDataSource speedNetworkingRemoteDataSource;
@@ -1045,6 +1084,18 @@ class AppDependencies {
     required this.verifySpeedNetworkingPaymentUseCase,
     required this.getSpeedNetworkingEventDetailsUseCase,
     required this.agoraRtcService,
+    required this.brandPartnerRemoteDataSource,
+    required this.brandPartnerRepository,
+    required this.getAdvertiserPackagesUseCase,
+    required this.submitBrandPartnerApplicationUseCase,
+    required this.getBrandPartnerApplicationUseCase,
+    required this.getMyBrandPartnerApplicationsUseCase,
+    required this.verifyBrandPartnerEmailUseCase,
+    required this.uploadBrandPartnerAssetUseCase,
+    required this.createAdvertiserPaymentOrderUseCase,
+    required this.extendAdvertiserSubscriptionUseCase,
+    required this.verifyAdvertiserPaymentUseCase,
+    required this.getAdvertiserDashboardUseCase,
   });
 
   static Future<AppDependencies> initialize() async {
@@ -1803,6 +1854,31 @@ class AppDependencies {
         GetSpeedNetworkingEventDetailsUseCase(speedNetworkingRepository);
     final agoraRtcService = AgoraRtcService();
 
+    final brandPartnerRemoteDataSource =
+        BrandPartnerRemoteDataSourceImpl(dioClient);
+    final brandPartnerRepository =
+        BrandPartnerRepositoryImpl(brandPartnerRemoteDataSource);
+    final getAdvertiserPackagesUseCase =
+        GetAdvertiserPackagesUseCase(brandPartnerRepository);
+    final submitBrandPartnerApplicationUseCase =
+        SubmitBrandPartnerApplicationUseCase(brandPartnerRepository);
+    final getBrandPartnerApplicationUseCase =
+        GetBrandPartnerApplicationUseCase(brandPartnerRepository);
+    final getMyBrandPartnerApplicationsUseCase =
+        GetMyBrandPartnerApplicationsUseCase(brandPartnerRepository);
+    final verifyBrandPartnerEmailUseCase =
+        VerifyBrandPartnerEmailUseCase(brandPartnerRepository);
+    final uploadBrandPartnerAssetUseCase =
+        UploadBrandPartnerAssetUseCase(brandPartnerRepository);
+    final createAdvertiserPaymentOrderUseCase =
+        CreateAdvertiserPaymentOrderUseCase(brandPartnerRepository);
+    final extendAdvertiserSubscriptionUseCase =
+        ExtendAdvertiserSubscriptionUseCase(brandPartnerRepository);
+    final verifyAdvertiserPaymentUseCase =
+        VerifyAdvertiserPaymentUseCase(brandPartnerRepository);
+    final getAdvertiserDashboardUseCase =
+        GetAdvertiserDashboardUseCase(brandPartnerRepository);
+
     final deps = AppDependencies(
       menuRepository: menuRepository,
       getMenuSummaryUseCase: getMenuSummaryUseCase,
@@ -2103,6 +2179,18 @@ class AppDependencies {
       getSpeedNetworkingEventDetailsUseCase:
           getSpeedNetworkingEventDetailsUseCase,
       agoraRtcService: agoraRtcService,
+      brandPartnerRemoteDataSource: brandPartnerRemoteDataSource,
+      brandPartnerRepository: brandPartnerRepository,
+      getAdvertiserPackagesUseCase: getAdvertiserPackagesUseCase,
+      submitBrandPartnerApplicationUseCase: submitBrandPartnerApplicationUseCase,
+      getBrandPartnerApplicationUseCase: getBrandPartnerApplicationUseCase,
+      getMyBrandPartnerApplicationsUseCase: getMyBrandPartnerApplicationsUseCase,
+      verifyBrandPartnerEmailUseCase: verifyBrandPartnerEmailUseCase,
+      uploadBrandPartnerAssetUseCase: uploadBrandPartnerAssetUseCase,
+      createAdvertiserPaymentOrderUseCase: createAdvertiserPaymentOrderUseCase,
+      extendAdvertiserSubscriptionUseCase: extendAdvertiserSubscriptionUseCase,
+      verifyAdvertiserPaymentUseCase: verifyAdvertiserPaymentUseCase,
+      getAdvertiserDashboardUseCase: getAdvertiserDashboardUseCase,
     );
     _instance = deps;
     return deps;

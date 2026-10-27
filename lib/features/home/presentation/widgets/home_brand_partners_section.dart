@@ -1,24 +1,27 @@
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../brand_partner/presentation/widgets/add_brand_partner_card.dart';
 import '../../domain/entities/brand_partner_entity.dart';
 
 /// Full-width banner carousel for brand partners.
 ///
-/// - Single partner: shows one static banner
-/// - Multiple: horizontal PageView with auto-advance every 4 s
-/// - Each card shows the cover image, logo, partner name, offer badge,
-///   coupon code, and a "Visit" CTA
+/// - Shows active brand partners plus an "Add Your Brand Here" card
+/// - If no brand partners yet, displays the "Add Your Brand Here" card
+/// - Auto-advances every 4 seconds if more than 1 item
 class HomeBrandPartnersSection extends StatefulWidget {
   final List<BrandPartnerEntity> brandPartners;
   final void Function(BrandPartnerEntity partner)? onPartnerTap;
+  final VoidCallback? onAddBrandTap;
 
   const HomeBrandPartnersSection({
     super.key,
     required this.brandPartners,
     this.onPartnerTap,
+    this.onAddBrandTap,
   });
 
   @override
@@ -31,21 +34,35 @@ class _HomeBrandPartnersSectionState extends State<HomeBrandPartnersSection> {
   Timer? _timer;
   int _currentPage = 0;
 
+  int get _totalCount => widget.brandPartners.length + 1;
+
   @override
   void initState() {
     super.initState();
-    // Start at a random page so each app launch shows a different partner
     _currentPage = widget.brandPartners.isNotEmpty
         ? DateTime.now().millisecondsSinceEpoch % widget.brandPartners.length
         : 0;
     _pageController = PageController(initialPage: _currentPage);
-    if (widget.brandPartners.length > 1) _startAutoScroll();
+    if (_totalCount > 1) _startAutoScroll();
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeBrandPartnersSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.brandPartners.length != widget.brandPartners.length) {
+      if (_currentPage >= _totalCount) {
+        _currentPage = 0;
+      }
+      _startAutoScroll();
+    }
   }
 
   void _startAutoScroll() {
+    _timer?.cancel();
+    if (_totalCount <= 1) return;
     _timer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!mounted) return;
-      final next = (_currentPage + 1) % widget.brandPartners.length;
+      if (!mounted || !_pageController.hasClients) return;
+      final next = (_currentPage + 1) % _totalCount;
       _pageController.animateToPage(
         next,
         duration: const Duration(milliseconds: 500),
@@ -61,15 +78,22 @@ class _HomeBrandPartnersSectionState extends State<HomeBrandPartnersSection> {
     super.dispose();
   }
 
+  void _handleNavigateToAddBrand() {
+    if (widget.onAddBrandTap != null) {
+      widget.onAddBrandTap!();
+    } else {
+      Navigator.pushNamed(context, AppRoutes.becomeBrandPartner);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (widget.brandPartners.isEmpty) return const SizedBox.shrink();
-
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryTextColor = isDark
         ? AppColor.darkTextPrimary
         : AppColor.lightTextPrimary;
     final partners = widget.brandPartners;
+    final totalCount = partners.length + 1;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,9 +110,9 @@ class _HomeBrandPartnersSectionState extends State<HomeBrandPartnersSection> {
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              if (partners.length > 1)
+              if (totalCount > 1)
                 Row(
-                  children: List.generate(partners.length, (i) {
+                  children: List.generate(totalCount, (i) {
                     return AnimatedContainer(
                       duration: const Duration(milliseconds: 250),
                       margin: const EdgeInsets.only(left: 4),
@@ -113,19 +137,27 @@ class _HomeBrandPartnersSectionState extends State<HomeBrandPartnersSection> {
           height: 160,
           child: PageView.builder(
             controller: _pageController,
-            itemCount: partners.length,
-            onPageChanged: (i) => setState(() => _currentPage = i),
+            itemCount: totalCount,
+            onPageChanged: (i) {
+              setState(() => _currentPage = i);
+              _startAutoScroll();
+            },
             itemBuilder: (context, index) {
+              final isLast = index == totalCount - 1;
               return Padding(
                 padding: EdgeInsets.only(
                   left: 16,
-                  right: index == partners.length - 1 ? 16 : 8,
+                  right: isLast ? 16 : 8,
                 ),
-                child: _BrandBannerCard(
-                  partner: partners[index],
-                  isDark: isDark,
-                  onTap: () => widget.onPartnerTap?.call(partners[index]),
-                ),
+                child: index < partners.length
+                    ? _BrandBannerCard(
+                        partner: partners[index],
+                        isDark: isDark,
+                        onTap: () => widget.onPartnerTap?.call(partners[index]),
+                      )
+                    : AddBrandPartnerCard(
+                        onTap: _handleNavigateToAddBrand,
+                      ),
               );
             },
           ),
@@ -242,7 +274,7 @@ class _BrandBannerCard extends StatelessWidget {
                             partner.name,
                             style: AppTypography.titleMedium.copyWith(
                               color: AppColor.white,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               fontSize: 14,
                             ),
                             maxLines: 1,
@@ -343,7 +375,7 @@ class _CouponBadge extends StatelessWidget {
         style: AppTypography.labelSmall.copyWith(
           color: AppColor.white,
           fontSize: 11,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w500,
           letterSpacing: 0.5,
         ),
       ),

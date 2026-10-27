@@ -257,6 +257,14 @@ class HomeQuickTabConfig {
           route: AppRoutes.vyapaarJagatStory,
         ),
         HomeQuickTabItem(
+          id: 'become_brand_partner',
+          title: 'Become a Partner',
+          icon: Icons.handshake_rounded,
+          color: Color(0xFF2563EB),
+          imageAsset: 'assets/images/partner_with_us_3d.png',
+          route: AppRoutes.becomeBrandPartner,
+        ),
+        HomeQuickTabItem(
           id: 'partner_with_us',
           title: 'Partner with Us',
           icon: Icons.handshake_rounded,

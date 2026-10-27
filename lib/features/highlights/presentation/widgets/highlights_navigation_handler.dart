@@ -339,6 +339,13 @@ class HighlightsNavigationHandler {
           MaterialPageRoute(builder: (_) => const BecomeSpeakerScreen()),
         );
         break;
+      case 'become_brand_partner':
+      case 'become_a_partner':
+      case 'become_partner':
+      case 'brand_partner':
+      case 'brand_partners':
+        Navigator.pushNamed(context, AppRoutes.becomeBrandPartner);
+        break;
       case 'partner_with_us':
       case 'partner':
       case 'partner_with':

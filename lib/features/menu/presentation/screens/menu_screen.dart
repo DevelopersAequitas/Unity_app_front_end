@@ -171,6 +171,12 @@ class _MenuScreenState extends State<MenuScreen> {
                       onTap: () => _navigateTo(const InvoiceListScreen()),
                     ),
                     MenuItemTile(
+                      icon: Icons.storefront_outlined,
+                      title: 'Brand Partner',
+                      iconColor: AppColor.primaryPink,
+                      onTap: () => Navigator.pushNamed(context, AppRoutes.brandPartnerApplications),
+                    ),
+                    MenuItemTile(
                       icon: Icons.person_off_outlined,
                       title: 'Blocked Users',
                       iconColor: AppColor.lightTextSecondary,

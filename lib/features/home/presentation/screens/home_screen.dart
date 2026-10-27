@@ -668,22 +668,27 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: HomeQuickActions(),
                     ),
                   ),
-                  if (state.brandPartners.isNotEmpty)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: HomeBrandPartnersSection(
-                          brandPartners: state.brandPartners,
-                          onPartnerTap: (partner) {
-                            Navigator.pushNamed(
-                              context,
-                              AppRoutes.brandPartnerDetails,
-                              arguments: partner,
-                            );
-                          },
-                        ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: HomeBrandPartnersSection(
+                        brandPartners: state.brandPartners,
+                        onPartnerTap: (partner) {
+                          Navigator.pushNamed(
+                            context,
+                            AppRoutes.brandPartnerDetails,
+                            arguments: partner,
+                          );
+                        },
+                        onAddBrandTap: () {
+                          Navigator.pushNamed(
+                            context,
+                            AppRoutes.becomeBrandPartner,
+                          );
+                        },
                       ),
                     ),
+                  ),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 8),

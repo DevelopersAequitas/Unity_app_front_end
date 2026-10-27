@@ -143,8 +143,8 @@ class _LinkedInCompleteProfileScreenState
       if (_mainCategoryId == null || !mounted) return;
     }
     final res = await LinkedInCategoryCoordinator.pickSubCategory(
-      ctx,
-      ctx.read<RegisterBloc>().state,
+      context,
+      context.read<RegisterBloc>().state,
       _categoryId,
       _isOtherCategory,
     );

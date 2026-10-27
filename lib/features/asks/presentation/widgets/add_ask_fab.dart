@@ -3,10 +3,12 @@ import '../../../../core/theme/app_color.dart';
 
 class AddAskFab extends StatelessWidget {
   final VoidCallback onTap;
+  final String label;
 
   const AddAskFab({
     super.key,
     required this.onTap,
+    this.label = 'Post Ask',
   });
 
   @override
@@ -29,21 +31,21 @@ class AddAskFab extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(24),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                const Icon(
                   Icons.add_rounded,
                   size: 20,
                   color: Colors.white,
                 ),
-                SizedBox(width: 6),
+                const SizedBox(width: 6),
                 Text(
-                  'Post Ask',
-                  style: TextStyle(
-                    fontSize: 13.5,
+                  label,
+                  style: const TextStyle(
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
                   ),

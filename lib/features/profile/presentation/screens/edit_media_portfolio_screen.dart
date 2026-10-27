@@ -118,7 +118,11 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
             // Trigger refresh in ProfileBloc so all profile listeners update immediately
             context.read<ProfileBloc>().add(const ProfileFetchRequested(forceRefresh: true));
           } else if (state.status == ProfileEditStatus.failure && state.errorMessage != null) {
-            AppSnackBar.showError(context, state.errorMessage!);
+            AppSnackBar.showWarning(
+              context,
+              state.errorMessage!,
+              duration: const Duration(seconds: 5),
+            );
           }
         },
         builder: (context, state) {
@@ -189,7 +193,9 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Uploading ${state.uploadType ?? "Media"}... Please wait',
+                  (state.uploadType ?? 'Processing media...').endsWith('...')
+                      ? '${state.uploadType ?? "Processing media..."} Please wait'
+                      : '${state.uploadType ?? "Processing media"}... Please wait',
                   style: AppTypography.bodySmall.copyWith(
                     fontWeight: FontWeight.w500,
                     color: AppColor.lightTextPrimary,
@@ -201,9 +207,10 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
           const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(3),
-            child: const LinearProgressIndicator(
+            child: LinearProgressIndicator(
+              value: state.uploadProgress > 0 ? state.uploadProgress : null,
               backgroundColor: AppColor.lightSurfaceSubtle,
-              valueColor: AlwaysStoppedAnimation<Color>(AppColor.primaryBlue),
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColor.primaryBlue),
               minHeight: 4,
             ),
           ),

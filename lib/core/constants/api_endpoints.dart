@@ -28,6 +28,9 @@ class ApiEndpoints {
   static const String linkedInLogin = '/auth/linkedin/login';
   static const String linkedInRegister = '/auth/linkedin/register';
   static const String aiSuggestCategory = '/ai/suggest-category';
+  static String aiExecuteFlow(String slug) => '/ai/execute/$slug';
+  static const String aiProfileImageVerifier =
+      '/ai/execute/profile_image_verifier';
   static const String countries = '/countries';
   static const String cities = '/cities';
   static const String mainBusinessCategories = '/business-categories/main';
@@ -48,6 +51,21 @@ class ApiEndpoints {
   static const String createPost = '/posts';
   static String postDetail(String id) => '/posts/$id';
   static const String brandPartners = '/brand-partners';
+  static const String advertiserPackages = '/advertiser/packages';
+  static const String advertiserApplications = '/advertiser/applications';
+  static const String advertiserMyApplications = '/advertiser/my-applications';
+  static String advertiserEmailVerify(String id) =>
+      '/advertiser/applications/$id/email-verification/confirm';
+  static String advertiserUploadAsset(String id) =>
+      '/advertiser/applications/$id/direct-upload';
+  static String advertiserPaymentOrder(String id) =>
+      '/advertiser/applications/$id/payment-order';
+  static const String advertiserVerifyPayment = '/advertiser/payments/verify';
+  static const String advertiserDashboard = '/advertiser/dashboard';
+  static String advertiserExtendSubscription(String subscriptionId) =>
+      '/advertiser/subscriptions/$subscriptionId/extend';
+  static String advertiserRenewPartner(String partnerId) =>
+      '/advertiser/partners/$partnerId/renew';
   static String postLike(String id) => '/posts/$id/like';
   static String postLikes(String id) => '/posts/$id/likes';
   static String postComments(String id) => '/posts/$id/comments';

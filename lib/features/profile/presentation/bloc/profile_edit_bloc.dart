@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/profile_photo_verification_service.dart';
 import '../../domain/usecases/update_profile_usecase.dart';
 import '../../domain/usecases/upload_file_usecase.dart';
 import 'profile_bloc.dart';
@@ -10,12 +11,16 @@ class ProfileEditBloc extends Bloc<ProfileEditEvent, ProfileEditState> {
   final UpdateProfileUseCase updateProfileUseCase;
   final UploadProfileMediaUseCase uploadFileUseCase;
   final ProfileBloc profileBloc;
+  final ProfilePhotoVerificationService _verificationService;
 
   ProfileEditBloc({
     required this.updateProfileUseCase,
     required this.uploadFileUseCase,
     required this.profileBloc,
-  }) : super(const ProfileEditState()) {
+    ProfilePhotoVerificationService? verificationService,
+  })  : _verificationService =
+            verificationService ?? ProfilePhotoVerificationService(),
+        super(const ProfileEditState()) {
     on<ProfileSaveSectionRequested>(_onSaveSectionRequested);
     on<ProfileUploadPhotoRequested>(_onUploadPhotoRequested);
     on<ProfileUploadVideoRequested>(_onUploadVideoRequested);
@@ -66,22 +71,58 @@ class ProfileEditBloc extends Bloc<ProfileEditEvent, ProfileEditState> {
     final mediaLabel = event.isCover ? 'Cover Banner' : 'Profile Photo';
     emit(state.copyWith(
       status: ProfileEditStatus.uploading,
-      uploadProgress: 0.0,
-      uploadType: mediaLabel,
+      uploadProgress: 0.05,
+      uploadType: event.isCover ? 'Cover Banner' : 'Processing photo...',
       errorMessage: null,
     ));
+
     try {
-      final fileId = await uploadFileUseCase(
-        event.file,
-        onProgress: (progress) {
-          if (!isClosed) {
-            add(ProfileUploadProgressUpdated(progress));
-          }
-        },
-      );
+      String fileId;
+
+      if (!event.isCover) {
+        // Step 1: 1st check photo with verification flow before permanent upload
+        final verification = await _verificationService.verifyAndUploadProfilePhoto(
+          event.file,
+          onProgress: (progress, status) {
+            if (!isClosed) {
+              emit(state.copyWith(
+                uploadProgress: progress,
+                uploadType: status,
+              ));
+            }
+          },
+        );
+
+        if (!verification.isValid) {
+          emit(state.copyWith(
+            status: ProfileEditStatus.failure,
+            errorMessage: verification.reason,
+          ));
+          return;
+        }
+
+        fileId = verification.fileId!;
+      } else {
+        // Cover banner: normal direct upload
+        fileId = await uploadFileUseCase(
+          event.file,
+          onProgress: (progress) {
+            if (!isClosed) {
+              add(ProfileUploadProgressUpdated(progress));
+            }
+          },
+        );
+      }
+
+      emit(state.copyWith(
+        uploadProgress: 0.9,
+        uploadType: 'Updating profile...',
+      ));
+
       final updateKey = event.isCover ? 'cover_photo_id' : 'profile_photo_id';
       final updatedProfile = await updateProfileUseCase({updateKey: fileId});
       profileBloc.add(ProfileLocallyUpdated(updatedProfile));
+
       emit(state.copyWith(
         status: ProfileEditStatus.uploaded,
         uploadProgress: 1.0,
@@ -93,7 +134,7 @@ class ProfileEditBloc extends Bloc<ProfileEditEvent, ProfileEditState> {
     } catch (e) {
       emit(state.copyWith(
         status: ProfileEditStatus.failure,
-        errorMessage: e.toString(),
+        errorMessage: e.toString().replaceFirst(RegExp(r'^ApiException:\s*'), ''),
       ));
     }
   }

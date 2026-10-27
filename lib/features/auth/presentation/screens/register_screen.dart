@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/cache/app_cache_keys.dart';
@@ -7,6 +8,7 @@ import '../../../../core/network/dio_client.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/services/deferred_referral_service.dart';
+import '../../../../core/services/profile_photo_verification_service.dart';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/auth_ambient_background.dart';
@@ -777,14 +779,46 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 await AppImagePickerHelper.pickProfilePhoto(
                               context,
                             );
-                            if (file != null) {
-                              setState(() => _profilePhotoId = file.path);
-                              _autoSaveDraft();
-                              if (context.mounted) {
+                            if (file != null && context.mounted) {
+                              AppSnackBar.showInfo(
+                                context,
+                                'Verifying photo quality...',
+                              );
+
+                              try {
+                                final verification =
+                                    await ProfilePhotoVerificationService()
+                                        .verifyAndUploadProfilePhoto(
+                                  File(file.path),
+                                );
+
+                                if (!context.mounted) return;
+
+                                if (!verification.isValid) {
+                                  AppSnackBar.showWarning(
+                                    context,
+                                    verification.reason,
+                                    duration: const Duration(seconds: 5),
+                                  );
+                                  return;
+                                }
+
+                                setState(() => _profilePhotoId =
+                                    verification.fileId ?? file.path);
+                                _autoSaveDraft();
                                 AppSnackBar.showSuccess(
                                   context,
-                                  'Profile photo selected.',
+                                  'Profile photo verified & selected.',
                                 );
+                              } catch (_) {
+                                if (context.mounted) {
+                                  setState(() => _profilePhotoId = file.path);
+                                  _autoSaveDraft();
+                                  AppSnackBar.showSuccess(
+                                    context,
+                                    'Profile photo selected.',
+                                  );
+                                }
                               }
                             }
                           },

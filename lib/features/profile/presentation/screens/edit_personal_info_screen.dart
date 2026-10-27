@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/datasources/location_remote_datasource.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/theme/app_color.dart';
@@ -61,6 +63,8 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
     'Other',
   ];
 
+  bool _hasInitialPhone = false;
+
   String _formatDisplayDate(DateTime date) {
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
@@ -81,7 +85,32 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
     _lastNameController = TextEditingController(text: p.lastName ?? '');
     _displayNameController = TextEditingController(text: p.displayName);
     _emailController = TextEditingController(text: p.email ?? '');
-    _phoneController = TextEditingController(text: p.phone ?? '');
+
+    String initialPhone = (p.phone != null && p.phone!.trim().isNotEmpty) ? p.phone!.trim() : '';
+    if (initialPhone.isEmpty) {
+      try {
+        final box = Hive.box(AppCacheBoxes.authBox);
+        final userMap = box.get(AppCacheKeys.authUser);
+        if (userMap is Map) {
+          final cachedPhone = userMap['phone'] ?? userMap['mobile'] ?? userMap['phone_number'];
+          if (cachedPhone != null && cachedPhone.toString().trim().isNotEmpty) {
+            initialPhone = cachedPhone.toString().trim();
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (initialPhone.isNotEmpty) {
+      final digits = initialPhone.replaceAll(RegExp(r'\D'), '');
+      if (digits.length == 12 && digits.startsWith('91')) {
+        initialPhone = digits.substring(2);
+      } else if (digits.length > 10 && digits.startsWith('0')) {
+        initialPhone = digits.substring(1);
+      }
+    }
+
+    _phoneController = TextEditingController(text: initialPhone);
+    _hasInitialPhone = initialPhone.isNotEmpty;
     _secondaryMobileController = TextEditingController(
       text: p.secondaryMobile ?? '',
     );
@@ -231,6 +260,10 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
       'first_name': _firstNameController.text.trim(),
       'last_name': _lastNameController.text.trim(),
       'display_name': _displayNameController.text.trim(),
+      if (!_hasInitialPhone && _phoneController.text.trim().isNotEmpty) ...{
+        'phone': _phoneController.text.trim(),
+        'mobile': _phoneController.text.trim(),
+      },
       'secondary_mobile': _secondaryMobileController.text.trim(),
       'gender': _gender,
       'dob': parsedDob != null ? _formatIsoDate(parsedDob) : null,
@@ -351,28 +384,53 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                     label: 'Email',
                     enabled: false,
                     helperText: 'Email is associated with your account login',
+                    suffixIcon: const Padding(
+                      padding: EdgeInsets.only(right: 8),
+                      child: Icon(
+                        Icons.lock_outline_rounded,
+                        size: 16,
+                        color: AppColor.textTertiary,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
-                  // Phone & Secondary Mobile
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildTextField(
-                          controller: _phoneController,
-                          label: 'Phone',
-                          enabled: false,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: _buildTextField(
-                          controller: _secondaryMobileController,
-                          label: 'Secondary Phone',
-                          keyboardType: TextInputType.phone,
-                        ),
-                      ),
-                    ],
+                  // Primary Phone
+                  _buildTextField(
+                    controller: _phoneController,
+                    label: _hasInitialPhone ? 'Phone' : 'Phone (Add Number)',
+                    enabled: !_hasInitialPhone,
+                    keyboardType: TextInputType.phone,
+                    helperText: _hasInitialPhone
+                        ? 'Phone number is associated with your account and cannot be edited'
+                        : 'Add your primary number (cannot be edited once saved)',
+                    suffixIcon: _hasInitialPhone
+                        ? const Padding(
+                            padding: EdgeInsets.only(right: 8),
+                            child: Icon(
+                              Icons.lock_outline_rounded,
+                              size: 16,
+                              color: AppColor.textTertiary,
+                            ),
+                          )
+                        : null,
+                    validator: !_hasInitialPhone
+                        ? (v) {
+                            if (v != null && v.trim().isNotEmpty && v.trim().length < 10) {
+                              return 'Enter 10-digit number';
+                            }
+                            return null;
+                          }
+                        : null,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+
+                  // Secondary Phone
+                  _buildTextField(
+                    controller: _secondaryMobileController,
+                    label: 'Secondary Phone',
+                    keyboardType: TextInputType.phone,
+                    helperText: 'Optional backup contact number',
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
@@ -546,6 +604,7 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
     String? Function(String?)? validator,
     TextInputType? keyboardType,
     int maxLines = 1,
+    Widget? suffixIcon,
   }) {
     final isPhone = keyboardType == TextInputType.phone;
 
@@ -580,6 +639,7 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
             filled: true,
             fillColor: enabled ? AppColor.white : AppColor.backgroundSubtle,
             helperText: helperText,
+            suffixIcon: suffixIcon,
             prefixIcon: isPhone
                 ? GestureDetector(
                     behavior: HitTestBehavior.opaque,

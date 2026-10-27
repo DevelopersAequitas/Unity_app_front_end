@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../cache/app_cache_keys.dart';
+import '../di/app_dependencies.dart';
 import 'package:unity_app/features/asks/domain/entities/ask_item_entity.dart';
 import 'package:unity_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:unity_app/features/home/presentation/screens/brand_partner_details_screen.dart';
+import '../../features/brand_partner/presentation/bloc/brand_partner_bloc.dart';
+import '../../features/brand_partner/presentation/screens/become_brand_partner_screen.dart';
+import '../../features/brand_partner/presentation/screens/brand_partner_applications_list_screen.dart';
 import 'package:unity_app/features/peers/domain/entities/peer_entity.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
@@ -305,6 +309,8 @@ class AppRoutes {
   static const String directChat = '/direct-chat';
   static const String wallet = '/wallet';
   static const String brandPartnerDetails = '/brand-partner-details';
+  static const String becomeBrandPartner = '/become-brand-partner';
+  static const String brandPartnerApplications = '/brand-partner-applications';
   static const String circulars = '/circulars';
   static const String supportTicketDetails = '/support-ticket-details';
   static const String helpSupport = '/help-support';
@@ -1530,13 +1536,13 @@ class AppRouter {
         );
       case AppRoutes.asksCollaboration:
         {
-          int initialTab = 0;
+          int initialTab = 1;
           String? highlightAskId;
           if (settings.arguments is int) {
             initialTab = settings.arguments as int;
           } else if (settings.arguments is Map) {
             final map = settings.arguments as Map;
-            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 0) as int;
+            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 1) as int;
             highlightAskId = (map['highlightAskId'] ?? map['askId'] ?? map['id'])?.toString();
           } else if (settings.arguments is String) {
             highlightAskId = settings.arguments as String;
@@ -1553,13 +1559,13 @@ class AppRouter {
         }
       case AppRoutes.asksReferral:
         {
-          int initialTab = 0;
+          int initialTab = 1;
           String? highlightAskId;
           if (settings.arguments is int) {
             initialTab = settings.arguments as int;
           } else if (settings.arguments is Map) {
             final map = settings.arguments as Map;
-            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 0) as int;
+            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 1) as int;
             highlightAskId = (map['highlightAskId'] ?? map['askId'] ?? map['id'])?.toString();
           } else if (settings.arguments is String) {
             highlightAskId = settings.arguments as String;
@@ -1576,13 +1582,13 @@ class AppRouter {
         }
       case AppRoutes.asksHelp:
         {
-          int initialTab = 0;
+          int initialTab = 1;
           String? highlightAskId;
           if (settings.arguments is int) {
             initialTab = settings.arguments as int;
           } else if (settings.arguments is Map) {
             final map = settings.arguments as Map;
-            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 0) as int;
+            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 1) as int;
             highlightAskId = (map['highlightAskId'] ?? map['askId'] ?? map['id'])?.toString();
           } else if (settings.arguments is String) {
             highlightAskId = settings.arguments as String;
@@ -1635,9 +1641,13 @@ class AppRouter {
       case AppRoutes.collaborations:
         final initialTab = settings.arguments is int
             ? settings.arguments as int
-            : 0;
+            : 1;
         return MaterialPageRoute(
-          builder: (_) => PeersAsksHubScreen(initialTabIndex: initialTab),
+          builder: (_) => PeersAsksHubScreen(
+            initialTabIndex: initialTab,
+            flowCode: 'collaboration',
+            flowTitle: 'Collaboration Asks',
+          ),
           settings: settings,
         );
       case AppRoutes.addCollaboration:
@@ -2197,6 +2207,22 @@ class AppRouter {
         }
         return MaterialPageRoute(
           builder: (_) => const HomeScreen(),
+          settings: settings,
+        );
+      case AppRoutes.becomeBrandPartner:
+        return MaterialPageRoute(
+          builder: (_) => BlocProvider<BrandPartnerBloc>(
+            create: (_) => AppDependencies.brandPartnerBloc,
+            child: const BecomeBrandPartnerScreen(),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.brandPartnerApplications:
+        return MaterialPageRoute(
+          builder: (_) => BlocProvider<BrandPartnerBloc>(
+            create: (_) => AppDependencies.brandPartnerBloc,
+            child: const BrandPartnerApplicationsListScreen(),
+          ),
           settings: settings,
         );
       case AppRoutes.helpSupport:

@@ -23,6 +23,10 @@ class RazorpayService {
 
   bool _isCheckoutActive = false;
   String? _activeOrderId;
+  DateTime? _lastOpenTime;
+
+  bool get isCheckoutActive => _isCheckoutActive;
+  String? get activeOrderId => _activeOrderId;
 
   void init() {
     _razorpay?.clear();
@@ -84,14 +88,28 @@ class RazorpayService {
     required RazorpayErrorCallback onError,
     RazorpayWalletCallback? onWallet,
   }) {
-    if (_isCheckoutActive && _activeOrderId == orderId) {
-      debugPrint('[RazorpayService] ⚠️ Checkout already in-progress for Order ID: $orderId. Ignoring duplicate open call.');
+    if (key.isEmpty) {
+      debugPrint('[RazorpayService] ❌ Razorpay key is empty! Cannot open checkout.');
+      onError(
+        PaymentFailureResponse(
+          0,
+          'Razorpay key is missing from server response. Please contact support.',
+          null,
+        ),
+      );
+      return;
+    }
+
+    final now = DateTime.now();
+    if (_isCheckoutActive && _lastOpenTime != null && now.difference(_lastOpenTime!).inMilliseconds < 1500) {
+      debugPrint('[RazorpayService] ⚠️ Checkout opened very recently (< 1.5s). Debouncing duplicate call.');
       return;
     }
 
     init();
     _isCheckoutActive = true;
-    _activeOrderId = orderId;
+    _lastOpenTime = now;
+    _activeOrderId = orderId.isNotEmpty ? orderId : null;
     _onSuccess = onSuccess;
     _onError = onError;
     _onWallet = onWallet;
@@ -104,12 +122,14 @@ class RazorpayService {
       'order_id': orderId,
       'timeout': 300,
       'prefill': {
-        'contact': ?prefillContact,
-        'email': ?prefillEmail,
-        'name': ?prefillName,
+        if (prefillContact != null && prefillContact.isNotEmpty) 'contact': prefillContact,
+        if (prefillEmail != null && prefillEmail.isNotEmpty) 'email': prefillEmail,
+        if (prefillName != null && prefillName.isNotEmpty) 'name': prefillName,
       },
       'notes': ?notes,
     };
+
+    debugPrint('💳 [RazorpayService] Opening Razorpay checkout: key=$key, orderId=$orderId, amount=$amount, name=$name');
 
     try {
       _razorpay!.open(options);
@@ -117,6 +137,7 @@ class RazorpayService {
       debugPrint('[RazorpayService] Open checkout error: $e');
       _isCheckoutActive = false;
       _activeOrderId = null;
+      _lastOpenTime = null;
       onError(
         PaymentFailureResponse(
           0,
@@ -130,6 +151,7 @@ class RazorpayService {
   void clear() {
     _isCheckoutActive = false;
     _activeOrderId = null;
+    _lastOpenTime = null;
     _onSuccess = null;
     _onError = null;
     _onWallet = null;

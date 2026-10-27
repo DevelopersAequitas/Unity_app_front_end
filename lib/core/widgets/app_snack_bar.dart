@@ -8,7 +8,8 @@ class AppSnackBar {
 
   static EdgeInsets _resolveMargin(EdgeInsets? margin, double? bottomMargin) {
     if (margin != null) return margin;
-    if (bottomMargin != null) return EdgeInsets.fromLTRB(16, 0, 16, bottomMargin);
+    if (bottomMargin != null)
+      return EdgeInsets.fromLTRB(16, 0, 16, bottomMargin);
     return const EdgeInsets.all(16);
   }
 
@@ -28,7 +29,10 @@ class AppSnackBar {
       SnackBar(
         content: Text(
           cleanMessage,
-          style: AppTypography.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.w500),
+          style: AppTypography.bodyMedium.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w500,
+          ),
         ),
         action: action,
         backgroundColor: AppColor.error,
@@ -52,7 +56,10 @@ class AppSnackBar {
       SnackBar(
         content: Text(
           message,
-          style: AppTypography.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.w500),
+          style: AppTypography.bodyMedium.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w500,
+          ),
         ),
         backgroundColor: AppColor.success,
         behavior: SnackBarBehavior.floating,
@@ -75,9 +82,53 @@ class AppSnackBar {
       SnackBar(
         content: Text(
           message,
-          style: AppTypography.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.w500),
+          style: AppTypography.bodyMedium.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w500,
+          ),
         ),
         backgroundColor: AppColor.primaryBlue,
+        behavior: SnackBarBehavior.floating,
+        duration: duration,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        margin: _resolveMargin(margin, bottomMargin),
+      ),
+    );
+  }
+
+  static void showWarning(
+    BuildContext context,
+    String message, {
+    EdgeInsets? margin,
+    double? bottomMargin,
+    Duration duration = const Duration(seconds: 5),
+    SnackBarAction? action,
+  }) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.warning_amber_rounded,
+              color: Colors.white,
+              size: 22,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                message,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        action: action,
+        backgroundColor: AppColor.warning,
         behavior: SnackBarBehavior.floating,
         duration: duration,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

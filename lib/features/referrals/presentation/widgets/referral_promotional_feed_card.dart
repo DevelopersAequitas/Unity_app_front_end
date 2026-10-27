@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,7 +7,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/invite_share_helper.dart';
+import '../../../../core/utils/media_url_utils.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
+import '../../../home/presentation/bloc/home_bloc.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../screens/polaroid_refer_and_earn_screen.dart';
 
@@ -15,8 +18,13 @@ import '../screens/polaroid_refer_and_earn_screen.dart';
 /// Designed to blend natively with Peers Global Unity's LSR fundamentals and card hierarchy.
 class ReferralPromotionalFeedCard extends StatefulWidget {
   final VoidCallback? onDismiss;
+  final String? genieProfileImageUrl;
 
-  const ReferralPromotionalFeedCard({super.key, this.onDismiss});
+  const ReferralPromotionalFeedCard({
+    super.key,
+    this.onDismiss,
+    this.genieProfileImageUrl,
+  });
 
   @override
   State<ReferralPromotionalFeedCard> createState() =>
@@ -123,11 +131,44 @@ class _ReferralPromotionalFeedCardState
     InviteShareHelper.shareInvite(code: code, displayName: displayName);
   }
 
+  String? _resolveGeniePhotoUrl(BuildContext context) {
+    if (widget.genieProfileImageUrl != null &&
+        widget.genieProfileImageUrl!.trim().isNotEmpty) {
+      return MediaUrlUtils.resolve(widget.genieProfileImageUrl!.trim());
+    }
+
+    try {
+      final homeState = context.watch<HomeBloc>().state;
+      for (final item in homeState.allItems) {
+        final author = item.author;
+        if (author == null) continue;
+        final photo = author.profilePhotoUrl?.trim();
+        if (photo == null || photo.isEmpty) continue;
+
+        final isGenie = author.isGenie ||
+            author.displayName.toLowerCase().contains('genie') ||
+            author.displayName.toLowerCase().contains('peers global');
+
+        if (isGenie) {
+          return MediaUrlUtils.resolve(photo);
+        }
+      }
+    } catch (_) {
+      // HomeBloc not present in context or listen error
+    }
+
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final referralCode = _getReferralCode(context);
     final effectiveCode = referralCode.isNotEmpty ? referralCode : 'PEERS';
+    final geniePhotoUrl = _resolveGeniePhotoUrl(context);
+    final hasNetworkPhoto = geniePhotoUrl != null &&
+        geniePhotoUrl.isNotEmpty &&
+        geniePhotoUrl.startsWith('http');
 
     final primaryTextColor = isDark
         ? AppColor.darkTextPrimary
@@ -154,29 +195,41 @@ class _ReferralPromotionalFeedCardState
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Branded Avatar
-              Container(
-                width: 42,
-                height: 42,
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: AppColor.brandGradient,
-                ),
-                child: Container(
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white,
-                  ),
-                  padding: const EdgeInsets.all(3),
-                  child: Image.asset(
-                    'assets/images/icon.png',
-                    errorBuilder: (_, _, _) => const Icon(
-                      Icons.hub_rounded,
-                      color: AppColor.primaryBlue,
-                      size: 20,
-                    ),
-                  ),
+              // Author Avatar
+              SizedBox(
+                width: 38,
+                height: 38,
+                child: ClipOval(
+                  child: hasNetworkPhoto
+                      ? CachedNetworkImage(
+                          imageUrl: geniePhotoUrl,
+                          fit: BoxFit.cover,
+                          httpHeaders: MediaUrlUtils.authHeaders,
+                          placeholder: (_, _) => Image.asset(
+                            'assets/images/icon.png',
+                            fit: BoxFit.cover,
+                          ),
+                          errorWidget: (_, _, _) => Image.asset(
+                            'assets/images/icon.png',
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.hub_rounded,
+                              color: AppColor.primaryBlue,
+                              size: 20,
+                            ),
+                          ),
+                        )
+                      : Image.asset(
+                          (geniePhotoUrl != null && geniePhotoUrl.isNotEmpty)
+                              ? geniePhotoUrl
+                              : 'assets/images/icon.png',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.hub_rounded,
+                            color: AppColor.primaryBlue,
+                            size: 20,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -635,7 +688,7 @@ class _ReferralPromotionalFeedCardState
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          "Invite Peers & Claim",
+                          "Invite Friends",
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,

@@ -7,6 +7,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_image_picker_helper.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_error_view.dart';
+import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/offline_prompt_dialog.dart';
 import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
@@ -152,7 +153,7 @@ class _ProfileViewState extends State<_ProfileView> {
           );
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Updating ${isCover ? "cover banner" : "profile photo"}...'),
+          content: Text(isCover ? 'Updating cover banner...' : 'Processing profile photo...'),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -258,8 +259,28 @@ class _ProfileViewState extends State<_ProfileView> {
           const SizedBox(width: 8),
         ],
       ),
-      body: AppGradientBackground(
-        child: BlocBuilder<ProfileBloc, ProfileState>(
+      body: BlocListener<ProfileEditBloc, ProfileEditState>(
+        listenWhen: (previous, current) =>
+            previous.status != current.status &&
+            (current.status == ProfileEditStatus.uploaded ||
+                current.status == ProfileEditStatus.failure),
+        listener: (context, editState) {
+          if (editState.status == ProfileEditStatus.uploaded) {
+            AppSnackBar.showSuccess(
+              context,
+              editState.successMessage ?? 'Profile updated successfully!',
+            );
+            context.read<ProfileBloc>().add(const ProfileFetchRequested(forceRefresh: true));
+          } else if (editState.status == ProfileEditStatus.failure && editState.errorMessage != null) {
+            AppSnackBar.showWarning(
+              context,
+              editState.errorMessage!,
+              duration: const Duration(seconds: 5),
+            );
+          }
+        },
+        child: AppGradientBackground(
+          child: BlocBuilder<ProfileBloc, ProfileState>(
           builder: (context, state) {
             if (state.status == ProfileStatus.loading && state.profile == null) {
               return const ProfileSkeletonLoader();
@@ -337,13 +358,17 @@ class _ProfileViewState extends State<_ProfileView> {
           },
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildUploadProgressBanner() {
     return BlocBuilder<ProfileEditBloc, ProfileEditState>(
       builder: (context, editState) {
         if (editState.status != ProfileEditStatus.uploading) return const SizedBox.shrink();
+        final rawType = editState.uploadType ?? 'Processing photo...';
+        final displayText = rawType.endsWith('...') ? '$rawType Please wait' : '$rawType... Please wait';
+
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -366,19 +391,22 @@ class _ProfileViewState extends State<_ProfileView> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    'Updating ${editState.uploadType ?? "Media"}... Please wait',
-                    style: AppTypography.labelSmall.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: AppColor.primaryBlue,
+                  Expanded(
+                    child: Text(
+                      displayText,
+                      style: AppTypography.labelSmall.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: AppColor.primaryBlue,
+                      ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
-              const LinearProgressIndicator(
+              LinearProgressIndicator(
+                value: editState.uploadProgress > 0 ? editState.uploadProgress : null,
                 backgroundColor: AppColor.lightSurfaceSubtle,
-                valueColor: AlwaysStoppedAnimation<Color>(AppColor.primaryBlue),
+                valueColor: const AlwaysStoppedAnimation<Color>(AppColor.primaryBlue),
                 minHeight: 3,
               ),
             ],
