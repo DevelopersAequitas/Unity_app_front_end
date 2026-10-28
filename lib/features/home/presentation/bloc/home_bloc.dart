@@ -7,6 +7,8 @@ import '../../domain/usecases/get_brand_partners_usecase.dart';
 import '../../domain/usecases/get_cached_brand_partners_usecase.dart';
 import '../../domain/usecases/get_cached_timeline_feed_usecase.dart';
 import '../../domain/usecases/get_timeline_feed_usecase.dart';
+import '../../domain/usecases/record_brand_partner_click_usecase.dart';
+import '../../domain/usecases/record_brand_partner_view_usecase.dart';
 import '../../domain/usecases/report_post_usecase.dart';
 import '../../domain/usecases/toggle_post_like_usecase.dart';
 import '../../domain/usecases/toggle_post_save_usecase.dart';
@@ -24,6 +26,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final ReportPostUseCase? reportPostUseCase;
   final GetCachedTimelineFeedUseCase? getCachedTimelineFeedUseCase;
   final GetCachedBrandPartnersUseCase? getCachedBrandPartnersUseCase;
+  final RecordBrandPartnerViewUseCase? recordBrandPartnerViewUseCase;
+  final RecordBrandPartnerClickUseCase? recordBrandPartnerClickUseCase;
 
   HomeBloc({
     required this.getTimelineFeedUseCase,
@@ -35,11 +39,15 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     this.reportPostUseCase,
     this.getCachedTimelineFeedUseCase,
     this.getCachedBrandPartnersUseCase,
+    this.recordBrandPartnerViewUseCase,
+    this.recordBrandPartnerClickUseCase,
   }) : super(const HomeState()) {
     on<HomeFeedFetchRequested>(_onFeedFetchRequested);
     on<HomeFeedRefreshRequested>(_onFeedRefreshRequested);
     on<HomeFeedLoadMoreRequested>(_onFeedLoadMoreRequested);
     on<HomeBrandPartnersFetchRequested>(_onBrandPartnersFetchRequested);
+    on<HomeBrandPartnerViewRecorded>(_onBrandPartnerViewRecorded);
+    on<HomeBrandPartnerClickRecorded>(_onBrandPartnerClickRecorded);
     on<HomePostLikeToggled>(_onPostLikeToggled);
     on<HomePostSaveToggled>(_onPostSaveToggled);
     on<HomePostCommentCountIncremented>(_onPostCommentCountIncremented);
@@ -161,6 +169,31 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     try {
       final partners = await getBrandPartnersUseCase();
       emit(state.copyWith(brandPartners: partners));
+    } catch (_) {}
+  }
+
+  final Set<String> _viewedPartnerIdsInMemory = {};
+
+  Future<void> _onBrandPartnerViewRecorded(
+    HomeBrandPartnerViewRecorded event,
+    Emitter<HomeState> emit,
+  ) async {
+    final cleanId = event.partnerId.trim();
+    if (cleanId.isEmpty || _viewedPartnerIdsInMemory.contains(cleanId)) {
+      return;
+    }
+    _viewedPartnerIdsInMemory.add(cleanId);
+    try {
+      await recordBrandPartnerViewUseCase?.call(cleanId);
+    } catch (_) {}
+  }
+
+  Future<void> _onBrandPartnerClickRecorded(
+    HomeBrandPartnerClickRecorded event,
+    Emitter<HomeState> emit,
+  ) async {
+    try {
+      await recordBrandPartnerClickUseCase?.call(event.partnerId);
     } catch (_) {}
   }
 

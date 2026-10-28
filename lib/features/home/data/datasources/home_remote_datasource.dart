@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/dio_client.dart';
@@ -17,6 +18,12 @@ abstract class HomeRemoteDataSource {
   });
 
   Future<List<BrandPartnerModel>> getBrandPartners();
+
+  Future<BrandPartnerModel?> getBrandPartnerDetail(String partnerId);
+
+  Future<void> recordBrandPartnerView(String partnerId);
+
+  Future<void> recordBrandPartnerClick(String partnerId);
 
   Future<void> likePost(String postId);
 
@@ -111,6 +118,49 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       return const [];
     } catch (_) {
       return const [];
+    }
+  }
+
+  @override
+  Future<BrandPartnerModel?> getBrandPartnerDetail(String partnerId) async {
+    final cleanId = partnerId.trim();
+    if (cleanId.isEmpty) return null;
+    try {
+      final response = await _dio.get(ApiEndpoints.brandPartnerDetail(cleanId));
+      if (response.data is Map<String, dynamic>) {
+        final data = response.data['data'];
+        if (data is Map<String, dynamic>) {
+          return BrandPartnerModel.fromJson(data);
+        }
+      }
+      return null;
+    } catch (e) {
+      debugPrint('[HomeRemoteDataSource] getBrandPartnerDetail error: $e');
+      return null;
+    }
+  }
+
+  @override
+  Future<void> recordBrandPartnerView(String partnerId) async {
+    final cleanId = partnerId.trim();
+    if (cleanId.isEmpty) return;
+    try {
+      debugPrint('👁️ [BRAND_PARTNER_VIEW] POST ${ApiEndpoints.brandPartnerView(cleanId)}');
+      await _dio.post(ApiEndpoints.brandPartnerView(cleanId));
+    } catch (e) {
+      debugPrint('⚠️ [BRAND_PARTNER_VIEW] Failed: $e');
+    }
+  }
+
+  @override
+  Future<void> recordBrandPartnerClick(String partnerId) async {
+    final cleanId = partnerId.trim();
+    if (cleanId.isEmpty) return;
+    try {
+      debugPrint('🖱️ [BRAND_PARTNER_CLICK] POST ${ApiEndpoints.brandPartnerClick(cleanId)}');
+      await _dio.post(ApiEndpoints.brandPartnerClick(cleanId));
+    } catch (e) {
+      debugPrint('⚠️ [BRAND_PARTNER_CLICK] Failed: $e');
     }
   }
 

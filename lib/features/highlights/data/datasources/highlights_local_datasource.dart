@@ -233,6 +233,14 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
 
       // Category 3: Core Collaboration Actions
       HighlightSectionModel(
+        id: 'speed_networking',
+        title: 'Speed Networking',
+        category: 'Core Collaboration Actions',
+        icon: Icons.bolt_rounded,
+        accentColor: Color(0xFF6366F1),
+        assetImage: 'assets/images/speed_networking_3d.png',
+      ),
+      HighlightSectionModel(
         id: 'referral',
         title: 'Referral',
         category: 'Core Collaboration Actions',

@@ -673,7 +673,18 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.only(bottom: 16),
                       child: HomeBrandPartnersSection(
                         brandPartners: state.brandPartners,
+                        onPartnerImpression: (partner) {
+                          context.read<HomeBloc>().add(
+                            HomeBrandPartnerViewRecorded(partner.id),
+                          );
+                        },
                         onPartnerTap: (partner) {
+                          context.read<HomeBloc>().add(
+                            HomeBrandPartnerClickRecorded(partner.id),
+                          );
+                          context.read<HomeBloc>().add(
+                            HomeBrandPartnerViewRecorded(partner.id),
+                          );
                           Navigator.pushNamed(
                             context,
                             AppRoutes.brandPartnerDetails,
@@ -689,6 +700,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
+
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 8),

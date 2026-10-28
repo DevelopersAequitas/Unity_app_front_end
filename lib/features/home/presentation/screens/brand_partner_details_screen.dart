@@ -7,7 +7,13 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/brand_partner_entity.dart';
+import '../../domain/usecases/get_brand_partner_detail_usecase.dart';
+import '../../domain/usecases/record_brand_partner_click_usecase.dart';
+import '../../domain/usecases/record_brand_partner_view_usecase.dart';
+import '../bloc/home_bloc.dart';
+import '../bloc/home_event.dart';
 
 /// Full-screen details page for a brand partner.
 /// Receives a [BrandPartnerEntity] via Navigator push argument.
@@ -22,35 +28,94 @@ class BrandPartnerDetailsScreen extends StatefulWidget {
 }
 
 class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
+  late BrandPartnerEntity _partner;
   bool _isAboutExpanded = false;
 
-  BrandPartnerEntity get partner => widget.partner;
+  BrandPartnerEntity get partner => _partner;
+
+  @override
+  void initState() {
+    super.initState();
+    _partner = widget.partner;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _recordView();
+      _fetchFullDetailsIfNeeded();
+    });
+  }
+
+  bool _hasViewRecorded = false;
+
+  void _recordView() {
+    if (_hasViewRecorded) return;
+    _hasViewRecorded = true;
+    final id = _partner.id.trim();
+    if (id.isEmpty) return;
+    try {
+      context.read<RecordBrandPartnerViewUseCase>()(id);
+    } catch (_) {
+      try {
+        context.read<HomeBloc>().add(HomeBrandPartnerViewRecorded(id));
+      } catch (_) {}
+    }
+  }
+
+  void _recordClick() {
+    final id = _partner.id.trim();
+    if (id.isEmpty) return;
+    try {
+      context.read<RecordBrandPartnerClickUseCase>()(id);
+    } catch (_) {
+      try {
+        context.read<HomeBloc>().add(HomeBrandPartnerClickRecorded(id));
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _fetchFullDetailsIfNeeded() async {
+    final id = _partner.id.trim();
+    if (id.isEmpty) return;
+    if (_partner.description == null || _partner.description!.isEmpty) {
+      try {
+        final detailed = await context.read<GetBrandPartnerDetailUseCase>()(id);
+        if (detailed != null && mounted) {
+          setState(() {
+            _partner = detailed;
+          });
+        }
+      } catch (_) {}
+    }
+  }
 
   // ── Helpers ───────────────────────────────────────────────────────────────────
 
   Future<void> _launchUrl(String url) async {
+    _recordClick();
     final uri = Uri.parse(url.startsWith('http') ? url : 'https://$url');
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   Future<void> _makePhoneCall(String phone) async {
+    _recordClick();
     final clean = phone.replaceAll(RegExp(r'[^\d+]'), '');
     await launchUrl(Uri(scheme: 'tel', path: clean),
         mode: LaunchMode.externalApplication);
   }
 
   Future<void> _openWhatsApp(String number) async {
+    _recordClick();
     final clean = number.replaceAll(RegExp(r'[^\d+]'), '');
     final uri = Uri.parse('https://wa.me/$clean');
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   Future<void> _sendEmail(String email) async {
+    _recordClick();
     await launchUrl(Uri(scheme: 'mailto', path: email.trim()),
         mode: LaunchMode.externalApplication);
   }
 
   void _copyToClipboard(BuildContext context, String text) {
+    _recordClick();
     Clipboard.setData(ClipboardData(text: text));
     AppSnackBar.showSuccess(context, 'Copied to clipboard!');
   }

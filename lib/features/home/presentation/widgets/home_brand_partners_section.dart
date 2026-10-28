@@ -15,12 +15,14 @@ import '../../domain/entities/brand_partner_entity.dart';
 class HomeBrandPartnersSection extends StatefulWidget {
   final List<BrandPartnerEntity> brandPartners;
   final void Function(BrandPartnerEntity partner)? onPartnerTap;
+  final void Function(BrandPartnerEntity partner)? onPartnerImpression;
   final VoidCallback? onAddBrandTap;
 
   const HomeBrandPartnersSection({
     super.key,
     required this.brandPartners,
     this.onPartnerTap,
+    this.onPartnerImpression,
     this.onAddBrandTap,
   });
 
@@ -141,6 +143,9 @@ class _HomeBrandPartnersSectionState extends State<HomeBrandPartnersSection> {
             onPageChanged: (i) {
               setState(() => _currentPage = i);
               _startAutoScroll();
+              if (i < partners.length) {
+                widget.onPartnerImpression?.call(partners[i]);
+              }
             },
             itemBuilder: (context, index) {
               final isLast = index == totalCount - 1;

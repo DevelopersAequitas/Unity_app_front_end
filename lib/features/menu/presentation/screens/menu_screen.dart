@@ -115,6 +115,15 @@ class _MenuScreenState extends State<MenuScreen> {
                   title: 'COMMUNITY & EVENTS',
                   children: [
                     MenuItemTile(
+                      icon: Icons.bolt_rounded,
+                      title: 'Speed Networking',
+                      iconColor: const Color(0xFF6366F1),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.speedNetworkingLobby,
+                      ),
+                    ),
+                    MenuItemTile(
                       icon: Icons.palette_outlined,
                       title: 'Welcome Creative',
                       iconColor: AppColor.primaryBlue,

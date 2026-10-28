@@ -11,6 +11,7 @@ class SpeedNetworkingMatchEntity extends Equatable {
   final int remainingSeconds;
   final String channelId;
   final String agoraToken;
+  final String? agoraAppId;
   final bool isBreakRound;
   final bool isWaiting;
   final bool hasMetAllPeers;
@@ -35,6 +36,7 @@ class SpeedNetworkingMatchEntity extends Equatable {
     required this.remainingSeconds,
     required this.channelId,
     required this.agoraToken,
+    this.agoraAppId,
     required this.isBreakRound,
     required this.isWaiting,
     required this.hasMetAllPeers,
@@ -61,6 +63,7 @@ class SpeedNetworkingMatchEntity extends Equatable {
         remainingSeconds,
         channelId,
         agoraToken,
+        agoraAppId,
         isBreakRound,
         isWaiting,
         hasMetAllPeers,

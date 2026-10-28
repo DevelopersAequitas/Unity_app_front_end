@@ -1,3 +1,4 @@
+
 import 'package:dio/dio.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
@@ -10,16 +11,22 @@ abstract class SpeedNetworkingRemoteDataSource {
   Future<SpeedNetworkingEventModel?> getActiveEvent();
   Future<SpeedNetworkingEventModel?> getEventDetails(String eventId);
   Future<SpeedNetworkingMatchModel> joinEvent(String eventId);
+  Future<Map<String, dynamic>> registerEvent(String eventId);
   Future<bool> verifyPayment({
     required String eventId,
     required String razorpayOrderId,
     required String razorpayPaymentId,
     required String razorpaySignature,
   });
-  Future<SpeedNetworkingHeartbeatModel> sendHeartbeat(String eventId);
+  Future<SpeedNetworkingHeartbeatModel> sendHeartbeat(
+    String eventId, {
+    String? userStatus,
+    int? breakRemainingSeconds,
+  });
   Future<SpeedNetworkingMatchModel> getNextMatch(String eventId);
   Future<void> leaveEvent(String eventId);
   Future<SpeedNetworkingSummaryModel> getSummary(String eventId);
+  Future<List<Map<String, dynamic>>> getHistory({int page = 1, int perPage = 15});
 }
 
 class SpeedNetworkingRemoteDataSourceImpl
@@ -124,9 +131,33 @@ class SpeedNetworkingRemoteDataSourceImpl
   }
 
   @override
-  Future<SpeedNetworkingHeartbeatModel> sendHeartbeat(String eventId) async {
+  Future<Map<String, dynamic>> registerEvent(String eventId) async {
+    final response = await dioClient.dio.post(
+      ApiEndpoints.speedNetworkingRegister(eventId),
+    );
+    if (response.data is Map<String, dynamic>) {
+      return response.data as Map<String, dynamic>;
+    }
+    return {};
+  }
+
+  @override
+  Future<SpeedNetworkingHeartbeatModel> sendHeartbeat(
+    String eventId, {
+    String? userStatus,
+    int? breakRemainingSeconds,
+  }) async {
+    final body = <String, dynamic>{};
+    if (userStatus != null && userStatus.isNotEmpty) {
+      body['user_status'] = userStatus;
+    }
+    if (breakRemainingSeconds != null) {
+      body['break_remaining_seconds'] = breakRemainingSeconds;
+    }
+
     final response = await dioClient.dio.post(
       ApiEndpoints.speedNetworkingHeartbeat(eventId),
+      data: body.isNotEmpty ? body : null,
     );
 
     final json = response.data as Map<String, dynamic>;
@@ -141,8 +172,8 @@ class SpeedNetworkingRemoteDataSourceImpl
 
     final json = response.data as Map<String, dynamic>;
     final rawData = json['data'] is Map<String, dynamic>
-        ? json['data'] as Map<String, dynamic>
-        : json;
+          ? json['data'] as Map<String, dynamic>
+          : json;
     return SpeedNetworkingMatchModel.fromJson(rawData);
   }
 
@@ -161,5 +192,25 @@ class SpeedNetworkingRemoteDataSourceImpl
 
     final json = response.data as Map<String, dynamic>;
     return SpeedNetworkingSummaryModel.fromJson(json);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getHistory({int page = 1, int perPage = 15}) async {
+    final response = await dioClient.dio.get(
+      ApiEndpoints.speedNetworkingHistory,
+      queryParameters: {
+        'page': page,
+        'per_page': perPage,
+      },
+    );
+
+    if (response.data is Map<String, dynamic>) {
+      final json = response.data as Map<String, dynamic>;
+      final list = json['data'];
+      if (list is List) {
+        return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+    }
+    return [];
   }
 }

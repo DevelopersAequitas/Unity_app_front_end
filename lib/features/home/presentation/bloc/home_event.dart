@@ -27,6 +27,24 @@ class HomeBrandPartnersFetchRequested extends HomeEvent {
   const HomeBrandPartnersFetchRequested();
 }
 
+class HomeBrandPartnerViewRecorded extends HomeEvent {
+  final String partnerId;
+
+  const HomeBrandPartnerViewRecorded(this.partnerId);
+
+  @override
+  List<Object?> get props => [partnerId];
+}
+
+class HomeBrandPartnerClickRecorded extends HomeEvent {
+  final String partnerId;
+
+  const HomeBrandPartnerClickRecorded(this.partnerId);
+
+  @override
+  List<Object?> get props => [partnerId];
+}
+
 class HomePostLikeToggled extends HomeEvent {
   final String postId;
   final bool isCurrentlyLiked;

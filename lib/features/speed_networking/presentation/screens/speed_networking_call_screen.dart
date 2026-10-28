@@ -13,9 +13,11 @@ import '../bloc/speed_networking_state.dart';
 import '../widgets/speed_networking_active_viewport.dart';
 import '../widgets/speed_networking_call_loading_view.dart';
 import '../widgets/speed_networking_completed_view.dart';
+import '../widgets/speed_networking_break_view.dart';
 import '../widgets/speed_networking_leave_sheet.dart';
 import '../widgets/speed_networking_payment_pending_view.dart';
 import '../widgets/speed_networking_restricted_view.dart';
+import '../widgets/speed_networking_round_finished_view.dart';
 import '../widgets/speed_networking_waiting_view.dart';
 
 class SpeedNetworkingCallScreen extends StatelessWidget {
@@ -110,7 +112,28 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   onToggleMic: () => context.read<SpeedNetworkingBloc>().add(const ToggleMicrophone()),
                   onToggleVideo: () => context.read<SpeedNetworkingBloc>().add(const ToggleVideoCamera()),
                   onSwitchCamera: () => context.read<SpeedNetworkingBloc>().add(const SwitchCameraDevice()),
-                  onNextPeer: () => context.read<SpeedNetworkingBloc>().add(const NextMatchRequested()),
+                  onNextPeer: () => context.read<SpeedNetworkingBloc>().add(const RoundEnded()),
+                  onLeave: () => _confirmLeave(context),
+                );
+              }
+              if (state is SpeedNetworkingRoundFinished) {
+                return SpeedNetworkingRoundFinishedView(
+                  lastMetPeer: state.lastMetPeer,
+                  currentRound: state.currentRound,
+                  totalRounds: state.totalRounds,
+                  onFindNextMatch: () => context.read<SpeedNetworkingBloc>().add(const NextMatchRequested()),
+                  onTakeBreak: (mins) => context.read<SpeedNetworkingBloc>().add(StartBreak(durationMinutes: mins)),
+                  onLeave: () => _confirmLeave(context),
+                );
+              }
+              if (state is SpeedNetworkingOnBreak) {
+                return SpeedNetworkingBreakView(
+                  secondsRemaining: state.secondsRemaining,
+                  totalDurationSeconds: state.totalDurationSeconds,
+                  incomingPeer: state.incomingPeer,
+                  onResumeEarly: () => context.read<SpeedNetworkingBloc>().add(const EndBreakEarly()),
+                  onAcceptIncoming: () => context.read<SpeedNetworkingBloc>().add(const AcceptIncomingMatch()),
+                  onDeclineIncoming: () => context.read<SpeedNetworkingBloc>().add(const DeclineIncomingMatch()),
                   onLeave: () => _confirmLeave(context),
                 );
               }

@@ -175,7 +175,13 @@
 -keep class com.razorpay.Lumberjack { *; }
 
 # ------------------------------------------------------------------------------
-# 16. General Suppression for safe release builds
+# 16. Agora RTC Engine (Speed Networking & Video Calls)
+# ------------------------------------------------------------------------------
+-keep class io.agora.** { *; }
+-dontwarn io.agora.**
+
+# ------------------------------------------------------------------------------
+# 17. General Suppression for safe release builds
 # ------------------------------------------------------------------------------
 -dontwarn sun.misc.Unsafe
 -dontwarn java.lang.invoke.**

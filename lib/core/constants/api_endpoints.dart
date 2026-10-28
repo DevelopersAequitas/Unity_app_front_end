@@ -53,6 +53,9 @@ class ApiEndpoints {
   static const String createPost = '/posts';
   static String postDetail(String id) => '/posts/$id';
   static const String brandPartners = '/brand-partners';
+  static String brandPartnerDetail(String id) => '/brand-partners/$id';
+  static String brandPartnerView(String id) => '/brand-partners/$id/view';
+  static String brandPartnerClick(String id) => '/brand-partners/$id/click';
   static const String advertiserPackages = '/advertiser/packages';
   static const String advertiserApplications = '/advertiser/applications';
   static const String advertiserMyApplications = '/advertiser/my-applications';
@@ -719,6 +722,8 @@ class ApiEndpoints {
       '/speed-networking/events/$eventId';
   static String speedNetworkingJoin(String eventId) =>
       '/speed-networking/events/$eventId/join';
+  static String speedNetworkingRegister(String eventId) =>
+      '/speed-networking/events/$eventId/register';
   static String speedNetworkingVerifyPayment(String eventId) =>
       '/speed-networking/events/$eventId/verify-payment';
   static String speedNetworkingHeartbeat(String eventId) =>
@@ -731,4 +736,6 @@ class ApiEndpoints {
       '/speed-networking/events/$eventId/summary';
   static String speedNetworkingCompleteP2p(String eventId) =>
       '/speed-networking/events/$eventId/complete-p2p';
+  static const String speedNetworkingHistory =
+      '/speed-networking/history';
 }

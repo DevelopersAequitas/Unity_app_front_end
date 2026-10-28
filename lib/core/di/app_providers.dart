@@ -108,6 +108,9 @@ import '../../features/home/domain/usecases/toggle_post_save_usecase.dart';
 import '../../features/home/domain/usecases/update_post_usecase.dart';
 import '../../features/home/domain/usecases/report_post_usecase.dart';
 import '../../features/home/domain/usecases/get_post_report_reasons_usecase.dart';
+import '../../features/home/domain/usecases/record_brand_partner_view_usecase.dart';
+import '../../features/home/domain/usecases/record_brand_partner_click_usecase.dart';
+import '../../features/home/domain/usecases/get_brand_partner_detail_usecase.dart';
 import '../../features/home/presentation/bloc/home_bloc.dart';
 import '../../features/peers/domain/usecases/block_peer_usecase.dart';
 import '../../features/peers/domain/usecases/cancel_sent_connection_request_usecase.dart';
@@ -319,6 +322,15 @@ class AppProviders extends StatelessWidget {
         ),
         RepositoryProvider<GetPostReportReasonsUseCase>.value(
           value: dependencies.getPostReportReasonsUseCase,
+        ),
+        RepositoryProvider<RecordBrandPartnerViewUseCase>.value(
+          value: dependencies.recordBrandPartnerViewUseCase,
+        ),
+        RepositoryProvider<RecordBrandPartnerClickUseCase>.value(
+          value: dependencies.recordBrandPartnerClickUseCase,
+        ),
+        RepositoryProvider<GetBrandPartnerDetailUseCase>.value(
+          value: dependencies.getBrandPartnerDetailUseCase,
         ),
         RepositoryProvider<GetSavedPostsUseCase>.value(
           value: dependencies.getSavedPostsUseCase,
@@ -662,6 +674,10 @@ class AppProviders extends StatelessWidget {
                   dependencies.getCachedTimelineFeedUseCase,
               getCachedBrandPartnersUseCase:
                   dependencies.getCachedBrandPartnersUseCase,
+              recordBrandPartnerViewUseCase:
+                  dependencies.recordBrandPartnerViewUseCase,
+              recordBrandPartnerClickUseCase:
+                  dependencies.recordBrandPartnerClickUseCase,
             ),
           ),
           BlocProvider<AskFlowsBloc>(

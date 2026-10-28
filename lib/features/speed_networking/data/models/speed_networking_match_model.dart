@@ -10,6 +10,7 @@ class SpeedNetworkingMatchModel {
   final int remainingSeconds;
   final String channelId;
   final String agoraToken;
+  final String? agoraAppId;
   final bool isBreakRound;
   final bool isWaiting;
   final bool hasMetAllPeers;
@@ -34,6 +35,7 @@ class SpeedNetworkingMatchModel {
     required this.remainingSeconds,
     required this.channelId,
     required this.agoraToken,
+    this.agoraAppId,
     required this.isBreakRound,
     required this.isWaiting,
     required this.hasMetAllPeers,
@@ -143,6 +145,11 @@ class SpeedNetworkingMatchModel {
               json['token'] ??
               '')
           .toString(),
+      agoraAppId: (data['agora_app_id'] ??
+              data['app_id'] ??
+              json['agora_app_id'] ??
+              json['app_id'])
+          ?.toString(),
       isBreakRound: data['is_break_round'] == true ||
           json['is_break_round'] == true,
       isWaiting: data['is_waiting'] == true || json['is_waiting'] == true,
@@ -198,6 +205,7 @@ class SpeedNetworkingMatchModel {
       'remaining_seconds': remainingSeconds,
       'channel_id': channelId,
       'agora_token': agoraToken,
+      'agora_app_id': agoraAppId,
       'is_break_round': isBreakRound,
       'is_waiting': isWaiting,
       'has_met_all_peers': hasMetAllPeers,

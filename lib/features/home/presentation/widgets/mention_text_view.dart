@@ -57,33 +57,87 @@ class _MentionTextViewState extends State<MentionTextView> {
           color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
         );
 
-    final isLong = rawText.length > 160;
     final spans = _buildSpans(rawText, defaultStyle);
+    final fullTextSpan = TextSpan(children: spans);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text.rich(
-          TextSpan(children: spans),
-          maxLines: (!_isExpanded && widget.expandable) ? widget.maxLines : null,
-          overflow: (!_isExpanded && widget.expandable) ? TextOverflow.ellipsis : TextOverflow.visible,
-        ),
-        if (isLong && widget.expandable)
-          GestureDetector(
-            onTap: () => setState(() => _isExpanded = !_isExpanded),
-            child: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                _isExpanded ? 'Read less' : 'Read more',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColor.primaryBlue,
-                  fontWeight: FontWeight.w500,
-                ),
+    if (!widget.expandable) {
+      return Text.rich(
+        fullTextSpan,
+        maxLines: widget.maxLines,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double maxWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : (MediaQuery.maybeOf(context)?.size.width ?? 360) - 28;
+
+        final tp = TextPainter(
+          text: fullTextSpan,
+          textDirection: Directionality.of(context),
+          maxLines: widget.maxLines,
+        );
+        tp.layout(maxWidth: maxWidth);
+
+        final bool exceedsLines = tp.didExceedMaxLines ||
+            rawText.contains('\n\n') ||
+            rawText.split('\n').length > widget.maxLines ||
+            rawText.length > 140;
+
+        tp.dispose();
+
+        final bool showControls = exceedsLines;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GestureDetector(
+              onTap: showControls && !_isExpanded
+                  ? () => setState(() => _isExpanded = true)
+                  : null,
+              behavior: HitTestBehavior.translucent,
+              child: Text.rich(
+                fullTextSpan,
+                maxLines: (!_isExpanded) ? widget.maxLines : null,
+                overflow: (!_isExpanded)
+                    ? TextOverflow.ellipsis
+                    : TextOverflow.visible,
               ),
             ),
-          ),
-      ],
+            if (showControls)
+              GestureDetector(
+                onTap: () => setState(() => _isExpanded = !_isExpanded),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _isExpanded ? 'Read less' : 'Read more',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppColor.primaryBlue,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        _isExpanded
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
+                        size: 14,
+                        color: AppColor.primaryBlue,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 

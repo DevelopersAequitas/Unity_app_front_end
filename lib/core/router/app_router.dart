@@ -168,6 +168,7 @@ import '../../features/store/presentation/screens/my_orders_screen.dart';
 import '../../features/store/presentation/screens/order_detail_screen.dart';
 import '../../features/store/presentation/screens/wishlist_screen.dart';
 import '../../features/speed_networking/presentation/screens/speed_networking_call_screen.dart';
+import '../../features/speed_networking/presentation/screens/speed_networking_history_screen.dart';
 import '../../features/speed_networking/presentation/screens/speed_networking_lobby_screen.dart';
 
 class AppRoutes {
@@ -321,6 +322,7 @@ class AppRoutes {
   static const String ticketHistory = '/ticket-history';
   static const String speedNetworkingLobby = '/speed-networking';
   static const String speedNetworkingCall = '/speed-networking-call';
+  static const String speedNetworkingHistory = '/speed-networking-history';
 }
 
 class AppRouter {
@@ -2384,6 +2386,11 @@ class AppRouter {
           ),
           settings: settings,
         );
+      case AppRoutes.speedNetworkingHistory:
+        return MaterialPageRoute(
+          builder: (_) => const SpeedNetworkingHistoryScreen(),
+          settings: settings,
+        );
       default:
         // Do not route OAuth callbacks, API endpoints, or external URLs to HomeScreen
         final name = settings.name?.toLowerCase() ?? '';
@@ -2426,6 +2433,10 @@ class AppRouter {
 
   static Future<dynamic> toSpeedNetworkingLobby(BuildContext context) {
     return Navigator.pushNamed(context, AppRoutes.speedNetworkingLobby);
+  }
+
+  static Future<dynamic> toSpeedNetworkingHistory(BuildContext context) {
+    return Navigator.pushNamed(context, AppRoutes.speedNetworkingHistory);
   }
 
   static Future<dynamic> toSpeedNetworkingCall(

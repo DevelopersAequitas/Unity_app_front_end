@@ -74,6 +74,13 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
           showChat: false,
           showNotifications: false,
           showProfile: false,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.history_rounded),
+              tooltip: 'Past Sessions History',
+              onPressed: () => AppRouter.toSpeedNetworkingHistory(context),
+            ),
+          ],
         ),
         body: ResponsiveContainer(
           child: BlocBuilder<SpeedNetworkingLobbyBloc, SpeedNetworkingLobbyState>(
@@ -111,9 +118,11 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
                 final isEnded = status == 'completed' ||
                     status == 'ended' ||
                     status == 'closed' ||
-                    status == 'cancelled';
+                    status == 'cancelled' ||
+                    event?.isCompletedOrEnded == true;
                 final isClosedAction =
-                    event?.actionButtonType?.toUpperCase() == 'EVENT_CLOSED';
+                    event?.actionButtonType?.toUpperCase() == 'EVENT_CLOSED' ||
+                    event?.actionButtonType?.toUpperCase() == 'COMPLETED';
 
                 if (event == null || isEnded || isClosedAction) {
                   return SpeedNetworkingEmptyView(
@@ -133,38 +142,85 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
     );
   }
 
+  String _formatShortTime(DateTime dt) {
+    final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final minute = dt.minute.toString().padLeft(2, '0');
+    final ampm = dt.hour >= 12 ? 'PM' : 'AM';
+    return '$hour:$minute $ampm';
+  }
+
   Widget _buildContent(SpeedNetworkingEventEntity event) {
     final isCircleRestricted = event.circleRestricted && !event.canJoin;
     final isPaymentNeeded = event.paymentRequired && !event.userHasPaid;
 
+    final isLive = event.status.toLowerCase() == 'live' ||
+        event.status.toLowerCase() == 'in_progress' ||
+        event.status.toLowerCase() == 'active' ||
+        event.status.toLowerCase() == 'started';
+
+    DateTime? scheduledTime;
+    if (event.scheduledStartTime.isNotEmpty) {
+      scheduledTime = DateTime.tryParse(event.scheduledStartTime)?.toLocal();
+    }
+    final isUpcoming = !isLive &&
+        scheduledTime != null &&
+        scheduledTime.isAfter(DateTime.now());
+
+    final isRegistered = event.isRegistered || event.userHasPaid;
+
+    final formattedPrice = event.ticketPrice % 1 == 0
+        ? event.ticketPrice.toInt().toString()
+        : event.ticketPrice.toStringAsFixed(2);
+
     final String buttonLabel;
     final IconData buttonIcon;
+    bool isButtonEnabled = true;
+    String helperText = event.actionButtonHelperText ?? '';
+
     if (_isVerifyingPayment) {
       buttonLabel = 'Verifying Payment...';
       buttonIcon = Icons.hourglass_top_rounded;
     } else if (_isJoining) {
-      buttonLabel = 'Connecting...';
+      buttonLabel = isUpcoming ? 'Registering...' : 'Connecting...';
       buttonIcon = Icons.sync_rounded;
     } else if (isCircleRestricted) {
       buttonLabel = 'Circle Members Only';
       buttonIcon = Icons.lock_outline_rounded;
-    } else if (event.actionButtonLabel != null && event.actionButtonLabel!.isNotEmpty) {
-      buttonLabel = event.actionButtonLabel!;
-      buttonIcon = isPaymentNeeded ? Icons.payment_rounded : Icons.bolt_rounded;
-    } else if (isPaymentNeeded) {
-      final formattedPrice = event.ticketPrice % 1 == 0
-          ? event.ticketPrice.toInt().toString()
-          : event.ticketPrice.toStringAsFixed(2);
-      buttonLabel = 'Pay INR $formattedPrice to Join';
-      buttonIcon = Icons.payment_rounded;
+      isButtonEnabled = true;
+    } else if (isUpcoming) {
+      if (isRegistered) {
+        buttonLabel = '✓ Registered (${_formatShortTime(scheduledTime)})';
+        buttonIcon = Icons.check_circle_outline_rounded;
+        isButtonEnabled = false;
+        helperText = 'You are registered for this session. Direct join will unlock automatically once live!';
+      } else if (isPaymentNeeded) {
+        buttonLabel = 'Register & Pre-Pay INR $formattedPrice';
+        buttonIcon = Icons.how_to_reg_rounded;
+        helperText = 'Pre-register now to secure your spot. Attendees count scales automatically!';
+      } else {
+        buttonLabel = 'Register for Free';
+        buttonIcon = Icons.how_to_reg_rounded;
+        helperText = 'Pre-register now to receive notification and join directly when the session goes live.';
+      }
     } else {
-      buttonLabel = '⚡ Join Speed Networking';
-      buttonIcon = Icons.bolt_rounded;
+      // Event is LIVE
+      if (isRegistered) {
+        buttonLabel = '⚡ Join Live Session Now';
+        buttonIcon = Icons.bolt_rounded;
+        helperText = 'Session is live now! Tap to directly enter the matchmaking pool.';
+      } else if (isPaymentNeeded) {
+        buttonLabel = 'Pay INR $formattedPrice & Join Live';
+        buttonIcon = Icons.payment_rounded;
+        helperText = 'Session is live! Complete ticket fee to enter immediately.';
+      } else {
+        buttonLabel = '⚡ Join Live Session';
+        buttonIcon = Icons.bolt_rounded;
+        helperText = 'Session is live! Tap to start meeting peers right away.';
+      }
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textSecondary = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
-    final helperText = event.actionButtonHelperText;
 
     return Column(
       children: [
@@ -188,9 +244,9 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
                 iconData: buttonIcon,
                 height: 48,
                 isLoading: _isJoining || _isVerifyingPayment,
-                onPressed: event.actionButtonEnabled ? () => _handleJoinTap(event) : null,
+                onPressed: isButtonEnabled ? () => _handleJoinTap(event, isUpcoming: isUpcoming) : null,
               ),
-              if (helperText != null && helperText.isNotEmpty) ...[
+              if (helperText.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
                   helperText,
@@ -210,7 +266,7 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
     );
   }
 
-  Future<void> _handleJoinTap(SpeedNetworkingEventEntity event) async {
+  Future<void> _handleJoinTap(SpeedNetworkingEventEntity event, {bool isUpcoming = false}) async {
     final isCircleRestricted = event.circleRestricted && !event.canJoin;
     if (isCircleRestricted) {
       _showCircleRestrictionNotice(event);
@@ -219,25 +275,51 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
 
     setState(() => _isJoining = true);
 
-    // If action_type == 'PAY_AND_JOIN' or payment required and razorpay payload available
-    final isActionPay = event.actionButtonType?.toUpperCase() == 'PAY_AND_JOIN';
-    if ((isActionPay || event.paymentRequired || (event.isPaidEvent && !event.userHasPaid)) &&
-        event.razorpayPayload != null) {
-      _openRazorpayCheckout(event, event.razorpayPayload!);
+    // If payment required and user has not paid
+    final isPaymentNeeded = event.paymentRequired || (event.isPaidEvent && !event.userHasPaid);
+    if (isPaymentNeeded && event.razorpayPayload != null) {
+      _openRazorpayCheckout(event, event.razorpayPayload!, isUpcoming: isUpcoming);
       return;
     }
 
     try {
-      // Step 2: Call join endpoint POST /api/v1/speed-networking/events/{eventId}/join
+      if (isUpcoming) {
+        final regResult = await AppDependencies.instance
+            .registerSpeedNetworkingUseCase(event.id);
+        if (!mounted) return;
+        setState(() => _isJoining = false);
+
+        final data = regResult['data'] is Map<String, dynamic>
+            ? regResult['data'] as Map<String, dynamic>
+            : null;
+        final requiresPayment =
+            data?['requires_payment'] == true || regResult['requires_payment'] == true;
+        if (requiresPayment) {
+          final rz = data ?? event.razorpayPayload;
+          if (rz != null) {
+            _openRazorpayCheckout(event, rz, isUpcoming: true);
+            return;
+          }
+        }
+
+        AppSnackBar.showSuccess(
+          context,
+          'You are successfully registered! When the session starts, direct join will be enabled.',
+        );
+        context.read<SpeedNetworkingLobbyBloc>().add(
+              const FetchActiveSpeedNetworkingEvent(),
+            );
+        return;
+      }
+
       final match = await AppDependencies.instance.joinSpeedNetworkingUseCase(event.id);
 
       if (!mounted) return;
 
-      // Case A: If response['status'] == 'payment_required' or requires_payment == true
       if (match.requiresPayment || (!event.userHasPaid && event.ticketPrice > 0)) {
         final rz = match.razorpayPayload ?? event.razorpayPayload;
         if (rz != null) {
-          _openRazorpayCheckout(event, rz);
+          _openRazorpayCheckout(event, rz, isUpcoming: isUpcoming);
           return;
         }
       }
@@ -248,8 +330,9 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
         return;
       }
 
-      // Case B: If cleared to join (status == 'success')
       setState(() => _isJoining = false);
+
+      // If event is live, proceed into call screen directly
       AppRouter.toSpeedNetworkingCall(
         context,
         eventId: event.id,
@@ -258,13 +341,12 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isJoining = false);
-      // Fallback: If event is paid and has razorpay payload cached
       if (event.ticketPrice > 0 && !event.userHasPaid && event.razorpayPayload != null) {
-        _openRazorpayCheckout(event, event.razorpayPayload!);
+        _openRazorpayCheckout(event, event.razorpayPayload!, isUpcoming: isUpcoming);
       } else {
         AppSnackBar.showError(
           context,
-          'Unable to join session: $e',
+          isUpcoming ? 'Unable to register: $e' : 'Unable to join session: $e',
         );
       }
     }
@@ -272,8 +354,9 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
 
   void _openRazorpayCheckout(
     SpeedNetworkingEventEntity event,
-    Map<String, dynamic> rz,
-  ) {
+    Map<String, dynamic> rz, {
+    bool isUpcoming = false,
+  }) {
     setState(() => _isJoining = false);
 
     final key = rz['key_id']?.toString() ?? rz['key']?.toString() ?? '';
@@ -296,7 +379,7 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
       prefillContact: profile?.phone,
       onSuccess: (paymentResp) async {
         if (!mounted) return;
-        await _handlePaymentSuccess(event, paymentResp, orderId);
+        await _handlePaymentSuccess(event, paymentResp, orderId, isUpcoming: isUpcoming);
       },
       onError: (errResp) {
         if (!mounted) return;
@@ -311,8 +394,9 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
   Future<void> _handlePaymentSuccess(
     SpeedNetworkingEventEntity event,
     PaymentSuccessResponse response,
-    String defaultOrderId,
-  ) async {
+    String defaultOrderId, {
+    bool isUpcoming = false,
+  }) async {
     setState(() => _isVerifyingPayment = true);
 
     try {
@@ -328,20 +412,26 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
       setState(() => _isVerifyingPayment = false);
 
       if (ok) {
-        AppSnackBar.showSuccess(
-          context,
-          'Payment verified successfully. Entering session...',
-        );
-        // Refresh active event in background so badges update
         context.read<SpeedNetworkingLobbyBloc>().add(
               const FetchActiveSpeedNetworkingEvent(),
             );
-        // Proceed into call screen
-        AppRouter.toSpeedNetworkingCall(
-          context,
-          eventId: event.id,
-          eventTitle: event.title,
-        );
+
+        if (isUpcoming) {
+          AppSnackBar.showSuccess(
+            context,
+            'Payment verified! You are registered. Direct join will be enabled once the event starts.',
+          );
+        } else {
+          AppSnackBar.showSuccess(
+            context,
+            'Payment verified successfully. Entering session...',
+          );
+          AppRouter.toSpeedNetworkingCall(
+            context,
+            eventId: event.id,
+            eventTitle: event.title,
+          );
+        }
       } else {
         AppSnackBar.showError(
           context,

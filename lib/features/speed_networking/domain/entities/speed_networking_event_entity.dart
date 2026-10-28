@@ -12,6 +12,8 @@ class SpeedNetworkingEventEntity extends Equatable {
   final int currentRound;
   final String scheduledStartTime;
   final String actualStartTime;
+  final String? scheduledEndTime;
+  final String? actualEndTime;
   final int participantsCount;
   final bool isRegistered;
   final double ticketPrice;
@@ -42,6 +44,8 @@ class SpeedNetworkingEventEntity extends Equatable {
     required this.currentRound,
     required this.scheduledStartTime,
     required this.actualStartTime,
+    this.scheduledEndTime,
+    this.actualEndTime,
     required this.participantsCount,
     required this.isRegistered,
     this.ticketPrice = 0.0,
@@ -67,6 +71,11 @@ class SpeedNetworkingEventEntity extends Equatable {
   String? get actionButtonHelperText => actionButton?['helper_text']?.toString();
   String? get actionButtonType => actionButton?['action_type']?.toString();
   bool get actionButtonEnabled => actionButton?['is_enabled'] != false;
+  bool get isCompletedOrEnded =>
+      status.toLowerCase() == 'completed' ||
+      (actualEndTime != null && actualEndTime!.isNotEmpty) ||
+      (scheduledEndTime != null &&
+          DateTime.tryParse(scheduledEndTime!)?.isBefore(DateTime.now()) == true);
 
   SpeedNetworkingEventEntity copyWith({
     String? id,
@@ -80,6 +89,8 @@ class SpeedNetworkingEventEntity extends Equatable {
     int? currentRound,
     String? scheduledStartTime,
     String? actualStartTime,
+    String? scheduledEndTime,
+    String? actualEndTime,
     int? participantsCount,
     bool? isRegistered,
     double? ticketPrice,
@@ -110,6 +121,8 @@ class SpeedNetworkingEventEntity extends Equatable {
       currentRound: currentRound ?? this.currentRound,
       scheduledStartTime: scheduledStartTime ?? this.scheduledStartTime,
       actualStartTime: actualStartTime ?? this.actualStartTime,
+      scheduledEndTime: scheduledEndTime ?? this.scheduledEndTime,
+      actualEndTime: actualEndTime ?? this.actualEndTime,
       participantsCount: participantsCount ?? this.participantsCount,
       isRegistered: isRegistered ?? this.isRegistered,
       ticketPrice: ticketPrice ?? this.ticketPrice,
@@ -143,6 +156,8 @@ class SpeedNetworkingEventEntity extends Equatable {
         currentRound,
         scheduledStartTime,
         actualStartTime,
+        scheduledEndTime,
+        actualEndTime,
         participantsCount,
         isRegistered,
         ticketPrice,

@@ -362,15 +362,14 @@ class PeersFeedCard extends StatelessWidget {
         // 5. Description / Offering / Remarks
         if (description.isNotEmpty && description != item.title) ...[
           const SizedBox(height: 4),
-          Text(
-            description,
+          _ExpandableDescriptionText(
+            text: description,
             style: AppTypography.bodySmall.copyWith(
               fontSize: 13,
               color: bodyColor,
               height: 1.35,
             ),
             maxLines: 3,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
         if (item.offeringInReturn.isNotEmpty) ...[
@@ -655,6 +654,103 @@ class PeersFeedCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ExpandableDescriptionText extends StatefulWidget {
+  final String text;
+  final TextStyle style;
+  final int maxLines;
+
+  const _ExpandableDescriptionText({
+    required this.text,
+    required this.style,
+    this.maxLines = 3,
+  });
+
+  @override
+  State<_ExpandableDescriptionText> createState() =>
+      _ExpandableDescriptionTextState();
+}
+
+class _ExpandableDescriptionTextState
+    extends State<_ExpandableDescriptionText> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final rawText = widget.text.trim();
+    if (rawText.isEmpty) return const SizedBox.shrink();
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final span = TextSpan(text: rawText, style: widget.style);
+        final tp = TextPainter(
+          text: span,
+          textDirection: Directionality.of(context),
+          maxLines: widget.maxLines,
+        );
+        final double maxWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : (MediaQuery.maybeOf(context)?.size.width ?? 360) - 28;
+        tp.layout(maxWidth: maxWidth);
+
+        final bool exceedsLines = tp.didExceedMaxLines ||
+            rawText.contains('\n\n') ||
+            rawText.split('\n').length > widget.maxLines ||
+            rawText.length > 140;
+
+        tp.dispose();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GestureDetector(
+              onTap: exceedsLines && !_expanded
+                  ? () => setState(() => _expanded = true)
+                  : null,
+              behavior: HitTestBehavior.translucent,
+              child: Text(
+                rawText,
+                style: widget.style,
+                maxLines: _expanded ? null : widget.maxLines,
+                overflow:
+                    _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+              ),
+            ),
+            if (exceedsLines)
+              GestureDetector(
+                onTap: () => setState(() => _expanded = !_expanded),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _expanded ? 'Read less' : 'Read more',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppColor.primaryBlue,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        _expanded
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
+                        size: 14,
+                        color: AppColor.primaryBlue,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

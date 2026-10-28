@@ -10,6 +10,8 @@ class SpeedNetworkingEventModel {
   final int currentRound;
   final String scheduledStartTime;
   final String actualStartTime;
+  final String? scheduledEndTime;
+  final String? actualEndTime;
   final int participantsCount;
   final bool isRegistered;
   final double ticketPrice;
@@ -40,6 +42,8 @@ class SpeedNetworkingEventModel {
     required this.currentRound,
     required this.scheduledStartTime,
     required this.actualStartTime,
+    this.scheduledEndTime,
+    this.actualEndTime,
     required this.participantsCount,
     required this.isRegistered,
     this.ticketPrice = 0.0,
@@ -135,6 +139,8 @@ class SpeedNetworkingEventModel {
       currentRound: _parseInt(json['current_round']) ?? 0,
       scheduledStartTime: json['scheduled_start_time']?.toString() ?? '',
       actualStartTime: json['actual_start_time']?.toString() ?? '',
+      scheduledEndTime: json['scheduled_end_time']?.toString(),
+      actualEndTime: json['actual_end_time']?.toString(),
       participantsCount: _parseInt(json['participants_count']) ?? 0,
       isRegistered: isRegistered,
       ticketPrice: price,
@@ -175,6 +181,8 @@ class SpeedNetworkingEventModel {
       'current_round': currentRound,
       'scheduled_start_time': scheduledStartTime,
       'actual_start_time': actualStartTime,
+      'scheduled_end_time': scheduledEndTime,
+      'actual_end_time': actualEndTime,
       'participants_count': participantsCount,
       'is_registered': isRegistered,
       'ticket_price': ticketPrice,

@@ -9,7 +9,6 @@ import '../models/peer_profile_model.dart';
 import '../models/speed_networking_event_model.dart';
 import '../models/speed_networking_heartbeat_model.dart';
 import '../models/speed_networking_match_model.dart';
-import '../models/speed_networking_summary_model.dart';
 
 class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
   final SpeedNetworkingRemoteDataSource remoteDataSource;
@@ -52,9 +51,22 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
   }
 
   @override
-  Future<SpeedNetworkingHeartbeatEntity> sendHeartbeat(String eventId) async {
-    final model = await remoteDataSource.sendHeartbeat(eventId);
+  Future<SpeedNetworkingHeartbeatEntity> sendHeartbeat(
+    String eventId, {
+    String? userStatus,
+    int? breakRemainingSeconds,
+  }) async {
+    final model = await remoteDataSource.sendHeartbeat(
+      eventId,
+      userStatus: userStatus,
+      breakRemainingSeconds: breakRemainingSeconds,
+    );
     return _mapHeartbeatModelToEntity(model);
+  }
+
+  @override
+  Future<Map<String, dynamic>> registerEvent(String eventId) {
+    return remoteDataSource.registerEvent(eventId);
   }
 
   @override
@@ -84,6 +96,11 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
     );
   }
 
+  @override
+  Future<List<Map<String, dynamic>>> getHistory({int page = 1, int perPage = 15}) {
+    return remoteDataSource.getHistory(page: page, perPage: perPage);
+  }
+
   SpeedNetworkingEventEntity _mapEventModelToEntity(
     SpeedNetworkingEventModel model,
   ) {
@@ -99,6 +116,8 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       currentRound: model.currentRound,
       scheduledStartTime: model.scheduledStartTime,
       actualStartTime: model.actualStartTime,
+      scheduledEndTime: model.scheduledEndTime,
+      actualEndTime: model.actualEndTime,
       participantsCount: model.participantsCount,
       isRegistered: model.isRegistered,
       ticketPrice: model.ticketPrice,
@@ -132,6 +151,7 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       remainingSeconds: model.remainingSeconds,
       channelId: model.channelId,
       agoraToken: model.agoraToken,
+      agoraAppId: model.agoraAppId,
       isBreakRound: model.isBreakRound,
       isWaiting: model.isWaiting,
       hasMetAllPeers: model.hasMetAllPeers,
@@ -178,6 +198,9 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       hasActiveMatch: model.hasActiveMatch,
       lastHeartbeatAt: model.lastHeartbeatAt,
       match: model.match != null ? _mapMatchModelToEntity(model.match!) : null,
+      incomingMatchPeer: model.incomingMatchPeer != null
+          ? _mapPeerProfileModelToEntity(model.incomingMatchPeer!)
+          : null,
     );
   }
 }

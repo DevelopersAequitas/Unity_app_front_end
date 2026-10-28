@@ -256,6 +256,9 @@ import '../../features/home/domain/usecases/add_post_comment_usecase.dart';
 import '../../features/home/domain/usecases/create_post_usecase.dart';
 import '../../features/home/domain/usecases/delete_post_usecase.dart';
 import '../../features/home/domain/usecases/get_brand_partners_usecase.dart';
+import '../../features/home/domain/usecases/get_brand_partner_detail_usecase.dart';
+import '../../features/home/domain/usecases/record_brand_partner_view_usecase.dart';
+import '../../features/home/domain/usecases/record_brand_partner_click_usecase.dart';
 import '../../features/home/domain/usecases/get_cached_brand_partners_usecase.dart';
 import '../../features/home/domain/usecases/get_cached_timeline_feed_usecase.dart';
 import '../../features/home/domain/usecases/get_post_comments_usecase.dart';
@@ -395,6 +398,8 @@ import '../../features/speed_networking/domain/usecases/get_next_speed_networkin
 import '../../features/speed_networking/domain/usecases/get_speed_networking_summary_usecase.dart';
 import '../../features/speed_networking/domain/usecases/leave_speed_networking_usecase.dart';
 import '../../features/speed_networking/domain/usecases/verify_speed_networking_payment_usecase.dart';
+import '../../features/speed_networking/domain/usecases/register_speed_networking_usecase.dart';
+import '../../features/speed_networking/domain/usecases/get_speed_networking_history_usecase.dart';
 import '../../features/speed_networking/domain/usecases/get_speed_networking_event_details_usecase.dart';
 import '../../features/speed_networking/presentation/bloc/speed_networking_bloc.dart';
 import '../../features/speed_networking/presentation/bloc/speed_networking_call_coordinator.dart';
@@ -470,6 +475,8 @@ class AppDependencies {
   final VerifySpeedNetworkingPaymentUseCase verifySpeedNetworkingPaymentUseCase;
   final GetSpeedNetworkingEventDetailsUseCase getSpeedNetworkingEventDetailsUseCase;
   final GetSpeedNetworkingSummaryUseCase getSpeedNetworkingSummaryUseCase;
+  final RegisterSpeedNetworkingUseCase registerSpeedNetworkingUseCase;
+  final GetSpeedNetworkingHistoryUseCase getSpeedNetworkingHistoryUseCase;
   final AgoraRtcService agoraRtcService;
   // Core
   final HiveCacheStore cacheStore;
@@ -652,6 +659,9 @@ class AppDependencies {
   // Home UseCases
   final GetTimelineFeedUseCase getTimelineFeedUseCase;
   final GetBrandPartnersUseCase getBrandPartnersUseCase;
+  final RecordBrandPartnerViewUseCase recordBrandPartnerViewUseCase;
+  final RecordBrandPartnerClickUseCase recordBrandPartnerClickUseCase;
+  final GetBrandPartnerDetailUseCase getBrandPartnerDetailUseCase;
   final GetCachedTimelineFeedUseCase getCachedTimelineFeedUseCase;
   final GetCachedBrandPartnersUseCase getCachedBrandPartnersUseCase;
   final TogglePostLikeUseCase togglePostLikeUseCase;
@@ -907,6 +917,9 @@ class AppDependencies {
     required this.validateReferralCodeUseCase,
     required this.getTimelineFeedUseCase,
     required this.getBrandPartnersUseCase,
+    required this.recordBrandPartnerViewUseCase,
+    required this.recordBrandPartnerClickUseCase,
+    required this.getBrandPartnerDetailUseCase,
     required this.getCachedTimelineFeedUseCase,
     required this.getCachedBrandPartnersUseCase,
     required this.togglePostLikeUseCase,
@@ -1087,6 +1100,8 @@ class AppDependencies {
     required this.verifySpeedNetworkingPaymentUseCase,
     required this.getSpeedNetworkingEventDetailsUseCase,
     required this.getSpeedNetworkingSummaryUseCase,
+    required this.registerSpeedNetworkingUseCase,
+    required this.getSpeedNetworkingHistoryUseCase,
     required this.agoraRtcService,
     required this.brandPartnerRemoteDataSource,
     required this.brandPartnerRepository,
@@ -1535,6 +1550,12 @@ class AppDependencies {
     // Home UseCases
     final getTimelineFeedUseCase = GetTimelineFeedUseCase(homeRepository);
     final getBrandPartnersUseCase = GetBrandPartnersUseCase(homeRepository);
+    final recordBrandPartnerViewUseCase =
+        RecordBrandPartnerViewUseCase(homeRepository);
+    final recordBrandPartnerClickUseCase =
+        RecordBrandPartnerClickUseCase(homeRepository);
+    final getBrandPartnerDetailUseCase =
+        GetBrandPartnerDetailUseCase(homeRepository);
     final getCachedTimelineFeedUseCase = GetCachedTimelineFeedUseCase(
       homeRepository,
     );
@@ -1858,6 +1879,10 @@ class AppDependencies {
         GetSpeedNetworkingEventDetailsUseCase(speedNetworkingRepository);
     final getSpeedNetworkingSummaryUseCase =
         GetSpeedNetworkingSummaryUseCase(speedNetworkingRepository);
+    final registerSpeedNetworkingUseCase =
+        RegisterSpeedNetworkingUseCase(speedNetworkingRepository);
+    final getSpeedNetworkingHistoryUseCase =
+        GetSpeedNetworkingHistoryUseCase(speedNetworkingRepository);
     final agoraRtcService = AgoraRtcService();
 
     final brandPartnerRemoteDataSource =
@@ -1991,6 +2016,9 @@ class AppDependencies {
       validateReferralCodeUseCase: validateReferralCodeUseCase,
       getTimelineFeedUseCase: getTimelineFeedUseCase,
       getBrandPartnersUseCase: getBrandPartnersUseCase,
+      recordBrandPartnerViewUseCase: recordBrandPartnerViewUseCase,
+      recordBrandPartnerClickUseCase: recordBrandPartnerClickUseCase,
+      getBrandPartnerDetailUseCase: getBrandPartnerDetailUseCase,
       getCachedTimelineFeedUseCase: getCachedTimelineFeedUseCase,
       getCachedBrandPartnersUseCase: getCachedBrandPartnersUseCase,
       togglePostLikeUseCase: togglePostLikeUseCase,
@@ -2185,6 +2213,8 @@ class AppDependencies {
       getSpeedNetworkingEventDetailsUseCase:
           getSpeedNetworkingEventDetailsUseCase,
       getSpeedNetworkingSummaryUseCase: getSpeedNetworkingSummaryUseCase,
+      registerSpeedNetworkingUseCase: registerSpeedNetworkingUseCase,
+      getSpeedNetworkingHistoryUseCase: getSpeedNetworkingHistoryUseCase,
       agoraRtcService: agoraRtcService,
       brandPartnerRemoteDataSource: brandPartnerRemoteDataSource,
       brandPartnerRepository: brandPartnerRepository,

@@ -13,6 +13,12 @@ import '../bloc/brand_partner_state.dart';
 import '../models/brand_partner_form_data.dart';
 import 'brand_partner_submitted_screen.dart';
 
+/// Single-view Brand Partner Plan Selection Screen.
+/// Designed according to Senior B2B UI Standards:
+/// - Fits in one view without unnecessary scrolling.
+/// - Strict typography weight cap (w500 max).
+/// - 4px grid spacing discipline.
+/// - User-friendly wording instead of raw API titles.
 class BrandPartnerPaywallScreen extends StatefulWidget {
   final BrandPartnerFormData formData;
 
@@ -22,7 +28,8 @@ class BrandPartnerPaywallScreen extends StatefulWidget {
   });
 
   @override
-  State<BrandPartnerPaywallScreen> createState() => _BrandPartnerPaywallScreenState();
+  State<BrandPartnerPaywallScreen> createState() =>
+      _BrandPartnerPaywallScreenState();
 }
 
 class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
@@ -48,11 +55,17 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
       'campaign_title': widget.formData.campaignTitle,
       'campaign_description': widget.formData.campaignDescription,
       'requested_start_date': now.toIso8601String().split('T').first,
-      'requested_end_date': now.add(Duration(days: package.durationMonths * 30)).toIso8601String().split('T').first,
+      'requested_end_date': now
+          .add(Duration(days: package.durationMonths * 30))
+          .toIso8601String()
+          .split('T')
+          .first,
       'source': 'website',
     };
 
-    debugPrint('📋 [BRAND_PARTNER_PAYWALL] Submitting application for plan: ${package.name} (id: ${package.id})');
+    debugPrint(
+      '📋 [BRAND_PARTNER_PAYWALL] Submitting plan: ${package.name} (id: ${package.id})',
+    );
     context.read<BrandPartnerBloc>().add(
       BrandPartnerApplicationSubmitted(
         data: payload,
@@ -62,10 +75,30 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
     );
   }
 
+  static String _friendlyPlanName(AdvertiserPackageEntity pkg) {
+    final m = pkg.durationMonths;
+    if (m == 1) return '1 Month Plan';
+    if (m == 3) return '3 Months Plan';
+    if (m == 6) return '6 Months Plan';
+    if (m == 12) return '1 Year Plan';
+    return '$m Months Plan';
+  }
+
+  static String? _friendlyBadge(AdvertiserPackageEntity pkg) {
+    if (pkg.durationMonths == 3) return 'Popular';
+    if (pkg.durationMonths >= 6) return 'Best Value';
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textSec = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary =
+        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final textSecondary =
+        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final surfaceColor = isDark ? AppColor.darkSurface : AppColor.lightSurface;
+    final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
 
     return BlocListener<BrandPartnerBloc, BrandPartnerState>(
       listenWhen: (prev, curr) =>
@@ -75,7 +108,8 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
           AppSnackBar.showError(context, state.errorMessage!);
         }
 
-        if (state.status == BrandPartnerStatus.applicationSubmitted && state.application != null) {
+        if (state.status == BrandPartnerStatus.applicationSubmitted &&
+            state.application != null) {
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(
@@ -92,13 +126,14 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
           final packages = state.packages;
           final selectedPackage = state.selectedPackage ??
               (packages.isNotEmpty ? packages.first : null);
-          final isSubmitting = state.status == BrandPartnerStatus.submittingApplication;
+          final isSubmitting =
+              state.status == BrandPartnerStatus.submittingApplication;
 
           return AppGradientBackground(
             child: Scaffold(
               backgroundColor: Colors.transparent,
               appBar: AppCommonBar(
-                title: 'Select Sponsorship Plan',
+                title: 'Choose Partnership Plan',
                 showBack: true,
                 onBackTap: () => Navigator.pop(context),
               ),
@@ -106,35 +141,84 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
                 child: Column(
                   children: [
                     Expanded(
-                      child: ListView(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        children: [
-                          _buildHeroHeader(context, isDark, textSec),
-                          const SizedBox(height: 20),
-                          _buildBrandRecapCard(context, isDark, textSec),
-                          const SizedBox(height: 20),
-                          _buildDeliverablesGrid(context, isDark, textSec),
-                          const SizedBox(height: 24),
-                          _buildPackagesSection(
-                            context,
-                            state: state,
-                            packages: packages,
-                            selectedPackage: selectedPackage,
-                            isDark: isDark,
-                            textSec: textSec,
-                          ),
-                          const SizedBox(height: 24),
-                          _buildTrustNotice(context, isDark, textSec),
-                          const SizedBox(height: 16),
-                        ],
+                      child: SingleChildScrollView(
+                        physics: const ClampingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // 1. Compact Brand Summary Row
+                            _buildBrandSummaryBar(
+                              context,
+                              isDark: isDark,
+                              surfaceColor: surfaceColor,
+                              borderColor: borderColor,
+                              textPrimary: textPrimary,
+                              textSecondary: textSecondary,
+                            ),
+                            const SizedBox(height: 12),
+
+                            // 2. Plan Duration Section Header
+                            Text(
+                              'Select Plan Duration',
+                              style: AppTypography.titleMedium.copyWith(
+                                fontWeight: FontWeight.w500,
+                                color: textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+
+                            // 3. Compact Horizontal Plan Selector Cards (Single View)
+                            _buildPlanSelector(
+                              context,
+                              packages: packages,
+                              selectedPackage: selectedPackage,
+                              isDark: isDark,
+                              surfaceColor: surfaceColor,
+                              borderColor: borderColor,
+                              textPrimary: textPrimary,
+                              textSecondary: textSecondary,
+                            ),
+                            const SizedBox(height: 12),
+
+                            // 4. Compact Selected Plan Deliverables Card
+                            _buildDeliverablesCard(
+                              context,
+                              selectedPackage: selectedPackage,
+                              isDark: isDark,
+                              surfaceColor: surfaceColor,
+                              borderColor: borderColor,
+                              textPrimary: textPrimary,
+                              textSecondary: textSecondary,
+                            ),
+                            const SizedBox(height: 12),
+
+                            // 5. Friendly Trust Notice
+                            _buildTrustNotice(
+                              context,
+                              isDark: isDark,
+                              borderColor: borderColor,
+                              textSecondary: textSecondary,
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                        ),
                       ),
                     ),
+
+                    // 6. Sticky Bottom Action Bar
                     _buildBottomBar(
                       context,
                       selectedPackage: selectedPackage,
                       isSubmitting: isSubmitting,
                       isDark: isDark,
-                      textSec: textSec,
+                      surfaceColor: surfaceColor,
+                      borderColor: borderColor,
+                      textPrimary: textPrimary,
+                      textSecondary: textSecondary,
                     ),
                   ],
                 ),
@@ -146,126 +230,76 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
     );
   }
 
-  Widget _buildHeroHeader(BuildContext context, bool isDark, Color textSec) {
-    return Column(
-      children: [
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppColor.primaryBlue.withValues(alpha: 0.35),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-            Image.asset(
-              'assets/images/brand_partner_3d.png',
-              height: 90,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.handshake_rounded,
-                size: 64,
-                color: AppColor.primaryBlue,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'Amplify Your Brand Visibility',
-          style: AppTypography.displayMedium.copyWith(
-            fontWeight: FontWeight.w700,
-            color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
-            letterSpacing: -0.3,
-          ),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Partner with Peers Unity to reach thousands of verified business leaders, decision-makers, and entrepreneurs.',
-          style: AppTypography.bodySmall.copyWith(
-            color: textSec,
-            height: 1.4,
-          ),
-          textAlign: TextAlign.center,
-        ),
-      ],
-    );
-  }
+  Widget _buildBrandSummaryBar(
+    BuildContext context, {
+    required bool isDark,
+    required Color surfaceColor,
+    required Color borderColor,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
+    final displayName = widget.formData.brandName.trim().isNotEmpty
+        ? widget.formData.brandName.trim()
+        : widget.formData.companyName.trim();
 
-  Widget _buildBrandRecapCard(BuildContext context, bool isDark, Color textSec) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
-        ),
+        color: surfaceColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor, width: 0.8),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            width: 28,
+            height: 28,
             decoration: BoxDecoration(
               color: AppColor.primaryBlue.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(8),
             ),
             child: const Icon(
-              Icons.campaign_rounded,
+              Icons.campaign_outlined,
               color: AppColor.primaryBlue,
-              size: 22,
+              size: 16,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
                 Text(
-                  widget.formData.brandName.isNotEmpty
-                      ? widget.formData.brandName
-                      : widget.formData.companyName,
-                  style: AppTypography.titleSmall.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  widget.formData.campaignTitle.isNotEmpty
-                      ? widget.formData.campaignTitle
-                      : 'Brand Partnership Application',
+                  'Applying for: ',
                   style: AppTypography.bodySmall.copyWith(
-                    color: textSec,
+                    color: textSecondary,
+                    fontWeight: FontWeight.w400,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                ),
+                Flexible(
+                  child: Text(
+                    displayName.isNotEmpty ? displayName : 'Brand Partnership',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: textPrimary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(
-              'Edit Form',
-              style: AppTypography.labelSmall.copyWith(
-                color: AppColor.primaryBlue,
-                fontWeight: FontWeight.w600,
+          InkWell(
+            onTap: () => Navigator.pop(context),
+            borderRadius: BorderRadius.circular(6),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Text(
+                'Edit',
+                style: AppTypography.labelSmall.copyWith(
+                  color: AppColor.primaryBlue,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ),
@@ -274,413 +308,246 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
     );
   }
 
-  Widget _buildDeliverablesGrid(BuildContext context, bool isDark, Color textSec) {
-    final perks = [
-      (
-        icon: Icons.featured_play_list_rounded,
-        title: 'Spotlight Banner',
-        desc: 'Featured across Home & Shorts feeds',
-      ),
-      (
-        icon: Icons.groups_rounded,
-        title: 'Direct Peer Inquiries',
-        desc: 'Direct connections with interested members',
-      ),
-      (
-        icon: Icons.verified_rounded,
-        title: 'Verified Brand Badge',
-        desc: 'Distinctive trust mark on your profile',
-      ),
-      (
-        icon: Icons.insights_rounded,
-        title: 'Campaign Analytics',
-        desc: 'Real-time impressions & engagement data',
-      ),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Partnership Deliverables',
-          style: AppTypography.titleMedium.copyWith(
-            fontWeight: FontWeight.w600,
-            color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
-          ),
+  Widget _buildPlanSelector(
+    BuildContext context, {
+    required List<AdvertiserPackageEntity> packages,
+    required AdvertiserPackageEntity? selectedPackage,
+    required bool isDark,
+    required Color surfaceColor,
+    required Color borderColor,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
+    if (packages.isEmpty) {
+      return Container(
+        height: 104,
+        alignment: Alignment.center,
+        child: const SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
         ),
-        const SizedBox(height: 10),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 2.1,
-          ),
-          itemCount: perks.length,
-          itemBuilder: (context, index) {
-            final p = perks[index];
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      );
+    }
+
+    return SizedBox(
+      height: 108,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: packages.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final pkg = packages[index];
+          final isSelected = selectedPackage?.id == pkg.id;
+          final badge = _friendlyBadge(pkg);
+          final friendlyTitle = _friendlyPlanName(pkg);
+          final perMonth = (pkg.durationMonths > 1)
+              ? '₹${(pkg.price / pkg.durationMonths).toStringAsFixed(0)}/mo'
+              : 'Flexible plan';
+
+          return GestureDetector(
+            onTap: () => context
+                .read<BrandPartnerBloc>()
+                .add(BrandPartnerPackageSelected(pkg)),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 148,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: isDark
-                    ? AppColor.darkSurface.withValues(alpha: 0.7)
-                    : AppColor.lightSurface,
-                borderRadius: BorderRadius.circular(14),
+                color: isSelected
+                    ? AppColor.primaryBlue.withValues(alpha: 0.08)
+                    : surfaceColor,
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+                  color: isSelected ? AppColor.primaryBlue : borderColor,
+                  width: isSelected ? 1.5 : 0.8,
                 ),
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(p.icon, size: 22, color: AppColor.primaryBlue),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      if (badge != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColor.primaryBlue.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            badge,
+                            style: AppTypography.labelSmall.copyWith(
+                              color: AppColor.primaryBlue,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        )
+                      else
+                        const Spacer(),
+                      Icon(
+                        isSelected
+                            ? Icons.check_circle_rounded
+                            : Icons.radio_button_unchecked,
+                        size: 16,
+                        color: isSelected ? AppColor.primaryBlue : borderColor,
+                      ),
+                    ],
+                  ),
+                  Text(
+                    friendlyTitle,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: textPrimary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '₹${pkg.price.toStringAsFixed(0)}',
+                    style: AppTypography.titleMedium.copyWith(
+                      color: isSelected ? AppColor.primaryBlue : textPrimary,
+                      fontWeight: FontWeight.w500,
+                      height: 1.1,
+                    ),
+                  ),
+                  Text(
+                    perMonth,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: textSecondary,
+                      fontWeight: FontWeight.w400,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildDeliverablesCard(
+    BuildContext context, {
+    required AdvertiserPackageEntity? selectedPackage,
+    required bool isDark,
+    required Color surfaceColor,
+    required Color borderColor,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
+    final friendlyName = selectedPackage != null
+        ? _friendlyPlanName(selectedPackage)
+        : 'Selected Plan';
+
+    final deliverables = [
+      'Prime featured banner placement on Home & Shorts feeds',
+      'Direct peer inquiries routed directly to your contact profile',
+      'Official Verified Brand Partner trust badge across the platform',
+      'Real-time impression, click, and interaction analytics',
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: surfaceColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor, width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.verified_outlined,
+                size: 16,
+                color: AppColor.primaryBlue,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Included in $friendlyName',
+                style: AppTypography.bodySmall.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: textPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...deliverables.map((item) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Icons.check_circle_outline_rounded,
+                      size: 14,
+                      color: Color(0xFF10B981),
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          p.title,
-                          style: AppTypography.labelMedium.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: isDark
-                                ? AppColor.darkTextPrimary
-                                : AppColor.lightTextPrimary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 1),
-                        Text(
-                          p.desc,
-                          style: AppTypography.labelSmall.copyWith(
-                            fontSize: 10,
-                            color: textSec,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                    child: Text(
+                      item,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: textSecondary,
+                        fontWeight: FontWeight.w400,
+                        height: 1.3,
+                      ),
                     ),
                   ),
                 ],
               ),
             );
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPackagesSection(
-    BuildContext context, {
-    required BrandPartnerState state,
-    required List<AdvertiserPackageEntity> packages,
-    required AdvertiserPackageEntity? selectedPackage,
-    required bool isDark,
-    required Color textSec,
-  }) {
-    if (state.status == BrandPartnerStatus.loadingPackages && packages.isEmpty) {
-      return Container(
-        height: 180,
-        alignment: Alignment.center,
-        child: const Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircularProgressIndicator(strokeWidth: 2.5, color: AppColor.primaryBlue),
-            SizedBox(height: 12),
-            Text('Loading sponsorship tiers...'),
-          ],
-        ),
-      );
-    }
-
-    if (packages.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(24),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
-          ),
-        ),
-        child: Column(
-          children: [
-            const Icon(Icons.info_outline, size: 36, color: AppColor.primaryBlue),
-            const SizedBox(height: 8),
-            Text(
-              'No packages currently available',
-              style: AppTypography.titleSmall.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => context
-                  .read<BrandPartnerBloc>()
-                  .add(const BrandPartnerPackagesFetchRequested()),
-              child: const Text('Retry Fetching Packages'),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Choose Sponsorship Tier',
-              style: AppTypography.titleMedium.copyWith(
-                fontWeight: FontWeight.w600,
-                color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
-              ),
-            ),
-            Text(
-              '${packages.length} Options',
-              style: AppTypography.labelSmall.copyWith(
-                color: AppColor.primaryBlue,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        ...packages.map((pkg) {
-          final isSelected = selectedPackage?.id == pkg.id;
-          final isPopular = pkg.durationMonths >= 3 && pkg.durationMonths <= 6;
-
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _buildPackageCard(
-              context,
-              pkg: pkg,
-              isSelected: isSelected,
-              isPopular: isPopular,
-              isDark: isDark,
-              textSec: textSec,
-              onSelect: () =>
-                  context.read<BrandPartnerBloc>().add(BrandPartnerPackageSelected(pkg)),
-            ),
-          );
-        }),
-      ],
-    );
-  }
-
-  Widget _buildPackageCard(
-    BuildContext context, {
-    required AdvertiserPackageEntity pkg,
-    required bool isSelected,
-    required bool isPopular,
-    required bool isDark,
-    required Color textSec,
-    required VoidCallback onSelect,
-  }) {
-    final border = isSelected
-        ? AppColor.primaryBlue
-        : (isDark ? AppColor.darkBorder : AppColor.lightBorder);
-    final bg = isSelected
-        ? AppColor.primaryBlue.withValues(alpha: 0.08)
-        : (isDark ? AppColor.darkSurface : AppColor.lightSurface);
-
-    return InkWell(
-      onTap: onSelect,
-      borderRadius: BorderRadius.circular(18),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: border,
-            width: isSelected ? 2.0 : 1.0,
-          ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: AppColor.primaryBlue.withValues(alpha: 0.16),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Text(
-                        pkg.name,
-                        style: AppTypography.titleMedium.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppColor.primaryBlue.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '${pkg.durationMonths} ${pkg.durationMonths == 1 ? "Month" : "Months"}',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: AppColor.primaryBlue,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (isPopular)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFF59E0B), Color(0xFFEF4444)],
-                      ),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      'BEST VALUE',
-                      style: AppTypography.labelSmall.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 9,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ),
-                const SizedBox(width: 8),
-                Icon(
-                  isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
-                  color: isSelected ? AppColor.primaryBlue : textSec,
-                  size: 22,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  '₹${pkg.price.toStringAsFixed(0)}',
-                  style: AppTypography.displayMedium.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (pkg.durationMonths > 1)
-                  Text(
-                    '₹${(pkg.price / pkg.durationMonths).toStringAsFixed(0)} / mo',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: textSec,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-              ],
-            ),
-            if (pkg.description != null && pkg.description!.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                pkg.description!,
-                style: AppTypography.bodySmall.copyWith(
-                  color: textSec,
-                  height: 1.3,
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            _buildPackageFeaturesList(pkg.features, isDark, textSec),
-          ],
-        ),
+          }),
+        ],
       ),
     );
   }
 
-  Widget _buildPackageFeaturesList(List<String> features, bool isDark, Color textSec) {
-    final list = features.isNotEmpty
-        ? features
-        : [
-            'Prime featured banner placement',
-            'Dedicated brand partner profile showcase',
-            'Priority promotion in peer networking feed',
-            'Full campaign performance metrics',
-          ];
-
-    return Column(
-      children: list.map((feat) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 2),
-                child: Icon(
-                  Icons.check_circle_rounded,
-                  size: 15,
-                  color: AppColor.success,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  feat,
-                  style: AppTypography.bodySmall.copyWith(
-                    color: isDark
-                        ? AppColor.darkTextSecondary
-                        : AppColor.lightTextSecondary,
-                    height: 1.3,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildTrustNotice(BuildContext context, bool isDark, Color textSec) {
+  Widget _buildTrustNotice(
+    BuildContext context, {
+    required bool isDark,
+    required Color borderColor,
+    required Color textSecondary,
+  }) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColor.primaryBlue.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
+        color: AppColor.primaryBlue.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: AppColor.primaryBlue.withValues(alpha: 0.15),
+          color: AppColor.primaryBlue.withValues(alpha: 0.12),
+          width: 0.8,
         ),
       ),
       child: Row(
         children: [
           const Icon(
             Icons.shield_outlined,
-            size: 20,
+            size: 16,
             color: AppColor.primaryBlue,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Your application and creative assets will be reviewed by the admin team. Once approved, you can complete the payment to go live.',
+              'No upfront payment needed now. Pay securely only after your creatives & campaign details are reviewed and approved.',
               style: AppTypography.labelSmall.copyWith(
-                color: textSec,
-                height: 1.3,
+                color: textSecondary,
+                fontWeight: FontWeight.w400,
+                height: 1.25,
               ),
             ),
           ),
@@ -694,66 +561,62 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
     required AdvertiserPackageEntity? selectedPackage,
     required bool isSubmitting,
     required bool isDark,
-    required Color textSec,
+    required Color surfaceColor,
+    required Color borderColor,
+    required Color textPrimary,
+    required Color textSecondary,
   }) {
+    final friendlyPlan = selectedPackage != null
+        ? _friendlyPlanName(selectedPackage)
+        : 'Choose a plan';
+    final priceStr = selectedPackage != null
+        ? '₹${selectedPackage.price.toStringAsFixed(0)}'
+        : '—';
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       decoration: BoxDecoration(
-        color: isDark ? AppColor.darkSurface : AppColor.white,
-        border: Border(
-          top: BorderSide(
-            color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, -3),
-          ),
-        ],
+        color: surfaceColor,
+        border: Border(top: BorderSide(color: borderColor, width: 0.8)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (selectedPackage != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Total Payable (on approval)',
-                        style: AppTypography.labelSmall.copyWith(
-                          color: textSec,
-                        ),
-                      ),
-                      Text(
-                        selectedPackage.name,
-                        style: AppTypography.bodySmall.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: isDark
-                              ? AppColor.darkTextPrimary
-                              : AppColor.lightTextPrimary,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    'Total upon approval',
+                    style: AppTypography.labelSmall.copyWith(
+                      color: textSecondary,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
                   Text(
-                    '₹${selectedPackage.price.toStringAsFixed(0)}',
-                    style: AppTypography.displayMedium.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: AppColor.primaryBlue,
+                    friendlyPlan,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: textPrimary,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
               ),
-            ),
+              Text(
+                priceStr,
+                style: AppTypography.titleLarge.copyWith(
+                  color: AppColor.primaryBlue,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
           PrimaryPillButton(
-            label: 'Submit Application & Proceed',
+            label: 'Confirm & Submit Application',
             iconData: Icons.check_circle_outline_rounded,
             isLoading: isSubmitting,
             onPressed: (selectedPackage != null && !isSubmitting)

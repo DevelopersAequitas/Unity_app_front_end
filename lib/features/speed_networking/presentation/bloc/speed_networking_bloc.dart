@@ -40,6 +40,12 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     on<HeartbeatTriggered>(_onHeartbeat);
     on<InCallSyncTriggered>(_onInCallSync);
     on<CallTimerTicked>(_onTimerTick);
+    on<RoundEnded>(_onRoundEnded);
+    on<StartBreak>(_onStartBreak);
+    on<BreakTimerTicked>(_onBreakTimerTick);
+    on<EndBreakEarly>(_onEndBreakEarly);
+    on<AcceptIncomingMatch>(_onAcceptIncomingMatch);
+    on<DeclineIncomingMatch>(_onDeclineIncomingMatch);
     on<NextMatchRequested>(_onNextMatch);
     on<LeaveSpeedNetworkingSession>(_onLeave);
     on<ToggleMicrophone>((_, emit) async { if (state is SpeedNetworkingInCall) emit(await coordinator.toggleMicState(state as SpeedNetworkingInCall)); });
@@ -59,7 +65,7 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
           clearRemoteUid: true,
           isRemoteVideoMuted: false,
         ));
-        add(const NextMatchRequested());
+        add(const RoundEnded());
       }
     });
     on<RemoteVideoMutedChanged>((e, emit) {
@@ -163,6 +169,15 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
       emit(SpeedNetworkingInCall(eventId: _eventId, match: m, secondsRemaining: s));
       _timers.startCallCountdown(() => add(const CallTimerTicked()));
       _timers.startCallSync(() => add(const InCallSyncTriggered()));
+      if (m.agoraAppId != null && m.agoraAppId!.isNotEmpty) {
+        await coordinator.init(
+          appId: m.agoraAppId,
+          onUserJoined: (uid) => add(RemoteUserJoined(uid)),
+          onUserLeft: () => add(const RemoteUserLeft(0)),
+          onRemoteVideoMuted: (uid, isMuted) =>
+              add(RemoteVideoMutedChanged(uid: uid, isMuted: isMuted)),
+        );
+      }
       await coordinator.join(m.channelId, m.agoraToken);
       return;
     }
@@ -177,16 +192,124 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
   }
 
   Future<void> _onHeartbeat(HeartbeatTriggered e, Emitter<SpeedNetworkingState> emit) async {
-    if (state is! SpeedNetworkingWaitingRoom) return;
-    try {
-      final hb = await heartbeatUseCase(_eventId);
-      if (hb.hasActiveMatch && hb.match != null && !hb.match!.isWaiting && !hb.match!.isBreakRound) {
-        await _handleMatch(hb.match!, emit);
-      } else {
-        final cur = state as SpeedNetworkingWaitingRoom;
-        emit(SpeedNetworkingWaitingRoom(eventId: cur.eventId, title: cur.title, activeAttendeesCount: hb.activeAttendeesCount, message: hb.match?.message ?? cur.message));
-      }
-    } catch (_) {}
+    if (state is SpeedNetworkingWaitingRoom) {
+      try {
+        final hb = await heartbeatUseCase(_eventId, userStatus: 'waiting');
+        if (hb.hasActiveMatch && hb.match != null && !hb.match!.isWaiting && !hb.match!.isBreakRound) {
+          await _handleMatch(hb.match!, emit);
+        } else {
+          final cur = state as SpeedNetworkingWaitingRoom;
+          emit(SpeedNetworkingWaitingRoom(
+            eventId: cur.eventId,
+            title: cur.title,
+            activeAttendeesCount: hb.activeAttendeesCount,
+            message: hb.match?.message ?? cur.message,
+          ));
+        }
+      } catch (_) {}
+    } else if (state is SpeedNetworkingOnBreak) {
+      try {
+        final cur = state as SpeedNetworkingOnBreak;
+        final hb = await heartbeatUseCase(
+          _eventId,
+          userStatus: 'on_break',
+          breakRemainingSeconds: cur.secondsRemaining,
+        );
+        if (hb.hasActiveMatch && hb.match != null && !hb.match!.isWaiting && !hb.match!.isBreakRound) {
+          emit(cur.copyWith(
+            incomingMatch: hb.match,
+            incomingPeer: hb.match!.peer ?? hb.incomingMatchPeer,
+          ));
+        } else if (hb.incomingMatchPeer != null) {
+          emit(cur.copyWith(
+            incomingPeer: hb.incomingMatchPeer,
+          ));
+        }
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _onRoundEnded(RoundEnded e, Emitter<SpeedNetworkingState> emit) async {
+    if (state is! SpeedNetworkingInCall) return;
+    final cur = state as SpeedNetworkingInCall;
+    _timers.stopAll();
+    await coordinator.leave();
+
+    if (cur.match.peer != null && cur.match.peer!.id.isNotEmpty) {
+      _accumulatedPeers[cur.match.peer!.id] = cur.match.peer!;
+    }
+    final allPeers = _buildInteractedPeers(cur.match);
+
+    if (cur.match.hasMetAllPeers ||
+        (cur.match.totalRounds > 0 && cur.match.currentRound >= cur.match.totalRounds)) {
+      emit(SpeedNetworkingCompleted(
+        eventId: _eventId,
+        message: 'You have completed all speed networking rounds! Great job expanding your network.',
+        roundsCompleted: cur.match.currentRound,
+        interactedPeers: allPeers,
+      ));
+      return;
+    }
+
+    emit(SpeedNetworkingRoundFinished(
+      eventId: _eventId,
+      lastMetPeer: cur.match.peer,
+      currentRound: cur.match.currentRound,
+      totalRounds: cur.match.totalRounds,
+      interactedPeers: allPeers,
+    ));
+  }
+
+  Future<void> _onStartBreak(StartBreak e, Emitter<SpeedNetworkingState> emit) async {
+    _timers.stopAll();
+    await coordinator.leave();
+    final seconds = e.durationMinutes * 60;
+    emit(SpeedNetworkingOnBreak(
+      eventId: _eventId,
+      secondsRemaining: seconds,
+      totalDurationSeconds: seconds,
+    ));
+    _timers.startBreakCountdown(() => add(const BreakTimerTicked()));
+    _timers.startHeartbeat(() => add(const HeartbeatTriggered()), intervalSeconds: 3);
+  }
+
+  void _onBreakTimerTick(BreakTimerTicked e, Emitter<SpeedNetworkingState> emit) {
+    if (state is! SpeedNetworkingOnBreak) return;
+    final cur = state as SpeedNetworkingOnBreak;
+    if (cur.secondsRemaining > 1) {
+      emit(cur.copyWith(secondsRemaining: cur.secondsRemaining - 1));
+    } else {
+      _timers.stopBreakCountdown();
+      emit(SpeedNetworkingRoundFinished(
+        eventId: _eventId,
+        lastMetPeer: null,
+        currentRound: 0,
+        totalRounds: 0,
+        interactedPeers: _buildInteractedPeers(null),
+      ));
+    }
+  }
+
+  void _onEndBreakEarly(EndBreakEarly e, Emitter<SpeedNetworkingState> emit) {
+    _timers.stopBreakCountdown();
+    add(const NextMatchRequested());
+  }
+
+  Future<void> _onAcceptIncomingMatch(AcceptIncomingMatch e, Emitter<SpeedNetworkingState> emit) async {
+    if (state is! SpeedNetworkingOnBreak) return;
+    final cur = state as SpeedNetworkingOnBreak;
+    _timers.stopBreakCountdown();
+    if (cur.incomingMatch != null && cur.incomingMatch!.channelId.isNotEmpty) {
+      await _handleMatch(cur.incomingMatch!, emit);
+    } else {
+      add(const NextMatchRequested());
+    }
+  }
+
+  void _onDeclineIncomingMatch(DeclineIncomingMatch e, Emitter<SpeedNetworkingState> emit) {
+    if (state is! SpeedNetworkingOnBreak) return;
+    final cur = state as SpeedNetworkingOnBreak;
+    emit(cur.copyWith(clearIncoming: true));
   }
 
   Future<void> _onInCallSync(InCallSyncTriggered e, Emitter<SpeedNetworkingState> emit) async {
@@ -208,7 +331,7 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     if (cur.secondsRemaining > 1) {
       emit(cur.copyWith(secondsRemaining: cur.secondsRemaining - 1));
     } else {
-      add(const NextMatchRequested());
+      add(const RoundEnded());
     }
   }
 

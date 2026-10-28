@@ -6,7 +6,15 @@ class SendSpeedNetworkingHeartbeatUseCase {
 
   SendSpeedNetworkingHeartbeatUseCase(this.repository);
 
-  Future<SpeedNetworkingHeartbeatEntity> call(String eventId) {
-    return repository.sendHeartbeat(eventId);
+  Future<SpeedNetworkingHeartbeatEntity> call(
+    String eventId, {
+    String? userStatus,
+    int? breakRemainingSeconds,
+  }) {
+    return repository.sendHeartbeat(
+      eventId,
+      userStatus: userStatus,
+      breakRemainingSeconds: breakRemainingSeconds,
+    );
   }
 }
