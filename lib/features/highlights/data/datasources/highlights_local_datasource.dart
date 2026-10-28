@@ -120,7 +120,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         category: 'Highlights',
         icon: Icons.handshake_rounded,
         accentColor: Color(0xFF2563EB),
-        assetImage: 'assets/images/partner_with_us_3d.png',
+        assetImage: 'assets/images/brand_partner_3d.png',
       ),
       HighlightSectionModel(
         id: 'partner_with_us',

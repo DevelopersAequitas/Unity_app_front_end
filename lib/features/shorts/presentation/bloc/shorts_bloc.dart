@@ -38,6 +38,47 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
     return super.close();
   }
 
+  DateTime? _parseDateTime(String? dateStr) {
+    if (dateStr == null || dateStr.trim().isEmpty) return null;
+    final trimmed = dateStr.trim();
+    final dt = DateTime.tryParse(trimmed);
+    if (dt != null) return dt;
+    final epoch = int.tryParse(trimmed);
+    if (epoch != null) {
+      if (trimmed.length > 10) {
+        return DateTime.fromMillisecondsSinceEpoch(epoch);
+      } else {
+        return DateTime.fromMillisecondsSinceEpoch(epoch * 1000);
+      }
+    }
+    return null;
+  }
+
+  int _compareVideosByDate(IntroVideoEntity a, IntroVideoEntity b) {
+    final aDate = _parseDateTime(a.createdAt) ?? _parseDateTime(a.updatedAt);
+    final bDate = _parseDateTime(b.createdAt) ?? _parseDateTime(b.updatedAt);
+
+    if (aDate != null && bDate != null) {
+      final comp = bDate.compareTo(aDate); // latest first
+      if (comp != 0) return comp;
+    } else if (aDate != null) {
+      return -1;
+    } else if (bDate != null) {
+      return 1;
+    }
+
+    // Secondary fallback: compare numeric ID descending (higher ID is newer)
+    final aDigits = a.id.replaceAll(RegExp(r'\D'), '');
+    final bDigits = b.id.replaceAll(RegExp(r'\D'), '');
+    final aId = aDigits.isNotEmpty ? int.tryParse(aDigits) : null;
+    final bId = bDigits.isNotEmpty ? int.tryParse(bDigits) : null;
+    if (aId != null && bId != null && aId != bId) {
+      return bId.compareTo(aId);
+    }
+
+    return 0;
+  }
+
   Future<void> _onFetchIntroVideos(
     FetchIntroVideosEvent event,
     Emitter<ShortsState> emit,
@@ -46,9 +87,10 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
     if (state.status == ShortsStatus.initial && state.videos.isEmpty) {
       final cached = await getIntroVideosUseCase.getCached();
       if (cached.isNotEmpty) {
+        final sortedCached = [...cached]..sort(_compareVideosByDate);
         emit(state.copyWith(
           status: ShortsStatus.loaded,
-          videos: cached,
+          videos: sortedCached,
           currentPage: 2,
           hasReachedMax: false,
         ));
@@ -66,8 +108,9 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
       final result = await getIntroVideosUseCase(page: page, perPage: 10);
       final newVideos = result.videos;
 
-      final updatedList =
+      final merged =
           event.isRefresh ? newVideos : _mergeVideos(state.videos, newVideos);
+      final updatedList = [...merged]..sort(_compareVideosByDate);
 
       // hasReachedMax: if we got fewer than per_page OR total is known and list covers it
       final total = result.total;
@@ -117,8 +160,8 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
       final brandNew = incoming.where((v) => !existingIds.contains(v.id)).toList();
 
       if (brandNew.isNotEmpty) {
-        // Prepend new videos to the front (newest first)
-        final merged = [...brandNew, ...state.videos];
+        // Prepend new videos to the front and ensure latest on top
+        final merged = [...brandNew, ...state.videos]..sort(_compareVideosByDate);
         emit(state.copyWith(videos: merged));
       }
     } catch (_) {

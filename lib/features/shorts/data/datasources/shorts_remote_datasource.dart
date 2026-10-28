@@ -35,7 +35,13 @@ class ShortsRemoteDataSourceImpl implements ShortsRemoteDataSource {
   }) async {
     final response = await _dio.get(
       ApiEndpoints.introVideos,
-      queryParameters: {'page': page, 'per_page': perPage},
+      queryParameters: {
+        'page': page,
+        'per_page': perPage,
+        'sort_by': 'created_at',
+        'sort_order': 'desc',
+        'order': 'desc',
+      },
     );
 
     final data = response.data;

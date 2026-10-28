@@ -27,7 +27,7 @@ class ShortsEmptyView extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             const Text(
-              'No Intro Videos Yet',
+              'No Shorts Yet',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 18,
@@ -36,7 +36,7 @@ class ShortsEmptyView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Be the first to introduce yourself and get discovered by peers across the community.',
+              'Be the first to share a short video and get discovered by peers across the community.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white60,
@@ -55,7 +55,7 @@ class ShortsEmptyView extends StatelessWidget {
               ),
               icon: const Icon(Icons.add_rounded, size: 20),
               label: const Text(
-                'Add Your Intro Video',
+                'Upload Your Shorts',
                 style: TextStyle(fontWeight: FontWeight.w500),
               ),
             ),

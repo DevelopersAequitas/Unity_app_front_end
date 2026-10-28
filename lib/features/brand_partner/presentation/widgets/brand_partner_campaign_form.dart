@@ -7,16 +7,16 @@ class BrandPartnerCampaignForm extends StatelessWidget {
   final TextEditingController titleController;
   final TextEditingController descriptionController;
   final TextEditingController websiteController;
-  final String startDate;
-  final String endDate;
+  final String? startDate;
+  final String? endDate;
 
   const BrandPartnerCampaignForm({
     super.key,
     required this.titleController,
     required this.descriptionController,
     required this.websiteController,
-    required this.startDate,
-    required this.endDate,
+    this.startDate,
+    this.endDate,
   });
 
   @override
@@ -63,14 +63,20 @@ class BrandPartnerCampaignForm extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(Icons.calendar_month_outlined, size: 20, color: AppColor.primaryBlue),
+              const Icon(Icons.stars_rounded, size: 22, color: AppColor.primaryBlue),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Promotion Period', style: AppTypography.labelSmall.copyWith(color: textSec, fontWeight: FontWeight.w500)),
-                    Text('$startDate to $endDate', style: AppTypography.bodySmall.copyWith(fontWeight: FontWeight.w500)),
+                    Text('Sponsorship Tier & Duration',
+                        style: AppTypography.labelSmall.copyWith(color: textSec, fontWeight: FontWeight.w500)),
+                    Text(
+                      (startDate != null && endDate != null)
+                          ? '$startDate to $endDate'
+                          : 'Select your duration & package in the next step',
+                      style: AppTypography.bodySmall.copyWith(fontWeight: FontWeight.w500),
+                    ),
                   ],
                 ),
               ),

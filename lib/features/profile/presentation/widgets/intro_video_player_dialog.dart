@@ -114,8 +114,11 @@ class _IntroVideoPlayerDialogState extends State<IntroVideoPlayerDialog> {
   @override
   Widget build(BuildContext context) {
     final titleText = widget.title != null && widget.title!.isNotEmpty
-        ? "${widget.title}'s Pitch Video"
-        : 'Profile Introduction Video';
+        ? (widget.title!.toLowerCase().contains('short') ||
+                widget.title!.toLowerCase().contains('video')
+            ? widget.title!
+            : "${widget.title}'s Shorts")
+        : 'Profile Shorts';
 
     final maxHeight = MediaQuery.of(context).size.height * 0.75;
 
@@ -214,7 +217,7 @@ class _IntroVideoPlayerDialogState extends State<IntroVideoPlayerDialog> {
             ),
             SizedBox(height: 12),
             Text(
-              'Loading intro video...',
+              'Loading video...',
               style: TextStyle(
                 color: Colors.white70,
                 fontSize: 12,

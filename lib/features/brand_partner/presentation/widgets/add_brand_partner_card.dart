@@ -26,14 +26,24 @@ class AddBrandPartnerCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: AppColor.primaryBlue.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
+            Image.asset(
+              'assets/images/brand_partner_3d.png',
+              width: 76,
+              height: 76,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: AppColor.primaryBlue.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.add_business_outlined,
+                  color: AppColor.primaryBlue,
+                  size: 26,
+                ),
               ),
-              child: const Icon(Icons.add_business_outlined, color: AppColor.primaryBlue, size: 26),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -44,7 +54,9 @@ class AddBrandPartnerCard extends StatelessWidget {
                   Text(
                     'Feature Your Brand Here',
                     style: AppTypography.titleMedium.copyWith(
-                      color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                      color: isDark
+                          ? AppColor.darkTextPrimary
+                          : AppColor.lightTextPrimary,
                       fontWeight: FontWeight.w500,
                       fontSize: 15,
                     ),
@@ -55,7 +67,9 @@ class AddBrandPartnerCard extends StatelessWidget {
                   Text(
                     'Promote your company, products & services directly to business peers.',
                     style: AppTypography.bodySmall.copyWith(
-                      color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+                      color: isDark
+                          ? AppColor.darkTextSecondary
+                          : AppColor.lightTextSecondary,
                       fontSize: 11,
                     ),
                     maxLines: 2,
@@ -63,7 +77,10 @@ class AddBrandPartnerCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColor.primaryBlue,
                       borderRadius: BorderRadius.circular(20),

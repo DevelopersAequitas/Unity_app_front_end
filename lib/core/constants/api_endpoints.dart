@@ -31,6 +31,8 @@ class ApiEndpoints {
   static String aiExecuteFlow(String slug) => '/ai/execute/$slug';
   static const String aiProfileImageVerifier =
       '/ai/execute/profile_image_verifier';
+  static const String aiSuggestBusinessCategory =
+      '/ai/execute/suggest_business_category';
   static const String countries = '/countries';
   static const String cities = '/cities';
   static const String mainBusinessCategories = '/business-categories/main';

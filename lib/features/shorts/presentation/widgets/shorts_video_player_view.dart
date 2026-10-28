@@ -80,7 +80,7 @@ class ShortsVideoPlayerView extends StatelessWidget {
           left: 0,
           right: 0,
           bottom: 0,
-          height: 220,
+          height: 260,
           child: IgnorePointer(
             child: Container(
               decoration: BoxDecoration(

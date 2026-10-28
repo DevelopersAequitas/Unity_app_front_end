@@ -6,8 +6,10 @@ import 'package:unity_app/features/asks/domain/entities/ask_item_entity.dart';
 import 'package:unity_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:unity_app/features/home/presentation/screens/brand_partner_details_screen.dart';
 import '../../features/brand_partner/presentation/bloc/brand_partner_bloc.dart';
+import '../../features/brand_partner/presentation/models/brand_partner_form_data.dart';
 import '../../features/brand_partner/presentation/screens/become_brand_partner_screen.dart';
 import '../../features/brand_partner/presentation/screens/brand_partner_applications_list_screen.dart';
+import '../../features/brand_partner/presentation/screens/brand_partner_paywall_screen.dart';
 import 'package:unity_app/features/peers/domain/entities/peer_entity.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
@@ -310,6 +312,7 @@ class AppRoutes {
   static const String wallet = '/wallet';
   static const String brandPartnerDetails = '/brand-partner-details';
   static const String becomeBrandPartner = '/become-brand-partner';
+  static const String brandPartnerPaywall = '/brand-partner-paywall';
   static const String brandPartnerApplications = '/brand-partner-applications';
   static const String circulars = '/circulars';
   static const String supportTicketDetails = '/support-ticket-details';
@@ -2214,6 +2217,24 @@ class AppRouter {
           builder: (_) => BlocProvider<BrandPartnerBloc>(
             create: (_) => AppDependencies.brandPartnerBloc,
             child: const BecomeBrandPartnerScreen(),
+          ),
+          settings: settings,
+        );
+      case AppRoutes.brandPartnerPaywall:
+        final formData = settings.arguments as BrandPartnerFormData?;
+        if (formData == null) {
+          return MaterialPageRoute(
+            builder: (_) => BlocProvider<BrandPartnerBloc>(
+              create: (_) => AppDependencies.brandPartnerBloc,
+              child: const BecomeBrandPartnerScreen(),
+            ),
+            settings: settings,
+          );
+        }
+        return MaterialPageRoute(
+          builder: (_) => BlocProvider<BrandPartnerBloc>(
+            create: (_) => AppDependencies.brandPartnerBloc,
+            child: BrandPartnerPaywallScreen(formData: formData),
           ),
           settings: settings,
         );

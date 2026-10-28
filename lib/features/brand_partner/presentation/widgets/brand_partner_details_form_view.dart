@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/theme/app_color.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/primary_pill_button.dart';
-import '../bloc/brand_partner_bloc.dart';
-import '../bloc/brand_partner_event.dart';
 import '../bloc/brand_partner_state.dart';
 import 'brand_partner_asset_picker.dart';
 import 'brand_partner_campaign_form.dart';
 import 'brand_partner_company_form.dart';
-import 'brand_partner_package_card.dart';
 
 class BrandPartnerDetailsFormView extends StatelessWidget {
   final GlobalKey<FormState> formKey;
@@ -47,21 +45,65 @@ class BrandPartnerDetailsFormView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final pkg = state.selectedPackage ?? (state.packages.isNotEmpty ? state.packages.first : null);
-    final months = pkg?.durationMonths ?? 1;
-    final startStr = now.toIso8601String().split('T').first;
-    final endStr = now.add(Duration(days: months * 30)).toIso8601String().split('T').first;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textSec = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
 
     return Form(
       key: formKey,
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         children: [
-          BrandPartnerPackageCard(
-            packages: state.packages,
-            selectedPackage: state.selectedPackage,
-            onSelect: (p) => context.read<BrandPartnerBloc>().add(BrandPartnerPackageSelected(p)),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: isDark ? AppColor.darkSurface : const Color(0xFFF4F7FF),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isDark
+                    ? AppColor.darkBorder
+                    : AppColor.primaryBlue.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Row(
+              children: [
+                Image.asset(
+                  'assets/images/brand_partner_3d.png',
+                  width: 60,
+                  height: 60,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const Icon(
+                    Icons.handshake_rounded,
+                    size: 40,
+                    color: AppColor.primaryBlue,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Become an Official Brand Partner',
+                        style: AppTypography.titleSmall.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? AppColor.darkTextPrimary
+                              : AppColor.lightTextPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Fill out your business details below to customize your brand campaign.',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: textSec,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           BrandPartnerCompanyForm(
@@ -76,8 +118,6 @@ class BrandPartnerDetailsFormView extends StatelessWidget {
             titleController: titleCtrl,
             descriptionController: descCtrl,
             websiteController: webCtrl,
-            startDate: startStr,
-            endDate: endStr,
           ),
           const SizedBox(height: 16),
           BrandPartnerAssetPicker(
@@ -88,7 +128,8 @@ class BrandPartnerDetailsFormView extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           PrimaryPillButton(
-            label: 'Submit & Verify Email',
+            label: 'Continue to Packages',
+            iconData: Icons.arrow_forward_rounded,
             isLoading: state.status == BrandPartnerStatus.submittingApplication,
             onPressed: onSubmit,
           ),

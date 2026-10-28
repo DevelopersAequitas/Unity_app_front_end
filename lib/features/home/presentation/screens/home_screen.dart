@@ -528,59 +528,49 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             actions: _currentNavIndex == 4
                 ? [
-                    BlocBuilder<ProfileBloc, ProfileState>(
-                      builder: (context, profileState) {
-                        final profile = profileState.profile;
-                        final hasMyVideo =
-                            profile?.profileVideoUrl != null &&
-                            profile!.profileVideoUrl!.isNotEmpty;
-                        return GestureDetector(
-                          onTap: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.editMediaPortfolio,
-                          ),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
+                    GestureDetector(
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.editMediaPortfolio,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: AppColor.brandGradient,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColor.primaryBlue.withValues(
+                                alpha: 0.3,
+                              ),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
                             ),
-                            decoration: BoxDecoration(
-                              gradient: AppColor.brandGradient,
-                              borderRadius: BorderRadius.circular(16),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColor.primaryBlue.withValues(
-                                    alpha: 0.3,
-                                  ),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
+                          ],
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.add_rounded,
+                              color: Colors.white,
+                              size: 13,
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  hasMyVideo
-                                      ? Icons.edit_rounded
-                                      : Icons.add_rounded,
-                                  color: Colors.white,
-                                  size: 13,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  hasMyVideo ? 'Update Intro' : 'Add Intro',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                            SizedBox(width: 4),
+                            Text(
+                              'Upload Shorts',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                        );
-                      },
+                          ],
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 4),
                   ]

@@ -10,6 +10,7 @@ class ShortsVideoCard extends StatefulWidget {
   final IntroVideoEntity video;
   final bool isActive;
   final bool isMuted;
+  final double bottomPadding;
   final VoidCallback onToggleMute;
   final VoidCallback onToggleLike;
   final VoidCallback onToggleBookmark;
@@ -20,6 +21,7 @@ class ShortsVideoCard extends StatefulWidget {
     required this.video,
     required this.isActive,
     required this.isMuted,
+    this.bottomPadding = 24.0,
     required this.onToggleMute,
     required this.onToggleLike,
     required this.onToggleBookmark,
@@ -125,12 +127,12 @@ class _ShortsVideoCardState extends State<ShortsVideoCard> {
         Positioned(
           left: 16,
           right: 76,
-          bottom: 24,
+          bottom: widget.bottomPadding,
           child: ShortsOverlayInfo(video: widget.video),
         ),
         Positioned(
           right: 12,
-          bottom: 24,
+          bottom: widget.bottomPadding,
           child: ShortsSideActions(
             video: widget.video,
             isMuted: widget.isMuted,

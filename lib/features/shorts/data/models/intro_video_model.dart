@@ -72,8 +72,15 @@ class IntroVideoModel extends IntroVideoEntity {
       isVerified: json['is_verified'] == true,
       isFollowing: json['is_following'] == true,
       isBookmarked: json['is_bookmarked'] == true,
-      createdAt: json['created_at']?.toString(),
-      updatedAt: json['updated_at']?.toString(),
+      createdAt: json['created_at']?.toString() ??
+          json['createdAt']?.toString() ??
+          json['published_at']?.toString() ??
+          json['video_created_at']?.toString() ??
+          json['date']?.toString() ??
+          json['timestamp']?.toString(),
+      updatedAt: json['updated_at']?.toString() ??
+          json['updatedAt']?.toString() ??
+          json['video_updated_at']?.toString(),
     );
   }
 
