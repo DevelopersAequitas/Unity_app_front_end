@@ -16,6 +16,7 @@ import '../../domain/entities/speed_networking_event_entity.dart';
 import '../bloc/speed_networking_lobby_bloc.dart';
 import '../bloc/speed_networking_lobby_event.dart';
 import '../bloc/speed_networking_lobby_state.dart';
+import '../widgets/speed_networking_empty_view.dart';
 import '../widgets/speed_networking_lobby_card.dart';
 import '../widgets/speed_networking_lobby_rules_card.dart';
 
@@ -44,6 +45,22 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
   bool _isJoining = false;
   bool _isVerifyingPayment = false;
 
+  void _navigateToEvents() {
+    bool poppedToEvents = false;
+    Navigator.of(context).popUntil((route) {
+      if (route.settings.name == AppRoutes.events ||
+          route.settings.name == '/events') {
+        poppedToEvents = true;
+        return true;
+      }
+      return route.isFirst;
+    });
+
+    if (!poppedToEvents) {
+      Navigator.of(context).pushNamed(AppRoutes.events);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppGradientBackground(
@@ -65,6 +82,20 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
                 return const Center(child: CircularProgressIndicator(strokeWidth: 2));
               }
               if (state is SpeedNetworkingLobbyError) {
+                final msgLower = state.message.toLowerCase();
+                final isNotFound = msgLower.contains('404') ||
+                    msgLower.contains('not found') ||
+                    msgLower.contains('no active') ||
+                    msgLower.contains('no event') ||
+                    msgLower.contains('null');
+                if (isNotFound) {
+                  return SpeedNetworkingEmptyView(
+                    onRefresh: () => context
+                        .read<SpeedNetworkingLobbyBloc>()
+                        .add(const FetchActiveSpeedNetworkingEvent()),
+                    onBack: _navigateToEvents,
+                  );
+                }
                 return AppErrorView(
                   title: 'Unable to Load Event',
                   message: state.message,
@@ -76,14 +107,20 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
               }
               if (state is SpeedNetworkingLobbyLoaded) {
                 final event = state.event;
-                if (event == null) {
-                  return AppErrorView(
-                    title: 'No Active Event',
-                    message: 'There are no active speed networking sessions scheduled right now.',
-                    onRetry: () => context
+                final status = event?.status.toLowerCase().trim() ?? '';
+                final isEnded = status == 'completed' ||
+                    status == 'ended' ||
+                    status == 'closed' ||
+                    status == 'cancelled';
+                final isClosedAction =
+                    event?.actionButtonType?.toUpperCase() == 'EVENT_CLOSED';
+
+                if (event == null || isEnded || isClosedAction) {
+                  return SpeedNetworkingEmptyView(
+                    onRefresh: () => context
                         .read<SpeedNetworkingLobbyBloc>()
                         .add(const FetchActiveSpeedNetworkingEvent()),
-                    screenName: 'SpeedNetworkingLobby',
+                    onBack: _navigateToEvents,
                   );
                 }
                 return _buildContent(event);

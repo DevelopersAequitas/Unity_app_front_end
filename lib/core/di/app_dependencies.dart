@@ -392,6 +392,7 @@ import '../../features/speed_networking/domain/usecases/get_active_speed_network
 import '../../features/speed_networking/domain/usecases/join_speed_networking_usecase.dart';
 import '../../features/speed_networking/domain/usecases/send_speed_networking_heartbeat_usecase.dart';
 import '../../features/speed_networking/domain/usecases/get_next_speed_networking_match_usecase.dart';
+import '../../features/speed_networking/domain/usecases/get_speed_networking_summary_usecase.dart';
 import '../../features/speed_networking/domain/usecases/leave_speed_networking_usecase.dart';
 import '../../features/speed_networking/domain/usecases/verify_speed_networking_payment_usecase.dart';
 import '../../features/speed_networking/domain/usecases/get_speed_networking_event_details_usecase.dart';
@@ -440,6 +441,7 @@ class AppDependencies {
         nextMatchUseCase: instance.getNextSpeedNetworkingMatchUseCase,
         leaveUseCase: instance.leaveSpeedNetworkingUseCase,
         verifyPaymentUseCase: instance.verifySpeedNetworkingPaymentUseCase,
+        getSummaryUseCase: instance.getSpeedNetworkingSummaryUseCase,
         coordinator: SpeedNetworkingCallCoordinator(instance.agoraRtcService),
       );
 
@@ -467,6 +469,7 @@ class AppDependencies {
   final LeaveSpeedNetworkingUseCase leaveSpeedNetworkingUseCase;
   final VerifySpeedNetworkingPaymentUseCase verifySpeedNetworkingPaymentUseCase;
   final GetSpeedNetworkingEventDetailsUseCase getSpeedNetworkingEventDetailsUseCase;
+  final GetSpeedNetworkingSummaryUseCase getSpeedNetworkingSummaryUseCase;
   final AgoraRtcService agoraRtcService;
   // Core
   final HiveCacheStore cacheStore;
@@ -1083,6 +1086,7 @@ class AppDependencies {
     required this.leaveSpeedNetworkingUseCase,
     required this.verifySpeedNetworkingPaymentUseCase,
     required this.getSpeedNetworkingEventDetailsUseCase,
+    required this.getSpeedNetworkingSummaryUseCase,
     required this.agoraRtcService,
     required this.brandPartnerRemoteDataSource,
     required this.brandPartnerRepository,
@@ -1852,6 +1856,8 @@ class AppDependencies {
         VerifySpeedNetworkingPaymentUseCase(speedNetworkingRepository);
     final getSpeedNetworkingEventDetailsUseCase =
         GetSpeedNetworkingEventDetailsUseCase(speedNetworkingRepository);
+    final getSpeedNetworkingSummaryUseCase =
+        GetSpeedNetworkingSummaryUseCase(speedNetworkingRepository);
     final agoraRtcService = AgoraRtcService();
 
     final brandPartnerRemoteDataSource =
@@ -2178,6 +2184,7 @@ class AppDependencies {
           verifySpeedNetworkingPaymentUseCase,
       getSpeedNetworkingEventDetailsUseCase:
           getSpeedNetworkingEventDetailsUseCase,
+      getSpeedNetworkingSummaryUseCase: getSpeedNetworkingSummaryUseCase,
       agoraRtcService: agoraRtcService,
       brandPartnerRemoteDataSource: brandPartnerRemoteDataSource,
       brandPartnerRepository: brandPartnerRepository,

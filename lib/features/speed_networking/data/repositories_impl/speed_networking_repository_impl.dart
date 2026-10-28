@@ -2,12 +2,14 @@ import '../../domain/entities/peer_profile_entity.dart';
 import '../../domain/entities/speed_networking_event_entity.dart';
 import '../../domain/entities/speed_networking_heartbeat_entity.dart';
 import '../../domain/entities/speed_networking_match_entity.dart';
+import '../../domain/entities/speed_networking_summary_entity.dart';
 import '../../domain/repositories/speed_networking_repository.dart';
 import '../datasources/speed_networking_remote_datasource.dart';
 import '../models/peer_profile_model.dart';
 import '../models/speed_networking_event_model.dart';
 import '../models/speed_networking_heartbeat_model.dart';
 import '../models/speed_networking_match_model.dart';
+import '../models/speed_networking_summary_model.dart';
 
 class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
   final SpeedNetworkingRemoteDataSource remoteDataSource;
@@ -64,6 +66,22 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
   @override
   Future<void> leaveEvent(String eventId) async {
     await remoteDataSource.leaveEvent(eventId);
+  }
+
+  @override
+  Future<SpeedNetworkingSummaryEntity> getSummary(String eventId) async {
+    final model = await remoteDataSource.getSummary(eventId);
+    return SpeedNetworkingSummaryEntity(
+      completed: model.completed,
+      hasMetAllPeers: model.hasMetAllPeers,
+      message: model.message,
+      totalRounds: model.totalRounds,
+      roundsCompleted: model.roundsCompleted,
+      totalInteractionsCount: model.totalInteractionsCount,
+      interactedPeers: model.interactedPeers
+          .map(_mapPeerProfileModelToEntity)
+          .toList(),
+    );
   }
 
   SpeedNetworkingEventEntity _mapEventModelToEntity(
@@ -144,6 +162,11 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       industry: model.industry,
       skills: model.skills,
       connectionStatus: model.connectionStatus,
+      creativeUrl: model.creativeUrl,
+      p2pMeetingId: model.p2pMeetingId,
+      p2pLogged: model.p2pLogged,
+      round: model.round,
+      interactionDurationSeconds: model.interactionDurationSeconds,
     );
   }
 

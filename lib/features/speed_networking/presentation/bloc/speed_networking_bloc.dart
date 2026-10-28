@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/peer_profile_entity.dart';
 import '../../domain/entities/speed_networking_match_entity.dart';
 import '../../domain/usecases/get_next_speed_networking_match_usecase.dart';
+import '../../domain/usecases/get_speed_networking_summary_usecase.dart';
 import '../../domain/usecases/join_speed_networking_usecase.dart';
 import '../../domain/usecases/leave_speed_networking_usecase.dart';
 import '../../domain/usecases/send_speed_networking_heartbeat_usecase.dart';
@@ -19,6 +20,7 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
   final GetNextSpeedNetworkingMatchUseCase nextMatchUseCase;
   final LeaveSpeedNetworkingUseCase leaveUseCase;
   final VerifySpeedNetworkingPaymentUseCase verifyPaymentUseCase;
+  final GetSpeedNetworkingSummaryUseCase getSummaryUseCase;
   final SpeedNetworkingCallCoordinator coordinator;
   final SpeedNetworkingTimerManager _timers = SpeedNetworkingTimerManager();
   final Map<String, PeerProfileEntity> _accumulatedPeers = {};
@@ -30,6 +32,7 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     required this.nextMatchUseCase,
     required this.leaveUseCase,
     required this.verifyPaymentUseCase,
+    required this.getSummaryUseCase,
     required this.coordinator,
   }) : super(const SpeedNetworkingInitial()) {
     on<JoinSpeedNetworkingSession>(_onJoin);
@@ -125,13 +128,31 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     }
     if (m.completed || m.hasMetAllPeers) {
       await coordinator.leave();
-      final peers = _buildInteractedPeers(m);
+      final localPeers = _buildInteractedPeers(m);
+      final initialRounds = m.currentRound > 0 ? m.currentRound : localPeers.length;
       emit(SpeedNetworkingCompleted(
         eventId: _eventId,
         message: m.message ?? 'You have met all peers in this session.',
-        roundsCompleted: m.currentRound > 0 ? m.currentRound : peers.length,
-        interactedPeers: peers,
+        roundsCompleted: initialRounds,
+        interactedPeers: localPeers,
       ));
+      try {
+        final summary = await getSummaryUseCase(_eventId);
+        if (summary.interactedPeers.isNotEmpty || summary.completed) {
+          emit(SpeedNetworkingCompleted(
+            eventId: _eventId,
+            message: summary.message.isNotEmpty
+                ? summary.message
+                : (m.message ?? 'You have met all peers in this session.'),
+            roundsCompleted: summary.roundsCompleted > 0
+                ? summary.roundsCompleted
+                : initialRounds,
+            interactedPeers: summary.interactedPeers.isNotEmpty
+                ? summary.interactedPeers
+                : localPeers,
+          ));
+        }
+      } catch (_) {}
       return;
     }
     if (!m.isWaiting && !m.isBreakRound && m.channelId.isNotEmpty) {
@@ -206,13 +227,24 @@ class SpeedNetworkingBloc extends Bloc<SpeedNetworkingEvent, SpeedNetworkingStat
     _timers.stopAll();
     await coordinator.leave();
     try { await leaveUseCase(_eventId); } catch (_) {}
-    final peers = _buildInteractedPeers(null);
+    final localPeers = _buildInteractedPeers(null);
     emit(SpeedNetworkingCompleted(
       eventId: _eventId,
       message: 'You have left the session.',
-      roundsCompleted: peers.length,
-      interactedPeers: peers,
+      roundsCompleted: localPeers.length,
+      interactedPeers: localPeers,
     ));
+    try {
+      final summary = await getSummaryUseCase(_eventId);
+      if (summary.interactedPeers.isNotEmpty || summary.completed) {
+        emit(SpeedNetworkingCompleted(
+          eventId: _eventId,
+          message: summary.message.isNotEmpty ? summary.message : 'You have left the session.',
+          roundsCompleted: summary.roundsCompleted > 0 ? summary.roundsCompleted : localPeers.length,
+          interactedPeers: summary.interactedPeers.isNotEmpty ? summary.interactedPeers : localPeers,
+        ));
+      }
+    } catch (_) {}
   }
 
   @override

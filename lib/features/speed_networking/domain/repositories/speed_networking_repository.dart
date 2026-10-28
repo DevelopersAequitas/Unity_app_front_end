@@ -1,6 +1,7 @@
 import '../entities/speed_networking_event_entity.dart';
 import '../entities/speed_networking_heartbeat_entity.dart';
 import '../entities/speed_networking_match_entity.dart';
+import '../entities/speed_networking_summary_entity.dart';
 
 abstract class SpeedNetworkingRepository {
   Future<SpeedNetworkingEventEntity?> getActiveEvent();
@@ -15,4 +16,5 @@ abstract class SpeedNetworkingRepository {
   Future<SpeedNetworkingHeartbeatEntity> sendHeartbeat(String eventId);
   Future<SpeedNetworkingMatchEntity> getNextMatch(String eventId);
   Future<void> leaveEvent(String eventId);
+  Future<SpeedNetworkingSummaryEntity> getSummary(String eventId);
 }

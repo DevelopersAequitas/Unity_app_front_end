@@ -84,6 +84,16 @@ class _SpeedNetworkingCompletedViewState
         ? AppConfig.current.logoPath
         : 'assets/logo/peers_global_logo.png';
 
+    final meetsCount = widget.interactedPeers.isNotEmpty
+        ? widget.interactedPeers.length
+        : (widget.roundsCompleted > 0 ? widget.roundsCompleted : 1);
+    final totalCoins = meetsCount * 3000;
+    final totalImpact = meetsCount * 5;
+    final formattedCoins = totalCoins.toString().replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]},',
+        );
+
     return Container(
       width: double.infinity,
       height: double.infinity,
@@ -427,9 +437,69 @@ class _SpeedNetworkingCompletedViewState
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                 ] else
                   const SizedBox(height: 10),
+
+                // Rewards Banner (Multiplied by meets: 3,000 Coins & 5 Life Impact per meet)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 24),
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColor.darkSurface : AppColor.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isDark
+                          ? AppColor.darkBorder
+                          : AppColor.lightBorder,
+                      width: 1,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: isDark ? 0.2 : 0.04,
+                        ),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _buildRewardPill(
+                          icon: Icons.monetization_on_rounded,
+                          label: '+$formattedCoins Coins',
+                          accentColor: const Color(0xFFF59E0B),
+                          textColor: textPrimary,
+                          isDark: isDark,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: _buildRewardPill(
+                          icon: Icons.public_rounded,
+                          label: '+$totalImpact Life Impact',
+                          accentColor: const Color(0xFF0284C7),
+                          textColor: textPrimary,
+                          isDark: isDark,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: _buildRewardPill(
+                          icon: Icons.history_edu_rounded,
+                          label: meetsCount > 1
+                              ? '$meetsCount P2P Recorded'
+                              : 'P2P Recorded',
+                          accentColor: const Color(0xFF10B981),
+                          textColor: textPrimary,
+                          isDark: isDark,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
 
                 // Interacted Peers Section
                 if (widget.interactedPeers.isNotEmpty) ...[
@@ -547,7 +617,42 @@ class _SpeedNetworkingCompletedViewState
                   ),
                 ),
 
-                const SizedBox(height: 36),
+                const SizedBox(height: 30),
+
+                // View All in P2P History Button
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).pushNamed(AppRoutes.p2pMeetings);
+                    },
+                    icon: const Icon(Icons.history_edu_rounded, size: 20),
+                    label: const Text(
+                      'View All in P2P History',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isDark
+                          ? AppColor.primaryBlue.withValues(alpha: 0.16)
+                          : AppColor.primaryBlue.withValues(alpha: 0.08),
+                      foregroundColor: AppColor.primaryBlue,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: AppColor.primaryBlue.withValues(alpha: isDark ? 0.35 : 0.25),
+                          width: 1.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 14),
 
                 // Exit to Home Button (Branded Gradient Primary Action)
                 Material(
@@ -854,6 +959,76 @@ class _SpeedNetworkingCompletedViewState
                     ),
                   ],
                 ),
+
+                // 1-on-1 Generated P2P Creative Poster (Commented out for this screen)
+                /*
+                if (peer.creativeUrl != null && peer.creativeUrl!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Stack(
+                      children: [
+                        AspectRatio(
+                          aspectRatio: 16 / 9,
+                          child: Image.network(
+                            peer.creativeUrl!,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            loadingBuilder: (_, child, progress) => progress == null
+                                ? child
+                                : Container(
+                                    color: isDark
+                                        ? AppColor.darkSurfaceSubtle
+                                        : AppColor.lightSurfaceSubtle,
+                                    child: const Center(
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    ),
+                                  ),
+                            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                          ),
+                        ),
+                        Positioned(
+                          right: 8,
+                          bottom: 8,
+                          child: InkWell(
+                            onTap: () => _showCreativeDialog(context, peer.creativeUrl!),
+                            borderRadius: BorderRadius.circular(6),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.65),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.fullscreen_rounded,
+                                    color: Colors.white,
+                                    size: 14,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'View Creative',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                */
 
                 const SizedBox(height: 8),
 
@@ -1261,4 +1436,81 @@ class _SpeedNetworkingCompletedViewState
       );
     }
   }
+
+  Widget _buildRewardPill({
+    required IconData icon,
+    required String label,
+    required Color accentColor,
+    required Color textColor,
+    required bool isDark,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
+      decoration: BoxDecoration(
+        color: accentColor.withValues(alpha: isDark ? 0.12 : 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: accentColor.withValues(alpha: isDark ? 0.28 : 0.20),
+          width: 0.8,
+        ),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: accentColor, size: 14),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                color: textColor,
+                fontWeight: FontWeight.w600,
+                fontSize: 11.5,
+                letterSpacing: -0.2,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /*
+  void _showCreativeDialog(BuildContext context, String imageUrl) {
+    showDialog(
+      context: context,
+      builder: (_) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(16),
+        child: Stack(
+          alignment: Alignment.topRight,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.network(
+                imageUrl,
+                fit: BoxFit.contain,
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.black.withValues(alpha: 0.6),
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.close_rounded, size: 20),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+  */
 }
