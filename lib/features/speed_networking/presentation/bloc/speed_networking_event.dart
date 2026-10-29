@@ -95,3 +95,32 @@ class RemoteVideoMutedChanged extends SpeedNetworkingEvent {
   @override
   List<Object?> get props => [uid, isMuted];
 }
+
+class RoundEnded extends SpeedNetworkingEvent {
+  const RoundEnded();
+}
+
+class StartBreak extends SpeedNetworkingEvent {
+  final int durationMinutes;
+
+  const StartBreak({this.durationMinutes = 5});
+
+  @override
+  List<Object?> get props => [durationMinutes];
+}
+
+class BreakTimerTicked extends SpeedNetworkingEvent {
+  const BreakTimerTicked();
+}
+
+class EndBreakEarly extends SpeedNetworkingEvent {
+  const EndBreakEarly();
+}
+
+class AcceptIncomingMatch extends SpeedNetworkingEvent {
+  const AcceptIncomingMatch();
+}
+
+class DeclineIncomingMatch extends SpeedNetworkingEvent {
+  const DeclineIncomingMatch();
+}

@@ -14,6 +14,12 @@ abstract class HomeRepository {
 
   Future<List<BrandPartnerEntity>> getBrandPartners();
 
+  Future<BrandPartnerEntity?> getBrandPartnerDetail(String partnerId);
+
+  Future<void> recordBrandPartnerView(String partnerId);
+
+  Future<void> recordBrandPartnerClick(String partnerId);
+
   Future<List<BrandPartnerEntity>> getCachedBrandPartners();
 
   Future<bool> toggleLike(String postId, {required bool isCurrentlyLiked});

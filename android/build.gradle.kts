@@ -5,6 +5,10 @@ allprojects {
     }
 }
 
+extra.set("compileSdkVersion", 35)
+extra.set("minSdkVersion", 24)
+extra.set("targetSdkVersion", 35)
+
 val newBuildDir: Directory =
     rootProject.layout.buildDirectory
         .dir("../../build")

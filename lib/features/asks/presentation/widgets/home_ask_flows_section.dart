@@ -140,6 +140,7 @@ class HomeAskFlowsSection extends StatelessWidget {
                   child: _CompactFlowTile(
                     title: 'Collaborations',
                     subtitle: 'Partners & JV',
+                    imageAsset: 'assets/images/collaboration_3d.png',
                     icon: Icons.handshake_rounded,
                     accentColor: const Color.fromARGB(255, 14, 122, 104),
                     bgGradient: const [Color(0xFF0E7A68), Color(0xFF065F46)],
@@ -161,6 +162,7 @@ class HomeAskFlowsSection extends StatelessWidget {
                   child: _CompactFlowTile(
                     title: 'Referrals',
                     subtitle: 'Introductions',
+                    imageAsset: 'assets/images/referral_3d.png',
                     icon: Icons.share_location_rounded,
                     accentColor: const Color(0xFF1E3A8A),
                     bgGradient: const [Color(0xFF1E3A8A), Color(0xFF172554)],
@@ -182,6 +184,7 @@ class HomeAskFlowsSection extends StatelessWidget {
                   child: _CompactFlowTile(
                     title: 'Get Help',
                     subtitle: 'Advice & Tasks',
+                    imageAsset: 'assets/images/get_help_3d.png',
                     icon: Icons.support_agent_rounded,
                     accentColor: const Color(0xFF6B21A8),
                     bgGradient: const [Color(0xFF6B21A8), Color(0xFF4C1D95)],
@@ -306,6 +309,7 @@ class HomeAskFlowsSection extends StatelessWidget {
 class _CompactFlowTile extends StatelessWidget {
   final String title;
   final String subtitle;
+  final String? imageAsset;
   final IconData icon;
   final Color accentColor;
   final List<Color> bgGradient;
@@ -314,6 +318,7 @@ class _CompactFlowTile extends StatelessWidget {
   const _CompactFlowTile({
     required this.title,
     required this.subtitle,
+    this.imageAsset,
     required this.icon,
     required this.accentColor,
     required this.bgGradient,
@@ -347,24 +352,42 @@ class _CompactFlowTile extends StatelessWidget {
           splashColor: Colors.white.withValues(alpha: 0.2),
           highlightColor: Colors.white.withValues(alpha: 0.1),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Circular icon
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    shape: BoxShape.circle,
+                if (imageAsset != null)
+                  Image.asset(
+                    imageAsset!,
+                    width: 36,
+                    height: 36,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Icon(icon, size: 17, color: Colors.white),
+                      ),
+                    ),
+                  )
+                else
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Icon(icon, size: 17, color: Colors.white),
+                    ),
                   ),
-                  child: Center(
-                    child: Icon(icon, size: 17, color: Colors.white),
-                  ),
-                ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
                 Text(
                   title,
                   style: const TextStyle(

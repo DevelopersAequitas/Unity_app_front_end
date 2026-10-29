@@ -6,8 +6,10 @@ import 'package:unity_app/features/asks/domain/entities/ask_item_entity.dart';
 import 'package:unity_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:unity_app/features/home/presentation/screens/brand_partner_details_screen.dart';
 import '../../features/brand_partner/presentation/bloc/brand_partner_bloc.dart';
+import '../../features/brand_partner/presentation/models/brand_partner_form_data.dart';
 import '../../features/brand_partner/presentation/screens/become_brand_partner_screen.dart';
 import '../../features/brand_partner/presentation/screens/brand_partner_applications_list_screen.dart';
+import '../../features/brand_partner/presentation/screens/brand_partner_paywall_screen.dart';
 import 'package:unity_app/features/peers/domain/entities/peer_entity.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
@@ -166,6 +168,7 @@ import '../../features/store/presentation/screens/my_orders_screen.dart';
 import '../../features/store/presentation/screens/order_detail_screen.dart';
 import '../../features/store/presentation/screens/wishlist_screen.dart';
 import '../../features/speed_networking/presentation/screens/speed_networking_call_screen.dart';
+import '../../features/speed_networking/presentation/screens/speed_networking_history_screen.dart';
 import '../../features/speed_networking/presentation/screens/speed_networking_lobby_screen.dart';
 
 class AppRoutes {
@@ -310,6 +313,7 @@ class AppRoutes {
   static const String wallet = '/wallet';
   static const String brandPartnerDetails = '/brand-partner-details';
   static const String becomeBrandPartner = '/become-brand-partner';
+  static const String brandPartnerPaywall = '/brand-partner-paywall';
   static const String brandPartnerApplications = '/brand-partner-applications';
   static const String circulars = '/circulars';
   static const String supportTicketDetails = '/support-ticket-details';
@@ -318,6 +322,7 @@ class AppRoutes {
   static const String ticketHistory = '/ticket-history';
   static const String speedNetworkingLobby = '/speed-networking';
   static const String speedNetworkingCall = '/speed-networking-call';
+  static const String speedNetworkingHistory = '/speed-networking-history';
 }
 
 class AppRouter {
@@ -2217,6 +2222,24 @@ class AppRouter {
           ),
           settings: settings,
         );
+      case AppRoutes.brandPartnerPaywall:
+        final formData = settings.arguments as BrandPartnerFormData?;
+        if (formData == null) {
+          return MaterialPageRoute(
+            builder: (_) => BlocProvider<BrandPartnerBloc>(
+              create: (_) => AppDependencies.brandPartnerBloc,
+              child: const BecomeBrandPartnerScreen(),
+            ),
+            settings: settings,
+          );
+        }
+        return MaterialPageRoute(
+          builder: (_) => BlocProvider<BrandPartnerBloc>(
+            create: (_) => AppDependencies.brandPartnerBloc,
+            child: BrandPartnerPaywallScreen(formData: formData),
+          ),
+          settings: settings,
+        );
       case AppRoutes.brandPartnerApplications:
         return MaterialPageRoute(
           builder: (_) => BlocProvider<BrandPartnerBloc>(
@@ -2363,6 +2386,11 @@ class AppRouter {
           ),
           settings: settings,
         );
+      case AppRoutes.speedNetworkingHistory:
+        return MaterialPageRoute(
+          builder: (_) => const SpeedNetworkingHistoryScreen(),
+          settings: settings,
+        );
       default:
         // Do not route OAuth callbacks, API endpoints, or external URLs to HomeScreen
         final name = settings.name?.toLowerCase() ?? '';
@@ -2405,6 +2433,10 @@ class AppRouter {
 
   static Future<dynamic> toSpeedNetworkingLobby(BuildContext context) {
     return Navigator.pushNamed(context, AppRoutes.speedNetworkingLobby);
+  }
+
+  static Future<dynamic> toSpeedNetworkingHistory(BuildContext context) {
+    return Navigator.pushNamed(context, AppRoutes.speedNetworkingHistory);
   }
 
   static Future<dynamic> toSpeedNetworkingCall(

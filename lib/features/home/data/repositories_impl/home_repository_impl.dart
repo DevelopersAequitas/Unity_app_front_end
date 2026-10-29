@@ -84,6 +84,34 @@ class HomeRepositoryImpl implements HomeRepository {
   }
 
   @override
+  Future<BrandPartnerEntity?> getBrandPartnerDetail(String partnerId) async {
+    final model = await remoteDataSource.getBrandPartnerDetail(partnerId);
+    return model?.toEntity();
+  }
+
+  @override
+  Future<void> recordBrandPartnerView(String partnerId) async {
+    final cleanId = partnerId.trim();
+    if (cleanId.isEmpty) return;
+
+    if (localDataSource != null) {
+      final alreadyViewed =
+          await localDataSource!.hasViewedBrandPartner(cleanId);
+      if (alreadyViewed) {
+        // View already recorded once for this account, skip duplicate API call
+        return;
+      }
+      await localDataSource!.markBrandPartnerViewed(cleanId);
+    }
+
+    await remoteDataSource.recordBrandPartnerView(cleanId);
+  }
+
+  @override
+  Future<void> recordBrandPartnerClick(String partnerId) =>
+      remoteDataSource.recordBrandPartnerClick(partnerId);
+
+  @override
   Future<List<BrandPartnerEntity>> getCachedBrandPartners() async {
     if (localDataSource == null) return [];
     final cached = await localDataSource!.getCachedBrandPartners();

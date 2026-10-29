@@ -79,7 +79,7 @@ class AgoraRtcService {
     String? appId,
     required RtcEngineEventHandler eventHandler,
   }) async {
-    final targetAppId = appId ?? AgoraConstants.appId;
+    final targetAppId = (appId != null && appId.trim().isNotEmpty) ? appId.trim() : AgoraConstants.appId;
     _engine = createAgoraRtcEngine();
 
     await _engine!.initialize(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/primary_pill_button.dart';
@@ -6,6 +7,7 @@ import '../../../../core/widgets/primary_pill_button.dart';
 class SpeedNetworkingEmptyView extends StatelessWidget {
   final VoidCallback? onRefresh;
   final VoidCallback? onBack;
+  final VoidCallback? onHistory;
   final String? title;
   final String? message;
 
@@ -13,6 +15,7 @@ class SpeedNetworkingEmptyView extends StatelessWidget {
     super.key,
     this.onRefresh,
     this.onBack,
+    this.onHistory,
     this.title,
     this.message,
   });
@@ -36,7 +39,7 @@ class SpeedNetworkingEmptyView extends StatelessWidget {
               width: 110,
               height: 110,
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => Container(
+              errorBuilder: (_, _, _) => Container(
                 width: 84,
                 height: 84,
                 decoration: BoxDecoration(
@@ -102,6 +105,19 @@ class SpeedNetworkingEmptyView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
+
+            OutlinedButton.icon(
+              onPressed: onHistory ?? () => AppRouter.toSpeedNetworkingHistory(context),
+              icon: const Icon(Icons.history_rounded, size: 18),
+              label: const Text('Past Sessions History'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
 
             if (onBack != null)
               TextButton.icon(

@@ -13,8 +13,14 @@ abstract class SpeedNetworkingRepository {
     required String razorpayPaymentId,
     required String razorpaySignature,
   });
-  Future<SpeedNetworkingHeartbeatEntity> sendHeartbeat(String eventId);
+  Future<SpeedNetworkingHeartbeatEntity> sendHeartbeat(
+    String eventId, {
+    String? userStatus,
+    int? breakRemainingSeconds,
+  });
+  Future<Map<String, dynamic>> registerEvent(String eventId);
   Future<SpeedNetworkingMatchEntity> getNextMatch(String eventId);
   Future<void> leaveEvent(String eventId);
   Future<SpeedNetworkingSummaryEntity> getSummary(String eventId);
+  Future<List<Map<String, dynamic>>> getHistory({int page = 1, int perPage = 15});
 }

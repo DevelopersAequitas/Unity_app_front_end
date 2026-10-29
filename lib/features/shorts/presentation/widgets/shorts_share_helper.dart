@@ -19,14 +19,14 @@ class ShortsShareHelper {
         : '';
     final footer = InviteShareHelper.getInviteFooter();
 
-    final text = "🎬 Check out $peerName's$company Introduction Pitch Video on ${AppEnvironment.appName}:\n"
+    final text = "🎬 Check out $peerName's$company Short Video on ${AppEnvironment.appName}:\n"
         "$link\n\n"
         "$footer";
 
     SharePlus.instance.share(
       ShareParams(
         text: text,
-        subject: "Watch $peerName's Introduction on ${AppEnvironment.appName}",
+        subject: "Watch $peerName's Short on ${AppEnvironment.appName}",
       ),
     );
   }

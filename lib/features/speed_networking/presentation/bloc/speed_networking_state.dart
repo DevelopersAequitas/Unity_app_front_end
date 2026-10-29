@@ -120,6 +120,73 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
       ];
 }
 
+class SpeedNetworkingRoundFinished extends SpeedNetworkingState {
+  final String eventId;
+  final PeerProfileEntity? lastMetPeer;
+  final int currentRound;
+  final int totalRounds;
+  final List<PeerProfileEntity> interactedPeers;
+
+  const SpeedNetworkingRoundFinished({
+    required this.eventId,
+    this.lastMetPeer,
+    required this.currentRound,
+    required this.totalRounds,
+    this.interactedPeers = const [],
+  });
+
+  @override
+  List<Object?> get props => [
+        eventId,
+        lastMetPeer,
+        currentRound,
+        totalRounds,
+        interactedPeers,
+      ];
+}
+
+class SpeedNetworkingOnBreak extends SpeedNetworkingState {
+  final String eventId;
+  final int secondsRemaining;
+  final int totalDurationSeconds;
+  final PeerProfileEntity? incomingPeer;
+  final SpeedNetworkingMatchEntity? incomingMatch;
+
+  const SpeedNetworkingOnBreak({
+    required this.eventId,
+    required this.secondsRemaining,
+    required this.totalDurationSeconds,
+    this.incomingPeer,
+    this.incomingMatch,
+  });
+
+  SpeedNetworkingOnBreak copyWith({
+    String? eventId,
+    int? secondsRemaining,
+    int? totalDurationSeconds,
+    PeerProfileEntity? incomingPeer,
+    SpeedNetworkingMatchEntity? incomingMatch,
+    bool clearIncoming = false,
+  }) {
+    return SpeedNetworkingOnBreak(
+      eventId: eventId ?? this.eventId,
+      secondsRemaining: secondsRemaining ?? this.secondsRemaining,
+      totalDurationSeconds: totalDurationSeconds ?? this.totalDurationSeconds,
+      incomingPeer: clearIncoming ? null : (incomingPeer ?? this.incomingPeer),
+      incomingMatch: clearIncoming ? null : (incomingMatch ?? this.incomingMatch),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        eventId,
+        secondsRemaining,
+        totalDurationSeconds,
+        incomingPeer,
+        incomingMatch,
+      ];
+}
+
 class SpeedNetworkingCompleted extends SpeedNetworkingState {
   final String eventId;
   final String message;

@@ -49,7 +49,8 @@ class _MentionTextViewState extends State<MentionTextView> {
     if (rawText.isEmpty) return const SizedBox.shrink();
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final defaultStyle = widget.style ??
+    final defaultStyle =
+        widget.style ??
         TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w400,
@@ -87,7 +88,7 @@ class _MentionTextViewState extends State<MentionTextView> {
                 : null,
             behavior: HitTestBehavior.translucent,
             child: Text.rich(
-               TextSpan(
+              TextSpan(
                 children: _buildSpans(rawText, defaultStyle),
                 style: defaultStyle,
               ),
@@ -97,7 +98,10 @@ class _MentionTextViewState extends State<MentionTextView> {
 
         final lastLine = lineMetrics[widget.maxLines - 1];
         final targetY = lastLine.baseline - (lastLine.ascent * 0.25);
-        final targetX = (constraints.maxWidth - 28).clamp(0.0, constraints.maxWidth);
+        final targetX = (constraints.maxWidth - 28).clamp(
+          0.0,
+          constraints.maxWidth,
+        );
         final endPos = tp.getPositionForOffset(Offset(targetX, targetY));
 
         final truncatedSpans = _truncateSpans(
@@ -216,10 +220,12 @@ class _MentionTextViewState extends State<MentionTextView> {
 
     for (final match in pattern.allMatches(text)) {
       if (match.start > lastIndex) {
-        spans.add(TextSpan(
-          text: text.substring(lastIndex, match.start),
-          style: baseStyle,
-        ));
+        spans.add(
+          TextSpan(
+            text: text.substring(lastIndex, match.start),
+            style: baseStyle,
+          ),
+        );
       }
 
       String mentionName = '';
@@ -246,9 +252,11 @@ class _MentionTextViewState extends State<MentionTextView> {
 
         // Search in mentions list
         final matchedMention = widget.mentions
-            .where((m) =>
-                m.name.trim().toLowerCase() == cleanName.toLowerCase() ||
-                m.username?.trim().toLowerCase() == cleanName.toLowerCase())
+            .where(
+              (m) =>
+                  m.name.trim().toLowerCase() == cleanName.toLowerCase() ||
+                  m.username?.trim().toLowerCase() == cleanName.toLowerCase(),
+            )
             .firstOrNull;
 
         if (matchedMention != null) {
@@ -280,10 +288,7 @@ class _MentionTextViewState extends State<MentionTextView> {
     }
 
     if (lastIndex < text.length) {
-      spans.add(TextSpan(
-        text: text.substring(lastIndex),
-        style: baseStyle,
-      ));
+      spans.add(TextSpan(text: text.substring(lastIndex), style: baseStyle));
     }
 
     return spans;

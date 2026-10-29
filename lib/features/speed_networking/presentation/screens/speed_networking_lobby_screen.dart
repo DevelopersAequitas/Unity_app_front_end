@@ -90,6 +90,13 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
           showChat: false,
           showNotifications: false,
           showProfile: false,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.history_rounded),
+              tooltip: 'Past Sessions History',
+              onPressed: () => AppRouter.toSpeedNetworkingHistory(context),
+            ),
+          ],
         ),
         body: ResponsiveContainer(
           child: BlocBuilder<SpeedNetworkingLobbyBloc, SpeedNetworkingLobbyState>(
@@ -141,6 +148,13 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
     );
   }
 
+  String _formatShortTime(DateTime dt) {
+    final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final minute = dt.minute.toString().padLeft(2, '0');
+    final ampm = dt.hour >= 12 ? 'PM' : 'AM';
+    return '$hour:$minute $ampm';
+  }
+
   Widget _buildContent(SpeedNetworkingEventEntity event) {
     final isCircleRestricted = event.circleRestricted && !event.canJoin;
     final isPaymentNeeded = event.paymentRequired && !event.userHasPaid;
@@ -155,28 +169,46 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
       buttonLabel = 'Verifying Payment...';
       buttonIcon = Icons.hourglass_top_rounded;
     } else if (_isJoining) {
-      buttonLabel = 'Connecting...';
+      buttonLabel = isUpcoming ? 'Registering...' : 'Connecting...';
       buttonIcon = Icons.sync_rounded;
     } else if (isCircleRestricted) {
       buttonLabel = 'Circle Members Only';
       buttonIcon = Icons.lock_outline_rounded;
-    } else if (event.actionButtonLabel != null && event.actionButtonLabel!.isNotEmpty) {
-      buttonLabel = event.actionButtonLabel!;
-      buttonIcon = isPaymentNeeded ? Icons.payment_rounded : Icons.bolt_rounded;
-    } else if (isPaymentNeeded) {
-      final formattedPrice = event.ticketPrice % 1 == 0
-          ? event.ticketPrice.toInt().toString()
-          : event.ticketPrice.toStringAsFixed(2);
-      buttonLabel = 'Pay INR $formattedPrice to Join';
-      buttonIcon = Icons.payment_rounded;
+      isButtonEnabled = true;
+    } else if (isUpcoming) {
+      if (isRegistered) {
+        buttonLabel = '✓ Registered (${_formatShortTime(scheduledTime)})';
+        buttonIcon = Icons.check_circle_outline_rounded;
+        isButtonEnabled = false;
+        helperText = 'You are registered for this session. Direct join will unlock automatically once live!';
+      } else if (isPaymentNeeded) {
+        buttonLabel = 'Register & Pre-Pay INR $formattedPrice';
+        buttonIcon = Icons.how_to_reg_rounded;
+        helperText = 'Pre-register now to secure your spot. Attendees count scales automatically!';
+      } else {
+        buttonLabel = 'Register for Free';
+        buttonIcon = Icons.how_to_reg_rounded;
+        helperText = 'Pre-register now to receive notification and join directly when the session goes live.';
+      }
     } else {
-      buttonLabel = '⚡ Join Speed Networking';
-      buttonIcon = Icons.bolt_rounded;
+      // Event is LIVE
+      if (isRegistered) {
+        buttonLabel = '⚡ Join Live Session Now';
+        buttonIcon = Icons.bolt_rounded;
+        helperText = 'Session is live now! Tap to directly enter the matchmaking pool.';
+      } else if (isPaymentNeeded) {
+        buttonLabel = 'Pay INR $formattedPrice & Join Live';
+        buttonIcon = Icons.payment_rounded;
+        helperText = 'Session is live! Complete ticket fee to enter immediately.';
+      } else {
+        buttonLabel = '⚡ Join Live Session';
+        buttonIcon = Icons.bolt_rounded;
+        helperText = 'Session is live! Tap to start meeting peers right away.';
+      }
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textSecondary = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
-    final helperText = event.actionButtonHelperText;
 
     return Column(
       children: [
@@ -204,7 +236,7 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
                     ? () => _handleJoinTap(event)
                     : null,
               ),
-              if (helperText != null && helperText.isNotEmpty) ...[
+              if (helperText.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
                   helperText,
@@ -254,7 +286,7 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
       if (match.requiresPayment || (!event.userHasPaid && event.ticketPrice > 0)) {
         final rz = match.razorpayPayload ?? event.razorpayPayload;
         if (rz != null) {
-          _openRazorpayCheckout(event, rz);
+          _openRazorpayCheckout(event, rz, isUpcoming: isUpcoming);
           return;
         }
       }
@@ -266,6 +298,8 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
       }
 
       setState(() => _isJoining = false);
+
+      // If event is live, proceed into call screen directly
       AppRouter.toSpeedNetworkingCall(
         context,
         eventId: event.id,
@@ -275,11 +309,11 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
       if (!mounted) return;
       setState(() => _isJoining = false);
       if (event.ticketPrice > 0 && !event.userHasPaid && event.razorpayPayload != null) {
-        _openRazorpayCheckout(event, event.razorpayPayload!);
+        _openRazorpayCheckout(event, event.razorpayPayload!, isUpcoming: isUpcoming);
       } else {
         AppSnackBar.showError(
           context,
-          'Unable to join session: $e',
+          isUpcoming ? 'Unable to register: $e' : 'Unable to join session: $e',
         );
       }
     }
@@ -287,8 +321,9 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
 
   void _openRazorpayCheckout(
     SpeedNetworkingEventEntity event,
-    Map<String, dynamic> rz,
-  ) {
+    Map<String, dynamic> rz, {
+    bool isUpcoming = false,
+  }) {
     setState(() => _isJoining = false);
 
     final key = rz['key_id']?.toString() ?? rz['key']?.toString() ?? '';
@@ -311,7 +346,7 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
       prefillContact: profile?.phone,
       onSuccess: (paymentResp) async {
         if (!mounted) return;
-        await _handlePaymentSuccess(event, paymentResp, orderId);
+        await _handlePaymentSuccess(event, paymentResp, orderId, isUpcoming: isUpcoming);
       },
       onError: (errResp) {
         if (!mounted) return;
@@ -326,8 +361,9 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
   Future<void> _handlePaymentSuccess(
     SpeedNetworkingEventEntity event,
     PaymentSuccessResponse response,
-    String defaultOrderId,
-  ) async {
+    String defaultOrderId, {
+    bool isUpcoming = false,
+  }) async {
     setState(() => _isVerifyingPayment = true);
 
     try {

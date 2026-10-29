@@ -8,8 +8,9 @@ class AppSnackBar {
 
   static EdgeInsets _resolveMargin(EdgeInsets? margin, double? bottomMargin) {
     if (margin != null) return margin;
-    if (bottomMargin != null)
+    if (bottomMargin != null) {
       return EdgeInsets.fromLTRB(16, 0, 16, bottomMargin);
+    }
     return const EdgeInsets.all(16);
   }
 

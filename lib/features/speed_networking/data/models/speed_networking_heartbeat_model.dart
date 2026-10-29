@@ -1,3 +1,4 @@
+import 'peer_profile_model.dart';
 import 'speed_networking_match_model.dart';
 
 class SpeedNetworkingHeartbeatModel {
@@ -5,12 +6,14 @@ class SpeedNetworkingHeartbeatModel {
   final bool hasActiveMatch;
   final String lastHeartbeatAt;
   final SpeedNetworkingMatchModel? match;
+  final PeerProfileModel? incomingMatchPeer;
 
-  SpeedNetworkingHeartbeatModel({
+  const SpeedNetworkingHeartbeatModel({
     required this.activeAttendeesCount,
     required this.hasActiveMatch,
     required this.lastHeartbeatAt,
     this.match,
+    this.incomingMatchPeer,
   });
 
   factory SpeedNetworkingHeartbeatModel.fromJson(Map<String, dynamic> json) {
@@ -46,6 +49,22 @@ class SpeedNetworkingHeartbeatModel {
       matchModel = SpeedNetworkingMatchModel.fromJson(rawMatch);
     }
 
+    final rawIncoming = data['incoming_match_request'] is Map<String, dynamic>
+        ? data['incoming_match_request'] as Map<String, dynamic>
+        : (data['incoming_peer'] is Map<String, dynamic>
+            ? data['incoming_peer'] as Map<String, dynamic>
+            : (json['incoming_match_request'] is Map<String, dynamic>
+                ? json['incoming_match_request'] as Map<String, dynamic>
+                : null));
+
+    PeerProfileModel? incomingPeer;
+    if (rawIncoming != null) {
+      final peerMap = rawIncoming['peer'] is Map<String, dynamic>
+          ? rawIncoming['peer'] as Map<String, dynamic>
+          : rawIncoming;
+      incomingPeer = PeerProfileModel.fromJson(peerMap);
+    }
+
     final hasMatch = data['has_active_match'] == true ||
         data['has_active_match'] == 1 ||
         json['has_active_match'] == true ||
@@ -61,6 +80,7 @@ class SpeedNetworkingHeartbeatModel {
       hasActiveMatch: hasMatch,
       lastHeartbeatAt: lastHeartbeat,
       match: matchModel,
+      incomingMatchPeer: incomingPeer,
     );
   }
 

@@ -65,9 +65,11 @@ class SpeedNetworkingEventEntity extends Equatable {
   });
 
   bool get isPaidEvent => !isFree || ticketPrice > 0 || isPaid;
-  bool get userHasPaid => hasPaid || (!paymentRequired && isPaidEvent && isRegistered);
+  bool get userHasPaid =>
+      hasPaid || (!paymentRequired && isPaidEvent && isRegistered);
   String? get actionButtonLabel => actionButton?['label']?.toString();
-  String? get actionButtonHelperText => actionButton?['helper_text']?.toString();
+  String? get actionButtonHelperText =>
+      actionButton?['helper_text']?.toString();
   String? get actionButtonType => actionButton?['action_type']?.toString();
   bool get actionButtonEnabled => actionButton?['is_enabled'] != false;
 
@@ -123,10 +125,7 @@ class SpeedNetworkingEventEntity extends Equatable {
       return !DateTime.now().isBefore(start);
     }
     final s = status.toLowerCase().trim();
-    return s == 'live' ||
-        s == 'in_progress' ||
-        s == 'active' ||
-        s == 'started';
+    return s == 'live' || s == 'in_progress' || s == 'active' || s == 'started';
   }
 
   SpeedNetworkingEventEntity copyWith({
@@ -195,34 +194,34 @@ class SpeedNetworkingEventEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        title,
-        description,
-        bannerUrl,
-        status,
-        roundDurationSeconds,
-        breakDurationSeconds,
-        totalRounds,
-        currentRound,
-        scheduledStartTime,
-        actualStartTime,
-        scheduledEndTime,
-        participantsCount,
-        isRegistered,
-        ticketPrice,
-        amount,
-        currency,
-        isPaid,
-        isFree,
-        hasPaid,
-        paymentRequired,
-        paymentStatus,
-        circleId,
-        circleName,
-        circleRestricted,
-        canJoin,
-        registrationId,
-        razorpayPayload,
-        actionButton,
-      ];
+    id,
+    title,
+    description,
+    bannerUrl,
+    status,
+    roundDurationSeconds,
+    breakDurationSeconds,
+    totalRounds,
+    currentRound,
+    scheduledStartTime,
+    actualStartTime,
+    scheduledEndTime,
+    participantsCount,
+    isRegistered,
+    ticketPrice,
+    amount,
+    currency,
+    isPaid,
+    isFree,
+    hasPaid,
+    paymentRequired,
+    paymentStatus,
+    circleId,
+    circleName,
+    circleRestricted,
+    canJoin,
+    registrationId,
+    razorpayPayload,
+    actionButton,
+  ];
 }

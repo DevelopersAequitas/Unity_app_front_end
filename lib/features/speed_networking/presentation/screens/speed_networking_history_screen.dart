@@ -1,0 +1,733 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import '../../../../core/di/app_dependencies.dart';
+import '../../../../core/theme/app_color.dart';
+import '../../../../core/widgets/app_common_bar.dart';
+import '../../../../core/widgets/app_error_view.dart';
+import '../../../../core/widgets/app_gradient_background.dart';
+import '../../../../core/widgets/responsive_container.dart';
+import '../../domain/entities/peer_profile_entity.dart';
+import '../widgets/speed_networking_completed_view.dart';
+
+class SpeedNetworkingHistoryScreen extends StatefulWidget {
+  const SpeedNetworkingHistoryScreen({super.key});
+
+  @override
+  State<SpeedNetworkingHistoryScreen> createState() =>
+      _SpeedNetworkingHistoryScreenState();
+}
+
+class _SpeedNetworkingHistoryScreenState
+    extends State<SpeedNetworkingHistoryScreen> {
+  bool _isLoading = true;
+  String? _errorMessage;
+  List<Map<String, dynamic>> _historyEvents = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchHistory();
+  }
+
+  Future<void> _fetchHistory() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final items = await AppDependencies.instance
+          .getSpeedNetworkingHistoryUseCase(page: 1, perPage: 25);
+      if (!mounted) return;
+      setState(() {
+        _historyEvents = items;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  int _parseInt(dynamic value) {
+    if (value == null) return 0;
+    if (value is num) return value.toInt();
+    return int.tryParse(value.toString()) ?? 0;
+  }
+
+  String _formatNumber(int number) {
+    return number.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
+  }
+
+  int _extractMeetsCount(Map<String, dynamic> item) {
+    final summary = item['summary'] is Map ? item['summary'] as Map : null;
+
+    final rawPeers = summary?['interacted_peers'] ??
+        summary?['peers_met'] ??
+        summary?['peers'] ??
+        item['interacted_peers'] ??
+        item['peers_met'] ??
+        item['peers'];
+    if (rawPeers is List && rawPeers.isNotEmpty) {
+      return rawPeers.length;
+    }
+
+    final count = _parseInt(item['peers_met_count']) > 0
+        ? _parseInt(item['peers_met_count'])
+        : (_parseInt(item['peers_count']) > 0
+            ? _parseInt(item['peers_count'])
+            : (_parseInt(item['total_peers_met']) > 0
+                ? _parseInt(item['total_peers_met'])
+                : (_parseInt(summary?['rounds_completed']) > 0
+                    ? _parseInt(summary?['rounds_completed'])
+                    : (_parseInt(summary?['peers_met_count']) > 0
+                        ? _parseInt(summary?['peers_met_count'])
+                        : (_parseInt(item['rounds_completed']) > 0
+                            ? _parseInt(item['rounds_completed'])
+                            : (_parseInt(summary?['total_interactions_count']) > 0
+                                ? _parseInt(summary?['total_interactions_count'])
+                                : (_parseInt(item['total_interactions_count']) > 0
+                                    ? _parseInt(item['total_interactions_count'])
+                                    : 0)))))));
+
+    if (count > 0) return count;
+
+    // For any completed speed networking session in history, default to at least 1 meet
+    // matching SpeedNetworkingCompletedView logic
+    return 1;
+  }
+
+  int _extractCoins(Map<String, dynamic> item, int meetsCount) {
+    final summary = item['summary'] is Map ? item['summary'] as Map : null;
+    final calculatedCoins = meetsCount * 3000;
+    final rawCoins = _parseInt(
+      summary?['coins_earned'] ??
+          summary?['coins']?['earned'] ??
+          summary?['coins'] ??
+          item['coins_earned'] ??
+          item['coins'],
+    );
+    return rawCoins > 0 ? math.max(rawCoins, calculatedCoins) : calculatedCoins;
+  }
+
+  int _extractImpact(Map<String, dynamic> item, int meetsCount) {
+    final summary = item['summary'] is Map ? item['summary'] as Map : null;
+    final calculatedImpact = meetsCount * 5;
+    final rawImpact = _parseInt(
+      summary?['life_impact_earned'] ??
+          summary?['life_impact']?['earned'] ??
+          summary?['life_impact'] ??
+          item['life_impact_earned'] ??
+          item['life_impact'],
+    );
+    return rawImpact > 0 ? math.max(rawImpact, calculatedImpact) : calculatedImpact;
+  }
+
+  String _formatDate(String iso) {
+    final dt = DateTime.tryParse(iso)?.toLocal();
+    if (dt == null) return '';
+    final months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    final month = months[dt.month - 1];
+    final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final minute = dt.minute.toString().padLeft(2, '0');
+    final ampm = dt.hour >= 12 ? 'PM' : 'AM';
+    return '$month ${dt.day}, ${dt.year} • $hour:$minute $ampm';
+  }
+
+  Future<void> _openEventSummary(Map<String, dynamic> item) async {
+    final summary = item['summary'] is Map<String, dynamic>
+        ? item['summary'] as Map<String, dynamic>
+        : (item['summary'] is Map
+            ? Map<String, dynamic>.from(item['summary'] as Map)
+            : <String, dynamic>{});
+
+    final rawPeers = summary['interacted_peers'] ??
+        summary['peers_met'] ??
+        summary['peers'] ??
+        item['interacted_peers'] ??
+        item['peers_met'] ??
+        item['peers'];
+
+    final List<PeerProfileEntity> peers = [];
+    if (rawPeers is List) {
+      for (final p in rawPeers) {
+        if (p is Map) {
+          final pMap = Map<String, dynamic>.from(p);
+          peers.add(PeerProfileEntity(
+            id: pMap['id']?.toString() ?? '',
+            name: pMap['name']?.toString() ?? pMap['display_name']?.toString() ?? 'Peer',
+            designation: pMap['designation']?.toString() ?? '',
+            company: pMap['company']?.toString() ?? '',
+            avatarUrl: pMap['avatar_url']?.toString() ?? '',
+            city: pMap['city']?.toString() ?? '',
+            bio: pMap['bio']?.toString() ?? '',
+            industry: pMap['industry']?.toString() ?? '',
+            skills: (pMap['skills'] is List)
+                ? (pMap['skills'] as List).map((e) => e.toString()).toList()
+                : const [],
+            connectionStatus: pMap['connection_status']?.toString() ?? 'none',
+            creativeUrl: pMap['creative_url']?.toString(),
+            p2pMeetingId: pMap['p2p_meeting_id']?.toString(),
+            p2pLogged: pMap['p2p_logged'] == true,
+            round: (pMap['round'] is num) ? (pMap['round'] as num).toInt() : 1,
+            interactionDurationSeconds: (pMap['interaction_duration_seconds'] is num)
+                ? (pMap['interaction_duration_seconds'] as num).toInt()
+                : 0,
+          ));
+        }
+      }
+    }
+
+    final eventId = (item['event_id'] ?? item['id'] ?? item['_id'])?.toString() ?? '';
+    if (peers.isEmpty && eventId.isNotEmpty) {
+      try {
+        final summaryEntity =
+            await AppDependencies.instance.getSpeedNetworkingSummaryUseCase(eventId);
+        if (summaryEntity.interactedPeers.isNotEmpty) {
+          peers.addAll(summaryEntity.interactedPeers);
+        }
+      } catch (_) {}
+    }
+
+    final meetsCount = _extractMeetsCount(item);
+    final roundsCompleted = peers.isNotEmpty
+        ? peers.length
+        : (meetsCount > 0 ? meetsCount : 1);
+
+    final message = summary['message']?.toString() ??
+        item['message']?.toString() ??
+        'Past speed networking session summary and connections made.';
+
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          body: SpeedNetworkingCompletedView(
+            message: message,
+            roundsCompleted: roundsCompleted,
+            interactedPeers: peers,
+            onExit: () => Navigator.of(context).pop(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary =
+        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final textSecondary =
+        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+
+    return AppGradientBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppCommonBar(
+          title: 'Speed Networking History',
+          showBack: true,
+          onBackTap: () => Navigator.of(context).pop(),
+          showSearch: false,
+          showChat: false,
+          showNotifications: false,
+          showProfile: false,
+        ),
+        body: ResponsiveContainer(
+          child: _buildBody(isDark, textPrimary, textSecondary),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(bool isDark, Color textPrimary, Color textSecondary) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+    }
+
+    if (_errorMessage != null) {
+      return AppErrorView(
+        title: 'Unable to Load History',
+        message: _errorMessage!,
+        onRetry: _fetchHistory,
+        screenName: 'SpeedNetworkingHistory',
+      );
+    }
+
+    if (_historyEvents.isEmpty) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColor.primaryBlue.withValues(alpha: 0.1),
+                ),
+                child: const Center(
+                  child: Icon(
+                    Icons.history_rounded,
+                    color: AppColor.primaryBlue,
+                    size: 40,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'No Past Sessions Yet',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Completed speed networking sessions and the peers you met will appear here.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: textSecondary,
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    int totalPeers = 0;
+    int totalImpact = 0;
+    int totalCoins = 0;
+
+    for (final item in _historyEvents) {
+      final meets = _extractMeetsCount(item);
+      totalPeers += meets;
+      totalImpact += _extractImpact(item, meets);
+      totalCoins += _extractCoins(item, meets);
+    }
+
+    return RefreshIndicator(
+      onRefresh: _fetchHistory,
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        children: [
+          _buildTotalSummaryCard(
+            isDark: isDark,
+            textPrimary: textPrimary,
+            textSecondary: textSecondary,
+            totalPeers: totalPeers,
+            totalImpact: totalImpact,
+            totalCoins: totalCoins,
+            sessionCount: _historyEvents.length,
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Text(
+                'Past Sessions',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: textPrimary,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${_historyEvents.length}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ..._historyEvents.map((item) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: _buildHistoryCard(item, isDark, textPrimary, textSecondary),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTotalSummaryCard({
+    required bool isDark,
+    required Color textPrimary,
+    required Color textSecondary,
+    required int totalPeers,
+    required int totalImpact,
+    required int totalCoins,
+    required int sessionCount,
+  }) {
+    final surface = isDark ? AppColor.darkSurface : AppColor.lightSurface;
+    final border = isDark ? AppColor.darkBorder : AppColor.lightBorder;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  gradient: AppColor.brandGradient,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColor.primaryPink.withValues(alpha: 0.3),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: const Center(
+                  child: Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 18,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Total Networking Impact',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: textPrimary,
+                    ),
+                  ),
+                  Text(
+                    'All-time summary from past sessions',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColor.primaryBlue.withValues(alpha: isDark ? 0.15 : 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColor.primaryBlue.withValues(alpha: isDark ? 0.3 : 0.2),
+                  ),
+                ),
+                child: Text(
+                  '$sessionCount ${sessionCount == 1 ? "Session" : "Sessions"}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.primaryBlue,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.03)
+                  : Colors.grey.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: border.withValues(alpha: 0.5),
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _buildSummaryMetric(
+                    icon: Icons.people_alt_rounded,
+                    value: _formatNumber(totalPeers),
+                    label: 'Peers Met',
+                    color: AppColor.primaryBlue,
+                    isDark: isDark,
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 36,
+                  color: border.withValues(alpha: 0.6),
+                ),
+                Expanded(
+                  child: _buildSummaryMetric(
+                    icon: Icons.favorite_rounded,
+                    value: '+$totalImpact',
+                    label: 'Life Impact',
+                    color: AppColor.primaryPink,
+                    isDark: isDark,
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 36,
+                  color: border.withValues(alpha: 0.6),
+                ),
+                Expanded(
+                  child: _buildSummaryMetric(
+                    icon: Icons.monetization_on_rounded,
+                    value: '+${_formatNumber(totalCoins)}',
+                    label: 'Coins Earned',
+                    color: const Color(0xFFEAB308),
+                    isDark: isDark,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryMetric({
+    required IconData icon,
+    required String value,
+    required String label,
+    required Color color,
+    required bool isDark,
+  }) {
+    final textPrimary =
+        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final textSecondary =
+        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 4),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: textPrimary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+            color: textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHistoryCard(
+    Map<String, dynamic> item,
+    bool isDark,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
+    final title = item['title']?.toString() ?? 'Speed Networking Session';
+    final date = _formatDate(
+      item['actual_start_time']?.toString() ??
+          item['scheduled_start_time']?.toString() ??
+          '',
+    );
+    final meetsCount = _extractMeetsCount(item);
+    final lifeImpact = _extractImpact(item, meetsCount);
+    final coins = _extractCoins(item, meetsCount);
+    final formattedCoins = _formatNumber(coins);
+
+    final surface = isDark ? AppColor.darkSurface : AppColor.lightSurface;
+    final border = isDark ? AppColor.darkBorder : AppColor.lightBorder;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _openEventSummary(item),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColor.success.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      'COMPLETED',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: AppColor.success,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  if (date.isNotEmpty)
+                    Text(
+                      date,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: textSecondary,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: textPrimary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _buildStatBadge(
+                          icon: Icons.people_alt_rounded,
+                          label: '$meetsCount ${meetsCount == 1 ? "Peer Met" : "Peers Met"}',
+                          color: AppColor.primaryBlue,
+                          isDark: isDark,
+                        ),
+                        _buildStatBadge(
+                          icon: Icons.favorite_rounded,
+                          label: '+$lifeImpact Impact',
+                          color: AppColor.primaryPink,
+                          isDark: isDark,
+                        ),
+                        _buildStatBadge(
+                          icon: Icons.monetization_on_rounded,
+                          label: '+$formattedCoins Coins',
+                          color: const Color(0xFFEAB308),
+                          isDark: isDark,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 14,
+                    color: textSecondary,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatBadge({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required bool isDark,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isDark ? 0.15 : 0.08),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+

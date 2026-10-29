@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -717,33 +718,97 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     String? designation,
     String? description,
   }) async {
+    final payload = {
+      'company_name': companyName,
+      if (designation != null && designation.isNotEmpty)
+        'designation': designation,
+      if (description != null && description.isNotEmpty)
+        'description': description,
+    };
+
+    // 1. Try dynamic AI Prompt Flow first: POST /ai/execute/suggest_business_category
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.aiSuggestBusinessCategory,
+        data: payload,
+        options: Options(
+          sendTimeout: const Duration(seconds: 25),
+          receiveTimeout: const Duration(seconds: 25),
+        ),
+      );
+
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300 &&
+          response.data != null) {
+        final parsed = _parseCategorySuggestionData(response.data);
+        if (parsed != null) {
+          debugPrint('✨ [PG GENIE] Matched from dynamic AI Prompt Flow: ${parsed.mainCategoryName} (id: ${parsed.mainCategoryId})');
+          return parsed;
+        }
+      }
+    } catch (e) {
+      debugPrint('ℹ️ [PG GENIE] Flow /ai/execute/suggest_business_category fallback: $e');
+    }
+
+    // 2. Fallback to built-in /ai/suggest-category endpoint
     try {
       final response = await _dio.post(
         ApiEndpoints.aiSuggestCategory,
-        data: {
-          'company_name': companyName,
-          if (designation != null && designation.isNotEmpty)
-            'designation': designation,
-          if (description != null && description.isNotEmpty)
-            'description': description,
-        },
+        data: payload,
       );
       if (response.statusCode != null &&
           response.statusCode! >= 200 &&
           response.statusCode! < 300 &&
           response.data is Map<String, dynamic>) {
-        final resData = response.data as Map<String, dynamic>;
-        final data = resData['data'] is Map<String, dynamic>
-            ? resData['data'] as Map<String, dynamic>
-            : null;
-        if (data != null) {
-          return AiCategorySuggestionModel.fromJson(data);
-        }
+        final parsed = _parseCategorySuggestionData(response.data);
+        if (parsed != null) return parsed;
       }
-      return null;
     } catch (e) {
       debugPrint('⚠️ [GEMINI AI] Category suggestion error: $e');
-      return null;
     }
+
+    return null;
+  }
+
+  AiCategorySuggestionModel? _parseCategorySuggestionData(dynamic responseData) {
+    try {
+      Map<String, dynamic>? jsonMap;
+      if (responseData is Map<String, dynamic>) {
+        final dynamic cand = responseData['data'] ??
+            responseData['result'] ??
+            responseData['response'] ??
+            responseData['output'] ??
+            responseData;
+        if (cand is Map<String, dynamic>) {
+          jsonMap = cand;
+        } else if (cand is String) {
+          jsonMap = _extractJsonMap(cand);
+        }
+      } else if (responseData is String) {
+        jsonMap = _extractJsonMap(responseData);
+      }
+
+      if (jsonMap != null) {
+        return AiCategorySuggestionModel.fromJson(jsonMap);
+      }
+    } catch (e) {
+      debugPrint('⚠️ [PG GENIE] Parsing suggestion JSON failed: $e');
+    }
+    return null;
+  }
+
+  Map<String, dynamic>? _extractJsonMap(String raw) {
+    try {
+      final trimmed = raw.trim();
+      final cleaned = trimmed
+          .replaceAll(RegExp(r'^```json\s*', multiLine: true), '')
+          .replaceAll(RegExp(r'^```\s*', multiLine: true), '')
+          .replaceAll(RegExp(r'\s*```$', multiLine: true), '')
+          .trim();
+      final decoded = jsonDecode(cleaned);
+      if (decoded is Map<String, dynamic>) return decoded;
+    } catch (_) {}
+    return null;
   }
 }

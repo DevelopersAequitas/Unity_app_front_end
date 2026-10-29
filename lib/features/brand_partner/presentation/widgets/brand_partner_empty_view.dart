@@ -21,11 +21,20 @@ class BrandPartnerEmptyView extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const SizedBox(height: 60),
-          Container(
-            width: 72, height: 72,
-            decoration: BoxDecoration(color: AppColor.primaryBlue.withValues(alpha: 0.1), shape: BoxShape.circle),
-            child: const Icon(Icons.storefront_outlined, size: 36, color: AppColor.primaryBlue),
+          Image.asset(
+            'assets/images/brand_partner_3d.png',
+            width: 84,
+            height: 84,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: AppColor.primaryBlue.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.storefront_outlined, size: 36, color: AppColor.primaryBlue),
+            ),
           ),
           const SizedBox(height: 20),
           Text('No Brand Applications Yet', style: AppTypography.titleLarge.copyWith(fontWeight: FontWeight.w500)),

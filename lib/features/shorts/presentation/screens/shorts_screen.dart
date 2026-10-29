@@ -6,7 +6,6 @@ import '../../../../core/services/video_cache_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/support_prompt_sheet.dart';
-import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../bloc/shorts_bloc.dart';
 import '../bloc/shorts_event.dart';
 import '../bloc/shorts_state.dart';
@@ -18,6 +17,7 @@ class ShortsScreen extends StatefulWidget {
   final bool isVisible;
   final String? targetVideoId;
   final String? targetUserId;
+  final double? bottomPadding;
 
   const ShortsScreen({
     super.key,
@@ -25,6 +25,7 @@ class ShortsScreen extends StatefulWidget {
     this.isVisible = true,
     this.targetVideoId,
     this.targetUserId,
+    this.bottomPadding,
   });
 
   @override
@@ -78,11 +79,13 @@ class _ShortsScreenState extends State<ShortsScreen>
     }
 
     final targetIndex = videos.indexWhere((v) {
-      final matchesVideo = widget.targetVideoId != null &&
+      final matchesVideo =
+          widget.targetVideoId != null &&
           widget.targetVideoId!.isNotEmpty &&
           (v.id == widget.targetVideoId ||
               v.introVideoId == widget.targetVideoId);
-      final matchesUser = widget.targetUserId != null &&
+      final matchesUser =
+          widget.targetUserId != null &&
           widget.targetUserId!.isNotEmpty &&
           v.userId == widget.targetUserId;
       return matchesVideo || matchesUser;
@@ -138,10 +141,11 @@ class _ShortsScreenState extends State<ShortsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final profile = context.watch<ProfileBloc>().state.profile;
-    final hasMyVideo =
-        profile?.profileVideoUrl != null &&
-        profile!.profileVideoUrl!.isNotEmpty;
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    // Leave bottom nav bar space (~52px) + 20px: 72.0 + bottomInset
+    final effectiveBottomPadding =
+        widget.bottomPadding ??
+        (widget.showBackButton ? (0.0 + bottomInset) : (10 + bottomInset));
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -175,7 +179,10 @@ class _ShortsScreenState extends State<ShortsScreen>
               }
 
               if (state.videos.isEmpty) {
-                return const ShortsEmptyView();
+                return Padding(
+                  padding: EdgeInsets.only(bottom: effectiveBottomPadding / 2),
+                  child: const ShortsEmptyView(),
+                );
               }
 
               final isLooping = state.videos.length > 1;
@@ -222,6 +229,7 @@ class _ShortsScreenState extends State<ShortsScreen>
                       video: video,
                       isActive: isPlaybackActive,
                       isMuted: _isMuted,
+                      bottomPadding: effectiveBottomPadding,
                       onToggleMute: _toggleMute,
                       onToggleLike: () {
                         context.read<ShortsBloc>().add(
@@ -269,15 +277,12 @@ class _ShortsScreenState extends State<ShortsScreen>
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    'Peer Intros',
+                    'Peer Shorts',
                     style: AppTypography.titleMedium.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
                       shadows: const [
-                        Shadow(
-                          color: Colors.black87,
-                          blurRadius: 8,
-                        ),
+                        Shadow(color: Colors.black87, blurRadius: 8),
                       ],
                     ),
                   ),
@@ -288,7 +293,10 @@ class _ShortsScreenState extends State<ShortsScreen>
                       AppRoutes.editMediaPortfolio,
                     ),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
                         gradient: AppColor.brandGradient,
                         borderRadius: BorderRadius.circular(16),
@@ -300,18 +308,18 @@ class _ShortsScreenState extends State<ShortsScreen>
                           ),
                         ],
                       ),
-                      child: Row(
+                      child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            hasMyVideo ? Icons.edit_rounded : Icons.add_rounded,
+                            Icons.add_rounded,
                             color: Colors.white,
                             size: 13,
                           ),
-                          const SizedBox(width: 4),
+                          SizedBox(width: 4),
                           Text(
-                            hasMyVideo ? 'Update Intro' : 'Add Intro',
-                            style: const TextStyle(
+                            'Upload Shorts',
+                            style: TextStyle(
                               color: Colors.white,
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
@@ -356,7 +364,7 @@ class _ShortsScreenState extends State<ShortsScreen>
 
             // Title
             Text(
-              'Unable to Load Intro Videos',
+              'Unable to Load Shorts',
               style: AppTypography.titleMedium.copyWith(
                 color: Colors.white,
                 fontWeight: FontWeight.w600,
@@ -409,10 +417,8 @@ class _ShortsScreenState extends State<ShortsScreen>
               width: 200,
               height: 40,
               child: OutlinedButton.icon(
-                onPressed: () => SupportPromptSheet.show(
-                  context,
-                  screenName: 'Intro Videos',
-                ),
+                onPressed: () =>
+                    SupportPromptSheet.show(context, screenName: 'Shorts'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white70,
                   side: const BorderSide(color: Colors.white24),

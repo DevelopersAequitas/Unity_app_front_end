@@ -14,7 +14,9 @@ import '../../../../core/router/app_router.dart';
 import '../bloc/brand_partner_bloc.dart';
 import '../bloc/brand_partner_event.dart';
 import '../bloc/brand_partner_state.dart';
+import '../models/brand_partner_form_data.dart';
 import '../widgets/brand_partner_step_body.dart';
+import 'brand_partner_paywall_screen.dart';
 import 'brand_partner_submitted_screen.dart';
 
 class BecomeBrandPartnerScreen extends StatelessWidget {
@@ -104,31 +106,32 @@ class _BecomeBrandPartnerViewState extends State<_BecomeBrandPartnerView> {
     super.dispose();
   }
 
-  void _submitForm(BrandPartnerState state) {
+  void _continueToPackages() {
     if (!_formKey.currentState!.validate()) return;
-    final pkg = state.selectedPackage ?? (state.packages.isNotEmpty ? state.packages.first : null);
-    if (pkg == null) { AppSnackBar.showError(context, 'Please select a package'); return; }
-    final now = DateTime.now();
-    final payload = {
-      'package_id': pkg.id,
-      'company_name': _companyCtrl.text.trim(),
-      'brand_name': _brandCtrl.text.trim(),
-      'contact_person_name': _contactCtrl.text.trim(),
-      'email': _emailCtrl.text.trim(),
-      'mobile_number': _phoneCtrl.text.trim(),
-      'website_url': _webCtrl.text.trim().isNotEmpty ? _webCtrl.text.trim() : null,
-      'campaign_title': _titleCtrl.text.trim(),
-      'campaign_description': _descCtrl.text.trim(),
-      'requested_start_date': now.toIso8601String().split('T').first,
-      'requested_end_date': now.add(Duration(days: pkg.durationMonths * 30)).toIso8601String().split('T').first,
-      'source': 'website',
-    };
-    debugPrint('📋 [BRAND_PARTNER_SUBMIT] Submitting form payload: $payload');
-    context.read<BrandPartnerBloc>().add(BrandPartnerApplicationSubmitted(
-      data: payload,
+    final formData = BrandPartnerFormData(
+      companyName: _companyCtrl.text.trim(),
+      brandName: _brandCtrl.text.trim().isNotEmpty
+          ? _brandCtrl.text.trim()
+          : _companyCtrl.text.trim(),
+      contactPersonName: _contactCtrl.text.trim(),
+      email: _emailCtrl.text.trim(),
+      mobileNumber: _phoneCtrl.text.trim(),
+      websiteUrl: _webCtrl.text.trim().isNotEmpty ? _webCtrl.text.trim() : null,
+      campaignTitle: _titleCtrl.text.trim(),
+      campaignDescription: _descCtrl.text.trim(),
       logoPath: _logoPath,
       bannerPath: _bannerPath,
-    ));
+    );
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: context.read<BrandPartnerBloc>(),
+          child: BrandPartnerPaywallScreen(formData: formData),
+        ),
+      ),
+    );
   }
 
   @override
@@ -141,7 +144,9 @@ class _BecomeBrandPartnerViewState extends State<_BecomeBrandPartnerView> {
         BlocListener<BrandPartnerBloc, BrandPartnerState>(
           listenWhen: (p, c) => p.status != c.status || p.errorMessage != c.errorMessage,
           listener: (context, state) {
-            if (state.errorMessage != null) AppSnackBar.showError(context, state.errorMessage!);
+            if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
+              AppSnackBar.showError(context, state.errorMessage!);
+            }
             if (state.status == BrandPartnerStatus.applicationSubmitted && state.application != null) {
               Navigator.pushReplacement(
                 context,
@@ -180,7 +185,7 @@ class _BecomeBrandPartnerViewState extends State<_BecomeBrandPartnerView> {
                 descCtrl: _descCtrl, webCtrl: _webCtrl, logoPath: _logoPath, bannerPath: _bannerPath,
                 onLogoPicked: (p) => setState(() => _logoPath = p),
                 onBannerPicked: (p) => setState(() => _bannerPath = p),
-                onSubmit: () => _submitForm(state),
+                onSubmit: _continueToPackages,
               ),
             ),
           );

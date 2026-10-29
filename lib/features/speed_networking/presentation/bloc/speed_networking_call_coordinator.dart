@@ -8,11 +8,13 @@ class SpeedNetworkingCallCoordinator {
   SpeedNetworkingCallCoordinator(this.agoraService);
 
   Future<void> init({
+    String? appId,
     required void Function(int uid) onUserJoined,
     required void Function() onUserLeft,
     required void Function(int uid, bool muted) onRemoteVideoMuted,
   }) async {
     await agoraService.initialize(
+      appId: appId,
       eventHandler: RtcEngineEventHandler(
         onUserJoined: (_, uid, _) => onUserJoined(uid),
         onUserOffline: (_, _, _) => onUserLeft(),

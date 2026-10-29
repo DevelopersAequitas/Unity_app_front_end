@@ -101,9 +101,9 @@
 	<key>NSContactsUsageDescription</key>
 	<string>Peers Global accesses your contacts to help you invite fellow entrepreneurs to your circle, share referral opportunities, and autofill contact details.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Peers Global uses the camera to capture profile pictures, record business pitch and introduction videos, and scan event QR tickets.</string>
+	<string>Peers Global uses the camera for live 1-on-1 speed networking video calls, capturing profile pictures, recording introduction videos, and scanning QR codes.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Peers Global requires access to your microphone to record audio for your business video pitches, intro stories, and voice messages.</string>
+	<string>Peers Global requires access to your microphone for live 1-on-1 speed networking conversations, business video pitches, and voice messages.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Peers Global accesses your photos so you can select and upload profile pictures, company logos, post media, and achievement creatives.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
