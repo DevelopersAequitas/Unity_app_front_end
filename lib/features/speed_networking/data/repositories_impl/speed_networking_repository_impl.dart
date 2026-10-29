@@ -181,6 +181,7 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       industry: model.industry,
       skills: model.skills,
       connectionStatus: model.connectionStatus,
+      impactScore: model.impactScore,
       creativeUrl: model.creativeUrl,
       p2pMeetingId: model.p2pMeetingId,
       p2pLogged: model.p2pLogged,

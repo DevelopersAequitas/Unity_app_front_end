@@ -6,7 +6,14 @@ import '../../../../core/theme/app_color.dart';
 import '../../../speed_networking/domain/entities/speed_networking_event_entity.dart';
 
 class SpeedNetworkingBannerCard extends StatefulWidget {
-  const SpeedNetworkingBannerCard({super.key, required String sectionTitle});
+  final String sectionTitle;
+  final bool alwaysVisible;
+
+  const SpeedNetworkingBannerCard({
+    super.key,
+    this.sectionTitle = '',
+    this.alwaysVisible = false,
+  });
 
   @override
   State<SpeedNetworkingBannerCard> createState() =>
@@ -14,16 +21,15 @@ class SpeedNetworkingBannerCard extends StatefulWidget {
 }
 
 class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
-    with WidgetsBindingObserver {
-  /// Raw event returned by backend (kept even prior to start time so local 1s clock flips instantly)
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final AnimationController _pulseController;
   SpeedNetworkingEventEntity? _fetchedEvent;
   bool _hasChecked = false;
   bool _isChecking = false;
-  bool _lastVisible = false;
-  Timer? _statusPollTimer;
   Timer? _clockTickTimer;
+  Timer? _apiPollTimer;
 
-  bool get _shouldShow {
+  bool get _isLive {
     final e = _fetchedEvent;
     if (e == null) return false;
     return e.isStartedByTime && !e.isEndedByTimeOrStatus;
@@ -33,20 +39,22 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
     checkActiveEvent();
-    // Poll backend every 3 seconds so newly created or manually ended events appear/disappear immediately
-    _statusPollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      checkActiveEvent();
-    });
-    // Tick local clock every 1 second so the banner appears at the exact start second and disappears at the exact end second without reload
+
+    // Local 1-second clock evaluator: the exact second start_time arrives or end_time passes,
+    // immediately show or hide the banner without waiting for a page reload.
     _clockTickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      final nowVisible = _shouldShow;
-      if (nowVisible != _lastVisible) {
-        setState(() {
-          _lastVisible = nowVisible;
-        });
-      }
+      if (!mounted || _fetchedEvent == null) return;
+      setState(() {});
+    });
+
+    // Silent background API poll every 3 seconds so newly created/started/ended events reflect automatically.
+    _apiPollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      checkActiveEvent();
     });
   }
 
@@ -57,35 +65,21 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
     }
   }
 
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _statusPollTimer?.cancel();
-    _clockTickTimer?.cancel();
-    super.dispose();
-  }
-
   Future<void> checkActiveEvent() async {
-    if (!mounted || _isChecking) return;
+    if (_isChecking || !mounted) return;
     _isChecking = true;
     try {
       final event = await AppDependencies.instance
           .getActiveSpeedNetworkingEventUseCase()
           .timeout(const Duration(seconds: 4));
       if (!mounted) return;
-
-      final nextVisible =
-          event != null && event.isStartedByTime && !event.isEndedByTimeOrStatus;
-
-      if (_fetchedEvent != event || !_hasChecked || _lastVisible != nextVisible) {
-        setState(() {
-          _fetchedEvent = event;
-          _hasChecked = true;
-          _lastVisible = nextVisible;
-        });
-      }
+      setState(() {
+        _fetchedEvent = event;
+        _hasChecked = true;
+      });
     } catch (_) {
-      if (mounted && !_hasChecked) {
+      if (!mounted) return;
+      if (!_hasChecked) {
         setState(() {
           _hasChecked = true;
         });
@@ -96,25 +90,29 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (!_hasChecked || !_shouldShow) {
-      return const SizedBox.shrink();
-    }
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _clockTickTimer?.cancel();
+    _apiPollTimer?.cancel();
+    _pulseController.dispose();
+    super.dispose();
+  }
 
-    final event = _fetchedEvent!;
+  @override
+  Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textPrimary = isDark
         ? AppColor.darkTextPrimary
         : AppColor.lightTextPrimary;
 
-    if (!_hasChecked || _activeEvent == null) {
+    if (!_hasChecked || !_isLive) {
       if (!widget.alwaysVisible) {
         return const SizedBox.shrink();
       }
       return _buildAlwaysVisibleCard(context, isDark, textPrimary);
     }
 
-    final event = _activeEvent!;
+    final event = _fetchedEvent!;
 
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 6),
@@ -159,132 +157,165 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
             ),
             child: Row(
               children: [
-                // 3D Speed Networking Badge
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        isDark
-                            ? const Color(0xFF26233E)
-                            : const Color(0xFFEEF2FF),
-                        isDark
-                            ? const Color(0xFF1E2133)
-                            : const Color(0xFFE0E7FF),
-                      ],
-                    ),
-                    border: Border.all(
-                      color: const Color(
-                        0xFF6366F1,
-                      ).withValues(alpha: isDark ? 0.30 : 0.18),
-                      width: 0.8,
-                    ),
-                  ),
-                  child: Center(
-                    child: Image.asset(
-                      'assets/images/speed_networking_3d.png',
-                      width: 30,
-                      height: 30,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Icon(
-                        Icons.bolt_rounded,
-                        color: Color(0xFF6366F1),
-                        size: 22,
+                // Compact 3D Illustration / Badge
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            isDark
+                                ? const Color(0xFF26233E)
+                                : const Color(0xFFEEF2FF),
+                            isDark
+                                ? const Color(0xFF1E2133)
+                                : const Color(0xFFE0E7FF),
+                          ],
+                        ),
+                        border: Border.all(
+                          color: const Color(
+                            0xFF6366F1,
+                          ).withValues(alpha: isDark ? 0.30 : 0.18),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Center(
+                        child: Image.asset(
+                          'assets/images/speed_networking_3d.png',
+                          width: 40,
+                          height: 40,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.bolt_rounded,
+                            color: Color(0xFF6366F1),
+                            size: 24,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                    // Pulsing Live Indicator Dot
+                    Positioned(
+                      top: -2,
+                      right: -2,
+                      child: AnimatedBuilder(
+                        animation: _pulseController,
+                        builder: (context, _) {
+                          final v = _pulseController.value;
+                          return Container(
+                            width: 11,
+                            height: 11,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF10B981),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isDark
+                                    ? const Color(0xFF161924)
+                                    : Colors.white,
+                                width: 1.8,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(
+                                    0xFF10B981,
+                                  ).withValues(alpha: 0.4 + (0.4 * v)),
+                                  blurRadius: 4 + (3 * v),
+                                  spreadRadius: 0.5 * v,
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                // Title and LIVE tag
+                const SizedBox(width: 11),
+
+                // Middle Text Content
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Builder(
-                        builder: (context) {
-                          final isLiveEvent = event.status.toLowerCase() == 'live' ||
-                              event.status.toLowerCase() == 'in_progress' ||
-                              event.status.toLowerCase() == 'active' ||
-                              event.status.toLowerCase() == 'started';
-
-                          final subtitle = isLiveEvent
-                              ? '1-on-1 Meet'
-                              : (event.participantsCount > 0
-                                  ? '${event.participantsCount} Registered'
-                                  : 'Starts Soon');
-
-                          return Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isLiveEvent
-                                      ? const Color(0xFFEF4444).withValues(alpha: isDark ? 0.2 : 0.12)
-                                      : const Color(0xFF6366F1).withValues(alpha: isDark ? 0.2 : 0.12),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: isLiveEvent
-                                        ? const Color(0xFFEF4444).withValues(alpha: 0.35)
-                                        : const Color(0xFF6366F1).withValues(alpha: 0.35),
-                                    width: 0.8,
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(
+                                0xFF10B981,
+                              ).withValues(alpha: isDark ? 0.2 : 0.12),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: const Color(
+                                  0xFF10B981,
+                                ).withValues(alpha: 0.35),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 5,
+                                  height: 5,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF10B981),
+                                    shape: BoxShape.circle,
                                   ),
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 5,
-                                      height: 5,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: isLiveEvent
-                                            ? const Color(0xFFEF4444)
-                                            : const Color(0xFF6366F1),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 3.5),
-                                    Text(
-                                      isLiveEvent ? 'LIVE NOW' : 'SCHEDULED',
-                                      style: TextStyle(
-                                        fontSize: 8.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: isLiveEvent
-                                            ? const Color(0xFFEF4444)
-                                            : const Color(0xFF6366F1),
-                                        letterSpacing: 0.5,
-                                      ),
-                                    ),
-                                  ],
+                                const SizedBox(width: 4),
+                                const Text(
+                                  'LIVE NOW',
+                                  style: TextStyle(
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF10B981),
+                                    letterSpacing: 0.5,
+                                  ),
                                 ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          if (event.totalRounds > 0)
+                            Text(
+                              '${event.totalRounds} Rounds • ${(event.roundDurationSeconds / 60).ceil()}m each',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: isDark
+                                    ? const Color(0xFFA5B4FC)
+                                    : const Color(0xFF64748B),
                               ),
-                              const SizedBox(width: 6),
-                              Text(
-                                subtitle,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: isDark
-                                      ? const Color(0xFFA5B4FC)
-                                      : const Color.fromARGB(255, 0, 0, 0),
-                                ),
+                            )
+                          else
+                            Text(
+                              '1-on-1 Video Match',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: isDark
+                                    ? const Color(0xFFA5B4FC)
+                                    : const Color(0xFF64748B),
                               ),
-                            ],
-                          );
-                        },
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 3),
                       Text(
                         event.title.isNotEmpty
                             ? event.title
-                            : 'Join Speed Networking ⚡',
+                            : 'Speed Networking ⚡',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -298,36 +329,28 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                   ),
                 ),
                 const SizedBox(width: 8),
-                // High-End Join Button
-                Builder(
-                  builder: (context) {
-                    final isLiveEvent = event.status.toLowerCase() == 'live' ||
-                        event.status.toLowerCase() == 'in_progress' ||
-                        event.status.toLowerCase() == 'active' ||
-                        event.status.toLowerCase() == 'started';
-                    final String actionText;
-                    if (isLiveEvent) {
-                      actionText = 'Join Now';
-                    } else if (event.isRegistered) {
-                      actionText = 'Registered';
-                    } else {
-                      actionText = 'Register';
-                    }
 
+                // Right Join Action Pill
+                AnimatedBuilder(
+                  animation: _pulseController,
+                  builder: (context, _) {
+                    final v = _pulseController.value;
                     return Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
+                        horizontal: 11,
+                        vertical: 7,
                       ),
                       decoration: BoxDecoration(
-                        gradient: AppColor.brandGradient,
-                        borderRadius: BorderRadius.circular(20),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF6366F1), Color(0xFF4F46E5)],
+                        ),
+                        borderRadius: BorderRadius.circular(10),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColor.primaryPink.withValues(
-                              alpha: isDark ? 0.45 : 0.3,
-                            ),
-                            blurRadius: 8,
+                            color: const Color(
+                              0xFF6366F1,
+                            ).withValues(alpha: 0.25 + (0.2 * v)),
+                            blurRadius: 6 + (4 * v),
                             offset: const Offset(0, 2),
                           ),
                         ],
@@ -336,7 +359,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            actionText,
+                            event.isRegistered ? 'Join' : 'Enter',
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,

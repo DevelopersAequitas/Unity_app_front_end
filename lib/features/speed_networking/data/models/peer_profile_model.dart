@@ -9,6 +9,7 @@ class PeerProfileModel {
   final String industry;
   final List<String> skills;
   final String connectionStatus;
+  final int impactScore;
 
   final String? creativeUrl;
   final String? p2pMeetingId;
@@ -27,6 +28,7 @@ class PeerProfileModel {
     required this.industry,
     required this.skills,
     required this.connectionStatus,
+    this.impactScore = 0,
     this.creativeUrl,
     this.p2pMeetingId,
     this.p2pLogged = false,
@@ -35,25 +37,40 @@ class PeerProfileModel {
   });
 
   factory PeerProfileModel.fromJson(Map<String, dynamic> json) {
+    final rawImpact = json['life_impacted_count'] ??
+        json['total_life_impact'] ??
+        json['impact_score'] ??
+        json['life_impact_score'] ??
+        json['life_impact'] ??
+        json['impact'] ??
+        json['impact_count'] ??
+        json['impacts_count'];
+
     return PeerProfileModel(
       id: json['id']?.toString() ?? '',
-      name: json['name']?.toString() ?? 'Peer',
+      name: json['name']?.toString() ??
+          json['display_name']?.toString() ??
+          'Peer',
       designation: json['designation']?.toString() ?? '',
       company: json['company']?.toString() ??
           json['company_name']?.toString() ??
           '',
       avatarUrl: json['avatar_url']?.toString() ??
+          json['profile_photo_url']?.toString() ??
           json['profile_photo_image']?.toString() ??
           '',
       city: json['city']?.toString() ?? '',
       bio: json['bio']?.toString() ?? '',
-      industry: json['industry']?.toString() ?? '',
-      skills: json['skills'] != null
+      industry: json['industry']?.toString() ??
+          json['category']?.toString() ??
+          '',
+      skills: json['skills'] is List
           ? List<String>.from(
               (json['skills'] as List).map((e) => e.toString()),
             )
           : const [],
       connectionStatus: json['connection_status']?.toString() ?? 'none',
+      impactScore: _parseInt(rawImpact) ?? 0,
       creativeUrl: json['creative_url']?.toString(),
       p2pMeetingId: json['p2p_meeting_id']?.toString(),
       p2pLogged: json['p2p_logged'] == true ||
@@ -67,7 +84,7 @@ class PeerProfileModel {
 
   static int? _parseInt(dynamic value) {
     if (value == null) return null;
-    if (value is int) return value;
+    if (value is num) return value.toInt();
     return int.tryParse(value.toString());
   }
 
@@ -83,6 +100,7 @@ class PeerProfileModel {
       'industry': industry,
       'skills': skills,
       'connection_status': connectionStatus,
+      'life_impacted_count': impactScore,
       'creative_url': creativeUrl,
       'p2p_meeting_id': p2pMeetingId,
       'p2p_logged': p2pLogged,
