@@ -36,6 +36,9 @@ class EventCardItem extends StatelessWidget {
             ? event.displayTime!.trim()
             : (event.formattedStartAt ?? ''));
 
+    final isVirtual = event.isSpeedNetworking || event.isOnline;
+    final isEnded = event.isEnded;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
@@ -62,7 +65,9 @@ class EventCardItem extends StatelessWidget {
                     Text(
                       dayStr,
                       style: AppTypography.titleMedium.copyWith(
-                        color: primary,
+                        color: isEnded
+                            ? (isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary)
+                            : primary,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         height: 1.0,
@@ -94,9 +99,27 @@ class EventCardItem extends StatelessWidget {
                       ? CachedNetworkImage(
                           imageUrl: event.imageUrl!,
                           fit: BoxFit.cover,
-                          errorWidget: (context, error, stackTrace) => const Icon(Icons.event_outlined, size: 22),
+                          errorWidget: (context, error, stackTrace) => event.isSpeedNetworking
+                              ? Padding(
+                                  padding: const EdgeInsets.all(8.0),
+                                  child: Image.asset(
+                                    'assets/images/speed_networking_3d.png',
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, __, ___) => const Icon(Icons.bolt_rounded, size: 22),
+                                  ),
+                                )
+                              : const Icon(Icons.event_outlined, size: 22),
                         )
-                      : const Icon(Icons.event_outlined, size: 22),
+                      : event.isSpeedNetworking
+                          ? Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: Image.asset(
+                                'assets/images/speed_networking_3d.png',
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const Icon(Icons.bolt_rounded, size: 22),
+                              ),
+                            )
+                          : const Icon(Icons.event_outlined, size: 22),
                 ),
               ),
               const SizedBox(width: 10),
@@ -163,6 +186,11 @@ class EventCardItem extends StatelessWidget {
                       spacing: 4,
                       runSpacing: 2,
                       children: [
+                        if (isEnded)
+                          _buildChip(
+                            'ENDED',
+                            const Color(0xFFEF4444),
+                          ),
                         if (event.userRegistration?.isRegistered == true &&
                             event.userRegistration?.status != 'pending' &&
                             event.userRegistration?.status != 'requested' &&
@@ -189,10 +217,12 @@ class EventCardItem extends StatelessWidget {
                             event.eventCategory.replaceAll('_', ' ').toUpperCase(),
                             primary,
                           ),
-                        if (event.mode.trim().isNotEmpty)
+                        if (isVirtual || event.mode.trim().isNotEmpty)
                           _buildChip(
-                            event.isInPerson ? 'IN-PERSON' : 'ONLINE',
-                            AppColor.success,
+                            isVirtual || !event.isInPerson ? 'VIRTUAL EVENT' : 'IN-PERSON',
+                            isVirtual || !event.isInPerson
+                                ? const Color(0xFF6366F1)
+                                : AppColor.success,
                           ),
                       ],
                     ),

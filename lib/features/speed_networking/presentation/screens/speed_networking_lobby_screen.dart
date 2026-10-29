@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
@@ -44,6 +45,21 @@ class _SpeedNetworkingLobbyView extends StatefulWidget {
 class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
   bool _isJoining = false;
   bool _isVerifyingPayment = false;
+  Timer? _timeWatchTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timeWatchTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timeWatchTimer?.cancel();
+    super.dispose();
+  }
 
   void _navigateToEvents() {
     bool poppedToEvents = false;
@@ -107,15 +123,7 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
               }
               if (state is SpeedNetworkingLobbyLoaded) {
                 final event = state.event;
-                final status = event?.status.toLowerCase().trim() ?? '';
-                final isEnded = status == 'completed' ||
-                    status == 'ended' ||
-                    status == 'closed' ||
-                    status == 'cancelled';
-                final isClosedAction =
-                    event?.actionButtonType?.toUpperCase() == 'EVENT_CLOSED';
-
-                if (event == null || isEnded || isClosedAction) {
+                if (event == null || event.isEndedByTimeOrStatus) {
                   return SpeedNetworkingEmptyView(
                     onRefresh: () => context
                         .read<SpeedNetworkingLobbyBloc>()
@@ -136,10 +144,14 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
   Widget _buildContent(SpeedNetworkingEventEntity event) {
     final isCircleRestricted = event.circleRestricted && !event.canJoin;
     final isPaymentNeeded = event.paymentRequired && !event.userHasPaid;
+    final isEnded = event.isEndedByTimeOrStatus;
 
     final String buttonLabel;
     final IconData buttonIcon;
-    if (_isVerifyingPayment) {
+    if (isEnded) {
+      buttonLabel = 'Event Ended';
+      buttonIcon = Icons.event_busy_rounded;
+    } else if (_isVerifyingPayment) {
       buttonLabel = 'Verifying Payment...';
       buttonIcon = Icons.hourglass_top_rounded;
     } else if (_isJoining) {
@@ -188,7 +200,9 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
                 iconData: buttonIcon,
                 height: 48,
                 isLoading: _isJoining || _isVerifyingPayment,
-                onPressed: event.actionButtonEnabled ? () => _handleJoinTap(event) : null,
+                onPressed: (!isEnded && event.actionButtonEnabled)
+                    ? () => _handleJoinTap(event)
+                    : null,
               ),
               if (helperText != null && helperText.isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -211,6 +225,12 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
   }
 
   Future<void> _handleJoinTap(SpeedNetworkingEventEntity event) async {
+    if (event.isEndedByTimeOrStatus) {
+      AppSnackBar.showInfo(context, 'This virtual event has ended.');
+      setState(() {});
+      return;
+    }
+
     final isCircleRestricted = event.circleRestricted && !event.canJoin;
     if (isCircleRestricted) {
       _showCircleRestrictionNotice(event);
@@ -219,7 +239,6 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
 
     setState(() => _isJoining = true);
 
-    // If action_type == 'PAY_AND_JOIN' or payment required and razorpay payload available
     final isActionPay = event.actionButtonType?.toUpperCase() == 'PAY_AND_JOIN';
     if ((isActionPay || event.paymentRequired || (event.isPaidEvent && !event.userHasPaid)) &&
         event.razorpayPayload != null) {
@@ -228,12 +247,10 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
     }
 
     try {
-      // Step 2: Call join endpoint POST /api/v1/speed-networking/events/{eventId}/join
       final match = await AppDependencies.instance.joinSpeedNetworkingUseCase(event.id);
 
       if (!mounted) return;
 
-      // Case A: If response['status'] == 'payment_required' or requires_payment == true
       if (match.requiresPayment || (!event.userHasPaid && event.ticketPrice > 0)) {
         final rz = match.razorpayPayload ?? event.razorpayPayload;
         if (rz != null) {
@@ -248,7 +265,6 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
         return;
       }
 
-      // Case B: If cleared to join (status == 'success')
       setState(() => _isJoining = false);
       AppRouter.toSpeedNetworkingCall(
         context,
@@ -258,7 +274,6 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isJoining = false);
-      // Fallback: If event is paid and has razorpay payload cached
       if (event.ticketPrice > 0 && !event.userHasPaid && event.razorpayPayload != null) {
         _openRazorpayCheckout(event, event.razorpayPayload!);
       } else {
@@ -332,11 +347,9 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
           context,
           'Payment verified successfully. Entering session...',
         );
-        // Refresh active event in background so badges update
         context.read<SpeedNetworkingLobbyBloc>().add(
               const FetchActiveSpeedNetworkingEvent(),
             );
-        // Proceed into call screen
         AppRouter.toSpeedNetworkingCall(
           context,
           eventId: event.id,

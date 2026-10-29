@@ -1,11 +1,16 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_error_view.dart';
+import '../../../../core/widgets/app_snack_bar.dart';
+import '../../domain/entities/event_entity.dart';
+import '../../domain/entities/user_registration_info.dart';
 import '../bloc/events_bloc.dart';
 import '../bloc/events_event.dart';
 import '../bloc/events_state.dart';
@@ -21,22 +26,143 @@ class EventsScreen extends StatefulWidget {
   State<EventsScreen> createState() => _EventsScreenState();
 }
 
-class _EventsScreenState extends State<EventsScreen> {
+class _EventsScreenState extends State<EventsScreen>
+    with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   final GlobalKey<SpeedNetworkingBannerCardState> _speedNetworkingKey =
       GlobalKey<SpeedNetworkingBannerCardState>();
   bool _isSearching = false;
+  bool _isLoadingSn = false;
+  EventEntity? _speedNetworkingListEvent;
+  Timer? _clockTickTimer;
+  Timer? _apiPollTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     context.read<EventsBloc>().add(const FetchAllEventsEvent());
+    _loadSpeedNetworkingForList();
+
+    // Tick every 1 second so when any event's end time arrives, UI rebuilds and moves it to Past instantly
+    _clockTickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
+
+    // Silent background poll every 4 seconds so newly created/started/ended events update without manual reload
+    _apiPollTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (mounted) {
+        _loadSpeedNetworkingForList();
+        _speedNetworkingKey.currentState?.checkActiveEvent();
+        context.read<EventsBloc>().add(const FetchAllEventsEvent(isRefresh: true));
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _loadSpeedNetworkingForList();
+      _speedNetworkingKey.currentState?.checkActiveEvent();
+      context.read<EventsBloc>().add(const FetchAllEventsEvent(isRefresh: true));
+    }
+  }
+
+  Future<void> _loadSpeedNetworkingForList() async {
+    if (_isLoadingSn || !mounted) return;
+    _isLoadingSn = true;
+    try {
+      final sn = await AppDependencies.instance
+          .getActiveSpeedNetworkingEventUseCase()
+          .timeout(const Duration(seconds: 4));
+      if (!mounted) return;
+      if (sn == null) {
+        if (_speedNetworkingListEvent != null) {
+          setState(() => _speedNetworkingListEvent = null);
+        }
+        return;
+      }
+
+      final startDt = sn.startDateTime;
+      final endDt = sn.endDateTime;
+      final isSnEnded = sn.isEndedByTimeOrStatus;
+
+      final updated = EventEntity(
+        eventId: sn.id,
+        occurrenceId: sn.id,
+        title: sn.title.isNotEmpty ? sn.title : 'Speed Networking ⚡',
+        description: sn.description,
+        eventType: 'speed_networking',
+        eventCategory: 'speed_networking',
+        mode: 'online',
+        startAt: startDt,
+        endAt: endDt,
+        status: isSnEnded ? 'ended' : sn.status,
+        groupStatus: isSnEnded ? 'past' : 'today',
+        registeredCount: sn.participantsCount,
+        imageUrl: sn.bannerUrl.isNotEmpty ? sn.bannerUrl : null,
+        isPaid: sn.isPaidEvent,
+        ticketPrice: sn.amount,
+        currency: sn.currency,
+        userRegistration: sn.isRegistered
+            ? UserRegistrationInfo(
+                isRegistered: true,
+                registrationId: sn.registrationId,
+                status: 'confirmed',
+                paymentStatus: sn.userHasPaid ? 'paid' : sn.paymentStatus,
+              )
+            : null,
+      );
+
+      setState(() {
+        _speedNetworkingListEvent = updated;
+      });
+    } catch (_) {
+    } finally {
+      _isLoadingSn = false;
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _clockTickTimer?.cancel();
+    _apiPollTimer?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _onEventTap(EventEntity e) async {
+    final snEvent = _speedNetworkingListEvent;
+    final isSnEnded =
+        e.isSpeedNetworking && (e.isEnded || (snEvent != null && snEvent.isEnded));
+
+    if (e.isSpeedNetworking) {
+      if (isSnEnded) {
+        AppSnackBar.showInfo(
+          context,
+          'This virtual event has ended.',
+        );
+        return;
+      }
+      await Navigator.pushNamed(
+        context,
+        AppRoutes.speedNetworkingLobby,
+      );
+    } else {
+      await Navigator.pushNamed(
+        context,
+        AppRoutes.eventDetail,
+        arguments: e,
+      );
+    }
+    if (mounted) {
+      context.read<EventsBloc>().add(const FetchAllEventsEvent(isRefresh: true));
+      _loadSpeedNetworkingForList();
+      _speedNetworkingKey.currentState?.checkActiveEvent();
+    }
   }
 
   @override
@@ -100,8 +226,58 @@ class _EventsScreenState extends State<EventsScreen> {
         ),
         body: BlocBuilder<EventsBloc, EventsState>(
           builder: (context, state) {
-            final filtered = state.filteredEvents;
-            final featured = state.featuredEvent;
+            final snEvent = _speedNetworkingListEvent;
+
+            // Enrich any speed networking event from EventsBloc with exact start/end times
+            final enrichedBase = state.filteredEvents.map((e) {
+              if (snEvent != null &&
+                  (e.eventId == snEvent.eventId || e.isSpeedNetworking)) {
+                return e.copyWith(
+                  startAt: snEvent.startAt ?? e.startAt,
+                  endAt: snEvent.endAt ?? e.endAt,
+                  status: snEvent.isEnded ? 'ended' : e.status,
+                  groupStatus: snEvent.isEnded ? 'past' : e.groupStatus,
+                );
+              }
+              return e;
+            }).toList();
+
+            // Strictly separate active vs past events by time
+            final List<EventEntity> filtered = state.activeFilter == 'past'
+                ? enrichedBase.where((e) => e.isEnded).toList()
+                : enrichedBase.where((e) => !e.isEnded).toList();
+
+            if (snEvent != null) {
+              final alreadyInList = filtered.any(
+                (e) => e.eventId == snEvent.eventId || e.isSpeedNetworking,
+              );
+              final q = state.searchQuery.trim().toLowerCase();
+              final matchesSearch = q.isEmpty ||
+                  snEvent.title.toLowerCase().contains(q) ||
+                  'virtual event'.contains(q);
+
+              if (!alreadyInList && matchesSearch) {
+                if (state.activeFilter == 'past' && snEvent.isEnded) {
+                  filtered.insert(0, snEvent);
+                } else if (state.activeFilter != 'past' && !snEvent.isEnded) {
+                  filtered.insert(0, snEvent);
+                }
+              }
+            }
+
+            EventEntity? featured = state.featuredEvent;
+            if (featured != null && snEvent != null &&
+                (featured.eventId == snEvent.eventId || featured.isSpeedNetworking)) {
+              featured = featured.copyWith(
+                startAt: snEvent.startAt ?? featured.startAt,
+                endAt: snEvent.endAt ?? featured.endAt,
+                status: snEvent.isEnded ? 'ended' : featured.status,
+                groupStatus: snEvent.isEnded ? 'past' : featured.groupStatus,
+              );
+            }
+            if (featured != null && featured.isEnded) {
+              featured = filtered.where((e) => !e.isEnded).firstOrNull;
+            }
 
             String sectionTitle;
             if (state.searchQuery.isNotEmpty) {
@@ -121,6 +297,7 @@ class _EventsScreenState extends State<EventsScreen> {
               onRefresh: () async {
                 context.read<EventsBloc>().add(const FetchAllEventsEvent(isRefresh: true));
                 await _speedNetworkingKey.currentState?.checkActiveEvent();
+                await _loadSpeedNetworkingForList();
               },
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -133,25 +310,16 @@ class _EventsScreenState extends State<EventsScreen> {
                   ),
                   const SizedBox(height: 10),
 
-                  // Speed Networking Quick Entry Banner
+                  // Speed Networking Quick Entry Banner (shows ONLY when live)
                   if (state.searchQuery.isEmpty) ...[
-                    SpeedNetworkingBannerCard(key: _speedNetworkingKey),
+                    SpeedNetworkingBannerCard(key: _speedNetworkingKey, sectionTitle: ''),
                   ],
 
-                  // Featured Event Card (shown only on 'all' and when not searching)
-                  if (featured != null && state.activeFilter == 'all' && state.searchQuery.isEmpty) ...[
+                  // Featured Event Card (shown only on 'all' and when not searching and not ended)
+                  if (featured != null && !featured.isEnded && state.activeFilter == 'all' && state.searchQuery.isEmpty) ...[
                     FeaturedEventCard(
                       event: featured,
-                      onTap: () async {
-                        await Navigator.pushNamed(
-                          context,
-                          AppRoutes.eventDetail,
-                          arguments: featured,
-                        );
-                        if (context.mounted) {
-                          context.read<EventsBloc>().add(const FetchAllEventsEvent(isRefresh: true));
-                        }
-                      },
+                      onTap: () => _onEventTap(featured!),
                     ),
                     const SizedBox(height: 10),
                   ],
@@ -203,9 +371,10 @@ class _EventsScreenState extends State<EventsScreen> {
                     AppErrorView(
                       title: 'Unable to Load Events',
                       message: state.errorMessage,
-                      onRetry: () => context
-                          .read<EventsBloc>()
-                          .add(const FetchAllEventsEvent(isRefresh: true)),
+                      onRetry: () {
+                        context.read<EventsBloc>().add(const FetchAllEventsEvent(isRefresh: true));
+                        _loadSpeedNetworkingForList();
+                      },
                       screenName: 'Events',
                     )
                   else if (filtered.isEmpty)
@@ -238,16 +407,7 @@ class _EventsScreenState extends State<EventsScreen> {
                     ...filtered.map(
                       (e) => EventCardItem(
                         event: e,
-                        onTap: () async {
-                          await Navigator.pushNamed(
-                            context,
-                            AppRoutes.eventDetail,
-                            arguments: e,
-                          );
-                          if (context.mounted) {
-                            context.read<EventsBloc>().add(const FetchAllEventsEvent(isRefresh: true));
-                          }
-                        },
+                        onTap: () => _onEventTap(e),
                       ),
                     ),
                 ],

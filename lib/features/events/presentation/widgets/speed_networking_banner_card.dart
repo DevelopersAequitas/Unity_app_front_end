@@ -6,81 +6,102 @@ import '../../../../core/theme/app_color.dart';
 import '../../../speed_networking/domain/entities/speed_networking_event_entity.dart';
 
 class SpeedNetworkingBannerCard extends StatefulWidget {
-  const SpeedNetworkingBannerCard({super.key});
+  const SpeedNetworkingBannerCard({super.key, required String sectionTitle});
 
   @override
   State<SpeedNetworkingBannerCard> createState() =>
       SpeedNetworkingBannerCardState();
 }
 
-class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard> {
-  SpeedNetworkingEventEntity? _activeEvent;
+class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
+    with WidgetsBindingObserver {
+  /// Raw event returned by backend (kept even prior to start time so local 1s clock flips instantly)
+  SpeedNetworkingEventEntity? _fetchedEvent;
   bool _hasChecked = false;
+  bool _isChecking = false;
+  bool _lastVisible = false;
+  Timer? _statusPollTimer;
+  Timer? _clockTickTimer;
+
+  bool get _shouldShow {
+    final e = _fetchedEvent;
+    if (e == null) return false;
+    return e.isStartedByTime && !e.isEndedByTimeOrStatus;
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     checkActiveEvent();
+    // Poll backend every 3 seconds so newly created or manually ended events appear/disappear immediately
+    _statusPollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      checkActiveEvent();
+    });
+    // Tick local clock every 1 second so the banner appears at the exact start second and disappears at the exact end second without reload
+    _clockTickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final nowVisible = _shouldShow;
+      if (nowVisible != _lastVisible) {
+        setState(() {
+          _lastVisible = nowVisible;
+        });
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      checkActiveEvent();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _statusPollTimer?.cancel();
+    _clockTickTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> checkActiveEvent() async {
-    if (!mounted) return;
+    if (!mounted || _isChecking) return;
+    _isChecking = true;
     try {
       final event = await AppDependencies.instance
           .getActiveSpeedNetworkingEventUseCase()
           .timeout(const Duration(seconds: 4));
       if (!mounted) return;
-      if (event == null) {
-        setState(() {
-          _activeEvent = null;
-          _hasChecked = true;
-        });
-        return;
-      }
 
-      final status = event.status.toLowerCase().trim();
-      final isEnded =
-          status == 'completed' ||
-          status == 'ended' ||
-          status == 'closed' ||
-          status == 'cancelled';
-      final isClosedAction =
-          event.actionButtonType?.toUpperCase() == 'EVENT_CLOSED';
-      final isLive =
-          status == 'live' ||
-          status == 'in_progress' ||
-          status == 'active' ||
-          status == 'started' ||
-          status.isEmpty;
+      final nextVisible =
+          event != null && event.isStartedByTime && !event.isEndedByTimeOrStatus;
 
-      if (isEnded || isClosedAction || !isLive) {
+      if (_fetchedEvent != event || !_hasChecked || _lastVisible != nextVisible) {
         setState(() {
-          _activeEvent = null;
+          _fetchedEvent = event;
           _hasChecked = true;
-        });
-      } else {
-        setState(() {
-          _activeEvent = event;
-          _hasChecked = true;
+          _lastVisible = nextVisible;
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && !_hasChecked) {
         setState(() {
-          _activeEvent = null;
           _hasChecked = true;
         });
       }
+    } finally {
+      _isChecking = false;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_hasChecked || _activeEvent == null) {
+    if (!_hasChecked || !_shouldShow) {
       return const SizedBox.shrink();
     }
 
-    final event = _activeEvent!;
+    final event = _fetchedEvent!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textPrimary = isDark
         ? AppColor.darkTextPrimary

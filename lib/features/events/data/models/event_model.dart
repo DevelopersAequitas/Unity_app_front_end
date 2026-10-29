@@ -221,32 +221,64 @@ class EventModel extends EventEntity {
 
     final startAt = AppDateFormatter.parseEventDateTime(
       json['start_at'] ??
-          json['start_date'] ??
+          json['scheduled_start_time'] ??
+          json['actual_start_time'] ??
           json['start_datetime'] ??
           json['starts_at'] ??
+          json['start_date'] ??
           occurrenceObj?['start_at'] ??
-          occurrenceObj?['start_date'] ??
+          occurrenceObj?['scheduled_start_time'] ??
           occurrenceObj?['start_datetime'] ??
           occurrenceObj?['starts_at'] ??
+          occurrenceObj?['start_date'] ??
           eventObj?['start_at'] ??
-          eventObj?['start_date'] ??
+          eventObj?['scheduled_start_time'] ??
           eventObj?['start_datetime'] ??
-          eventObj?['starts_at'],
+          eventObj?['starts_at'] ??
+          eventObj?['start_date'],
     );
-    final endAt = AppDateFormatter.parseEventDateTime(
+    var endAt = AppDateFormatter.parseEventDateTime(
       json['end_at'] ??
-          json['end_date'] ??
+          json['scheduled_end_time'] ??
           json['end_datetime'] ??
           json['ends_at'] ??
+          json['end_date'] ??
           occurrenceObj?['end_at'] ??
-          occurrenceObj?['end_date'] ??
+          occurrenceObj?['scheduled_end_time'] ??
           occurrenceObj?['end_datetime'] ??
           occurrenceObj?['ends_at'] ??
+          occurrenceObj?['end_date'] ??
           eventObj?['end_at'] ??
-          eventObj?['end_date'] ??
+          eventObj?['scheduled_end_time'] ??
           eventObj?['end_datetime'] ??
-          eventObj?['ends_at'],
+          eventObj?['ends_at'] ??
+          eventObj?['end_date'],
     );
+    if (endAt == null && startAt != null) {
+      final totalRounds = int.tryParse(
+            (json['total_rounds'] ?? eventObj?['total_rounds'] ?? '').toString(),
+          ) ??
+          0;
+      final roundSec = int.tryParse(
+            (json['round_duration_seconds'] ??
+                    eventObj?['round_duration_seconds'] ??
+                    '')
+                .toString(),
+          ) ??
+          0;
+      final breakSec = int.tryParse(
+            (json['break_duration_seconds'] ??
+                    eventObj?['break_duration_seconds'] ??
+                    '')
+                .toString(),
+          ) ??
+          0;
+      if (totalRounds > 0 && roundSec > 0) {
+        endAt = startAt.add(
+          Duration(seconds: totalRounds * (roundSec + breakSec)),
+        );
+      }
+    }
     final formattedStartAt =
         json['formatted_start_at']?.toString() ??
         occurrenceObj?['formatted_start_at']?.toString() ??

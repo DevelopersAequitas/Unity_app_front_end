@@ -128,16 +128,71 @@ class EventEntity extends Equatable {
     return false;
   }
 
+  DateTime? get effectiveEndAt {
+    if (endAt != null) {
+      if (startAt == null || endAt!.isAfter(startAt!)) {
+        return endAt;
+      }
+    }
+    if (startAt != null) {
+      final parsedRangeEnd = _parseEndTimeFromDisplay(startAt!, displayTime);
+      if (parsedRangeEnd != null) return parsedRangeEnd;
+
+      if (endAt != null && !endAt!.isBefore(startAt!)) {
+        return endAt;
+      }
+
+      if (isSpeedNetworking) {
+        return startAt!.add(const Duration(minutes: 15));
+      }
+      return startAt!.add(const Duration(hours: 1));
+    }
+    return endAt;
+  }
+
+  static DateTime? _parseEndTimeFromDisplay(DateTime baseDate, String? rawTime) {
+    if (rawTime == null || rawTime.trim().isEmpty) return null;
+    final parts = rawTime.split(RegExp(r'\s*[-–—to]+\s*', caseSensitive: false));
+    if (parts.length < 2) return null;
+    final endPart = parts.last.trim();
+    final match = RegExp(r'(\d{1,2}):(\d{2})(?:\s*(AM|PM|am|pm))?')
+        .firstMatch(endPart);
+    if (match == null) return null;
+    var hour = int.tryParse(match.group(1)!) ?? 0;
+    final minute = int.tryParse(match.group(2)!) ?? 0;
+    final ampm = match.group(3)?.toUpperCase();
+    if (ampm == 'PM' && hour < 12) hour += 12;
+    if (ampm == 'AM' && hour == 12) hour = 0;
+    var endDt = DateTime(
+      baseDate.year,
+      baseDate.month,
+      baseDate.day,
+      hour,
+      minute,
+    );
+    if (endDt.isBefore(baseDate)) {
+      endDt = endDt.add(const Duration(days: 1));
+    }
+    return endDt;
+  }
+
   bool get isEnded {
     if (groupStatus.toLowerCase() == 'past') return true;
-    final s = status.toLowerCase();
-    if (s == 'completed' || s == 'past' || s == 'ended' || s == 'closed') {
+    final s = status.toLowerCase().trim();
+    if (s == 'completed' ||
+        s == 'past' ||
+        s == 'ended' ||
+        s == 'closed' ||
+        s == 'cancelled' ||
+        s == 'finished' ||
+        s == 'expired') {
       return true;
     }
     if (actionButton?.isClosed == true) return true;
 
     final now = DateTime.now();
-    if (endAt != null && endAt!.isBefore(now)) {
+    final effectiveEnd = effectiveEndAt;
+    if (effectiveEnd != null && !now.isBefore(effectiveEnd)) {
       return true;
     }
 
@@ -146,11 +201,6 @@ class EventEntity extends Equatable {
           DateTime(startAt!.year, startAt!.month, startAt!.day);
       final calendarNow = DateTime(now.year, now.month, now.day);
       if (calendarStart.isBefore(calendarNow)) return true;
-
-      if (endAt == null &&
-          startAt!.isBefore(now.subtract(const Duration(hours: 3)))) {
-        return true;
-      }
     }
 
     return false;

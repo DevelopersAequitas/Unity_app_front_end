@@ -57,6 +57,8 @@ import '../../../referrals/presentation/widgets/referral_floating_badge.dart';
 import '../../../referrals/presentation/widgets/referral_promotional_feed_card.dart';
 import '../../../referrals/presentation/screens/polaroid_refer_and_earn_screen.dart';
 import '../../../../core/models/referral_campaign_config.dart';
+import 'package:showcaseview/showcaseview.dart';
+import '../utils/home_tour_helper.dart';
 
 class HomeScreen extends StatefulWidget {
   final String? highlightPostId;
@@ -86,6 +88,10 @@ class _HomeScreenState extends State<HomeScreen> {
   DateTime? _lastBackPressTime;
 
   bool _hasQueuedOrDeepLinkEvent = false;
+  final HomeTourHelper _tourHelper = HomeTourHelper();
+  GlobalKey? _currentTourKey;
+  bool _isTourNavigating = false;
+  bool _isTourScrollingTransition = false;
 
   static const _tabTitles = [
     'Home',
@@ -103,11 +109,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
     // Guard: Do not fetch protected data if user is not authenticated
     final authState = context.read<AuthBloc>().state;
-    bool isAuthed = authState is AuthAuthenticated || authState is AuthVerifySuccess;
+    bool isAuthed =
+        authState is AuthAuthenticated || authState is AuthVerifySuccess;
     if (!isAuthed) {
       try {
         if (Hive.isBoxOpen(AppCacheBoxes.authBox)) {
-          final token = Hive.box(AppCacheBoxes.authBox).get(AppCacheKeys.authToken);
+          final token = Hive.box(
+            AppCacheBoxes.authBox,
+          ).get(AppCacheKeys.authToken);
           if (token != null && token.toString().trim().isNotEmpty) {
             isAuthed = true;
           }
@@ -140,56 +149,138 @@ class _HomeScreenState extends State<HomeScreen> {
       askFlowsBloc.add(const AskFlowsFetchRequested());
     }
 
-    // Dispatch any pending notification or deep link routes when HomeScreen mounts
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final hasPendingEvent = await DeepLinkService.instance
-          .hasPendingQueuedEvent();
-      if (!mounted) return;
-      if (hasPendingEvent || DeepLinkService.instance.hasPendingDeepLink) {
-        _hasQueuedOrDeepLinkEvent = true;
-      }
-      PushNotificationService.instance.onAppReadyForNavigation();
-      DeepLinkService.instance.onAppReadyForNavigation();
-      DeepLinkService.instance.checkAndDispatchPendingEvent(context);
-    });
-
-    // Check and display Ask Flows overlay on restart / first launch (only if not navigating via push notification or deep link)
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final hasPendingEvent = await DeepLinkService.instance
-          .hasPendingQueuedEvent();
-      if (!PushNotificationService.instance.hasPendingNotification &&
-          !DeepLinkService.instance.hasPendingDeepLink &&
-          !hasPendingEvent &&
-          !_hasQueuedOrDeepLinkEvent &&
-          !AskFlowSelectionOverlay.hasShownInSession) {
-        AskFlowSelectionOverlay.hasShownInSession = true;
-        await Future.delayed(const Duration(milliseconds: 600));
-        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
-        AskFlowSelectionOverlay.show(context);
-      }
-    });
-
-    // Check and display active event popup from /events/all-with-live-status (only if not navigating via push notification or deep link)
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final hasPendingEvent = await DeepLinkService.instance
-          .hasPendingQueuedEvent();
-      if (PushNotificationService.instance.hasPendingNotification ||
-          DeepLinkService.instance.hasPendingDeepLink ||
-          hasPendingEvent ||
-          _hasQueuedOrDeepLinkEvent) {
-        return;
-      }
-      await Future.delayed(const Duration(milliseconds: 1500));
-      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
-      EventPopupService.instance.showEventPopupIfAvailable(context);
-    });
-
     _loadReferralConfig();
+
+    // Ensure any tap (Next button, tooltip, target, or barrier) routes through _handleTourNext
+    HomeTourHelper.defaultOnNextTap = _handleTourNext;
+
+    // Register showcaseview for home tour (v5.x requirement)
+    ShowcaseView.register(
+      blurValue: 1.5,
+      scrollDuration: Duration.zero,
+      disableBarrierInteraction: true,
+      globalTooltipActionConfig: const TooltipActionConfig(
+        position: TooltipActionPosition.inside,
+        alignment: MainAxisAlignment.spaceBetween,
+      ),
+      globalTooltipActions: [
+        TooltipActionButton(
+          type: TooltipDefaultActionType.previous,
+          name: 'Previous',
+          onTap: _handleTourPrevious,
+          backgroundColor: Colors.white.withValues(alpha: 0.12),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.20),
+            width: 0.8,
+          ),
+          borderRadius: BorderRadius.circular(20),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          textStyle: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+            fontSize: 12.5,
+          ),
+          leadIcon: const ActionButtonIcon(
+            icon: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 14),
+          ),
+        ),
+        TooltipActionButton(
+          type: TooltipDefaultActionType.next,
+          name: 'Next',
+          onTap: _handleTourNext,
+          backgroundColor: AppColor.primaryPink,
+          borderRadius: BorderRadius.circular(20),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          textStyle: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 12.5,
+          ),
+          tailIcon: const ActionButtonIcon(
+            icon: Icon(
+              Icons.arrow_forward_rounded,
+              color: Colors.white,
+              size: 14,
+            ),
+          ),
+        ),
+      ],
+      onFinish: () {
+        HomeTourHelper.markTourSeen();
+      },
+      onDismiss: (_) {
+        if (!_isTourScrollingTransition) {
+          HomeTourHelper.markTourSeen();
+        }
+      },
+      onStart: (index, key) {
+        _currentTourKey = key;
+        _handleTourStepScroll(key);
+      },
+    );
+
+    // Sequential startup flow: shows pending deep links, overlays, and event popups first,
+    // and ONLY starts the feature tour after all popups are dismissed!
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _handleStartupFlowsAndTour();
+    });
+  }
+
+  Future<void> _handleStartupFlowsAndTour() async {
+    // Pre-fetch dynamic admin toggle in parallel
+    HomeTourHelper.isTourEnabledByAdmin();
+
+    // 1. Dispatch pending push notification or deep link routes
+    final hasPendingEvent = await DeepLinkService.instance
+        .hasPendingQueuedEvent();
+    if (!mounted) return;
+    if (hasPendingEvent || DeepLinkService.instance.hasPendingDeepLink) {
+      _hasQueuedOrDeepLinkEvent = true;
+    }
+    PushNotificationService.instance.onAppReadyForNavigation();
+    DeepLinkService.instance.onAppReadyForNavigation();
+    DeepLinkService.instance.checkAndDispatchPendingEvent(context);
+
+    if (_hasQueuedOrDeepLinkEvent ||
+        PushNotificationService.instance.hasPendingNotification ||
+        DeepLinkService.instance.hasPendingDeepLink) {
+      return;
+    }
+
+    // 2. Ask Flows overlay (if eligible, show and wait for user to dismiss)
+    if (!AskFlowSelectionOverlay.hasShownInSession) {
+      AskFlowSelectionOverlay.hasShownInSession = true;
+      await Future.delayed(const Duration(milliseconds: 500));
+      if (!mounted) return;
+      if (ModalRoute.of(context)?.isCurrent == true) {
+        await AskFlowSelectionOverlay.show(context);
+      }
+    }
+
+    if (!mounted) return;
+
+    // 3. Event popup: show if available and AWAIT until user closes it!
+    await Future.delayed(const Duration(milliseconds: 400));
+    if (!mounted) return;
+    if (ModalRoute.of(context)?.isCurrent == true) {
+      await EventPopupService.instance.showEventPopupIfAvailable(context);
+    }
+
+    if (!mounted) return;
+
+    // 4. All popups have finished & closed! Settle dismiss animations
+    await Future.delayed(const Duration(milliseconds: 400));
+    if (!mounted) return;
+
+    // 5. Now that all popups have shown and closed, start the Feature Tour!
+    _checkAndStartTour();
   }
 
   Future<void> _loadReferralConfig() async {
     try {
-      final config = await ReferralCampaignService.fetchConfig(forceRefresh: true);
+      final config = await ReferralCampaignService.fetchConfig(
+        forceRefresh: true,
+      );
       if (!mounted) return;
       setState(() => _referralConfig = config);
 
@@ -212,7 +303,9 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       }
 
-      if (config.autoOpenBadgeScreen && !isDeepLinking) {
+      if (config.autoOpenBadgeScreen &&
+          !isDeepLinking &&
+          !HomeTourHelper.isTourTestingMode) {
         _autoOpenBadgeTimer?.cancel();
         _autoOpenBadgeTimer = Timer(
           Duration(seconds: config.autoOpenDelaySeconds),
@@ -315,6 +408,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    if (HomeTourHelper.defaultOnNextTap == _handleTourNext) {
+      HomeTourHelper.defaultOnNextTap = null;
+    }
+    try {
+      ShowcaseView.get().unregister();
+    } catch (_) {}
     AppNavigationService.instance.unregisterTabSwitcher();
     _floatingBadgeTimer?.cancel();
     _autoOpenBadgeTimer?.cancel();
@@ -493,6 +592,259 @@ class _HomeScreenState extends State<HomeScreen> {
     return _tabTitles[_currentNavIndex];
   }
 
+  void _checkAndStartTour({int attempt = 0}) {
+    Future.delayed(const Duration(milliseconds: 300), () async {
+      if (!mounted) return;
+
+      // If an overlay/dialog (Ask Flows / Event popup) is currently on top, retry until it's dismissed
+      final isCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+      if (!isCurrent) {
+        if (attempt < 40) {
+          _checkAndStartTour(attempt: attempt + 1);
+        }
+        return;
+      }
+
+      if (_hasQueuedOrDeepLinkEvent ||
+          PushNotificationService.instance.hasPendingNotification ||
+          DeepLinkService.instance.hasPendingDeepLink) {
+        return;
+      }
+
+      // Dynamic Admin Panel toggle check: if admin disabled it, DO NOT show!
+      final isEnabledByAdmin =
+          (await HomeTourHelper.fetchTourConfig()).hasAnyStepEnabled;
+      if (!isEnabledByAdmin) {
+        debugPrint(
+          '[HomeTour] Tour is disabled in the Admin Panel toggle. Skipping showcase.',
+        );
+        return;
+      }
+
+      final hasSeen = await HomeTourHelper.hasSeenTourAsync();
+      debugPrint('[HomeTour] Checking tour status: hasSeen=$hasSeen');
+      if (!hasSeen) {
+        try {
+          final activeKeys = _tourHelper.getActiveTourKeys();
+          if (activeKeys.isNotEmpty) {
+            if (activeKeys.first == _tourHelper.timelineKey) {
+              final ctx = HomeTourHelper.getTargetContext(
+                _tourHelper.timelineKey,
+              );
+              if (ctx != null && ctx.mounted) {
+                await Scrollable.ensureVisible(
+                  ctx,
+                  duration: const Duration(milliseconds: 750),
+                  curve: Curves.easeInOutCubic,
+                  alignment: 0.18,
+                );
+              } else if (_scrollController.hasClients) {
+                await _scrollController.animateTo(
+                  750.0,
+                  duration: const Duration(milliseconds: 750),
+                  curve: Curves.easeInOutCubic,
+                );
+              }
+              await Future.delayed(const Duration(milliseconds: 80));
+            }
+            ShowcaseView.get().startShowCase(activeKeys);
+            await HomeTourHelper.markTourSeen();
+          }
+        } catch (e) {
+          debugPrint('[HomeTour] Error starting home tour: $e');
+          if (attempt < 10) {
+            _checkAndStartTour(attempt: attempt + 1);
+          }
+        }
+      }
+    });
+  }
+
+  Future<void> _handleTourNext() async {
+    if (_isTourNavigating) return;
+    _isTourNavigating = true;
+
+    try {
+      final activeKeys = _tourHelper.getActiveTourKeys();
+      final currentIndex =
+          _currentTourKey != null ? activeKeys.indexOf(_currentTourKey!) : -1;
+
+      if (currentIndex != -1 && currentIndex < activeKeys.length - 1) {
+        final nextKey = activeKeys[currentIndex + 1];
+
+        if (nextKey == _tourHelper.timelineKey) {
+          // 1. Temporarily dismiss the showcase overlay so the user sees the clean screen
+          _isTourScrollingTransition = true;
+          ShowcaseView.get().dismiss();
+          await Future.delayed(const Duration(milliseconds: 40));
+
+          // 2. Smoothly scroll down from the previous section to Timeline so the user sees the scroll!
+          final ctx = HomeTourHelper.getTargetContext(_tourHelper.timelineKey);
+          if (ctx != null && ctx.mounted) {
+            await Scrollable.ensureVisible(
+              ctx,
+              duration: const Duration(milliseconds: 800),
+              curve: Curves.easeInOutCubic,
+              alignment: 0.18,
+            );
+          } else if (_scrollController.hasClients) {
+            await _scrollController.animateTo(
+              750.0,
+              duration: const Duration(milliseconds: 800),
+              curve: Curves.easeInOutCubic,
+            );
+          }
+          await Future.delayed(const Duration(milliseconds: 70));
+
+          // 3. Now show the Timeline tutorial point right on the Timeline header!
+          _isTourScrollingTransition = false;
+          if (mounted) {
+            ShowcaseView.get().startShowCase(
+              activeKeys.sublist(currentIndex + 1),
+            );
+          }
+          return;
+        }
+
+        if (nextKey == _tourHelper.askFlowsKey ||
+            nextKey == _tourHelper.quickActionsKey) {
+          final nextCtx = HomeTourHelper.getTargetContext(nextKey);
+          if (nextCtx != null && nextCtx.mounted) {
+            await Scrollable.ensureVisible(
+              nextCtx,
+              duration: const Duration(milliseconds: 400),
+              curve: Curves.easeInOutCubic,
+              alignment: 0.22,
+            );
+            await Future.delayed(const Duration(milliseconds: 40));
+          }
+        }
+      }
+
+      ShowcaseView.get().next();
+    } catch (e) {
+      debugPrint('[HomeTour] Error in _handleTourNext: $e');
+      _isTourScrollingTransition = false;
+      try {
+        ShowcaseView.get().next();
+      } catch (_) {}
+    } finally {
+      _isTourNavigating = false;
+    }
+  }
+
+  Future<void> _handleTourPrevious() async {
+    if (_isTourNavigating) return;
+    _isTourNavigating = true;
+
+    try {
+      final activeKeys = _tourHelper.getActiveTourKeys();
+      final currentIndex =
+          _currentTourKey != null ? activeKeys.indexOf(_currentTourKey!) : -1;
+
+      if (currentIndex > 0) {
+        final prevKey = activeKeys[currentIndex - 1];
+        if (_currentTourKey == _tourHelper.timelineKey) {
+          // 1. Hide current showcase overlay so user sees smooth scroll back up
+          _isTourScrollingTransition = true;
+          ShowcaseView.get().dismiss();
+          await Future.delayed(const Duration(milliseconds: 40));
+
+          // 2. Smoothly scroll back up to the previous section
+          final prevCtx = HomeTourHelper.getTargetContext(prevKey);
+          if (prevCtx != null && prevCtx.mounted) {
+            await Scrollable.ensureVisible(
+              prevCtx,
+              duration: const Duration(milliseconds: 650),
+              curve: Curves.easeInOutCubic,
+              alignment: 0.22,
+            );
+          } else if (_scrollController.hasClients) {
+            await _scrollController.animateTo(
+              0,
+              duration: const Duration(milliseconds: 650),
+              curve: Curves.easeInOutCubic,
+            );
+          }
+          await Future.delayed(const Duration(milliseconds: 60));
+
+          // 3. Re-open showcase from the previous step
+          _isTourScrollingTransition = false;
+          if (mounted) {
+            ShowcaseView.get().startShowCase(
+              activeKeys.sublist(currentIndex - 1),
+            );
+          }
+          return;
+        }
+      }
+
+      ShowcaseView.get().previous();
+    } catch (e) {
+      debugPrint('[HomeTour] Error in _handleTourPrevious: $e');
+      _isTourScrollingTransition = false;
+      try {
+        ShowcaseView.get().previous();
+      } catch (_) {}
+    } finally {
+      _isTourNavigating = false;
+    }
+  }
+
+  void _handleTourStepScroll(GlobalKey key) {
+    if (!_scrollController.hasClients) return;
+
+    // Bottom nav bar buttons: keep scroll view at top
+    if (key == _tourHelper.peersKey ||
+        key == _tourHelper.circlesKey ||
+        key == _tourHelper.shortsKey ||
+        key == _tourHelper.impactKey) {
+      if (_scrollController.offset > 20) {
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOutCubic,
+        );
+      }
+      return;
+    }
+
+    // Top section: ensure scroll view at 0
+    if (key == _tourHelper.directoryKey) {
+      if (_scrollController.offset > 20) {
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOutCubic,
+        );
+      }
+      return;
+    }
+
+    // Timeline section is already scrolled smoothly in _handleTourNext prior to showcase start
+    if (key == _tourHelper.timelineKey) {
+      final ctx = HomeTourHelper.getTargetContext(_tourHelper.timelineKey);
+      if (ctx != null && ctx.mounted) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: Duration.zero,
+          alignment: 0.18,
+        );
+      }
+      return;
+    }
+
+    final ctx = HomeTourHelper.getTargetContext(key);
+    if (ctx != null && ctx.mounted) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeInOutCubic,
+        alignment: 0.22,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -592,6 +944,10 @@ class _HomeScreenState extends State<HomeScreen> {
           bottomNavigationBar: HomeBottomNavBar(
             selectedIndex: _currentNavIndex,
             onItemSelected: _onTabSelected,
+            peersKey: _tourHelper.peersKey,
+            circlesKey: _tourHelper.circlesKey,
+            shortsKey: _tourHelper.shortsKey,
+            centerButtonKey: _tourHelper.impactKey,
             onCenterTap: () =>
                 Navigator.pushNamed(context, AppRoutes.highlights),
             onCreateTap: () {
@@ -634,6 +990,7 @@ class _HomeScreenState extends State<HomeScreen> {
             RefreshIndicator(
               color: AppColor.primaryBlue,
               onRefresh: () async {
+                HomeTourHelper.fetchTourConfig(forceRefresh: true);
                 _speedNetworkingKey.currentState?.checkActiveEvent();
                 context.read<HomeBloc>().add(const HomeFeedRefreshRequested());
                 context.read<ProfileBloc>().add(
@@ -646,12 +1003,16 @@ class _HomeScreenState extends State<HomeScreen> {
               },
               child: CustomScrollView(
                 controller: _scrollController,
+                // ignore: deprecated_member_use
+                cacheExtent: 3000.0,
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: SpeedNetworkingBannerCard(key: _speedNetworkingKey),
+                      child: SpeedNetworkingBannerCard(
+                        key: _speedNetworkingKey, sectionTitle: '',
+                      ),
                     ),
                   ),
                   const SliverToBoxAdapter(
@@ -660,22 +1021,40 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: HomeMetricCards(),
                     ),
                   ),
-                  const SliverToBoxAdapter(
+                  SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.only(bottom: 16),
-                      child: HomeDirectoryCardsSection(),
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: HomeTourHelper.buildShowcase(
+                        key: _tourHelper.directoryKey,
+                        title: 'Discover Peers & Circles',
+                        description:
+                            'Browse directories of verified professionals and active industry circles in your domain.',
+                        child: const HomeDirectoryCardsSection(),
+                      ),
                     ),
                   ),
-                  const SliverToBoxAdapter(
+                  SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.only(bottom: 16),
-                      child: HomeAskFlowsSection(),
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: HomeTourHelper.buildShowcase(
+                        key: _tourHelper.askFlowsKey,
+                        title: 'Community Asks',
+                        description:
+                            'Need business advice, leads, or an introduction? Post an Ask to get quick responses.',
+                        child: const HomeAskFlowsSection(),
+                      ),
                     ),
                   ),
-                  const SliverToBoxAdapter(
+                  SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.only(bottom: 16),
-                      child: HomeQuickActions(),
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: HomeTourHelper.buildShowcase(
+                        key: _tourHelper.quickActionsKey,
+                        title: 'Quick Actions',
+                        description:
+                            'Access bookmarks, event check-ins, and frequently used shortcuts with a single tap.',
+                        child: const HomeQuickActions(),
+                      ),
                     ),
                   ),
                   SliverToBoxAdapter(
@@ -702,9 +1081,20 @@ class _HomeScreenState extends State<HomeScreen> {
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: HomeTimelineHeader(
-                        activeFilter: state.activeFilter,
-                        onFilterTap: () {},
+                      child: HomeTourHelper.buildShowcase(
+                        key: _tourHelper.timelineKey,
+                        title: 'Community Timeline',
+                        description:
+                            'Scroll through real-time updates, questions, and discussions across your network.',
+                        borderRadius: BorderRadius.circular(14),
+                        targetPadding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        child: HomeTimelineHeader(
+                          activeFilter: state.activeFilter,
+                          onFilterTap: () {},
+                        ),
                       ),
                     ),
                   ),
@@ -866,7 +1256,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-
           ],
         );
       },

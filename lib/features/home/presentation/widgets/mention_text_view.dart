@@ -8,7 +8,7 @@ import '../../domain/entities/timeline_mention_entity.dart';
 /// 1. Mentioned peer names in UPPERCASE.
 /// 2. Brand gradient styling for peer mentions.
 /// 3. Clickable interaction to open the mentioned peer's profile.
-/// 4. Integrated Read more / Read less collapsible text expansion.
+/// 4. Inline "...." truncation at the end of maxLines (even across newlines) with tap-to-expand.
 class MentionTextView extends StatefulWidget {
   final String text;
   final List<TimelineMentionEntity> mentions;
@@ -57,34 +57,126 @@ class _MentionTextViewState extends State<MentionTextView> {
           color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
         );
 
-    final isLong = rawText.length > 160;
-    final spans = _buildSpans(rawText, defaultStyle);
+    // Collapse multiple consecutive blank lines when collapsed so preview lines aren't empty
+    final displaySource = (!_isExpanded && widget.expandable)
+        ? rawText.replaceAll(RegExp(r'\n\s*\n+'), '\n')
+        : rawText;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text.rich(
-          TextSpan(children: spans),
-          maxLines: (!_isExpanded && widget.expandable) ? widget.maxLines : null,
-          overflow: (!_isExpanded && widget.expandable) ? TextOverflow.ellipsis : TextOverflow.visible,
-        ),
-        if (isLong && widget.expandable)
-          GestureDetector(
-            onTap: () => setState(() => _isExpanded = !_isExpanded),
-            child: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                _isExpanded ? 'Read less' : 'Read more',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColor.primaryBlue,
-                  fontWeight: FontWeight.w500,
-                ),
+    final fullSpans = _buildSpans(displaySource, defaultStyle);
+    final fullTextSpan = TextSpan(children: fullSpans, style: defaultStyle);
+
+    if (!widget.expandable) {
+      return Text.rich(fullTextSpan);
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tp = TextPainter(
+          text: fullTextSpan,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: constraints.maxWidth);
+
+        final lineMetrics = tp.computeLineMetrics();
+        final exceedsMaxLines = lineMetrics.length > widget.maxLines;
+
+        if (!exceedsMaxLines || _isExpanded) {
+          return GestureDetector(
+            onTap: exceedsMaxLines
+                ? () => setState(() => _isExpanded = false)
+                : null,
+            behavior: HitTestBehavior.translucent,
+            child: Text.rich(
+               TextSpan(
+                children: _buildSpans(rawText, defaultStyle),
+                style: defaultStyle,
               ),
             ),
+          );
+        }
+
+        final lastLine = lineMetrics[widget.maxLines - 1];
+        final targetY = lastLine.baseline - (lastLine.ascent * 0.25);
+        final targetX = (constraints.maxWidth - 28).clamp(0.0, constraints.maxWidth);
+        final endPos = tp.getPositionForOffset(Offset(targetX, targetY));
+
+        final truncatedSpans = _truncateSpans(
+          fullSpans,
+          endPos.offset,
+          defaultStyle,
+        );
+
+        return GestureDetector(
+          onTap: () => setState(() => _isExpanded = true),
+          behavior: HitTestBehavior.translucent,
+          child: Text.rich(
+            TextSpan(children: truncatedSpans, style: defaultStyle),
+            maxLines: widget.maxLines,
+            overflow: TextOverflow.clip,
           ),
-      ],
+        );
+      },
     );
+  }
+
+  List<InlineSpan> _truncateSpans(
+    List<InlineSpan> spans,
+    int maxOffset,
+    TextStyle baseStyle,
+  ) {
+    final result = <InlineSpan>[];
+    int remaining = maxOffset;
+
+    for (final span in spans) {
+      if (remaining <= 0) break;
+      if (span is TextSpan) {
+        final spanText = span.text ?? '';
+        if (spanText.length <= remaining) {
+          result.add(span);
+          remaining -= spanText.length;
+        } else {
+          final cut = spanText.substring(0, remaining);
+          if (cut.isNotEmpty) {
+            result.add(
+              TextSpan(
+                text: cut,
+                style: span.style,
+                recognizer: span.recognizer,
+              ),
+            );
+          }
+          remaining = 0;
+          break;
+        }
+      }
+    }
+
+    while (result.isNotEmpty && result.last is TextSpan) {
+      final last = result.last as TextSpan;
+      final trimmed = (last.text ?? '').replaceAll(RegExp(r'[\s\r\n]+$'), '');
+      if (trimmed.isEmpty) {
+        result.removeLast();
+      } else {
+        result[result.length - 1] = TextSpan(
+          text: trimmed,
+          style: last.style,
+          recognizer: last.recognizer,
+        );
+        break;
+      }
+    }
+
+    result.add(
+      TextSpan(
+        text: ' ....',
+        style: baseStyle.copyWith(
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.8,
+        ),
+      ),
+    );
+
+    return result;
   }
 
   List<InlineSpan> _buildSpans(String text, TextStyle baseStyle) {
@@ -104,7 +196,9 @@ class _MentionTextViewState extends State<MentionTextView> {
       }
     }
 
-    final knownMentionsSubRegex = knownMentionPatterns.isNotEmpty ? '|(${knownMentionPatterns.join('|')})' : '';
+    final knownMentionsSubRegex = knownMentionPatterns.isNotEmpty
+        ? '|(${knownMentionPatterns.join('|')})'
+        : '';
 
     // Comprehensive regex that matches:
     // 1) Markdown mention: @[Display Name](peerId) or @[Display Name](id:123)
@@ -146,12 +240,16 @@ class _MentionTextViewState extends State<MentionTextView> {
       } else {
         // Known mention or plain mention
         final fullMatch = match.group(0) ?? '';
-        final cleanName = fullMatch.startsWith('@') ? fullMatch.substring(1).trim() : fullMatch.trim();
+        final cleanName = fullMatch.startsWith('@')
+            ? fullMatch.substring(1).trim()
+            : fullMatch.trim();
 
         // Search in mentions list
-        final matchedMention = widget.mentions.where((m) =>
-            m.name.trim().toLowerCase() == cleanName.toLowerCase() ||
-            m.username?.trim().toLowerCase() == cleanName.toLowerCase()).firstOrNull;
+        final matchedMention = widget.mentions
+            .where((m) =>
+                m.name.trim().toLowerCase() == cleanName.toLowerCase() ||
+                m.username?.trim().toLowerCase() == cleanName.toLowerCase())
+            .firstOrNull;
 
         if (matchedMention != null) {
           peerId = matchedMention.id;

@@ -135,23 +135,30 @@ class EventDetailBottomBar extends StatelessWidget {
     final isVisitorWithoutCircle = (!isInEventCircle && !hasAnyJoinedCircle) ||
         (event.userContext?.isGuest == true && !isInEventCircle);
 
-    if (action != null) {
+    // =========================================================================
+    // TOP PRIORITY: IF EVENT HAS ENDED BY TIME OR STATUS, BLOCK JOINING/ACCESS
+    // =========================================================================
+    if (event.isEnded) {
+      if (onGiveFeedback != null && hasActiveReg && !event.isSpeedNetworking) {
+        btnText = 'Share Feedback';
+        onTap = onGiveFeedback;
+        icon = Icons.rate_review_rounded;
+        gradient = const LinearGradient(
+          colors: [Color(0xFF2563EB), Color(0xFF3B82F6)],
+        );
+      } else {
+        btnText = 'Event Ended';
+        onTap = null;
+        icon = Icons.event_busy_rounded;
+      }
+    } else if (action != null) {
       btnText = action.label;
       if (!action.isEnabled) {
         onTap = null;
         if (action.isRequestPending) {
           icon = Icons.hourglass_top_rounded;
         } else if (action.isClosed) {
-          if (onGiveFeedback != null && event.isEnded) {
-            btnText = 'Share Feedback';
-            onTap = onGiveFeedback;
-            icon = Icons.rate_review_rounded;
-            gradient = const LinearGradient(
-              colors: [Color(0xFF2563EB), Color(0xFF3B82F6)],
-            );
-          } else {
-            icon = Icons.event_busy_rounded;
-          }
+          icon = Icons.event_busy_rounded;
         } else {
           icon = Icons.info_outline_rounded;
         }
@@ -179,7 +186,6 @@ class EventDetailBottomBar extends StatelessWidget {
           colors: [Color(0xFF059669), Color(0xFF10B981)],
         );
       } else if (action.isPayNow || action.isRegisterAndPay) {
-        // If visitor without any circle has not selected category/reason yet, show modal first
         if (isVisitorWithoutCircle && !hasActiveReg) {
           onTap = onRequestToAttend;
         } else {
@@ -194,7 +200,6 @@ class EventDetailBottomBar extends StatelessWidget {
         onTap = onAttend;
         icon = Icons.check_circle_outline_rounded;
       } else if (action.isSendRequest) {
-        // If user is visitor without any circle, they can pay directly
         if (isVisitorWithoutCircle && isPaidEvent) {
           btnText = 'Pay Now';
           onTap = onRequestToAttend;
@@ -281,7 +286,6 @@ class EventDetailBottomBar extends StatelessWidget {
           );
         }
       } else if (isPaidEvent) {
-       
         btnText = 'Pay Now';
         onTap = onRequestToAttend;
         icon = Icons.payment_rounded;
@@ -298,33 +302,11 @@ class EventDetailBottomBar extends StatelessWidget {
     // SCENARIO 3: CROSS-CIRCLE MEMBER (Approval Required)
     // =========================================================================
     else {
-      // 1. Event Ended
-      if (event.endAt != null && DateTime.now().isAfter(event.endAt!)) {
-        if (onGiveFeedback != null &&
-            (hasActiveReg ||
-                event.groupStatus == 'past' ||
-                event.status.toLowerCase() == 'completed' ||
-                event.status.toLowerCase() == 'past')) {
-          btnText = 'Share Feedback';
-          onTap = onGiveFeedback;
-          icon = Icons.rate_review_rounded;
-          gradient = const LinearGradient(
-            colors: [Color(0xFF2563EB), Color(0xFF3B82F6)],
-          );
-        } else {
-          btnText = 'Event Ended';
-          onTap = null;
-          icon = Icons.event_busy_rounded;
-        }
-      }
-      // 2. Request Rejected by Admin
-      else if (status == 'rejected') {
+      if (status == 'rejected') {
         btnText = 'Request Rejected';
         onTap = null;
         icon = Icons.cancel_outlined;
-      }
-      // 3. Paid & Confirmed -> View QR Code or Join Speed Networking
-      else if (hasActiveReg && isPaidPaymentStatus) {
+      } else if (hasActiveReg && isPaidPaymentStatus) {
         if (event.isSpeedNetworking) {
           btnText = '⚡ Join Speed Networking';
           onTap = onJoinSpeedNetworking ??
@@ -345,37 +327,29 @@ class EventDetailBottomBar extends StatelessWidget {
             colors: [Color(0xFF059669), Color(0xFF10B981)],
           );
         }
-      }
-      // 4. Admin Approved or Payment Pending -> Pay Now
-      else if (isApproved || isPendingPayment) {
+      } else if (isApproved || isPendingPayment) {
         btnText = 'Pay Now';
         onTap = onProceedToPay;
         icon = Icons.payment_rounded;
         gradient = const LinearGradient(
           colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
         );
-      }
-      // 5. Request Pending Admin Approval
-      else if (isPendingApproval) {
+      } else if (isPendingApproval) {
         btnText = 'Pending Approval';
         onTap = null;
         icon = Icons.hourglass_top_rounded;
-      }
-      // 6. Pro Check (if event strictly blocks free peers)
-      else if (!isPro && !event.allowFreePeers) {
+      } else if (!isPro && !event.allowFreePeers) {
         btnText = 'Upgrade to Pro to Attend';
         onTap = onUpgradeToPro;
         icon = Icons.workspace_premium_rounded;
-      }
-      // 7. Not requested yet -> Request to Attend
-      else {
+      } else {
         btnText = 'Request to Attend';
         onTap = onRequestToAttend;
         icon = Icons.send_rounded;
       }
     }
 
-    final isPaidOrConfirmed = btnText == 'View QR Code';
+    final isPaidOrConfirmed = btnText == 'View QR Code' && !event.isEnded;
 
     if (isPaidOrConfirmed) {
       return Container(
@@ -476,7 +450,8 @@ class EventDetailBottomBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (action?.helperText != null &&
+            if (!event.isEnded &&
+                action?.helperText != null &&
                 action!.helperText!.trim().isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),

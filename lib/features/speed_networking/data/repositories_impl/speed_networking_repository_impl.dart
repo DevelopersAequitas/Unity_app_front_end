@@ -99,6 +99,7 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       currentRound: model.currentRound,
       scheduledStartTime: model.scheduledStartTime,
       actualStartTime: model.actualStartTime,
+      scheduledEndTime: model.scheduledEndTime,
       participantsCount: model.participantsCount,
       isRegistered: model.isRegistered,
       ticketPrice: model.ticketPrice,

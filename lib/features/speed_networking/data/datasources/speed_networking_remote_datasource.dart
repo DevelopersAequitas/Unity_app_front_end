@@ -32,6 +32,15 @@ class SpeedNetworkingRemoteDataSourceImpl
   Future<SpeedNetworkingEventModel?> getActiveEvent() async {
     final response = await dioClient.dio.get(
       ApiEndpoints.speedNetworkingActiveEvent,
+      queryParameters: {
+        '_t': DateTime.now().millisecondsSinceEpoch,
+      },
+      options: Options(
+        headers: const {
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+        },
+      ),
     );
 
     if (response.data != null && response.data is Map<String, dynamic>) {
@@ -48,6 +57,9 @@ class SpeedNetworkingRemoteDataSourceImpl
   Future<SpeedNetworkingEventModel?> getEventDetails(String eventId) async {
     final response = await dioClient.dio.get(
       ApiEndpoints.speedNetworkingEventDetails(eventId),
+      queryParameters: {
+        '_t': DateTime.now().millisecondsSinceEpoch,
+      },
     );
 
     if (response.data != null && response.data is Map<String, dynamic>) {
@@ -72,7 +84,6 @@ class SpeedNetworkingRemoteDataSourceImpl
           ? json['data'] as Map<String, dynamic>
           : json;
 
-      // Inject root-level status if present
       if (json['status'] != null && rawData['status'] == null) {
         rawData['status'] = json['status'];
       }

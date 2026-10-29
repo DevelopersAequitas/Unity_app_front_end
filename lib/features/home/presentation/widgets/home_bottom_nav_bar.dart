@@ -3,12 +3,18 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 
+import '../utils/home_tour_helper.dart';
+
 /// Standard Bottom Navigation Bar for Home Screen with Animated Logo Center Button.
 class HomeBottomNavBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int>? onItemSelected;
   final VoidCallback? onCenterTap;
   final VoidCallback? onCreateTap;
+  final Key? centerButtonKey;
+  final Key? peersKey;
+  final Key? circlesKey;
+  final Key? shortsKey;
 
   const HomeBottomNavBar({
     super.key,
@@ -16,6 +22,10 @@ class HomeBottomNavBar extends StatelessWidget {
     this.onItemSelected,
     this.onCenterTap,
     this.onCreateTap,
+    this.centerButtonKey,
+    this.peersKey,
+    this.circlesKey,
+    this.shortsKey,
   });
 
   @override
@@ -81,8 +91,15 @@ class HomeBottomNavBar extends StatelessWidget {
               inactiveColor: inactiveColor,
               isShorts: isShorts,
               onTap: () => onItemSelected?.call(1),
+              showcaseKey: peersKey is GlobalKey ? peersKey as GlobalKey : null,
+              showcaseTitle: 'Peers & Network',
+              showcaseDescription:
+                  'Connect with verified industry professionals and colleagues in your domain.',
             ),
             _CenterNavButton(
+              showcaseKey: centerButtonKey is GlobalKey
+                  ? centerButtonKey as GlobalKey
+                  : null,
               onTap: onCenterTap ?? onCreateTap,
               isShorts: isShorts,
             ),
@@ -95,6 +112,11 @@ class HomeBottomNavBar extends StatelessWidget {
               inactiveColor: inactiveColor,
               isShorts: isShorts,
               onTap: () => onItemSelected?.call(3),
+              showcaseKey:
+                  circlesKey is GlobalKey ? circlesKey as GlobalKey : null,
+              showcaseTitle: 'Circles & Communities',
+              showcaseDescription:
+                  'Join niche industry circles, collaborate on topics, and share insights.',
             ),
             _NavItem(
               selectedIcon: Icons.play_circle_filled_rounded,
@@ -105,6 +127,11 @@ class HomeBottomNavBar extends StatelessWidget {
               inactiveColor: inactiveColor,
               isShorts: isShorts,
               onTap: () => onItemSelected?.call(4),
+              showcaseKey:
+                  shortsKey is GlobalKey ? shortsKey as GlobalKey : null,
+              showcaseTitle: 'Shorts & Video Pitches',
+              showcaseDescription:
+                  'Watch quick video pitches, project highlights, and member introductions.',
             ),
           ],
         ),
@@ -116,8 +143,13 @@ class HomeBottomNavBar extends StatelessWidget {
 class _CenterNavButton extends StatefulWidget {
   final VoidCallback? onTap;
   final bool isShorts;
+  final GlobalKey? showcaseKey;
 
-  const _CenterNavButton({this.onTap, this.isShorts = false});
+  const _CenterNavButton({
+    this.onTap,
+    this.isShorts = false,
+    this.showcaseKey,
+  });
 
   @override
   State<_CenterNavButton> createState() => _CenterNavButtonState();
@@ -160,68 +192,90 @@ class _CenterNavButtonState extends State<_CenterNavButton>
     final isDark =
         Theme.of(context).brightness == Brightness.dark || widget.isShorts;
 
-    return Transform.translate(
-      offset: const Offset(0, -18),
-      child: GestureDetector(
-        onTapDown: (_) => setState(() => _isPressed = true),
-        onTapUp: (_) {
-          setState(() => _isPressed = false);
-          widget.onTap?.call();
-        },
-        onTapCancel: () => setState(() => _isPressed = false),
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedScale(
-          scale: _isPressed ? 0.88 : 1.0,
-          duration: const Duration(milliseconds: 120),
-          curve: Curves.easeOut,
-          child: ScaleTransition(
-            scale: _scaleAnimation,
-            child: RotationTransition(
-              turns: _rotationAnimation,
-              child: Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: AppColor.brandGradient,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColor.primaryBlue.withValues(
-                        alpha: widget.isShorts ? 0.50 : 0.40,
-                      ),
-                      blurRadius: 12,
-                      spreadRadius: 0.5,
-                      offset: const Offset(0, 4),
-                    ),
-                    BoxShadow(
-                      color: AppColor.primaryPink.withValues(
-                        alpha: widget.isShorts ? 0.35 : 0.25,
-                      ),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                padding: const EdgeInsets.all(2.5),
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                  ),
-                  child: Center(
-                    child: Image.asset(
-                      'assets/images/icon-bg.png',
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                ),
+    Widget buttonContent = Container(
+      width: 52,
+      height: 52,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: AppColor.brandGradient,
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.primaryBlue.withValues(
+              alpha: widget.isShorts ? 0.50 : 0.40,
+            ),
+            blurRadius: 12,
+            spreadRadius: 0.5,
+            offset: const Offset(0, 4),
+          ),
+          BoxShadow(
+            color: AppColor.primaryPink.withValues(
+              alpha: widget.isShorts ? 0.35 : 0.25,
+            ),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(2.5),
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        ),
+        child: Center(
+          child: Image.asset(
+            'assets/images/icon-bg.png',
+            width: 40,
+            height: 40,
+            fit: BoxFit.contain,
+          ),
+        ),
+      ),
+    );
+
+    Widget button = GestureDetector(
+      onTapDown: (_) => setState(() => _isPressed = true),
+      onTapUp: (_) {
+        setState(() => _isPressed = false);
+        widget.onTap?.call();
+      },
+      onTapCancel: () => setState(() => _isPressed = false),
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        width: 52,
+        height: 52,
+        child: Center(
+          child: AnimatedScale(
+            scale: _isPressed ? 0.88 : 1.0,
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            child: ScaleTransition(
+              scale: _scaleAnimation,
+              child: RotationTransition(
+                turns: _rotationAnimation,
+                child: buttonContent,
               ),
             ),
           ),
         ),
       ),
+    );
+
+    if (widget.showcaseKey != null) {
+      button = HomeTourHelper.buildShowcase(
+        key: widget.showcaseKey!,
+        title: 'Impact & Highlights',
+        description:
+            'Explore community impact, leadership recognition, and inspiring highlights.',
+        targetShapeBorder: const CircleBorder(),
+        targetPadding: const EdgeInsets.all(6),
+        child: button,
+      );
+    }
+
+    return Transform.translate(
+      offset: const Offset(0, -18),
+      child: button,
     );
   }
 }
@@ -237,6 +291,9 @@ class _NavItem extends StatelessWidget {
   final Color inactiveColor;
   final bool isShorts;
   final VoidCallback onTap;
+  final GlobalKey? showcaseKey;
+  final String? showcaseTitle;
+  final String? showcaseDescription;
 
   const _NavItem({
     this.selectedIcon,
@@ -249,6 +306,9 @@ class _NavItem extends StatelessWidget {
     required this.inactiveColor,
     this.isShorts = false,
     required this.onTap,
+    this.showcaseKey,
+    this.showcaseTitle,
+    this.showcaseDescription,
   });
 
   Widget _buildIcon(Color color) {
@@ -343,7 +403,7 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = isSelected ? activeColor : inactiveColor;
-    return InkWell(
+    Widget navWidget = InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
@@ -361,5 +421,18 @@ class _NavItem extends StatelessWidget {
         ),
       ),
     );
+
+    if (showcaseKey != null) {
+      navWidget = HomeTourHelper.buildShowcase(
+        key: showcaseKey!,
+        title: showcaseTitle ?? '',
+        description: showcaseDescription ?? '',
+        borderRadius: BorderRadius.circular(12),
+        targetPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        child: navWidget,
+      );
+    }
+
+    return navWidget;
   }
 }

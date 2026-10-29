@@ -5,7 +5,7 @@ enum EventsStatus { initial, loading, success, failure }
 
 class EventsState extends Equatable {
   final EventsStatus status;
-  final Map<String, List<EventEntity>> eventsMap; // 'all', 'today', 'live', 'upcoming'
+  final Map<String, List<EventEntity>> eventsMap; // 'all', 'today', 'live', 'upcoming', 'past'
   final String activeFilter; // 'all', 'today', 'upcoming', 'past'
   final String searchQuery;
   final String? errorMessage;
@@ -23,9 +23,15 @@ class EventsState extends Equatable {
     this.errorMessage,
   });
 
-  List<EventEntity> get allEvents => eventsMap['all'] ?? [];
-  List<EventEntity> get todayEvents => eventsMap['today'] ?? [];
-  List<EventEntity> get liveEvents => eventsMap['live'] ?? [];
+  List<EventEntity> get allEvents =>
+      (eventsMap['all'] ?? []).where((e) => !e.isEnded).toList();
+
+  List<EventEntity> get todayEvents =>
+      (eventsMap['today'] ?? []).where((e) => !e.isEnded).toList();
+
+  List<EventEntity> get liveEvents =>
+      (eventsMap['live'] ?? []).where((e) => !e.isEnded).toList();
+
   List<EventEntity> get upcomingEvents {
     final explicitUpcoming = eventsMap['upcoming'] ?? [];
     if (explicitUpcoming.isNotEmpty) {
@@ -36,14 +42,12 @@ class EventsState extends Equatable {
 
   List<EventEntity> get pastEvents {
     final unique = <String, EventEntity>{};
-    for (final e in (eventsMap['past'] ?? <EventEntity>[])) {
-      final key = e.occurrenceId.isNotEmpty ? e.occurrenceId : e.eventId;
-      unique[key] = e;
-    }
-    for (final e in allEvents) {
-      if (e.isEnded) {
-        final key = e.occurrenceId.isNotEmpty ? e.occurrenceId : e.eventId;
-        unique[key] = e;
+    for (final listKey in ['past', 'all', 'today', 'live', 'upcoming']) {
+      for (final e in (eventsMap[listKey] ?? <EventEntity>[])) {
+        if (listKey == 'past' || e.isEnded) {
+          final key = e.occurrenceId.isNotEmpty ? e.occurrenceId : e.eventId;
+          unique[key] = e.copyWith(groupStatus: 'past');
+        }
       }
     }
     return unique.values.toList();
