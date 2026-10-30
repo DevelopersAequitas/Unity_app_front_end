@@ -224,24 +224,28 @@ class EventModel extends EventEntity {
         occurrenceObj?['formatted_start_at']?.toString() ??
         eventObj?['formatted_start_at']?.toString();
 
-    final rawStart = (formattedStartAt != null && formattedStartAt.trim().isNotEmpty)
-        ? formattedStartAt.trim()
-        : (json['start_at'] ??
-            json['scheduled_start_time'] ??
-            json['actual_start_time'] ??
-            json['start_datetime'] ??
-            json['starts_at'] ??
-            json['start_date'] ??
-            occurrenceObj?['start_at'] ??
-            occurrenceObj?['scheduled_start_time'] ??
-            occurrenceObj?['start_datetime'] ??
-            occurrenceObj?['starts_at'] ??
-            occurrenceObj?['start_date'] ??
-            eventObj?['start_at'] ??
-            eventObj?['scheduled_start_time'] ??
-            eventObj?['start_datetime'] ??
-            eventObj?['starts_at'] ??
-            eventObj?['start_date']);
+    // Prefer the UTC ISO timestamp so it is converted to the device's local
+    // timezone. ormatted_start_at is a timezone-less display string in the
+    // backend timezone (UTC) and is only a last-resort fallback.
+    final rawStart = json['scheduled_start_time'] ??
+        occurrenceObj?['scheduled_start_time'] ??
+        eventObj?['scheduled_start_time'] ??
+        json['start_at'] ??
+        json['actual_start_time'] ??
+        json['start_datetime'] ??
+        json['starts_at'] ??
+        json['start_date'] ??
+        occurrenceObj?['start_at'] ??
+        occurrenceObj?['start_datetime'] ??
+        occurrenceObj?['starts_at'] ??
+        occurrenceObj?['start_date'] ??
+        eventObj?['start_at'] ??
+        eventObj?['start_datetime'] ??
+        eventObj?['starts_at'] ??
+        eventObj?['start_date'] ??
+        ((formattedStartAt != null && formattedStartAt.trim().isNotEmpty)
+            ? formattedStartAt.trim()
+            : null);
 
     final startAt = AppDateFormatter.parseEventDateTime(rawStart);
 

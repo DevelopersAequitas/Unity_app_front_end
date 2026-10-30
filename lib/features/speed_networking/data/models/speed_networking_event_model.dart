@@ -142,15 +142,18 @@ class SpeedNetworkingEventModel {
     final durSec = _parseInt(
         json['duration_seconds'] ?? json['event_duration_seconds']);
 
-    final startRaw = (formattedStartAt != null && formattedStartAt.trim().isNotEmpty)
-        ? formattedStartAt.trim()
-        : (json['start_at'] ??
-                json['scheduled_start_time'] ??
-                json['starts_at'] ??
-                json['start_time'] ??
-                json['start_datetime'] ??
-                '')
-            .toString();
+    // Prefer UTC ISO timestamp (converted to device-local later); the
+    // timezone-less formatted string is only a last-resort fallback.
+    final isoStart = (json['scheduled_start_time'] ??
+            json['start_at'] ??
+            json['starts_at'] ??
+            json['start_time'] ??
+            json['start_datetime'] ??
+            '')
+        .toString()
+        .trim();
+    final startRaw =
+        isoStart.isNotEmpty ? isoStart : (formattedStartAt ?? '').trim();
 
     return SpeedNetworkingEventModel(
       id: json['id']?.toString() ?? json['event_id']?.toString() ?? '',
@@ -245,10 +248,10 @@ class SpeedNetworkingEventModel {
           DateTime.tryParse(startRaw);
       if (startDt != null) {
         if (durSec != null && durSec > 0) {
-          return startDt.add(Duration(seconds: durSec)).toIso8601String();
+          return startDt.add(Duration(seconds: durSec)).toUtc().toIso8601String();
         }
         if (durMin != null && durMin > 0) {
-          return startDt.add(Duration(minutes: durMin)).toIso8601String();
+          return startDt.add(Duration(minutes: durMin)).toUtc().toIso8601String();
         }
       }
     }

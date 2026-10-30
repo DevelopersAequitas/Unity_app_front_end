@@ -67,10 +67,6 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
   }
 
   String _formatScheduledDate(SpeedNetworkingEventEntity event) {
-    if (event.formattedStartAt != null &&
-        event.formattedStartAt!.trim().isNotEmpty) {
-      return event.formattedStartAt!.trim();
-    }
     final parsed = event.startDateTime ??
         DateTime.tryParse(event.scheduledStartTime)?.toLocal();
     if (parsed == null) return '';
@@ -87,19 +83,6 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
   }
 
   String _formatFullEventSchedule(SpeedNetworkingEventEntity event) {
-    if (event.formattedStartAt != null &&
-        event.formattedStartAt!.trim().isNotEmpty) {
-      final startStr = event.formattedStartAt!.trim();
-      final end = event.endDateTime;
-      if (end != null) {
-        final endHour = end.hour % 12 == 0 ? 12 : end.hour % 12;
-        final endMinute = end.minute.toString().padLeft(2, '0');
-        final endAmpm = end.hour >= 12 ? 'PM' : 'AM';
-        return '$startStr – $endHour:$endMinute $endAmpm';
-      }
-      return startStr;
-    }
-
     final start = event.startDateTime;
     final end = event.endDateTime;
     if (start == null) {
