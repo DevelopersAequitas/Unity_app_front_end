@@ -359,7 +359,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            event.isRegistered ? 'Join' : 'Enter',
+                            event.isRegistered ? 'Join' : 'Join',
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -548,8 +548,9 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                         'Connect, pitch, and exchange business contacts live',
                         style: TextStyle(
                           fontSize: 11,
-                          color:
-                              isDark ? Colors.white60 : const Color(0xFF64748B),
+                          color: isDark
+                              ? Colors.white60
+                              : const Color(0xFF64748B),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -570,9 +571,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                     borderRadius: BorderRadius.circular(10),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(
-                          0xFF6366F1,
-                        ).withValues(alpha: 0.35),
+                        color: const Color(0xFF6366F1).withValues(alpha: 0.35),
                         blurRadius: 6,
                         offset: const Offset(0, 2),
                       ),

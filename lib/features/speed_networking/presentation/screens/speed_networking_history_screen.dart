@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../../../core/utils/app_date_formatter.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
@@ -131,7 +132,7 @@ class _SpeedNetworkingHistoryScreenState
   }
 
   String _formatDate(String iso) {
-    final dt = DateTime.tryParse(iso)?.toLocal();
+    final dt = AppDateFormatter.parseEventDateTime(iso);
     if (dt == null) return '';
     final months = [
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',

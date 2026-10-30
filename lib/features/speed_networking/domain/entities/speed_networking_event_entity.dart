@@ -79,16 +79,19 @@ class SpeedNetworkingEventEntity extends Equatable {
   String? get actionButtonType => actionButton?['action_type']?.toString();
   bool get actionButtonEnabled => actionButton?['is_enabled'] != false;
 
+  /// Start time converted from backend UTC to the device's local timezone.
   DateTime? get startDateTime {
-    if (formattedStartAt != null && formattedStartAt!.trim().isNotEmpty) {
-      final parsed = AppDateFormatter.parseEventDateTime(formattedStartAt!.trim());
-      if (parsed != null) return parsed;
-    }
     final raw = scheduledStartTime.trim().isNotEmpty
         ? scheduledStartTime.trim()
         : actualStartTime.trim();
-    if (raw.isEmpty) return null;
-    return _parseLocalOrUtc(raw);
+    if (raw.isNotEmpty) {
+      final parsed = _parseLocalOrUtc(raw);
+      if (parsed != null) return parsed;
+    }
+    if (formattedStartAt != null && formattedStartAt!.trim().isNotEmpty) {
+      return AppDateFormatter.parseEventDateTime(formattedStartAt!.trim());
+    }
+    return null;
   }
 
   DateTime? get endDateTime {
@@ -108,16 +111,12 @@ class SpeedNetworkingEventEntity extends Equatable {
 
   static DateTime? _parseLocalOrUtc(String rawStr) {
     if (rawStr.isEmpty) return null;
-    var s = rawStr.trim();
-    // Strip trailing 'Z' if present to treat the time as local
-    if (s.endsWith('Z') || s.endsWith('z')) {
-      s = s.substring(0, s.length - 1).trim();
-    }
-    // Truncate microsecond digits > 6 for DateTime.tryParse
-    s = s.replaceAllMapped(RegExp(r'\.(\d{6})\d+'), (m) => '.${m.group(1)}');
-    final parsed = DateTime.tryParse(s);
-    if (parsed != null) return parsed;
-    return AppDateFormatter.parseEventDateTime(rawStr);
+    // Backend times are UTC; convert to the device's local timezone.
+    final s = rawStr.trim().replaceAllMapped(
+          RegExp(r'\.(\d{6})\d+'),
+          (m) => '.${m.group(1)}',
+        );
+    return AppDateFormatter.parseEventDateTime(s);
   }
 
   bool get isEndedByTimeOrStatus {
