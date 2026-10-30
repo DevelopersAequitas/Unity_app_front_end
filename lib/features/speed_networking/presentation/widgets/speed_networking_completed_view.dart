@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../app/app_config.dart';
+import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_avatar.dart';
@@ -42,6 +43,7 @@ class _SpeedNetworkingCompletedViewState
   final Set<String> _requestedPeerIds = {};
   final Set<String> _followingPeerIds = {};
   final Set<String> _bookmarkedPeerIds = {};
+  final Map<String, int> _fetchedPeerImpactScores = {};
 
   @override
   void initState() {
@@ -60,6 +62,36 @@ class _SpeedNetworkingCompletedViewState
       vsync: this,
       duration: const Duration(milliseconds: 1600),
     )..repeat(reverse: true);
+
+    _loadMissingPeerImpactScores();
+  }
+
+  @override
+  void didUpdateWidget(covariant SpeedNetworkingCompletedView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.interactedPeers != widget.interactedPeers) {
+      _loadMissingPeerImpactScores();
+    }
+  }
+
+  Future<void> _loadMissingPeerImpactScores() async {
+    for (final peer in widget.interactedPeers) {
+      if (peer.id.isEmpty || peer.id.startsWith('demo_')) continue;
+      if (peer.impactScore > 0) {
+        _fetchedPeerImpactScores[peer.id] = peer.impactScore;
+        continue;
+      }
+      if (_fetchedPeerImpactScores.containsKey(peer.id)) continue;
+
+      try {
+        final profile =
+            await AppDependencies.instance.getMemberProfileUseCase(peer.id);
+        if (!mounted) return;
+        setState(() {
+          _fetchedPeerImpactScores[peer.id] = profile.lifeImpactedCount;
+        });
+      } catch (_) {}
+    }
   }
 
   @override
@@ -939,18 +971,18 @@ class _SpeedNetworkingCompletedViewState
                           width: 0.8,
                         ),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.person_rounded,
                             size: 13,
                             color: AppColor.primaryBlue,
                           ),
-                          SizedBox(width: 3),
+                          const SizedBox(width: 3),
                           Text(
-                            '0',
-                            style: TextStyle(
+                            '${peer.impactScore > 0 ? peer.impactScore : (_fetchedPeerImpactScores[peer.id] ?? 0)}',
+                            style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
                               color: AppColor.primaryBlue,

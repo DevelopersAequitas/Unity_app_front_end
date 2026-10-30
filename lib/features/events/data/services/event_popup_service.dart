@@ -153,7 +153,7 @@ class EventPopupService {
 
         if (!context.mounted) return;
 
-        showModalBottomSheet<void>(
+        await showModalBottomSheet<void>(
           context: context,
           isScrollControlled: true,
           backgroundColor: Colors.transparent,
@@ -205,7 +205,7 @@ class EventPopupService {
 
         if (!context.mounted) return;
 
-        showModalBottomSheet<void>(
+        await showModalBottomSheet<void>(
           context: context,
           isScrollControlled: true,
           backgroundColor: Colors.transparent,

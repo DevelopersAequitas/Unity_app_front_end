@@ -8,7 +8,7 @@ import '../../domain/entities/timeline_mention_entity.dart';
 /// 1. Mentioned peer names in UPPERCASE.
 /// 2. Brand gradient styling for peer mentions.
 /// 3. Clickable interaction to open the mentioned peer's profile.
-/// 4. Integrated Read more / Read less collapsible text expansion.
+/// 4. Inline "...." truncation at the end of maxLines (even across newlines) with tap-to-expand.
 class MentionTextView extends StatefulWidget {
   final String text;
   final List<TimelineMentionEntity> mentions;
@@ -49,7 +49,8 @@ class _MentionTextViewState extends State<MentionTextView> {
     if (rawText.isEmpty) return const SizedBox.shrink();
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final defaultStyle = widget.style ??
+    final defaultStyle =
+        widget.style ??
         TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w400,
@@ -57,88 +58,129 @@ class _MentionTextViewState extends State<MentionTextView> {
           color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
         );
 
-    final spans = _buildSpans(rawText, defaultStyle);
-    final fullTextSpan = TextSpan(children: spans);
+    // Collapse multiple consecutive blank lines when collapsed so preview lines aren't empty
+    final displaySource = (!_isExpanded && widget.expandable)
+        ? rawText.replaceAll(RegExp(r'\n\s*\n+'), '\n')
+        : rawText;
+
+    final fullSpans = _buildSpans(displaySource, defaultStyle);
+    final fullTextSpan = TextSpan(children: fullSpans, style: defaultStyle);
 
     if (!widget.expandable) {
-      return Text.rich(
-        fullTextSpan,
-        maxLines: widget.maxLines,
-        overflow: TextOverflow.ellipsis,
-      );
+      return Text.rich(fullTextSpan);
     }
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final double maxWidth = constraints.maxWidth.isFinite
-            ? constraints.maxWidth
-            : (MediaQuery.maybeOf(context)?.size.width ?? 360) - 28;
-
         final tp = TextPainter(
           text: fullTextSpan,
           textDirection: Directionality.of(context),
-          maxLines: widget.maxLines,
-        );
-        tp.layout(maxWidth: maxWidth);
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: constraints.maxWidth);
 
-        final bool exceedsLines = tp.didExceedMaxLines ||
-            rawText.contains('\n\n') ||
-            rawText.split('\n').length > widget.maxLines ||
-            rawText.length > 140;
+        final lineMetrics = tp.computeLineMetrics();
+        final exceedsMaxLines = lineMetrics.length > widget.maxLines;
 
-        tp.dispose();
-
-        final bool showControls = exceedsLines;
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            GestureDetector(
-              onTap: showControls && !_isExpanded
-                  ? () => setState(() => _isExpanded = true)
-                  : null,
-              behavior: HitTestBehavior.translucent,
-              child: Text.rich(
-                fullTextSpan,
-                maxLines: (!_isExpanded) ? widget.maxLines : null,
-                overflow: (!_isExpanded)
-                    ? TextOverflow.ellipsis
-                    : TextOverflow.visible,
+        if (!exceedsMaxLines || _isExpanded) {
+          return GestureDetector(
+            onTap: exceedsMaxLines
+                ? () => setState(() => _isExpanded = false)
+                : null,
+            behavior: HitTestBehavior.translucent,
+            child: Text.rich(
+              TextSpan(
+                children: _buildSpans(rawText, defaultStyle),
+                style: defaultStyle,
               ),
             ),
-            if (showControls)
-              GestureDetector(
-                onTap: () => setState(() => _isExpanded = !_isExpanded),
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4, bottom: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _isExpanded ? 'Read less' : 'Read more',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: AppColor.primaryBlue,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      Icon(
-                        _isExpanded
-                            ? Icons.keyboard_arrow_up_rounded
-                            : Icons.keyboard_arrow_down_rounded,
-                        size: 14,
-                        color: AppColor.primaryBlue,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
+          );
+        }
+
+        final lastLine = lineMetrics[widget.maxLines - 1];
+        final targetY = lastLine.baseline - (lastLine.ascent * 0.25);
+        final targetX = (constraints.maxWidth - 28).clamp(
+          0.0,
+          constraints.maxWidth,
+        );
+        final endPos = tp.getPositionForOffset(Offset(targetX, targetY));
+
+        final truncatedSpans = _truncateSpans(
+          fullSpans,
+          endPos.offset,
+          defaultStyle,
+        );
+
+        return GestureDetector(
+          onTap: () => setState(() => _isExpanded = true),
+          behavior: HitTestBehavior.translucent,
+          child: Text.rich(
+            TextSpan(children: truncatedSpans, style: defaultStyle),
+            maxLines: widget.maxLines,
+            overflow: TextOverflow.clip,
+          ),
         );
       },
     );
+  }
+
+  List<InlineSpan> _truncateSpans(
+    List<InlineSpan> spans,
+    int maxOffset,
+    TextStyle baseStyle,
+  ) {
+    final result = <InlineSpan>[];
+    int remaining = maxOffset;
+
+    for (final span in spans) {
+      if (remaining <= 0) break;
+      if (span is TextSpan) {
+        final spanText = span.text ?? '';
+        if (spanText.length <= remaining) {
+          result.add(span);
+          remaining -= spanText.length;
+        } else {
+          final cut = spanText.substring(0, remaining);
+          if (cut.isNotEmpty) {
+            result.add(
+              TextSpan(
+                text: cut,
+                style: span.style,
+                recognizer: span.recognizer,
+              ),
+            );
+          }
+          remaining = 0;
+          break;
+        }
+      }
+    }
+
+    while (result.isNotEmpty && result.last is TextSpan) {
+      final last = result.last as TextSpan;
+      final trimmed = (last.text ?? '').replaceAll(RegExp(r'[\s\r\n]+$'), '');
+      if (trimmed.isEmpty) {
+        result.removeLast();
+      } else {
+        result[result.length - 1] = TextSpan(
+          text: trimmed,
+          style: last.style,
+          recognizer: last.recognizer,
+        );
+        break;
+      }
+    }
+
+    result.add(
+      TextSpan(
+        text: ' ....',
+        style: baseStyle.copyWith(
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.8,
+        ),
+      ),
+    );
+
+    return result;
   }
 
   List<InlineSpan> _buildSpans(String text, TextStyle baseStyle) {
@@ -158,7 +200,9 @@ class _MentionTextViewState extends State<MentionTextView> {
       }
     }
 
-    final knownMentionsSubRegex = knownMentionPatterns.isNotEmpty ? '|(${knownMentionPatterns.join('|')})' : '';
+    final knownMentionsSubRegex = knownMentionPatterns.isNotEmpty
+        ? '|(${knownMentionPatterns.join('|')})'
+        : '';
 
     // Comprehensive regex that matches:
     // 1) Markdown mention: @[Display Name](peerId) or @[Display Name](id:123)
@@ -176,10 +220,12 @@ class _MentionTextViewState extends State<MentionTextView> {
 
     for (final match in pattern.allMatches(text)) {
       if (match.start > lastIndex) {
-        spans.add(TextSpan(
-          text: text.substring(lastIndex, match.start),
-          style: baseStyle,
-        ));
+        spans.add(
+          TextSpan(
+            text: text.substring(lastIndex, match.start),
+            style: baseStyle,
+          ),
+        );
       }
 
       String mentionName = '';
@@ -200,12 +246,18 @@ class _MentionTextViewState extends State<MentionTextView> {
       } else {
         // Known mention or plain mention
         final fullMatch = match.group(0) ?? '';
-        final cleanName = fullMatch.startsWith('@') ? fullMatch.substring(1).trim() : fullMatch.trim();
+        final cleanName = fullMatch.startsWith('@')
+            ? fullMatch.substring(1).trim()
+            : fullMatch.trim();
 
         // Search in mentions list
-        final matchedMention = widget.mentions.where((m) =>
-            m.name.trim().toLowerCase() == cleanName.toLowerCase() ||
-            m.username?.trim().toLowerCase() == cleanName.toLowerCase()).firstOrNull;
+        final matchedMention = widget.mentions
+            .where(
+              (m) =>
+                  m.name.trim().toLowerCase() == cleanName.toLowerCase() ||
+                  m.username?.trim().toLowerCase() == cleanName.toLowerCase(),
+            )
+            .firstOrNull;
 
         if (matchedMention != null) {
           peerId = matchedMention.id;
@@ -236,10 +288,7 @@ class _MentionTextViewState extends State<MentionTextView> {
     }
 
     if (lastIndex < text.length) {
-      spans.add(TextSpan(
-        text: text.substring(lastIndex),
-        style: baseStyle,
-      ));
+      spans.add(TextSpan(text: text.substring(lastIndex), style: baseStyle));
     }
 
     return spans;

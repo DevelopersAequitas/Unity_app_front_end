@@ -1,7 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
-import 'package:unity_app/features/profile/presentation/bloc/profile_bloc.dart';
 import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/razorpay_service.dart';
@@ -11,132 +11,213 @@ import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/primary_pill_button.dart';
-import '../../../../core/widgets/responsive_container.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/speed_networking_event_entity.dart';
 import '../bloc/speed_networking_lobby_bloc.dart';
 import '../bloc/speed_networking_lobby_event.dart';
 import '../bloc/speed_networking_lobby_state.dart';
-import '../widgets/speed_networking_empty_view.dart';
 import '../widgets/speed_networking_lobby_card.dart';
 import '../widgets/speed_networking_lobby_rules_card.dart';
 
-class SpeedNetworkingLobbyScreen extends StatelessWidget {
+class SpeedNetworkingLobbyScreen extends StatefulWidget {
   const SpeedNetworkingLobbyScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => AppDependencies.speedNetworkingLobbyBloc
-        ..add(const FetchActiveSpeedNetworkingEvent()),
-      child: const _SpeedNetworkingLobbyView(),
-    );
-  }
+  State<SpeedNetworkingLobbyScreen> createState() =>
+      _SpeedNetworkingLobbyScreenState();
 }
 
-class _SpeedNetworkingLobbyView extends StatefulWidget {
-  const _SpeedNetworkingLobbyView();
-
-  @override
-  State<_SpeedNetworkingLobbyView> createState() =>
-      _SpeedNetworkingLobbyViewState();
-}
-
-class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
+class _SpeedNetworkingLobbyScreenState
+    extends State<SpeedNetworkingLobbyScreen> {
+  late final SpeedNetworkingLobbyBloc _lobbyBloc;
   bool _isJoining = false;
   bool _isVerifyingPayment = false;
+  Timer? _expiryCheckTimer;
 
-  void _navigateToEvents() {
-    bool poppedToEvents = false;
-    Navigator.of(context).popUntil((route) {
-      if (route.settings.name == AppRoutes.events ||
-          route.settings.name == '/events') {
-        poppedToEvents = true;
-        return true;
+  @override
+  void initState() {
+    super.initState();
+    _lobbyBloc = AppDependencies.speedNetworkingLobbyBloc
+      ..add(const FetchActiveSpeedNetworkingEvent());
+    _expiryCheckTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted) {
+        setState(() {});
       }
-      return route.isFirst;
     });
+  }
 
-    if (!poppedToEvents) {
-      Navigator.of(context).pushNamed(AppRoutes.events);
-    }
+  @override
+  void dispose() {
+    _expiryCheckTimer?.cancel();
+    _lobbyBloc.close();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AppGradientBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppCommonBar(
-          title: 'Speed Networking',
-          showBack: true,
-          onBackTap: () => Navigator.of(context).pop(),
-          showSearch: false,
-          showChat: false,
-          showNotifications: false,
-          showProfile: false,
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.history_rounded),
-              tooltip: 'Past Sessions History',
-              onPressed: () => AppRouter.toSpeedNetworkingHistory(context),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary =
+        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+
+    return BlocProvider<SpeedNetworkingLobbyBloc>.value(
+      value: _lobbyBloc,
+      child: AppGradientBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppCommonBar(
+            title: 'Speed Networking',
+            showBack: true,
+            showSearch: false,
+            showFilter: false,
+            showChat: false,
+            showNotifications: false,
+            showProfile: false,
+            actions: [
+              IconButton(
+                onPressed: () => AppRouter.toSpeedNetworkingHistory(context),
+                tooltip: 'Past Networking History',
+                icon: Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: AppColor.primaryBlue.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.history_rounded,
+                    size: 18,
+                    color: AppColor.primaryBlue,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          body: SafeArea(
+            child: BlocBuilder<SpeedNetworkingLobbyBloc,
+                SpeedNetworkingLobbyState>(
+              bloc: _lobbyBloc,
+              builder: (context, state) {
+                if (state is SpeedNetworkingLobbyLoading ||
+                    state is SpeedNetworkingLobbyInitial) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(
+                          width: 28,
+                          height: 28,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: AppColor.primaryBlue,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Checking active sessions...',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w400,
+                            color: textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                if (state is SpeedNetworkingLobbyError) {
+                  return AppErrorView(
+                    message: state.message,
+                    onRetry: () {
+                      _lobbyBloc.add(const FetchActiveSpeedNetworkingEvent());
+                    },
+                  );
+                }
+
+                if (state is SpeedNetworkingLobbyLoaded) {
+                  final event = state.event;
+                  if (event == null || event.isEndedByTimeOrStatus) {
+                    return _buildEmptyView(
+                      context,
+                      message: event != null
+                          ? 'This speed networking session has ended. Stay tuned for upcoming sessions!'
+                          : 'No active speed networking session at the moment. Stay tuned for upcoming rounds!',
+                    );
+                  }
+                  return _buildContent(event);
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyView(BuildContext context, {required String message}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary =
+        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final textSecondary =
+        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 68,
+              height: 68,
+              decoration: BoxDecoration(
+                color: AppColor.primaryBlue.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.event_busy_rounded,
+                size: 32,
+                color: AppColor.primaryBlue,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No Live Session Right Now',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: textPrimary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              style: TextStyle(
+                fontSize: 13.5,
+                color: textSecondary,
+                height: 1.4,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
+              onPressed: () {
+                _lobbyBloc.add(const FetchActiveSpeedNetworkingEvent());
+              },
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Refresh'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColor.primaryBlue,
+                side: BorderSide(
+                  color: AppColor.primaryBlue.withValues(alpha: 0.5),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
             ),
           ],
-        ),
-        body: ResponsiveContainer(
-          child: BlocBuilder<SpeedNetworkingLobbyBloc, SpeedNetworkingLobbyState>(
-            builder: (context, state) {
-              if (state is SpeedNetworkingLobbyLoading) {
-                return const Center(child: CircularProgressIndicator(strokeWidth: 2));
-              }
-              if (state is SpeedNetworkingLobbyError) {
-                final msgLower = state.message.toLowerCase();
-                final isNotFound = msgLower.contains('404') ||
-                    msgLower.contains('not found') ||
-                    msgLower.contains('no active') ||
-                    msgLower.contains('no event') ||
-                    msgLower.contains('null');
-                if (isNotFound) {
-                  return SpeedNetworkingEmptyView(
-                    onRefresh: () => context
-                        .read<SpeedNetworkingLobbyBloc>()
-                        .add(const FetchActiveSpeedNetworkingEvent()),
-                    onBack: _navigateToEvents,
-                  );
-                }
-                return AppErrorView(
-                  title: 'Unable to Load Event',
-                  message: state.message,
-                  onRetry: () => context
-                      .read<SpeedNetworkingLobbyBloc>()
-                      .add(const FetchActiveSpeedNetworkingEvent()),
-                  screenName: 'SpeedNetworkingLobby',
-                );
-              }
-              if (state is SpeedNetworkingLobbyLoaded) {
-                final event = state.event;
-                final status = event?.status.toLowerCase().trim() ?? '';
-                final isEnded = status == 'completed' ||
-                    status == 'ended' ||
-                    status == 'closed' ||
-                    status == 'cancelled' ||
-                    event?.isCompletedOrEnded == true;
-                final isClosedAction =
-                    event?.actionButtonType?.toUpperCase() == 'EVENT_CLOSED' ||
-                    event?.actionButtonType?.toUpperCase() == 'COMPLETED';
-
-                if (event == null || isEnded || isClosedAction) {
-                  return SpeedNetworkingEmptyView(
-                    onRefresh: () => context
-                        .read<SpeedNetworkingLobbyBloc>()
-                        .add(const FetchActiveSpeedNetworkingEvent()),
-                    onBack: _navigateToEvents,
-                  );
-                }
-                return _buildContent(event);
-              }
-              return const SizedBox.shrink();
-            },
-          ),
         ),
       ),
     );
@@ -152,32 +233,23 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
   Widget _buildContent(SpeedNetworkingEventEntity event) {
     final isCircleRestricted = event.circleRestricted && !event.canJoin;
     final isPaymentNeeded = event.paymentRequired && !event.userHasPaid;
-
-    final isLive = event.status.toLowerCase() == 'live' ||
-        event.status.toLowerCase() == 'in_progress' ||
-        event.status.toLowerCase() == 'active' ||
-        event.status.toLowerCase() == 'started';
-
-    DateTime? scheduledTime;
-    if (event.scheduledStartTime.isNotEmpty) {
-      scheduledTime = DateTime.tryParse(event.scheduledStartTime)?.toLocal();
-    }
-    final isUpcoming = !isLive &&
-        scheduledTime != null &&
-        scheduledTime.isAfter(DateTime.now());
-
-    final isRegistered = event.isRegistered || event.userHasPaid;
-
+    final isEnded = event.isEndedByTimeOrStatus;
+    final scheduledTime = event.startDateTime;
+    final isUpcoming = !isEnded && !event.isStartedByTime;
+    final isRegistered = event.isRegistered;
     final formattedPrice = event.ticketPrice % 1 == 0
         ? event.ticketPrice.toInt().toString()
         : event.ticketPrice.toStringAsFixed(2);
+    bool isButtonEnabled = !isEnded && event.actionButtonEnabled;
+    String helperText = event.actionButtonHelperText ?? '';
 
     final String buttonLabel;
     final IconData buttonIcon;
-    bool isButtonEnabled = true;
-    String helperText = event.actionButtonHelperText ?? '';
-
-    if (_isVerifyingPayment) {
+    if (isEnded) {
+      buttonLabel = 'Event Ended';
+      buttonIcon = Icons.event_busy_rounded;
+      isButtonEnabled = false;
+    } else if (_isVerifyingPayment) {
       buttonLabel = 'Verifying Payment...';
       buttonIcon = Icons.hourglass_top_rounded;
     } else if (_isJoining) {
@@ -189,29 +261,36 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
       isButtonEnabled = true;
     } else if (isUpcoming) {
       if (isRegistered) {
-        buttonLabel = '✓ Registered (${_formatShortTime(scheduledTime)})';
+        buttonLabel = scheduledTime != null
+            ? '✓ Registered (${_formatShortTime(scheduledTime)})'
+            : '✓ Registered';
         buttonIcon = Icons.check_circle_outline_rounded;
         isButtonEnabled = false;
-        helperText = 'You are registered for this session. Direct join will unlock automatically once live!';
+        helperText =
+            'You are registered for this session. Direct join will unlock automatically once live!';
       } else if (isPaymentNeeded) {
         buttonLabel = 'Register & Pre-Pay INR $formattedPrice';
         buttonIcon = Icons.how_to_reg_rounded;
-        helperText = 'Pre-register now to secure your spot. Attendees count scales automatically!';
+        helperText =
+            'Pre-register now to secure your spot. Attendees count scales automatically!';
       } else {
         buttonLabel = 'Register for Free';
         buttonIcon = Icons.how_to_reg_rounded;
-        helperText = 'Pre-register now to receive notification and join directly when the session goes live.';
+        helperText =
+            'Pre-register now to receive notification and join directly when the session goes live.';
       }
     } else {
       // Event is LIVE
       if (isRegistered) {
         buttonLabel = '⚡ Join Live Session Now';
         buttonIcon = Icons.bolt_rounded;
-        helperText = 'Session is live now! Tap to directly enter the matchmaking pool.';
+        helperText =
+            'Session is live now! Tap to directly enter the matchmaking pool.';
       } else if (isPaymentNeeded) {
         buttonLabel = 'Pay INR $formattedPrice & Join Live';
         buttonIcon = Icons.payment_rounded;
-        helperText = 'Session is live! Complete ticket fee to enter immediately.';
+        helperText =
+            'Session is live! Complete ticket fee to enter immediately.';
       } else {
         buttonLabel = '⚡ Join Live Session';
         buttonIcon = Icons.bolt_rounded;
@@ -220,7 +299,8 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textSecondary = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textSecondary =
+        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
 
     return Column(
       children: [
@@ -244,7 +324,8 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
                 iconData: buttonIcon,
                 height: 48,
                 isLoading: _isJoining || _isVerifyingPayment,
-                onPressed: isButtonEnabled ? () => _handleJoinTap(event, isUpcoming: isUpcoming) : null,
+                onPressed:
+                    isButtonEnabled ? () => _handleJoinTap(event) : null,
               ),
               if (helperText.isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -266,7 +347,16 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
     );
   }
 
-  Future<void> _handleJoinTap(SpeedNetworkingEventEntity event, {bool isUpcoming = false}) async {
+  Future<void> _handleJoinTap(SpeedNetworkingEventEntity event) async {
+    final isEnded = event.isEndedByTimeOrStatus;
+    if (isEnded) {
+      AppSnackBar.showInfo(context, 'This virtual event has ended.');
+      setState(() {});
+      return;
+    }
+
+    final isUpcoming = !isEnded && !event.isStartedByTime;
+
     final isCircleRestricted = event.circleRestricted && !event.canJoin;
     if (isCircleRestricted) {
       _showCircleRestrictionNotice(event);
@@ -275,15 +365,21 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
 
     setState(() => _isJoining = true);
 
-    // If payment required and user has not paid
-    final isPaymentNeeded = event.paymentRequired || (event.isPaidEvent && !event.userHasPaid);
-    if (isPaymentNeeded && event.razorpayPayload != null) {
-      _openRazorpayCheckout(event, event.razorpayPayload!, isUpcoming: isUpcoming);
+    final isActionPay = event.actionButtonType?.toUpperCase() == 'PAY_AND_JOIN';
+    if ((isActionPay ||
+            event.paymentRequired ||
+            (event.isPaidEvent && !event.userHasPaid)) &&
+        event.razorpayPayload != null) {
+      _openRazorpayCheckout(
+        event,
+        event.razorpayPayload!,
+        isUpcoming: isUpcoming,
+      );
       return;
     }
 
-    try {
-      if (isUpcoming) {
+    if (isUpcoming) {
+      try {
         final regResult = await AppDependencies.instance
             .registerSpeedNetworkingUseCase(event.id);
         if (!mounted) return;
@@ -291,32 +387,40 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
 
         final data = regResult['data'] is Map<String, dynamic>
             ? regResult['data'] as Map<String, dynamic>
-            : null;
-        final requiresPayment =
-            data?['requires_payment'] == true || regResult['requires_payment'] == true;
-        if (requiresPayment) {
-          final rz = data ?? event.razorpayPayload;
-          if (rz != null) {
-            _openRazorpayCheckout(event, rz, isUpcoming: true);
-            return;
-          }
+            : regResult;
+        final rz = data['razorpay'] is Map<String, dynamic>
+            ? Map<String, dynamic>.from(data['razorpay'] as Map)
+            : event.razorpayPayload;
+
+        if ((data['requires_payment'] == true ||
+                (!event.userHasPaid && event.ticketPrice > 0)) &&
+            rz != null) {
+          _openRazorpayCheckout(event, rz, isUpcoming: true);
+          return;
         }
 
         AppSnackBar.showSuccess(
           context,
-          'You are successfully registered! When the session starts, direct join will be enabled.',
+          'Successfully registered for this session!',
         );
-        context.read<SpeedNetworkingLobbyBloc>().add(
-              const FetchActiveSpeedNetworkingEvent(),
-            );
+        _lobbyBloc.add(const FetchActiveSpeedNetworkingEvent());
+        return;
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _isJoining = false);
+        AppSnackBar.showError(context, 'Unable to register: $e');
         return;
       }
+    }
 
-      final match = await AppDependencies.instance.joinSpeedNetworkingUseCase(event.id);
+    try {
+      final match =
+          await AppDependencies.instance.joinSpeedNetworkingUseCase(event.id);
 
       if (!mounted) return;
 
-      if (match.requiresPayment || (!event.userHasPaid && event.ticketPrice > 0)) {
+      if (match.requiresPayment ||
+          (!event.userHasPaid && event.ticketPrice > 0)) {
         final rz = match.razorpayPayload ?? event.razorpayPayload;
         if (rz != null) {
           _openRazorpayCheckout(event, rz, isUpcoming: isUpcoming);
@@ -341,8 +445,14 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isJoining = false);
-      if (event.ticketPrice > 0 && !event.userHasPaid && event.razorpayPayload != null) {
-        _openRazorpayCheckout(event, event.razorpayPayload!, isUpcoming: isUpcoming);
+      if (event.ticketPrice > 0 &&
+          !event.userHasPaid &&
+          event.razorpayPayload != null) {
+        _openRazorpayCheckout(
+          event,
+          event.razorpayPayload!,
+          isUpcoming: isUpcoming,
+        );
       } else {
         AppSnackBar.showError(
           context,
@@ -379,7 +489,12 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
       prefillContact: profile?.phone,
       onSuccess: (paymentResp) async {
         if (!mounted) return;
-        await _handlePaymentSuccess(event, paymentResp, orderId, isUpcoming: isUpcoming);
+        await _handlePaymentSuccess(
+          event,
+          paymentResp,
+          orderId,
+          isUpcoming: isUpcoming,
+        );
       },
       onError: (errResp) {
         if (!mounted) return;
@@ -412,14 +527,11 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
       setState(() => _isVerifyingPayment = false);
 
       if (ok) {
-        context.read<SpeedNetworkingLobbyBloc>().add(
-              const FetchActiveSpeedNetworkingEvent(),
-            );
-
+        _lobbyBloc.add(const FetchActiveSpeedNetworkingEvent());
         if (isUpcoming) {
           AppSnackBar.showSuccess(
             context,
-            'Payment verified! You are registered. Direct join will be enabled once the event starts.',
+            'Payment verified! You are registered for this session.',
           );
         } else {
           AppSnackBar.showSuccess(
@@ -446,24 +558,34 @@ class _SpeedNetworkingLobbyViewState extends State<_SpeedNetworkingLobbyView> {
   }
 
   void _showCircleRestrictionNotice(SpeedNetworkingEventEntity event) {
-    final circle =
-        event.circleName?.isNotEmpty == true ? event.circleName! : 'this Circle';
+    final circle = event.circleName?.isNotEmpty == true
+        ? event.circleName!
+        : 'this Circle';
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Circle Exclusive',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+        title: const Text(
+          'Circle Exclusive',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+        ),
         content: Text(
           'This speed networking session is exclusive to active members of $circle. Please join the circle to participate.',
           style: const TextStyle(
-              fontSize: 14, fontWeight: FontWeight.w400, height: 1.4),
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+            height: 1.4,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Understood',
-                style: TextStyle(
-                    fontWeight: FontWeight.w500, color: AppColor.primaryBlue)),
+            child: const Text(
+              'Understood',
+              style: TextStyle(
+                fontWeight: FontWeight.w500,
+                color: AppColor.primaryBlue,
+              ),
+            ),
           ),
         ],
       ),

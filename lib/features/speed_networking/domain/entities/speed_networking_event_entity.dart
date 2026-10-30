@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../../core/utils/app_date_formatter.dart';
 
 class SpeedNetworkingEventEntity extends Equatable {
   final String id;
@@ -12,8 +13,7 @@ class SpeedNetworkingEventEntity extends Equatable {
   final int currentRound;
   final String scheduledStartTime;
   final String actualStartTime;
-  final String? scheduledEndTime;
-  final String? actualEndTime;
+  final String scheduledEndTime;
   final int participantsCount;
   final bool isRegistered;
   final double ticketPrice;
@@ -44,8 +44,7 @@ class SpeedNetworkingEventEntity extends Equatable {
     required this.currentRound,
     required this.scheduledStartTime,
     required this.actualStartTime,
-    this.scheduledEndTime,
-    this.actualEndTime,
+    this.scheduledEndTime = '',
     required this.participantsCount,
     required this.isRegistered,
     this.ticketPrice = 0.0,
@@ -66,16 +65,68 @@ class SpeedNetworkingEventEntity extends Equatable {
   });
 
   bool get isPaidEvent => !isFree || ticketPrice > 0 || isPaid;
-  bool get userHasPaid => hasPaid || (!paymentRequired && isPaidEvent && isRegistered);
+  bool get userHasPaid =>
+      hasPaid || (!paymentRequired && isPaidEvent && isRegistered);
   String? get actionButtonLabel => actionButton?['label']?.toString();
-  String? get actionButtonHelperText => actionButton?['helper_text']?.toString();
+  String? get actionButtonHelperText =>
+      actionButton?['helper_text']?.toString();
   String? get actionButtonType => actionButton?['action_type']?.toString();
   bool get actionButtonEnabled => actionButton?['is_enabled'] != false;
-  bool get isCompletedOrEnded =>
-      status.toLowerCase() == 'completed' ||
-      (actualEndTime != null && actualEndTime!.isNotEmpty) ||
-      (scheduledEndTime != null &&
-          DateTime.tryParse(scheduledEndTime!)?.isBefore(DateTime.now()) == true);
+
+  DateTime? get startDateTime {
+    final raw = scheduledStartTime.trim().isNotEmpty
+        ? scheduledStartTime.trim()
+        : actualStartTime.trim();
+    if (raw.isEmpty) return null;
+    return AppDateFormatter.parseEventDateTime(raw) ??
+        AppDateFormatter.parseUtc(raw);
+  }
+
+  DateTime? get endDateTime {
+    final start = startDateTime;
+    if (scheduledEndTime.trim().isNotEmpty) {
+      final parsedEnd =
+          AppDateFormatter.parseEventDateTime(scheduledEndTime.trim()) ??
+          AppDateFormatter.parseUtc(scheduledEndTime.trim());
+      if (parsedEnd != null && (start == null || parsedEnd.isAfter(start))) {
+        return parsedEnd;
+      }
+    }
+    if (start == null) return null;
+    final rounds = totalRounds > 0 ? totalRounds : 1;
+    final roundSec = roundDurationSeconds > 0 ? roundDurationSeconds : 180;
+    final breakSec = breakDurationSeconds >= 0 ? breakDurationSeconds : 0;
+    final totalSec = rounds * (roundSec + breakSec);
+    return start.add(Duration(seconds: totalSec));
+  }
+
+  bool get isEndedByTimeOrStatus {
+    final s = status.toLowerCase().trim();
+    if (s == 'completed' ||
+        s == 'ended' ||
+        s == 'closed' ||
+        s == 'cancelled' ||
+        s == 'finished' ||
+        s == 'expired' ||
+        actionButtonType?.toUpperCase() == 'EVENT_CLOSED') {
+      return true;
+    }
+    final end = endDateTime;
+    if (end != null && !DateTime.now().isBefore(end)) {
+      return true;
+    }
+    return false;
+  }
+
+  bool get isStartedByTime {
+    if (isEndedByTimeOrStatus) return false;
+    final start = startDateTime;
+    if (start != null) {
+      return !DateTime.now().isBefore(start);
+    }
+    final s = status.toLowerCase().trim();
+    return s == 'live' || s == 'in_progress' || s == 'active' || s == 'started';
+  }
 
   SpeedNetworkingEventEntity copyWith({
     String? id,
@@ -90,7 +141,6 @@ class SpeedNetworkingEventEntity extends Equatable {
     String? scheduledStartTime,
     String? actualStartTime,
     String? scheduledEndTime,
-    String? actualEndTime,
     int? participantsCount,
     bool? isRegistered,
     double? ticketPrice,
@@ -122,7 +172,6 @@ class SpeedNetworkingEventEntity extends Equatable {
       scheduledStartTime: scheduledStartTime ?? this.scheduledStartTime,
       actualStartTime: actualStartTime ?? this.actualStartTime,
       scheduledEndTime: scheduledEndTime ?? this.scheduledEndTime,
-      actualEndTime: actualEndTime ?? this.actualEndTime,
       participantsCount: participantsCount ?? this.participantsCount,
       isRegistered: isRegistered ?? this.isRegistered,
       ticketPrice: ticketPrice ?? this.ticketPrice,
@@ -145,35 +194,34 @@ class SpeedNetworkingEventEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        title,
-        description,
-        bannerUrl,
-        status,
-        roundDurationSeconds,
-        breakDurationSeconds,
-        totalRounds,
-        currentRound,
-        scheduledStartTime,
-        actualStartTime,
-        scheduledEndTime,
-        actualEndTime,
-        participantsCount,
-        isRegistered,
-        ticketPrice,
-        amount,
-        currency,
-        isPaid,
-        isFree,
-        hasPaid,
-        paymentRequired,
-        paymentStatus,
-        circleId,
-        circleName,
-        circleRestricted,
-        canJoin,
-        registrationId,
-        razorpayPayload,
-        actionButton,
-      ];
+    id,
+    title,
+    description,
+    bannerUrl,
+    status,
+    roundDurationSeconds,
+    breakDurationSeconds,
+    totalRounds,
+    currentRound,
+    scheduledStartTime,
+    actualStartTime,
+    scheduledEndTime,
+    participantsCount,
+    isRegistered,
+    ticketPrice,
+    amount,
+    currency,
+    isPaid,
+    isFree,
+    hasPaid,
+    paymentRequired,
+    paymentStatus,
+    circleId,
+    circleName,
+    circleRestricted,
+    canJoin,
+    registrationId,
+    razorpayPayload,
+    actionButton,
+  ];
 }

@@ -15,6 +15,7 @@ class ApiEndpoints {
 
   // System & App Version
   static const String appVersion = '/app/version';
+  static const String appConfig = '/app-config';
   static const String syncMobileVersion = '/user/mobile-version';
 
   static const String login = '/auth/login';

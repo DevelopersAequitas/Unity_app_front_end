@@ -11,6 +11,7 @@ class PeerProfileEntity extends Equatable {
   final String industry;
   final List<String> skills;
   final String connectionStatus;
+  final int impactScore;
 
   final String? creativeUrl;
   final String? p2pMeetingId;
@@ -29,6 +30,7 @@ class PeerProfileEntity extends Equatable {
     required this.industry,
     required this.skills,
     required this.connectionStatus,
+    this.impactScore = 0,
     this.creativeUrl,
     this.p2pMeetingId,
     this.p2pLogged = false,
@@ -47,6 +49,7 @@ class PeerProfileEntity extends Equatable {
     String? industry,
     List<String>? skills,
     String? connectionStatus,
+    int? impactScore,
     String? creativeUrl,
     String? p2pMeetingId,
     bool? p2pLogged,
@@ -64,6 +67,7 @@ class PeerProfileEntity extends Equatable {
       industry: industry ?? this.industry,
       skills: skills ?? this.skills,
       connectionStatus: connectionStatus ?? this.connectionStatus,
+      impactScore: impactScore ?? this.impactScore,
       creativeUrl: creativeUrl ?? this.creativeUrl,
       p2pMeetingId: p2pMeetingId ?? this.p2pMeetingId,
       p2pLogged: p2pLogged ?? this.p2pLogged,
@@ -85,6 +89,7 @@ class PeerProfileEntity extends Equatable {
         industry,
         skills,
         connectionStatus,
+        impactScore,
         creativeUrl,
         p2pMeetingId,
         p2pLogged,

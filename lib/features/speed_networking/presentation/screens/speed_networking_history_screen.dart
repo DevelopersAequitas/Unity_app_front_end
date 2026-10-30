@@ -162,19 +162,28 @@ class _SpeedNetworkingHistoryScreenState
       for (final p in rawPeers) {
         if (p is Map) {
           final pMap = Map<String, dynamic>.from(p);
+          final rawImpact = pMap['life_impacted_count'] ??
+              pMap['total_life_impact'] ??
+              pMap['impact_score'] ??
+              pMap['life_impact_score'] ??
+              pMap['life_impact'] ??
+              pMap['impact'] ??
+              pMap['impact_count'] ??
+              pMap['impacts_count'];
           peers.add(PeerProfileEntity(
             id: pMap['id']?.toString() ?? '',
             name: pMap['name']?.toString() ?? pMap['display_name']?.toString() ?? 'Peer',
             designation: pMap['designation']?.toString() ?? '',
-            company: pMap['company']?.toString() ?? '',
-            avatarUrl: pMap['avatar_url']?.toString() ?? '',
+            company: pMap['company']?.toString() ?? pMap['company_name']?.toString() ?? '',
+            avatarUrl: pMap['avatar_url']?.toString() ?? pMap['profile_photo_url']?.toString() ?? '',
             city: pMap['city']?.toString() ?? '',
             bio: pMap['bio']?.toString() ?? '',
-            industry: pMap['industry']?.toString() ?? '',
+            industry: pMap['industry']?.toString() ?? pMap['category']?.toString() ?? '',
             skills: (pMap['skills'] is List)
                 ? (pMap['skills'] as List).map((e) => e.toString()).toList()
                 : const [],
             connectionStatus: pMap['connection_status']?.toString() ?? 'none',
+            impactScore: _parseInt(rawImpact),
             creativeUrl: pMap['creative_url']?.toString(),
             p2pMeetingId: pMap['p2p_meeting_id']?.toString(),
             p2pLogged: pMap['p2p_logged'] == true,
@@ -238,6 +247,7 @@ class _SpeedNetworkingHistoryScreenState
           showBack: true,
           onBackTap: () => Navigator.of(context).pop(),
           showSearch: false,
+          showFilter: false,
           showChat: false,
           showNotifications: false,
           showProfile: false,
@@ -757,5 +767,3 @@ class _SpeedNetworkingHistoryScreenState
     );
   }
 }
-
-

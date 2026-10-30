@@ -26,6 +26,7 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showLogo;
   final bool showBack;
   final bool showSearch;
+  final bool showFilter;
   final bool showQr;
   final bool showChat;
   final bool showNotifications;
@@ -53,6 +54,7 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
     this.showLogo = false,
     this.showBack = false,
     this.showSearch = false,
+    this.showFilter = false,
     this.showQr = false,
     this.showChat = false,
     this.showNotifications = false,

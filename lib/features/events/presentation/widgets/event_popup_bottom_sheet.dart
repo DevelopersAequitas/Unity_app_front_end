@@ -71,10 +71,11 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
 
   Color _getRandomColor() {
     final colors = [
-      const Color(0xFFFF2E93), // Vivid Pink
+      AppColor.primaryPink, // Crimson Red
+      AppColor.primaryBlue, // Signature Royal Blue
+      const Color(0xFFFF4D79), // Vivid Pink
+      const Color(0xFF3B82F6), // Vibrant Accent Blue
       const Color(0xFFFFD700), // Gold
-      const Color(0xFF00E5FF), // Cyan
-      const Color(0xFF10B981), // Emerald Green
       Colors.white,
     ];
     return colors[_random.nextInt(colors.length)];
@@ -116,9 +117,9 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      const Color(0xFF001F4D).withValues(alpha: 0.0),
-                      const Color(0xFF001F4D).withValues(alpha: 0.88),
-                      const Color(0xFF000D20),
+                      Colors.black.withValues(alpha: 0.0),
+                      const Color(0xFF0F172A).withValues(alpha: 0.85),
+                      const Color(0xFF080D1A).withValues(alpha: 0.96),
                     ],
                     stops: const [0.0, 0.45, 1.0],
                   ),
@@ -326,8 +327,21 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                       padding: const EdgeInsets.symmetric(horizontal: 32.0),
                       child: ScaleTransition(
                         scale: _scaleAnimation,
-                        child: SizedBox(
+                        child: Container(
                           width: double.infinity,
+                          decoration: BoxDecoration(
+                            gradient: AppColor.brandGradient,
+                            borderRadius: BorderRadius.circular(26),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColor.primaryPink.withValues(
+                                  alpha: 0.45,
+                                ),
+                                blurRadius: 18,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
                           child: ElevatedButton(
                             onPressed: () async {
                               Navigator.of(context).pop();
@@ -379,27 +393,35 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                             },
                             style: ElevatedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 16),
-                              backgroundColor: AppColor.primaryBlue,
+                              backgroundColor: Colors.transparent,
+                              shadowColor: Colors.transparent,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(24),
-                              ),
-                              elevation: 4,
-                              shadowColor: AppColor.primaryBlue.withValues(
-                                alpha: 0.4,
+                                borderRadius: BorderRadius.circular(26),
                               ),
                             ),
-                            child: Text(
-                              popup.eventType == 'Circular'
-                                  ? 'View Circular'
-                                  : (popup.eventType == 'Ad'
-                                      ? 'Learn More'
-                                      : 'Book Seat Now'),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                                letterSpacing: 0.5,
-                              ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  popup.eventType == 'Circular'
+                                      ? 'View Circular'
+                                      : (popup.eventType == 'Ad'
+                                          ? 'Learn More'
+                                          : 'Book Seat Now'),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                              ],
                             ),
                           ),
                         ),
