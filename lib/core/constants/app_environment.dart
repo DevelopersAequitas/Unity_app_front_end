@@ -376,4 +376,13 @@ class AppEnvironment {
     };
     return Uri.https(appDomain, '/share', queryParams).toString();
   }
+
+  /// 17. My Badges Deep Link (tab: 'lives_impacted' or 'peers_introduced')
+  static String getBadgesDeepLink({String? tab}) {
+    final queryParams = <String, String>{
+      'type': 'badges',
+      if (tab != null && tab.isNotEmpty) 'tab': tab,
+    };
+    return Uri.https(appDomain, '/share', queryParams).toString();
+  }
 }

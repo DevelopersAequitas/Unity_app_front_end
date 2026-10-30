@@ -264,9 +264,25 @@ class HighlightsNavigationHandler {
       case 'my_badges':
       case 'milestones':
       case 'coin_milestones':
+      case 'badges_lives_impacted':
+      case 'lives_impacted_badges':
+      case 'life_impact_badges':
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const CoinMilestonesScreen()),
+          MaterialPageRoute(
+            builder: (_) => const CoinMilestonesScreen(initialTabIndex: 0),
+          ),
+        );
+        break;
+      case 'badges_peers_introduced':
+      case 'my_badges_peers_introduced':
+      case 'peers_introduced_badges':
+      case 'peers_introduced':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const CoinMilestonesScreen(initialTabIndex: 1),
+          ),
         );
         break;
       case 'coins_wallet':

@@ -12,19 +12,31 @@ import '../widgets/badge_list_view.dart';
 
 class CoinMilestonesScreen extends StatelessWidget {
   final String? userId;
+  final int initialTabIndex;
 
-  const CoinMilestonesScreen({super.key, this.userId});
+  const CoinMilestonesScreen({
+    super.key,
+    this.userId,
+    this.initialTabIndex = 0,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return _CoinMilestonesView(userId: userId);
+    return _CoinMilestonesView(
+      userId: userId,
+      initialTabIndex: initialTabIndex,
+    );
   }
 }
 
 class _CoinMilestonesView extends StatefulWidget {
   final String? userId;
+  final int initialTabIndex;
 
-  const _CoinMilestonesView({this.userId});
+  const _CoinMilestonesView({
+    this.userId,
+    this.initialTabIndex = 0,
+  });
 
   @override
   State<_CoinMilestonesView> createState() => _CoinMilestonesViewState();
@@ -38,8 +50,23 @@ class _CoinMilestonesViewState extends State<_CoinMilestonesView>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTabIndex.clamp(0, 1),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _initUserId());
+  }
+
+  @override
+  void didUpdateWidget(covariant _CoinMilestonesView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialTabIndex != oldWidget.initialTabIndex) {
+      final target = widget.initialTabIndex.clamp(0, 1);
+      if (_tabController.index != target) {
+        _tabController.animateTo(target);
+      }
+    }
   }
 
   @override

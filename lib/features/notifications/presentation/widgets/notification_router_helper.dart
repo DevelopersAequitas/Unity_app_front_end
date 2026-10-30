@@ -942,6 +942,34 @@ class NotificationRouterHelper {
           normalizedDest == '/leaderboards') {
         safePush(AppRoutes.leaderboard);
         return;
+      } else if (normalizedDest == '/badges' ||
+          normalizedDest == '/my-badges' ||
+          normalizedDest == '/milestones' ||
+          normalizedDest == '/coin-milestones' ||
+          normalizedDest == '/badges/lives-impacted' ||
+          normalizedDest == '/my-badges/lives-impacted' ||
+          normalizedDest == '/badges-lives-impacted' ||
+          normalizedDest == '/lives-impacted-badges' ||
+          normalizedDest == '/badges/peers-introduced' ||
+          normalizedDest == '/my-badges/peers-introduced' ||
+          normalizedDest == '/badges-peers-introduced' ||
+          normalizedDest == '/peers-introduced-badges') {
+        final tabRaw = (meta['tab'] ??
+                meta['section'] ??
+                meta['badge_type'] ??
+                meta['category'] ??
+                normalizedDest)
+            .toString()
+            .toLowerCase();
+        final isPeersIntro = tabRaw == '1' ||
+            tabRaw.contains('peer') ||
+            tabRaw.contains('intro') ||
+            tabRaw.contains('member');
+        safePush(
+          AppRoutes.badges,
+          arguments: {'initialTabIndex': isPeersIntro ? 1 : 0},
+        );
+        return;
       } else if (normalizedDest == '/wallet' ||
           normalizedDest == '/coins' ||
           normalizedDest == '/my-coins') {
@@ -1863,7 +1891,23 @@ class NotificationRouterHelper {
           break;
 
         case 'badge_unlocked':
-          safePush(AppRoutes.badges);
+        case 'badges':
+        case 'my_badges':
+          final badgeTabRaw = (meta['tab'] ??
+                  meta['section'] ??
+                  meta['badge_type'] ??
+                  meta['category'] ??
+                  notification.title)
+              .toString()
+              .toLowerCase();
+          final isPeersIntro = badgeTabRaw == '1' ||
+              badgeTabRaw.contains('peer') ||
+              badgeTabRaw.contains('intro') ||
+              badgeTabRaw.contains('member');
+          safePush(
+            AppRoutes.badges,
+            arguments: {'initialTabIndex': isPeersIntro ? 1 : 0},
+          );
           break;
 
         case 'leaderboard_rank_change':

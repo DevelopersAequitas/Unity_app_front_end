@@ -44,6 +44,7 @@ import '../../../testimonials/presentation/widgets/testimonials_card.dart';
 import '../../../menu/presentation/bloc/menu_bloc.dart';
 import '../../../menu/presentation/bloc/menu_state.dart';
 import '../../../menu/presentation/screens/menu_screen.dart';
+import '../../../ai_chatbot/presentation/widgets/ai_chatbot_floating_button.dart';
 
 class ProfileScreen extends StatelessWidget {
   final bool highlightMembership;
@@ -181,6 +182,7 @@ class _ProfileViewState extends State<_ProfileView> {
 
     return Scaffold(
       backgroundColor: bgColor,
+      floatingActionButton: const AiChatbotFloatingButton(isProfileScreen: true),
       appBar: AppBar(
         title: Text(
           'My Profile',

@@ -33,6 +33,12 @@ class ApiEndpoints {
       '/ai/execute/profile_image_verifier';
   static const String aiSuggestBusinessCategory =
       '/ai/execute/suggest_business_category';
+  static const String aiChatbotConfig = '/ai/chatbot/config';
+  static const String aiChatbotMessage = '/ai/chatbot/message';
+  static const String aiChatbotExecute = '/ai/execute/peers_chatbot';
+  static const String aiChatbotHistory = '/ai/chatbot/history';
+  static const String aiChatbotSessions = '/ai/chatbot/sessions';
+  static const String aiChatbotClearHistory = '/ai/chatbot/clear';
   static const String countries = '/countries';
   static const String cities = '/cities';
   static const String mainBusinessCategories = '/business-categories/main';

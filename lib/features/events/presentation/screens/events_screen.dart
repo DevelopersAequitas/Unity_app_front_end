@@ -15,7 +15,8 @@ import '../widgets/featured_event_card.dart';
 import '../widgets/speed_networking_banner_card.dart';
 
 class EventsScreen extends StatefulWidget {
-  const EventsScreen({super.key});
+  final String? initialFilter;
+  const EventsScreen({super.key, this.initialFilter});
 
   @override
   State<EventsScreen> createState() => _EventsScreenState();
@@ -30,6 +31,9 @@ class _EventsScreenState extends State<EventsScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialFilter != null && widget.initialFilter!.trim().isNotEmpty) {
+      context.read<EventsBloc>().add(ChangeEventFilterTabEvent(widget.initialFilter!.trim()));
+    }
     context.read<EventsBloc>().add(const FetchAllEventsEvent());
   }
 

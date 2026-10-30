@@ -170,6 +170,7 @@ import '../../features/store/presentation/screens/wishlist_screen.dart';
 import '../../features/speed_networking/presentation/screens/speed_networking_call_screen.dart';
 import '../../features/speed_networking/presentation/screens/speed_networking_history_screen.dart';
 import '../../features/speed_networking/presentation/screens/speed_networking_lobby_screen.dart';
+import '../../features/ai_chatbot/presentation/screens/ai_chatbot_screen.dart';
 
 class AppRoutes {
   AppRoutes._();
@@ -323,6 +324,7 @@ class AppRoutes {
   static const String speedNetworkingLobby = '/speed-networking';
   static const String speedNetworkingCall = '/speed-networking-call';
   static const String speedNetworkingHistory = '/speed-networking-history';
+  static const String aiChatbot = '/ai-chatbot';
 }
 
 class AppRouter {
@@ -1719,9 +1721,99 @@ class AppRouter {
         );
       case AppRoutes.badges:
       case AppRoutes.coinMilestones:
-        final userId = settings.arguments as String?;
+      case '/my-badges':
+      case '/my_badges':
+      case '/coin-milestones':
+      case '/coin_milestones':
+      case '/badges/lives-impacted':
+      case '/badges/lives_impacted':
+      case '/my-badges/lives-impacted':
+      case '/my_badges/lives_impacted':
+      case '/badges-lives-impacted':
+      case '/badges_lives_impacted':
+      case '/badges/peers-introduced':
+      case '/badges/peers_introduced':
+      case '/my-badges/peers-introduced':
+      case '/my_badges/peers_introduced':
+      case '/badges-peers-introduced':
+      case '/badges_peers_introduced':
+      case '/peers-introduced-badges':
+      case '/peers_introduced_badges':
+      case '/lives-impacted-badges':
+      case '/lives_impacted_badges':
+        String? userId;
+        int initialTab = (settings.name != null &&
+                (settings.name!.toLowerCase().contains('peer') ||
+                    settings.name!.toLowerCase().contains('intro') ||
+                    settings.name!.toLowerCase().contains('member')))
+            ? 1
+            : 0;
+
+        int? parseBadgeTab(dynamic raw) {
+          if (raw == null) return null;
+          if (raw is int) return raw.clamp(0, 1);
+          final s = raw.toString().toLowerCase().replaceAll('-', '_').trim();
+          if (s.isEmpty) return null;
+          if (s == '1' ||
+              s == 'peers_introduced' ||
+              s == 'peer_introduced' ||
+              s == 'introduced_peers' ||
+              s == 'introduced' ||
+              s == 'member_intro' ||
+              s == 'peers' ||
+              s.contains('peer') ||
+              s.contains('intro')) {
+            return 1;
+          }
+          if (s == '0' ||
+              s == 'lives_impacted' ||
+              s == 'life_impacted' ||
+              s == 'life_impact' ||
+              s == 'lives' ||
+              s == 'impact' ||
+              s.contains('life') ||
+              s.contains('live') ||
+              s.contains('impact')) {
+            return 0;
+          }
+          return null;
+        }
+
+        if (settings.arguments is int) {
+          initialTab = (settings.arguments as int).clamp(0, 1);
+        } else if (settings.arguments is String) {
+          final argStr = (settings.arguments as String).trim();
+          final parsedTab = parseBadgeTab(argStr);
+          if (parsedTab != null) {
+            initialTab = parsedTab;
+          } else if (argStr.isNotEmpty) {
+            userId = argStr;
+          }
+        } else if (settings.arguments is Map) {
+          final map = settings.arguments as Map;
+          userId = (map['userId'] ??
+                  map['user_id'] ??
+                  map['peerId'] ??
+                  map['peer_id'])
+              ?.toString();
+          final parsedTab = parseBadgeTab(
+            map['initialTabIndex'] ??
+                map['initialTab'] ??
+                map['tab'] ??
+                map['section'] ??
+                map['category'] ??
+                map['type'],
+          );
+          if (parsedTab != null) {
+            initialTab = parsedTab;
+          }
+        }
+
         return MaterialPageRoute(
-          builder: (_) => CoinMilestonesScreen(userId: userId),
+          builder: (_) => CoinMilestonesScreen(
+            userId: userId,
+            initialTabIndex: initialTab,
+          ),
           settings: settings,
         );
       case AppRoutes.lifeImpact:
@@ -1736,17 +1828,45 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.topCommunityBuilders:
-        final initialTab = settings.arguments is int
-            ? settings.arguments as int
+      case '/top_community_builders':
+      case '/introduced-peers':
+      case '/introduced_peers':
+        int initialTab = (settings.name == '/introduced-peers' ||
+                settings.name == '/introduced_peers')
+            ? 1
             : 0;
+        if (settings.arguments is int) {
+          initialTab = (settings.arguments as int).clamp(0, 1);
+        } else if (settings.arguments is Map) {
+          final map = settings.arguments as Map;
+          final rawTab =
+              map['initialTabIndex'] ?? map['initialTab'] ?? map['tab'];
+          if (rawTab is int) {
+            initialTab = rawTab.clamp(0, 1);
+          } else if (rawTab != null) {
+            final s = rawTab.toString().toLowerCase().trim();
+            if (s == '1' || s.contains('intro') || s.contains('invite')) {
+              initialTab = 1;
+            } else if (s == '0' || s.contains('leader') || s.contains('top')) {
+              initialTab = 0;
+            }
+          }
+        }
         return MaterialPageRoute(
           builder: (_) =>
               TopCommunityBuildersScreen(initialTabIndex: initialTab),
           settings: settings,
         );
       case AppRoutes.events:
+        String? initialFilter;
+        if (settings.arguments is String) {
+          initialFilter = settings.arguments as String;
+        } else if (settings.arguments is Map) {
+          final map = settings.arguments as Map;
+          initialFilter = (map['filter'] ?? map['initialFilter'] ?? map['tab'])?.toString();
+        }
         return MaterialPageRoute(
-          builder: (_) => const EventsScreen(),
+          builder: (_) => EventsScreen(initialFilter: initialFilter),
           settings: settings,
         );
       case AppRoutes.eventDetail:
@@ -2389,6 +2509,16 @@ class AppRouter {
       case AppRoutes.speedNetworkingHistory:
         return MaterialPageRoute(
           builder: (_) => const SpeedNetworkingHistoryScreen(),
+          settings: settings,
+        );
+      case AppRoutes.aiChatbot:
+        final promptArg = settings.arguments is String
+            ? settings.arguments as String
+            : (settings.arguments is Map
+                ? (settings.arguments as Map)['prompt']?.toString()
+                : null);
+        return MaterialPageRoute(
+          builder: (_) => AiChatbotScreen(initialPrompt: promptArg),
           settings: settings,
         );
       default:

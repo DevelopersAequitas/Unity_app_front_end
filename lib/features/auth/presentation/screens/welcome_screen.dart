@@ -160,7 +160,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                     // 3. Continue as LinkedIn Button
                                     LinkedInSignInButton(
                                       isLoading: _isLinkedInLoading,
-                                      label: 'Continue as LinkedIn',
+                                      label: 'Sign up with LinkedIn',
                                       onPressed: _onLinkedInPressed,
                                     ),
                                   ],

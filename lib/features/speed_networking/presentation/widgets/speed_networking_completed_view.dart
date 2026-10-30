@@ -469,6 +469,7 @@ class _SpeedNetworkingCompletedViewState
                       Expanded(
                         child: _buildRewardPill(
                           icon: Icons.monetization_on_rounded,
+                          imageAsset: 'assets/images/coin.png',
                           label: '+$formattedCoins Coins',
                           accentColor: const Color(0xFFF59E0B),
                           textColor: textPrimary,
@@ -479,7 +480,8 @@ class _SpeedNetworkingCompletedViewState
                       Expanded(
                         child: _buildRewardPill(
                           icon: Icons.public_rounded,
-                          label: '+$totalImpact Life Impact',
+                          imageAsset: 'assets/images/life_impact_3d.png',
+                          label: '+$totalImpact Lives Impacted',
                           accentColor: const Color(0xFF0284C7),
                           textColor: textPrimary,
                           isDark: isDark,
@@ -1439,6 +1441,7 @@ class _SpeedNetworkingCompletedViewState
 
   Widget _buildRewardPill({
     required IconData icon,
+    String? imageAsset,
     required String label,
     required Color accentColor,
     required Color textColor,
@@ -1460,7 +1463,15 @@ class _SpeedNetworkingCompletedViewState
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: accentColor, size: 14),
+            if (imageAsset != null)
+              Image.asset(
+                imageAsset,
+                width: 15,
+                height: 15,
+                fit: BoxFit.contain,
+              )
+            else
+              Icon(icon, color: accentColor, size: 14),
             const SizedBox(width: 4),
             Text(
               label,
