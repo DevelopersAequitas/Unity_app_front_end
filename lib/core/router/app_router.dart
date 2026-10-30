@@ -172,6 +172,11 @@ import '../../features/speed_networking/presentation/screens/speed_networking_hi
 import '../../features/speed_networking/presentation/screens/speed_networking_lobby_screen.dart';
 import '../../features/speed_networking/domain/entities/speed_networking_event_entity.dart';
 import '../../features/ai_chatbot/presentation/screens/ai_chatbot_screen.dart';
+import '../../features/deactivated_posts/data/datasources/deactivated_posts_remote_datasource.dart';
+import '../../features/deactivated_posts/data/repositories_impl/deactivated_posts_repository_impl.dart';
+import '../../features/deactivated_posts/domain/usecases/get_deactivated_posts_usecase.dart';
+import '../../features/deactivated_posts/presentation/bloc/deactivated_posts_bloc.dart';
+import '../../features/deactivated_posts/presentation/screens/deactivated_posts_screen.dart';
 
 class AppRoutes {
   AppRoutes._();
@@ -327,6 +332,7 @@ class AppRoutes {
   static const String speedNetworkingCall = '/speed-networking-call';
   static const String speedNetworkingHistory = '/speed-networking-history';
   static const String aiChatbot = '/ai-chatbot';
+  static const String deactivatedPosts = '/deactivated-posts';
 }
 
 class AppRouter {
@@ -679,6 +685,25 @@ class AppRouter {
             final arg = settings.arguments;
             return CreatePostScreen(
               editPost: arg is TimelineItemEntity ? arg : null,
+            );
+          },
+          settings: settings,
+        );
+      case AppRoutes.deactivatedPosts:
+        return MaterialPageRoute(
+          builder: (context) {
+            final remoteDs = DeactivatedPostsRemoteDataSourceImpl(
+              dioClient: AppDependencies.instance.dioClient,
+            );
+            final repo = DeactivatedPostsRepositoryImpl(
+              remoteDataSource: remoteDs,
+            );
+            final useCase = GetDeactivatedPostsUseCase(repository: repo);
+            return BlocProvider(
+              create: (_) => DeactivatedPostsBloc(
+                getDeactivatedPostsUseCase: useCase,
+              ),
+              child: const DeactivatedPostsScreen(),
             );
           },
           settings: settings,

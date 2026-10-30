@@ -191,6 +191,15 @@ class _MenuScreenState extends State<MenuScreen> {
                       iconColor: AppColor.lightTextSecondary,
                       onTap: () => _navigateTo(const BlockedUsersScreen()),
                     ),
+                    MenuItemTile(
+                      icon: Icons.unpublished_outlined,
+                      title: 'Deactivated Posts',
+                      iconColor: AppColor.error,
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.deactivatedPosts,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 24),
