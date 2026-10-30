@@ -988,8 +988,94 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'coins':
       case 'coins_wallet':
       case 'claim_coins':
-      case 'badges':
+      case 'my_coins':
         safePush(AppRoutes.coins);
+        break;
+
+      case 'badges_lives_impacted':
+      case 'badge_lives_impacted':
+      case 'my_badges_lives_impacted':
+      case 'lives_impacted_badges':
+      case 'lives_impacted_badge':
+      case 'life_impact_badges':
+      case 'life_impact_badge':
+        final targetUserId = uri.queryParameters['user_id'] ??
+            uri.queryParameters['userId'] ??
+            uri.queryParameters['peer_id'] ??
+            uri.queryParameters['peerId'];
+        safePush(
+          AppRoutes.badges,
+          arguments: {
+            'initialTabIndex': 0,
+            if (targetUserId != null && targetUserId.trim().isNotEmpty)
+              'userId': targetUserId.trim(),
+          },
+        );
+        break;
+
+      case 'badges_peers_introduced':
+      case 'badge_peers_introduced':
+      case 'my_badges_peers_introduced':
+      case 'peers_introduced_badges':
+      case 'peers_introduced_badge':
+      case 'peer_introduced_badges':
+      case 'peer_introduced_badge':
+      case 'introduced_peers_badges':
+      case 'introduced_peers_badge':
+      case 'member_intro_badges':
+      case 'member_intro_badge':
+      case 'peers_introduced':
+      case 'peer_introduced':
+        final targetUserId = uri.queryParameters['user_id'] ??
+            uri.queryParameters['userId'] ??
+            uri.queryParameters['peer_id'] ??
+            uri.queryParameters['peerId'];
+        safePush(
+          AppRoutes.badges,
+          arguments: {
+            'initialTabIndex': 1,
+            if (targetUserId != null && targetUserId.trim().isNotEmpty)
+              'userId': targetUserId.trim(),
+          },
+        );
+        break;
+
+      case 'badges':
+      case 'badge':
+      case 'my_badges':
+      case 'my_badge':
+      case 'badges_screen':
+      case 'my_badges_screen':
+      case 'milestones':
+      case 'milestone':
+      case 'coin_milestones':
+      case 'coin_milestone':
+        final rawBadgeTab = (tab ??
+                uri.queryParameters['section'] ??
+                uri.queryParameters['category'] ??
+                uri.queryParameters['sub_tab'] ??
+                uri.queryParameters['subTab'] ??
+                cleanId ??
+                '')
+            .toLowerCase()
+            .replaceAll('-', '_')
+            .trim();
+        final isPeersIntroducedTab = rawBadgeTab == '1' ||
+            rawBadgeTab.contains('peer') ||
+            rawBadgeTab.contains('intro') ||
+            rawBadgeTab.contains('member');
+        final targetUserId = uri.queryParameters['user_id'] ??
+            uri.queryParameters['userId'] ??
+            uri.queryParameters['peer_id'] ??
+            uri.queryParameters['peerId'];
+        safePush(
+          AppRoutes.badges,
+          arguments: {
+            'initialTabIndex': isPeersIntroducedTab ? 1 : 0,
+            if (targetUserId != null && targetUserId.trim().isNotEmpty)
+              'userId': targetUserId.trim(),
+          },
+        );
         break;
 
       case 'coin_guidelines':

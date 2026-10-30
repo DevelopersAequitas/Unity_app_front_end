@@ -214,6 +214,8 @@ import '../../features/store/presentation/bloc/order/order_bloc.dart';
 import '../../features/store/presentation/bloc/membership/store_membership_bloc.dart';
 import '../../features/store/presentation/bloc/wishlist/store_wishlist_bloc.dart';
 import '../../features/store/presentation/bloc/wishlist/store_wishlist_event.dart';
+import '../../features/ai_chatbot/presentation/bloc/ai_chatbot_bloc.dart';
+import '../../features/ai_chatbot/presentation/bloc/ai_chatbot_event.dart';
 import 'app_dependencies.dart';
 
 class AppProviders extends StatelessWidget {
@@ -1096,6 +1098,14 @@ class AppProviders extends StatelessWidget {
               renewStoreMembershipUseCase:
                   dependencies.renewStoreMembershipUseCase,
             ),
+          ),
+          BlocProvider<AiChatbotBloc>(
+            create: (_) => AiChatbotBloc(
+              getConfigUseCase: dependencies.getAiChatbotConfigUseCase,
+              getHistoryUseCase: dependencies.getAiChatHistoryUseCase,
+              sendMessageUseCase: dependencies.sendAiChatMessageUseCase,
+              clearHistoryUseCase: dependencies.clearAiChatHistoryUseCase,
+            )..add(const AiChatbotInitialized()),
           ),
         ],
         child: child,

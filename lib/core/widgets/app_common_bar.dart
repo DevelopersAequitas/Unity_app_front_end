@@ -286,13 +286,20 @@ class _LogoTitle extends StatelessWidget {
       children: [
         Image.asset(logoPath, width: 28, height: 28, fit: BoxFit.contain),
         const SizedBox(width: 8),
-        RichText(
-          text: TextSpan(
-            style: AppTypography.titleMedium.copyWith(fontSize: 18),
-            children: [
-              TextSpan(text: firstWord, style: TextStyle(color: firstColor)),
-              TextSpan(text: secondWord, style: TextStyle(color: secondColor)),
-            ],
+        Flexible(
+          child: RichText(
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            text: TextSpan(
+              style: AppTypography.titleMedium.copyWith(fontSize: 18),
+              children: [
+                TextSpan(text: firstWord, style: TextStyle(color: firstColor)),
+                TextSpan(
+                  text: secondWord,
+                  style: TextStyle(color: secondColor),
+                ),
+              ],
+            ),
           ),
         ),
       ],

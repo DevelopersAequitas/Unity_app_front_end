@@ -450,27 +450,33 @@ class _SpeedNetworkingHistoryScreenState
                 ),
               ),
               const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Total Networking Impact',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: textPrimary,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Total Networking Impact',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: textPrimary,
+                      ),
                     ),
-                  ),
-                  Text(
-                    'All-time summary from past sessions',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: textSecondary,
+                    Text(
+                      'All-time summary from past sessions',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: textSecondary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
@@ -522,8 +528,9 @@ class _SpeedNetworkingHistoryScreenState
                 Expanded(
                   child: _buildSummaryMetric(
                     icon: Icons.favorite_rounded,
+                    imageAsset: 'assets/images/life_impact_3d.png',
                     value: '+$totalImpact',
-                    label: 'Life Impact',
+                    label: 'Lives Impacted',
                     color: AppColor.primaryPink,
                     isDark: isDark,
                   ),
@@ -536,6 +543,7 @@ class _SpeedNetworkingHistoryScreenState
                 Expanded(
                   child: _buildSummaryMetric(
                     icon: Icons.monetization_on_rounded,
+                    imageAsset: 'assets/images/coin.png',
                     value: '+${_formatNumber(totalCoins)}',
                     label: 'Coins Earned',
                     color: const Color(0xFFEAB308),
@@ -552,6 +560,7 @@ class _SpeedNetworkingHistoryScreenState
 
   Widget _buildSummaryMetric({
     required IconData icon,
+    String? imageAsset,
     required String value,
     required String label,
     required Color color,
@@ -568,7 +577,15 @@ class _SpeedNetworkingHistoryScreenState
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: color),
+            if (imageAsset != null)
+              Image.asset(
+                imageAsset,
+                width: 18,
+                height: 18,
+                fit: BoxFit.contain,
+              )
+            else
+              Icon(icon, size: 15, color: color),
             const SizedBox(width: 4),
             Text(
               value,
@@ -704,12 +721,14 @@ class _SpeedNetworkingHistoryScreenState
                         ),
                         _buildStatBadge(
                           icon: Icons.favorite_rounded,
-                          label: '+$lifeImpact Impact',
+                          imageAsset: 'assets/images/life_impact_3d.png',
+                          label: '+$lifeImpact Lives Impacted',
                           color: AppColor.primaryPink,
                           isDark: isDark,
                         ),
                         _buildStatBadge(
                           icon: Icons.monetization_on_rounded,
+                          imageAsset: 'assets/images/coin.png',
                           label: '+$formattedCoins Coins',
                           color: const Color(0xFFEAB308),
                           isDark: isDark,
@@ -734,6 +753,7 @@ class _SpeedNetworkingHistoryScreenState
 
   Widget _buildStatBadge({
     required IconData icon,
+    String? imageAsset,
     required String label,
     required Color color,
     required bool isDark,
@@ -747,7 +767,15 @@ class _SpeedNetworkingHistoryScreenState
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: color),
+          if (imageAsset != null)
+            Image.asset(
+              imageAsset,
+              width: 15,
+              height: 15,
+              fit: BoxFit.contain,
+            )
+          else
+            Icon(icon, size: 13, color: color),
           const SizedBox(width: 4),
           Text(
             label,

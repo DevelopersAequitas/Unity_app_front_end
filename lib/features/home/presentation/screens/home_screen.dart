@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:showcaseview/showcaseview.dart';
 import 'package:unity_app/core/router/app_router.dart';
+import 'package:unity_app/features/home/presentation/utils/home_tour_helper.dart';
 import '../../../peers/presentation/bloc/peers_bloc.dart';
 import '../../../peers/presentation/bloc/peers_event.dart';
 import '../../../peers/presentation/bloc/peers_state.dart';
@@ -57,8 +59,10 @@ import '../../../referrals/presentation/widgets/referral_floating_badge.dart';
 import '../../../referrals/presentation/widgets/referral_promotional_feed_card.dart';
 import '../../../referrals/presentation/screens/polaroid_refer_and_earn_screen.dart';
 import '../../../../core/models/referral_campaign_config.dart';
-import 'package:showcaseview/showcaseview.dart';
-import '../utils/home_tour_helper.dart';
+import '../../../ai_chatbot/presentation/bloc/ai_chatbot_bloc.dart';
+import '../../../ai_chatbot/presentation/bloc/ai_chatbot_event.dart';
+import '../../../ai_chatbot/presentation/widgets/ai_chatbot_floating_button.dart';
+import '../../../ai_chatbot/presentation/widgets/ai_chatbot_home_banner.dart';
 
 class HomeScreen extends StatefulWidget {
   final String? highlightPostId;
@@ -989,6 +993,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 context.read<AskFlowsBloc>().add(
                   const AskFlowsRefreshRequested(),
                 );
+                context.read<AiChatbotBloc>().add(
+                  const AiChatbotInitialized(forceRefresh: true),
+                );
                 _loadReferralConfig();
               },
               child: CustomScrollView(
@@ -1010,6 +1017,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: EdgeInsets.only(top: 12, bottom: 12),
                       child: HomeMetricCards(),
                     ),
+                  ),
+                  const SliverToBoxAdapter(
+                    child: AiChatbotHomeBanner(),
                   ),
                   SliverToBoxAdapter(
                     child: Padding(
@@ -1342,33 +1352,34 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_currentNavIndex != 0) return null;
 
     const createPostBtn = HomeCreateSpeedDialButton();
-
-    if (!_showReferralBadge) {
-      return createPostBtn;
-    }
+    const aiBotBtn = AiChatbotFloatingButton();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        BlocBuilder<ProfileBloc, ProfileState>(
-          builder: (context, profileState) {
-            final profile = profileState.profile;
-            return Transform.translate(
-              // Double size (~112) with ~35-40% peeking in-screen above the post button
-              offset: const Offset(62, 0),
-              child: ReferralFloatingBadge(
-                size: 112,
-                referralCode: profile?.referralCode,
-                userName: profile?.displayName ?? profile?.firstName,
-                userImageUrl: profile?.profilePhotoUrl,
-                onTap: _referralConfig != null
-                    ? () => _openReferralBadgeScreen(_referralConfig!)
-                    : null,
-              ),
-            );
-          },
-        ),
+        if (_showReferralBadge) ...[
+          BlocBuilder<ProfileBloc, ProfileState>(
+            builder: (context, profileState) {
+              final profile = profileState.profile;
+              return Transform.translate(
+                // Double size (~112) with ~35-40% peeking in-screen above the post button
+                offset: const Offset(62, 0),
+                child: ReferralFloatingBadge(
+                  size: 112,
+                  referralCode: profile?.referralCode,
+                  userName: profile?.displayName ?? profile?.firstName,
+                  userImageUrl: profile?.profilePhotoUrl,
+                  onTap: _referralConfig != null
+                      ? () => _openReferralBadgeScreen(_referralConfig!)
+                      : null,
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+        ],
+        aiBotBtn,
         const SizedBox(height: 12),
         createPostBtn,
       ],

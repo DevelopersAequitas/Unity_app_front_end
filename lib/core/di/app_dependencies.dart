@@ -418,6 +418,13 @@ import '../../features/brand_partner/domain/usecases/upload_brand_partner_asset_
 import '../../features/brand_partner/domain/usecases/verify_advertiser_payment_usecase.dart';
 import '../../features/brand_partner/domain/usecases/verify_brand_partner_email_usecase.dart';
 import '../../features/brand_partner/presentation/bloc/brand_partner_bloc.dart';
+import '../../features/ai_chatbot/data/datasources/ai_chatbot_remote_datasource.dart';
+import '../../features/ai_chatbot/data/repositories_impl/ai_chatbot_repository_impl.dart';
+import '../../features/ai_chatbot/domain/repositories/ai_chatbot_repository.dart';
+import '../../features/ai_chatbot/domain/usecases/clear_ai_chat_history_usecase.dart';
+import '../../features/ai_chatbot/domain/usecases/get_ai_chat_history_usecase.dart';
+import '../../features/ai_chatbot/domain/usecases/get_ai_chatbot_config_usecase.dart';
+import '../../features/ai_chatbot/domain/usecases/send_ai_chat_message_usecase.dart';
 
 class AppDependencies {
   static AppDependencies? _instance;
@@ -463,6 +470,14 @@ class AppDependencies {
   final ExtendAdvertiserSubscriptionUseCase extendAdvertiserSubscriptionUseCase;
   final VerifyAdvertiserPaymentUseCase verifyAdvertiserPaymentUseCase;
   final GetAdvertiserDashboardUseCase getAdvertiserDashboardUseCase;
+
+  // AI Chatbot
+  final AiChatbotRemoteDataSource aiChatbotRemoteDataSource;
+  final AiChatbotRepository aiChatbotRepository;
+  final GetAiChatbotConfigUseCase getAiChatbotConfigUseCase;
+  final GetAiChatHistoryUseCase getAiChatHistoryUseCase;
+  final SendAiChatMessageUseCase sendAiChatMessageUseCase;
+  final ClearAiChatHistoryUseCase clearAiChatHistoryUseCase;
 
   // Speed Networking
   final SpeedNetworkingRemoteDataSource speedNetworkingRemoteDataSource;
@@ -1115,6 +1130,12 @@ class AppDependencies {
     required this.extendAdvertiserSubscriptionUseCase,
     required this.verifyAdvertiserPaymentUseCase,
     required this.getAdvertiserDashboardUseCase,
+    required this.aiChatbotRemoteDataSource,
+    required this.aiChatbotRepository,
+    required this.getAiChatbotConfigUseCase,
+    required this.getAiChatHistoryUseCase,
+    required this.sendAiChatMessageUseCase,
+    required this.clearAiChatHistoryUseCase,
   });
 
   static Future<AppDependencies> initialize() async {
@@ -1910,6 +1931,18 @@ class AppDependencies {
     final getAdvertiserDashboardUseCase =
         GetAdvertiserDashboardUseCase(brandPartnerRepository);
 
+    final aiChatbotRemoteDataSource = AiChatbotRemoteDataSourceImpl(dioClient);
+    final aiChatbotRepository =
+        AiChatbotRepositoryImpl(aiChatbotRemoteDataSource);
+    final getAiChatbotConfigUseCase =
+        GetAiChatbotConfigUseCase(aiChatbotRepository);
+    final getAiChatHistoryUseCase =
+        GetAiChatHistoryUseCase(aiChatbotRepository);
+    final sendAiChatMessageUseCase =
+        SendAiChatMessageUseCase(aiChatbotRepository);
+    final clearAiChatHistoryUseCase =
+        ClearAiChatHistoryUseCase(aiChatbotRepository);
+
     final deps = AppDependencies(
       menuRepository: menuRepository,
       getMenuSummaryUseCase: getMenuSummaryUseCase,
@@ -2228,6 +2261,12 @@ class AppDependencies {
       extendAdvertiserSubscriptionUseCase: extendAdvertiserSubscriptionUseCase,
       verifyAdvertiserPaymentUseCase: verifyAdvertiserPaymentUseCase,
       getAdvertiserDashboardUseCase: getAdvertiserDashboardUseCase,
+      aiChatbotRemoteDataSource: aiChatbotRemoteDataSource,
+      aiChatbotRepository: aiChatbotRepository,
+      getAiChatbotConfigUseCase: getAiChatbotConfigUseCase,
+      getAiChatHistoryUseCase: getAiChatHistoryUseCase,
+      sendAiChatMessageUseCase: sendAiChatMessageUseCase,
+      clearAiChatHistoryUseCase: clearAiChatHistoryUseCase,
     );
     _instance = deps;
     return deps;
