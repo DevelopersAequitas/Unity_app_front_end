@@ -10,10 +10,23 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val keystorePropertiesFile = rootProject.file("key.properties")
+val keystorePropertiesFile = if (rootProject.file("key.properties").exists()) {
+    rootProject.file("key.properties")
+} else {
+    file("key.properties")
+}
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+}
+
+fun resolveKeyFile(path: String?): java.io.File? {
+    if (path.isNullOrBlank()) return null
+    val localFile = file(path)
+    if (localFile.exists()) return localFile
+    val rootFile = rootProject.file(path)
+    if (rootFile.exists()) return rootFile
+    return localFile
 }
 
 android {
@@ -42,32 +55,57 @@ android {
 
     signingConfigs {
         create("peersRelease") {
-            val keyFile = file(keystoreProperties.getProperty("peers.storeFile") ?: keystoreProperties.getProperty("storeFile") ?: "unity-app-key.jks")
-            if (keyFile.exists()) {
+            val keyPath = keystoreProperties.getProperty("peers.storeFile")
+                ?: keystoreProperties.getProperty("storeFile")
+                ?: "unity-app-key.jks"
+            val keyFile = resolveKeyFile(keyPath)
+            val sPass = keystoreProperties.getProperty("peers.storePassword") ?: keystoreProperties.getProperty("storePassword")
+            val kAlias = keystoreProperties.getProperty("peers.keyAlias") ?: keystoreProperties.getProperty("keyAlias")
+            val kPass = keystoreProperties.getProperty("peers.keyPassword") ?: keystoreProperties.getProperty("keyPassword")
+            if (keyFile != null && keyFile.exists() && !sPass.isNullOrEmpty() && !kAlias.isNullOrEmpty() && !kPass.isNullOrEmpty()) {
                 storeFile = keyFile
-                storePassword = keystoreProperties.getProperty("peers.storePassword") ?: keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("peers.keyAlias") ?: keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("peers.keyPassword") ?: keystoreProperties.getProperty("keyPassword")
+                storePassword = sPass
+                keyAlias = kAlias
+                keyPassword = kPass
             }
         }
 
         create("greenpreneurRelease") {
-            val keyFile = file(keystoreProperties.getProperty("greenpreneur.storeFile") ?: "upload-keystore.jks")
-            if (keyFile.exists()) {
+            val keyPath = keystoreProperties.getProperty("greenpreneur.storeFile")
+                ?: keystoreProperties.getProperty("storeFile")
+                ?: "upload-keystore.jks"
+            val keyFile = resolveKeyFile(keyPath)
+            val sPass = keystoreProperties.getProperty("greenpreneur.storePassword") ?: keystoreProperties.getProperty("storePassword")
+            val kAlias = keystoreProperties.getProperty("greenpreneur.keyAlias") ?: keystoreProperties.getProperty("keyAlias")
+            val kPass = keystoreProperties.getProperty("greenpreneur.keyPassword") ?: keystoreProperties.getProperty("keyPassword")
+            if (keyFile != null && keyFile.exists() && !sPass.isNullOrEmpty() && !kAlias.isNullOrEmpty() && !kPass.isNullOrEmpty()) {
                 storeFile = keyFile
-                storePassword = keystoreProperties.getProperty("greenpreneur.storePassword")
-                keyAlias = keystoreProperties.getProperty("greenpreneur.keyAlias")
-                keyPassword = keystoreProperties.getProperty("greenpreneur.keyPassword")
+                storePassword = sPass
+                keyAlias = kAlias
+                keyPassword = kPass
             }
         }
 
         create("fempreneurRelease") {
-            val keyFile = file(keystoreProperties.getProperty("fampreneur.storeFile") ?: keystoreProperties.getProperty("fempreneur.storeFile") ?: "fempreneur-app-key.jks")
-            if (keyFile.exists()) {
+            val keyPath = keystoreProperties.getProperty("fampreneur.storeFile")
+                ?: keystoreProperties.getProperty("fempreneur.storeFile")
+                ?: keystoreProperties.getProperty("storeFile")
+                ?: "fempreneur-app-key.jks"
+            val keyFile = resolveKeyFile(keyPath)
+            val sPass = keystoreProperties.getProperty("fampreneur.storePassword")
+                ?: keystoreProperties.getProperty("fempreneur.storePassword")
+                ?: keystoreProperties.getProperty("storePassword")
+            val kAlias = keystoreProperties.getProperty("fampreneur.keyAlias")
+                ?: keystoreProperties.getProperty("fempreneur.keyAlias")
+                ?: keystoreProperties.getProperty("keyAlias")
+            val kPass = keystoreProperties.getProperty("fampreneur.keyPassword")
+                ?: keystoreProperties.getProperty("fempreneur.keyPassword")
+                ?: keystoreProperties.getProperty("keyPassword")
+            if (keyFile != null && keyFile.exists() && !sPass.isNullOrEmpty() && !kAlias.isNullOrEmpty() && !kPass.isNullOrEmpty()) {
                 storeFile = keyFile
-                storePassword = keystoreProperties.getProperty("fampreneur.storePassword") ?: keystoreProperties.getProperty("fempreneur.storePassword")
-                keyAlias = keystoreProperties.getProperty("fampreneur.keyAlias") ?: keystoreProperties.getProperty("fempreneur.keyAlias")
-                keyPassword = keystoreProperties.getProperty("fampreneur.keyPassword") ?: keystoreProperties.getProperty("fempreneur.keyPassword")
+                storePassword = sPass
+                keyAlias = kAlias
+                keyPassword = kPass
             }
         }
     }
@@ -80,8 +118,10 @@ android {
             applicationId = "com.peers.peersunity"
             resValue("string", "app_name", "Peers Global Unity")
             val sc = signingConfigs.getByName("peersRelease")
-            if (sc.storeFile?.exists() == true) {
+            if (sc.storeFile?.exists() == true && !sc.storePassword.isNullOrEmpty() && !sc.keyAlias.isNullOrEmpty()) {
                 signingConfig = sc
+            } else {
+                logger.warn("WARNING: peersRelease signingConfig is incomplete! Resulting bundle will be UNSIGNED.")
             }
         }
         create("greenpreneur") {
@@ -89,7 +129,7 @@ android {
             applicationId = "com.unity.greenpreneur"
             resValue("string", "app_name", "Greenpreneur Unity")
             val sc = signingConfigs.getByName("greenpreneurRelease")
-            if (sc.storeFile?.exists() == true) {
+            if (sc.storeFile?.exists() == true && !sc.storePassword.isNullOrEmpty() && !sc.keyAlias.isNullOrEmpty()) {
                 signingConfig = sc
             }
         }
@@ -98,7 +138,7 @@ android {
             applicationId = "com.unity.fempreneur"
             resValue("string", "app_name", "Fempreneur Unity")
             val sc = signingConfigs.getByName("fempreneurRelease")
-            if (sc.storeFile?.exists() == true) {
+            if (sc.storeFile?.exists() == true && !sc.storePassword.isNullOrEmpty() && !sc.keyAlias.isNullOrEmpty()) {
                 signingConfig = sc
             }
         }
