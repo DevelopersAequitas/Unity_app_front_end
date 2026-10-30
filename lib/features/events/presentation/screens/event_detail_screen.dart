@@ -510,11 +510,18 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   void _navigateToSpeedNetworking(EventEntity event) {
-    AppRouter.toSpeedNetworkingCall(
-      context,
-      eventId: event.eventId,
-      eventTitle: event.title.isNotEmpty ? event.title : 'Speed Networking',
-    );
+    if (event.isLive) {
+      AppRouter.toSpeedNetworkingCall(
+        context,
+        eventId: event.eventId,
+        eventTitle: event.title.isNotEmpty ? event.title : 'Speed Networking',
+      );
+    } else {
+      AppRouter.toSpeedNetworkingLobby(
+        context,
+        eventId: event.eventId,
+      );
+    }
   }
 
   Future<void> _handleAttend(EventEntity event) async {

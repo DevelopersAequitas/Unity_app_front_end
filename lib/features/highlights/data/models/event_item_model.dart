@@ -46,8 +46,8 @@ class EventItemModel extends EventItemEntity {
     }
 
     final formattedStart = json['formatted_start_at']?.toString();
-    final startAtStr = (json['start_at'] ?? '').toString();
-    final endAtStr = (json['end_at'] ?? '').toString();
+    final startAtStr = (json['scheduled_start_time'] ?? json['start_at'] ?? '').toString();
+    final endAtStr = (json['scheduled_end_time'] ?? json['end_at'] ?? '').toString();
     final formattedTime = AppDateFormatter.formatTimeRange(startAtStr, endAtStr);
     final displayDate = startAtStr.isNotEmpty
         ? AppDateFormatter.format(startAtStr)

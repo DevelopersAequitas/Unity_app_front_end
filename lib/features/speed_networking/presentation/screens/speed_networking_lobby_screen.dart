@@ -21,7 +21,14 @@ import '../widgets/speed_networking_lobby_card.dart';
 import '../widgets/speed_networking_lobby_rules_card.dart';
 
 class SpeedNetworkingLobbyScreen extends StatefulWidget {
-  const SpeedNetworkingLobbyScreen({super.key});
+  final String? eventId;
+  final SpeedNetworkingEventEntity? initialEvent;
+
+  const SpeedNetworkingLobbyScreen({
+    super.key,
+    this.eventId,
+    this.initialEvent,
+  });
 
   @override
   State<SpeedNetworkingLobbyScreen> createState() =>
@@ -41,13 +48,22 @@ class _SpeedNetworkingLobbyScreenState
     try {
       WakelockPlus.enable();
     } catch (_) {}
-    _lobbyBloc = AppDependencies.speedNetworkingLobbyBloc
-      ..add(const FetchActiveSpeedNetworkingEvent());
+    _lobbyBloc = AppDependencies.speedNetworkingLobbyBloc;
+    _fetchLobbyEvent();
     _expiryCheckTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (mounted) {
         setState(() {});
       }
     });
+  }
+
+  void _fetchLobbyEvent() {
+    final id = widget.eventId?.trim() ?? '';
+    if (id.isNotEmpty) {
+      _lobbyBloc.add(FetchSpeedNetworkingEventDetails(id));
+    } else {
+      _lobbyBloc.add(const FetchActiveSpeedNetworkingEvent());
+    }
   }
 
   @override
@@ -105,6 +121,9 @@ class _SpeedNetworkingLobbyScreenState
               builder: (context, state) {
                 if (state is SpeedNetworkingLobbyLoading ||
                     state is SpeedNetworkingLobbyInitial) {
+                  if (widget.initialEvent != null) {
+                    return _buildContent(widget.initialEvent!);
+                  }
                   return Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -119,7 +138,7 @@ class _SpeedNetworkingLobbyScreenState
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Checking active sessions...',
+                          'Loading speed networking session...',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w400,
@@ -134,9 +153,7 @@ class _SpeedNetworkingLobbyScreenState
                 if (state is SpeedNetworkingLobbyError) {
                   return AppErrorView(
                     message: state.message,
-                    onRetry: () {
-                      _lobbyBloc.add(const FetchActiveSpeedNetworkingEvent());
-                    },
+                    onRetry: _fetchLobbyEvent,
                   );
                 }
 
@@ -239,11 +256,13 @@ class _SpeedNetworkingLobbyScreenState
 
   Widget _buildContent(SpeedNetworkingEventEntity event) {
     final isCircleRestricted = event.circleRestricted && !event.canJoin;
-    final isPaymentNeeded = event.paymentRequired && !event.userHasPaid;
+    final isPaymentNeeded =
+        (event.paymentRequired || event.isPaidEvent) && !event.userHasPaid;
     final isEnded = event.isEndedByTimeOrStatus;
     final scheduledTime = event.startDateTime;
     final isUpcoming = !isEnded && !event.isStartedByTime;
-    final isRegistered = event.isRegistered;
+    final isRegistered =
+        event.isPaidEvent ? (event.isRegistered && event.userHasPaid) : event.isRegistered;
     final formattedPrice = event.ticketPrice % 1 == 0
         ? event.ticketPrice.toInt().toString()
         : event.ticketPrice.toStringAsFixed(2);
@@ -267,7 +286,15 @@ class _SpeedNetworkingLobbyScreenState
       buttonIcon = Icons.lock_outline_rounded;
       isButtonEnabled = true;
     } else if (isUpcoming) {
-      if (isRegistered) {
+      if (isPaymentNeeded) {
+        buttonLabel = scheduledTime != null
+            ? 'Pre-Pay INR $formattedPrice (${_formatShortTime(scheduledTime)})'
+            : 'Register & Pre-Pay INR $formattedPrice';
+        buttonIcon = Icons.how_to_reg_rounded;
+        isButtonEnabled = true;
+        helperText =
+            'Pre-register now to secure your spot. Attendees count scales automatically!';
+      } else if (isRegistered) {
         buttonLabel = scheduledTime != null
             ? '✓ Registered (${_formatShortTime(scheduledTime)})'
             : '✓ Registered';
@@ -275,13 +302,6 @@ class _SpeedNetworkingLobbyScreenState
         isButtonEnabled = false;
         helperText =
             'You are registered for this session. Direct join will unlock automatically once live!';
-      } else if (isPaymentNeeded) {
-        buttonLabel = scheduledTime != null
-            ? 'Pre-Pay INR $formattedPrice (${_formatShortTime(scheduledTime)})'
-            : 'Register & Pre-Pay INR $formattedPrice';
-        buttonIcon = Icons.how_to_reg_rounded;
-        helperText =
-            'Pre-register now to secure your spot. Attendees count scales automatically!';
       } else {
         buttonLabel = scheduledTime != null
             ? 'Register for Free (${_formatShortTime(scheduledTime)})'
@@ -292,16 +312,17 @@ class _SpeedNetworkingLobbyScreenState
       }
     } else {
       // Event is LIVE
-      if (isRegistered) {
+      if (isPaymentNeeded) {
+        buttonLabel = 'Pay INR $formattedPrice & Join Live';
+        buttonIcon = Icons.payment_rounded;
+        isButtonEnabled = true;
+        helperText =
+            'Session is live! Complete ticket fee to enter immediately.';
+      } else if (isRegistered) {
         buttonLabel = '⚡ Join Live Session Now';
         buttonIcon = Icons.bolt_rounded;
         helperText =
             'Session is live now! Tap to directly enter the matchmaking pool.';
-      } else if (isPaymentNeeded) {
-        buttonLabel = 'Pay INR $formattedPrice & Join Live';
-        buttonIcon = Icons.payment_rounded;
-        helperText =
-            'Session is live! Complete ticket fee to enter immediately.';
       } else {
         buttonLabel = '⚡ Join Live Session';
         buttonIcon = Icons.bolt_rounded;
@@ -399,14 +420,48 @@ class _SpeedNetworkingLobbyScreenState
         final data = regResult['data'] is Map<String, dynamic>
             ? regResult['data'] as Map<String, dynamic>
             : regResult;
-        final rz = data['razorpay'] is Map<String, dynamic>
+        Map<String, dynamic>? rz = data['razorpay'] is Map<String, dynamic>
             ? Map<String, dynamic>.from(data['razorpay'] as Map)
             : event.razorpayPayload;
+        if (rz == null &&
+            (data['razorpay_order_id'] != null || data['order_id'] != null)) {
+          rz = <String, dynamic>{
+            'order_id':
+                (data['razorpay_order_id'] ?? data['order_id']).toString(),
+            if (data['razorpay_key'] != null || data['key_id'] != null || data['key'] != null)
+              'key_id': (data['razorpay_key'] ?? data['key_id'] ?? data['key']).toString(),
+            if (data['amount'] != null) 'amount': data['amount'],
+          };
+        }
 
-        if ((data['requires_payment'] == true ||
-                (!event.userHasPaid && event.ticketPrice > 0)) &&
-            rz != null) {
-          _openRazorpayCheckout(event, rz, isUpcoming: true);
+        final needsPay = data['requires_payment'] == true ||
+            data['payment_required'] == true ||
+            data['status']?.toString().toLowerCase() == 'pending_payment' ||
+            (event.isPaidEvent && !event.userHasPaid);
+
+        if (needsPay) {
+          if (rz != null) {
+            _openRazorpayCheckout(event, rz, isUpcoming: true);
+            return;
+          }
+          // Try fetching Razorpay order via join endpoint if not included in register response
+          try {
+            final match = await AppDependencies.instance
+                .joinSpeedNetworkingUseCase(event.id);
+            if (!mounted) return;
+            if (match.razorpayPayload != null) {
+              _openRazorpayCheckout(
+                event,
+                match.razorpayPayload!,
+                isUpcoming: true,
+              );
+              return;
+            }
+          } catch (_) {}
+          AppSnackBar.showError(
+            context,
+            'Payment is required for this event, but payment order could not be initialized.',
+          );
           return;
         }
 
@@ -414,12 +469,16 @@ class _SpeedNetworkingLobbyScreenState
           context,
           'Successfully registered for this session!',
         );
-        _lobbyBloc.add(const FetchActiveSpeedNetworkingEvent());
+        if (event.id.isNotEmpty) {
+          _lobbyBloc.add(FetchSpeedNetworkingEventDetails(event.id));
+        } else {
+          _fetchLobbyEvent();
+        }
         return;
       } catch (e) {
         if (!mounted) return;
         setState(() => _isJoining = false);
-        AppSnackBar.showError(context, 'Unable to register: $e');
+        AppSnackBar.showError(context, e);
         return;
       }
     }
@@ -465,10 +524,7 @@ class _SpeedNetworkingLobbyScreenState
           isUpcoming: isUpcoming,
         );
       } else {
-        AppSnackBar.showError(
-          context,
-          isUpcoming ? 'Unable to register: $e' : 'Unable to join session: $e',
-        );
+        AppSnackBar.showError(context, e);
       }
     }
   }
@@ -538,7 +594,11 @@ class _SpeedNetworkingLobbyScreenState
       setState(() => _isVerifyingPayment = false);
 
       if (ok) {
-        _lobbyBloc.add(const FetchActiveSpeedNetworkingEvent());
+        if (event.id.isNotEmpty) {
+          _lobbyBloc.add(FetchSpeedNetworkingEventDetails(event.id));
+        } else {
+          _fetchLobbyEvent();
+        }
         if (isUpcoming) {
           AppSnackBar.showSuccess(
             context,

@@ -61,11 +61,13 @@ class FeaturedEventCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.25),
+                color: event.isLive
+                    ? const Color(0xFFEF4444)
+                    : Colors.white.withValues(alpha: 0.25),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                'FEATURED',
+                event.isLive ? '● LIVE NOW' : 'FEATURED',
                 style: AppTypography.labelSmall.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,

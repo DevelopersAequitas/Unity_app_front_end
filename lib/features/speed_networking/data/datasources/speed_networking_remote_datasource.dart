@@ -43,7 +43,11 @@ class SpeedNetworkingRemoteDataSourceImpl
 
   CacheStore get _cache => dioClient.cacheStore ?? HiveCacheStore();
 
-  Future<void> _saveKnownEventMeta(SpeedNetworkingEventModel event) async {
+  Future<void> _saveKnownEventMeta(
+    SpeedNetworkingEventModel event, {
+    String? occurrenceId,
+    bool? forceRegistered,
+  }) async {
     if (event.id.isEmpty) return;
     try {
       final raw = await _cache.get<dynamic>(
@@ -59,20 +63,210 @@ class SpeedNetworkingRemoteDataSourceImpl
           }
         }
       }
+      final prev = map[event.id] ?? <String, dynamic>{};
+      final prevReg = prev['is_registered'] == true;
+      final prevPaid = prev['has_paid'] == true;
+      final prevOcc = prev['occurrence_id']?.toString() ?? '';
+      final resolvedOcc =
+          (occurrenceId != null && occurrenceId.trim().isNotEmpty)
+              ? occurrenceId.trim()
+              : prevOcc;
+      final isPaidEv = event.isPaid || event.ticketPrice > 0;
+      final effectivePaid = isPaidEv && (event.hasPaid || prevPaid);
+      final effectiveReg = isPaidEv
+          ? ((forceRegistered ?? (event.isRegistered || prevReg)) && effectivePaid)
+          : (forceRegistered ?? (event.isRegistered || prevReg));
+
       map[event.id] = {
         'id': event.id,
         'event_id': event.id,
+        if (resolvedOcc.isNotEmpty) 'occurrence_id': resolvedOcc,
         'title': event.title.isNotEmpty
             ? event.title
-            : 'Speed Networking Session',
+            : (prev['title']?.toString() ?? 'Speed Networking Session'),
         'scheduled_start_time': event.scheduledStartTime,
         'actual_start_time': event.actualStartTime,
         'scheduled_end_time': event.scheduledEndTime,
         'total_rounds': event.totalRounds,
         'status': event.status,
+        'is_paid': isPaidEv,
+        'has_paid': effectivePaid,
+        'is_registered': effectiveReg,
       };
       await _cache.set(AppCacheBoxes.appCacheBox, _knownEventsCacheKey, map);
     } catch (_) {}
+  }
+
+  Future<void> _markEventRegisteredInCache(
+    String eventId, {
+    String? occurrenceId,
+    String? registrationId,
+    bool? hasPaid,
+  }) async {
+    if (eventId.isEmpty) return;
+    try {
+      final map = await _getKnownEventsMeta();
+      final prev = map[eventId] ?? <String, dynamic>{'id': eventId, 'event_id': eventId};
+      prev['is_registered'] = true;
+      if (hasPaid != null) {
+        prev['has_paid'] = hasPaid;
+      }
+      if (occurrenceId != null && occurrenceId.trim().isNotEmpty) {
+        prev['occurrence_id'] = occurrenceId.trim();
+      }
+      if (registrationId != null && registrationId.trim().isNotEmpty) {
+        prev['registration_id'] = registrationId.trim();
+      }
+      map[eventId] = prev;
+      await _cache.set(AppCacheBoxes.appCacheBox, _knownEventsCacheKey, map);
+    } catch (_) {}
+  }
+
+  String _extractOccurrenceIdFromJson(Map<String, dynamic> json, String eventId) {
+    final direct = (json['occurrence_id'] ??
+            (json['occurrence'] is Map ? json['occurrence']['id'] : null) ??
+            (json['occurrence'] is Map ? json['occurrence']['occurrence_id'] : null) ??
+            '')
+        .toString()
+        .trim();
+    if (direct.isNotEmpty && direct != eventId) return direct;
+
+    for (final listKey in ['upcoming_occurrences', 'occurrences']) {
+      if (json[listKey] is List) {
+        for (final item in (json[listKey] as List)) {
+          if (item is Map) {
+            final oid = (item['occurrence_id'] ?? item['id'] ?? '').toString().trim();
+            if (oid.isNotEmpty && oid != eventId) {
+              return oid;
+            }
+          }
+        }
+      }
+    }
+    return '';
+  }
+
+  Future<SpeedNetworkingEventModel> _enrichModelRegistration(
+    SpeedNetworkingEventModel model, {
+    String? occurrenceId,
+  }) async {
+    final isPaidEv = model.isPaid || model.ticketPrice > 0;
+    bool hasPaid = isPaidEv && model.hasPaid;
+    bool isReg = isPaidEv ? (model.isRegistered && hasPaid) : model.isRegistered;
+    String? regId = model.registrationId;
+
+    try {
+      final known = await _getKnownEventsMeta();
+      final meta = known[model.id];
+      if (meta != null) {
+        if (meta['has_paid'] == true) {
+          hasPaid = true;
+        }
+        if (meta['is_registered'] == true && (!isPaidEv || hasPaid)) {
+          isReg = true;
+        }
+        if ((regId == null || regId.isEmpty) &&
+            meta['registration_id']?.toString().isNotEmpty == true) {
+          regId = meta['registration_id'].toString();
+        }
+      }
+    } catch (_) {}
+
+    if (!isReg) {
+      try {
+        final regResp = await dioClient.dio.get(ApiEndpoints.myRegistrations);
+        final data = regResp.data;
+        List<dynamic> list = [];
+        if (data is Map) {
+          final inner = data['data'];
+          if (inner is List) {
+            list = inner;
+          } else if (inner is Map) {
+            list = (inner['items'] ?? inner['registrations'] ?? inner['data'])
+                    as List<dynamic>? ??
+                [];
+          }
+        } else if (data is List) {
+          list = data;
+        }
+        for (final item in list.whereType<Map>()) {
+          final evId = (item['event_id'] ??
+                  (item['event'] is Map ? item['event']['id'] : null) ??
+                  '')
+              .toString();
+          final occId = (item['occurrence_id'] ??
+                  (item['occurrence'] is Map ? item['occurrence']['id'] : null) ??
+                  '')
+              .toString();
+          if (evId == model.id ||
+              (occurrenceId != null &&
+                  occurrenceId.isNotEmpty &&
+                  occId == occurrenceId) ||
+              occId == model.id) {
+            regId ??= (item['registration_id'] ?? item['id'])?.toString();
+            final payStat =
+                (item['payment_status'] ?? '').toString().toLowerCase().trim();
+            final regStat =
+                (item['status'] ?? '').toString().toLowerCase().trim();
+            final itemPaid = payStat == 'paid' ||
+                payStat == 'completed' ||
+                payStat == 'success' ||
+                item['is_paid'] == true;
+            if (isPaidEv) {
+              if (itemPaid) {
+                hasPaid = true;
+                isReg = true;
+              }
+            } else if (regStat != 'pending_payment' && regStat != 'cancelled') {
+              isReg = true;
+            }
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (isReg == model.isRegistered &&
+        hasPaid == model.hasPaid &&
+        regId == model.registrationId) {
+      return model;
+    }
+
+    return SpeedNetworkingEventModel(
+      id: model.id,
+      title: model.title,
+      description: model.description,
+      bannerUrl: model.bannerUrl,
+      status: model.status,
+      roundDurationSeconds: model.roundDurationSeconds,
+      breakDurationSeconds: model.breakDurationSeconds,
+      totalRounds: model.totalRounds,
+      currentRound: model.currentRound,
+      scheduledStartTime: model.scheduledStartTime,
+      actualStartTime: model.actualStartTime,
+      scheduledEndTime: model.scheduledEndTime,
+      formattedStartAt: model.formattedStartAt,
+      durationMinutes: model.durationMinutes,
+      durationSeconds: model.durationSeconds,
+      participantsCount:
+          (isReg && model.participantsCount <= 0) ? 1 : model.participantsCount,
+      isRegistered: isReg,
+      ticketPrice: model.ticketPrice,
+      amount: model.amount,
+      currency: model.currency,
+      isPaid: model.isPaid,
+      isFree: model.isFree,
+      hasPaid: hasPaid,
+      paymentRequired: isPaidEv ? !hasPaid : false,
+      paymentStatus: hasPaid ? 'paid' : model.paymentStatus,
+      circleId: model.circleId,
+      circleName: model.circleName,
+      circleRestricted: model.circleRestricted,
+      canJoin: model.canJoin,
+      registrationId: regId,
+      razorpayPayload: model.razorpayPayload,
+      actionButton: model.actionButton,
+    );
   }
 
   Future<Map<String, Map<String, dynamic>>> _getKnownEventsMeta() async {
@@ -323,8 +517,13 @@ class SpeedNetworkingRemoteDataSourceImpl
       final json = response.data as Map<String, dynamic>;
       final rawData = json['data'];
       if (rawData != null && rawData is Map<String, dynamic>) {
-        final model = SpeedNetworkingEventModel.fromJson(rawData);
-        await _saveKnownEventMeta(model);
+        final rawModel = SpeedNetworkingEventModel.fromJson(rawData);
+        final occId = _extractOccurrenceIdFromJson(rawData, rawModel.id);
+        final model = await _enrichModelRegistration(
+          rawModel,
+          occurrenceId: occId,
+        );
+        await _saveKnownEventMeta(model, occurrenceId: occId);
         return model;
       }
     }
@@ -333,22 +532,100 @@ class SpeedNetworkingRemoteDataSourceImpl
 
   @override
   Future<SpeedNetworkingEventModel?> getEventDetails(String eventId) async {
-    final response = await dioClient.dio.get(
-      ApiEndpoints.speedNetworkingEventDetails(eventId),
-      queryParameters: {
-        '_t': DateTime.now().millisecondsSinceEpoch,
-      },
-    );
+    // 1. Primary: Speed Networking specific detail endpoint
+    try {
+      final response = await dioClient.dio.get(
+        ApiEndpoints.speedNetworkingEventDetails(eventId),
+        queryParameters: {
+          '_t': DateTime.now().millisecondsSinceEpoch,
+        },
+      );
 
-    if (response.data != null && response.data is Map<String, dynamic>) {
-      final json = response.data as Map<String, dynamic>;
-      final rawData = json['data'] is Map<String, dynamic>
-          ? json['data'] as Map<String, dynamic>
-          : json;
-      final model = SpeedNetworkingEventModel.fromJson(rawData);
-      await _saveKnownEventMeta(model);
-      return model;
-    }
+      if (response.data != null && response.data is Map<String, dynamic>) {
+        final json = response.data as Map<String, dynamic>;
+        final rawData = json['data'] is Map<String, dynamic>
+            ? json['data'] as Map<String, dynamic>
+            : json;
+        final rawModel = SpeedNetworkingEventModel.fromJson(rawData);
+        final occId = _extractOccurrenceIdFromJson(rawData, eventId);
+        final model = await _enrichModelRegistration(
+          rawModel,
+          occurrenceId: occId,
+        );
+        await _saveKnownEventMeta(model, occurrenceId: occId);
+        return model;
+      }
+    } catch (_) {}
+
+    // 2. Fallback: General Event Detail endpoint (/events/{eventId})
+    try {
+      final evResp = await dioClient.dio.get(
+        ApiEndpoints.privateEventDetail(eventId),
+        queryParameters: {'_t': DateTime.now().millisecondsSinceEpoch},
+      );
+      if (evResp.data != null && evResp.data is Map<String, dynamic>) {
+        final json = evResp.data as Map<String, dynamic>;
+        final rawData = json['data'] is Map<String, dynamic>
+            ? json['data'] as Map<String, dynamic>
+            : json;
+        final rawModel = SpeedNetworkingEventModel.fromJson(rawData);
+        final occId = _extractOccurrenceIdFromJson(rawData, eventId);
+        final model = await _enrichModelRegistration(
+          rawModel,
+          occurrenceId: occId,
+        );
+        await _saveKnownEventMeta(model, occurrenceId: occId);
+        return model;
+      }
+    } catch (_) {}
+
+    // 3. Fallback: Search in /events/all if specific event detail endpoint failed
+    try {
+      final allResp = await dioClient.dio.get(
+        ApiEndpoints.eventsAll,
+        queryParameters: {'_t': DateTime.now().millisecondsSinceEpoch},
+      );
+      if (allResp.data is Map) {
+        final inner = (allResp.data as Map)['data'];
+        final candidates = <Map<String, dynamic>>[];
+        if (inner is Map) {
+          for (final key in [
+            'live_events',
+            'today_events',
+            'upcoming_events',
+            'past_events',
+            'live',
+            'today',
+            'upcoming',
+            'past',
+          ]) {
+            if (inner[key] is List) {
+              for (final item in (inner[key] as List).whereType<Map>()) {
+                candidates.add(Map<String, dynamic>.from(item));
+              }
+            }
+          }
+        } else if (inner is List) {
+          for (final item in inner.whereType<Map>()) {
+            candidates.add(Map<String, dynamic>.from(item));
+          }
+        }
+        for (final item in candidates) {
+          final eid = (item['event_id'] ?? item['id'] ?? '').toString();
+          final oid = (item['occurrence_id'] ?? '').toString();
+          if (eid == eventId || (oid.isNotEmpty && oid == eventId)) {
+            final rawModel = SpeedNetworkingEventModel.fromJson(item);
+            final model = await _enrichModelRegistration(
+              rawModel,
+              occurrenceId: oid,
+            );
+            await _saveKnownEventMeta(model, occurrenceId: oid);
+            return model;
+          }
+        }
+      }
+    } catch (_) {}
+
     return null;
   }
 
@@ -394,38 +671,305 @@ class SpeedNetworkingRemoteDataSourceImpl
     required String razorpayPaymentId,
     required String razorpaySignature,
   }) async {
-    final response = await dioClient.dio.post(
-      ApiEndpoints.speedNetworkingVerifyPayment(eventId),
-      data: {
-        'razorpay_order_id': razorpayOrderId,
-        'razorpay_payment_id': razorpayPaymentId,
-        'razorpay_signature': razorpaySignature,
-      },
-    );
+    final payload = {
+      'razorpay_order_id': razorpayOrderId,
+      'razorpay_payment_id': razorpayPaymentId,
+      'razorpay_signature': razorpaySignature,
+    };
 
-    if (response.data != null && response.data is Map<String, dynamic>) {
-      final json = response.data as Map<String, dynamic>;
-      final isSuccess = json['success'] == true || json['status'] == 'success';
-      final data = json['data'] is Map<String, dynamic>
-          ? json['data'] as Map<String, dynamic>
-          : null;
-      final isPaid = data?['is_paid'] == true ||
-          data?['payment_status'] == 'paid' ||
-          data?['can_join'] == true;
-      return isSuccess && (isPaid || data == null);
+    try {
+      final response = await dioClient.dio.post(
+        ApiEndpoints.speedNetworkingVerifyPayment(eventId),
+        data: payload,
+      );
+
+      if (response.data != null && response.data is Map<String, dynamic>) {
+        final json = response.data as Map<String, dynamic>;
+        final isSuccess = json['success'] == true || json['status'] == 'success';
+        final data = json['data'] is Map<String, dynamic>
+            ? json['data'] as Map<String, dynamic>
+            : null;
+        final isPaid = data?['is_paid'] == true ||
+            data?['payment_status'] == 'paid' ||
+            data?['can_join'] == true;
+        if (isSuccess && (isPaid || data == null)) {
+          await _markEventRegisteredInCache(eventId, hasPaid: true);
+          return true;
+        }
+      }
+    } catch (_) {
+      // Fallback 1: Event payment verify endpoint
+      try {
+        final evVerify = await dioClient.dio.post(
+          ApiEndpoints.eventPaymentVerify(eventId),
+          data: payload,
+        );
+        if (evVerify.statusCode == 200 || evVerify.statusCode == 201) {
+          await _markEventRegisteredInCache(eventId, hasPaid: true);
+          return true;
+        }
+      } catch (_) {}
+
+      // Fallback 2: Registration Razorpay verify endpoint if registrationId is cached
+      try {
+        final known = await _getKnownEventsMeta();
+        final regId = known[eventId]?['registration_id']?.toString() ?? '';
+        if (regId.isNotEmpty) {
+          final regVerify = await dioClient.dio.post(
+            ApiEndpoints.eventRazorpayVerify(regId),
+            data: payload,
+          );
+          if (regVerify.statusCode == 200 || regVerify.statusCode == 201) {
+            await _markEventRegisteredInCache(eventId, hasPaid: true);
+            return true;
+          }
+        }
+      } catch (_) {}
     }
     return false;
   }
 
+  Future<Map<String, dynamic>?> _fetchFallbackRazorpayOrder(String eventId) async {
+    try {
+      final orderResp = await dioClient.dio.post(
+        ApiEndpoints.eventPaymentOrder(eventId),
+        data: const <String, dynamic>{},
+      );
+      if (orderResp.data is Map<String, dynamic>) {
+        final map = orderResp.data as Map<String, dynamic>;
+        final inner = map['data'] is Map<String, dynamic>
+            ? map['data'] as Map<String, dynamic>
+            : map;
+        if (inner['razorpay'] is Map<String, dynamic>) {
+          return Map<String, dynamic>.from(inner['razorpay'] as Map);
+        }
+        if (inner['order_id'] != null || inner['razorpay_order_id'] != null) {
+          return {
+            'order_id': (inner['order_id'] ?? inner['razorpay_order_id']).toString(),
+            if (inner['key_id'] != null || inner['key'] != null || inner['razorpay_key'] != null)
+              'key_id': (inner['key_id'] ?? inner['key'] ?? inner['razorpay_key']).toString(),
+            if (inner['amount'] != null) 'amount': inner['amount'],
+          };
+        }
+      }
+    } catch (_) {}
+
+    try {
+      final joinResp = await dioClient.dio.post(
+        ApiEndpoints.speedNetworkingJoin(eventId),
+      );
+      if (joinResp.data is Map<String, dynamic>) {
+        final map = joinResp.data as Map<String, dynamic>;
+        final inner = map['data'] is Map<String, dynamic>
+            ? map['data'] as Map<String, dynamic>
+            : map;
+        if (inner['razorpay'] is Map<String, dynamic>) {
+          return Map<String, dynamic>.from(inner['razorpay'] as Map);
+        }
+        if (map['razorpay'] is Map<String, dynamic>) {
+          return Map<String, dynamic>.from(map['razorpay'] as Map);
+        }
+      }
+    } on DioException catch (e) {
+      if (e.response?.data is Map<String, dynamic>) {
+        final map = e.response!.data as Map<String, dynamic>;
+        final inner = map['data'] is Map<String, dynamic>
+            ? map['data'] as Map<String, dynamic>
+            : map;
+        if (inner['razorpay'] is Map<String, dynamic>) {
+          return Map<String, dynamic>.from(inner['razorpay'] as Map);
+        }
+        if (map['razorpay'] is Map<String, dynamic>) {
+          return Map<String, dynamic>.from(map['razorpay'] as Map);
+        }
+      }
+    } catch (_) {}
+
+    return null;
+  }
+
+  Future<Map<String, dynamic>> _finalizeRegisterResponse(
+    String eventId,
+    Map<String, dynamic> respMap, {
+    String? occurrenceId,
+  }) async {
+    final result = Map<String, dynamic>.from(respMap);
+    final innerData = result['data'] is Map<String, dynamic>
+        ? Map<String, dynamic>.from(result['data'] as Map)
+        : result;
+    final regId = (innerData['registration_id'] ?? innerData['id'])?.toString();
+
+    final known = await _getKnownEventsMeta();
+    final isKnownPaid = known[eventId]?['is_paid'] == true &&
+        known[eventId]?['has_paid'] != true;
+
+    final requiresPay = result['requires_payment'] == true ||
+        result['payment_required'] == true ||
+        innerData['requires_payment'] == true ||
+        innerData['payment_required'] == true ||
+        innerData['status']?.toString().toLowerCase() == 'pending_payment' ||
+        isKnownPaid;
+
+    if (requiresPay) {
+      // Save registration_id/occurrence_id if present, but DO NOT mark is_registered = true before payment
+      if (regId != null && regId.isNotEmpty) {
+        final map = await _getKnownEventsMeta();
+        final prev = map[eventId] ?? <String, dynamic>{'id': eventId, 'event_id': eventId};
+        prev['registration_id'] = regId;
+        if (occurrenceId != null && occurrenceId.isNotEmpty) {
+          prev['occurrence_id'] = occurrenceId;
+        }
+        map[eventId] = prev;
+        await _cache.set(AppCacheBoxes.appCacheBox, _knownEventsCacheKey, map);
+      }
+
+      if (innerData['razorpay'] is! Map &&
+          result['razorpay'] is! Map &&
+          innerData['razorpay_order_id'] == null &&
+          innerData['order_id'] == null) {
+        final rz = await _fetchFallbackRazorpayOrder(eventId);
+        if (rz != null) {
+          innerData['razorpay'] = rz;
+          innerData['requires_payment'] = true;
+          result['data'] = innerData;
+          result['requires_payment'] = true;
+        }
+      }
+      return result;
+    }
+
+    await _markEventRegisteredInCache(
+      eventId,
+      occurrenceId: occurrenceId,
+      registrationId: regId,
+    );
+    return result;
+  }
+
+  Future<String> _resolveOccurrenceIdForEvent(String eventId) async {
+    try {
+      final known = await _getKnownEventsMeta();
+      final cachedOcc = known[eventId]?['occurrence_id']?.toString().trim() ?? '';
+      if (cachedOcc.isNotEmpty && cachedOcc != eventId) {
+        return cachedOcc;
+      }
+    } catch (_) {}
+
+    try {
+      final res = await dioClient.dio.get(ApiEndpoints.privateEventDetail(eventId));
+      final data = res.data;
+      if (data is Map<String, dynamic>) {
+        final inner = data['data'] is Map<String, dynamic>
+            ? data['data'] as Map<String, dynamic>
+            : data;
+        final occ = _extractOccurrenceIdFromJson(inner, eventId);
+        if (occ.isNotEmpty) return occ;
+      }
+    } catch (_) {}
+
+    try {
+      final allResp = await dioClient.dio.get(ApiEndpoints.eventsAll);
+      if (allResp.data is Map) {
+        final inner = (allResp.data as Map)['data'];
+        if (inner is Map) {
+          for (final key in [
+            'live_events',
+            'today_events',
+            'upcoming_events',
+            'live',
+            'today',
+            'upcoming',
+          ]) {
+            if (inner[key] is List) {
+              for (final item in (inner[key] as List).whereType<Map>()) {
+                final eid = (item['event_id'] ?? item['id'] ?? '').toString();
+                final oid = (item['occurrence_id'] ?? '').toString().trim();
+                if (eid == eventId && oid.isNotEmpty && oid != eventId) {
+                  return oid;
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch (_) {}
+
+    return '';
+  }
+
   @override
   Future<Map<String, dynamic>> registerEvent(String eventId) async {
-    final response = await dioClient.dio.post(
-      ApiEndpoints.speedNetworkingRegister(eventId),
-    );
-    if (response.data is Map<String, dynamic>) {
-      return response.data as Map<String, dynamic>;
+    // 1. Primary: Speed Networking dedicated register endpoint
+    try {
+      final response = await dioClient.dio.post(
+        ApiEndpoints.speedNetworkingRegister(eventId),
+      );
+      final respMap = response.data is Map<String, dynamic>
+          ? response.data as Map<String, dynamic>
+          : <String, dynamic>{'success': true};
+      return await _finalizeRegisterResponse(eventId, respMap);
+    } on DioException catch (primaryError) {
+      // If backend returned 409 Conflict / 422 "already registered", check if paid or free
+      final status = primaryError.response?.statusCode;
+      final errMsg = primaryError.response?.data?.toString().toLowerCase() ?? '';
+      if (status == 409 || errMsg.contains('already registered')) {
+        return await _finalizeRegisterResponse(
+          eventId,
+          {'success': true, 'already_registered': true},
+        );
+      }
+
+      // 2. Fallback: Standard Event Occurrence / Event Registration endpoints
+      final occId = await _resolveOccurrenceIdForEvent(eventId);
+      final fallbackCalls = <Future<Response<dynamic>> Function()>[
+        if (occId.isNotEmpty)
+          () => dioClient.dio.post(
+                ApiEndpoints.eventRegister(eventId, occId),
+                data: const {'source': 'app'},
+              ),
+        () => dioClient.dio.post(
+              ApiEndpoints.eventRegister(eventId, ''),
+              data: const {'source': 'app'},
+            ),
+        () => dioClient.dio.post(
+              ApiEndpoints.eventAttend(eventId),
+              data: const <String, dynamic>{},
+            ),
+        () => dioClient.dio.post(
+              ApiEndpoints.speedNetworkingJoin(eventId),
+            ),
+      ];
+
+      DioException lastError = primaryError;
+      for (final call in fallbackCalls) {
+        try {
+          final resp = await call();
+          final respMap = resp.data is Map<String, dynamic>
+              ? resp.data as Map<String, dynamic>
+              : <String, dynamic>{'success': true};
+          return await _finalizeRegisterResponse(
+            eventId,
+            respMap,
+            occurrenceId: occId,
+          );
+        } on DioException catch (e) {
+          final s = e.response?.statusCode;
+          final msg = e.response?.data?.toString().toLowerCase() ?? '';
+          if (s == 409 ||
+              msg.contains('already registered') ||
+              msg.contains('already attending')) {
+            return await _finalizeRegisterResponse(
+              eventId,
+              {'success': true, 'already_registered': true},
+              occurrenceId: occId,
+            );
+          }
+          lastError = e;
+        } catch (_) {}
+      }
+
+      throw lastError;
     }
-    return {};
   }
 
   @override

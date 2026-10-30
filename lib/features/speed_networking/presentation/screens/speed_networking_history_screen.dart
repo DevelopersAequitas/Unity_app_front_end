@@ -132,7 +132,8 @@ class _SpeedNetworkingHistoryScreenState
   }
 
   String _formatDate(String iso) {
-    final dt = AppDateFormatter.parseEventDateTime(iso);
+    final dt = AppDateFormatter.parseEventDateTime(iso) ??
+        AppDateFormatter.parseUtc(iso);
     if (dt == null) return '';
     final months = [
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -625,17 +626,31 @@ class _SpeedNetworkingHistoryScreenState
             eventMap?['title'] ??
             'Speed Networking Session')
         .toString();
-    final date = _formatDate(
-      (item['actual_start_time'] ??
-              item['scheduled_start_time'] ??
-              item['started_at'] ??
-              item['ended_at'] ??
-              item['created_at'] ??
-              eventMap?['actual_start_time'] ??
-              eventMap?['scheduled_start_time'] ??
-              '')
-          .toString(),
-    );
+    String extractDateStr(Map<String, dynamic> source) {
+      for (final key in [
+        'scheduled_start_time',
+        'start_at',
+        'actual_start_time',
+        'started_at',
+        'starts_at',
+        'start_time',
+        'start_datetime',
+        'formatted_start_at',
+        'ended_at',
+        'created_at',
+      ]) {
+        final val = source[key]?.toString().trim();
+        if (val != null && val.isNotEmpty && val != 'null') {
+          return val;
+        }
+      }
+      return '';
+    }
+
+    final rawDateStr = extractDateStr(item).isNotEmpty
+        ? extractDateStr(item)
+        : (eventMap != null ? extractDateStr(eventMap) : '');
+    final date = _formatDate(rawDateStr);
     final meetsCount = _extractMeetsCount(item);
     final lifeImpact = _extractImpact(item, meetsCount);
     final coins = _extractCoins(item, meetsCount);

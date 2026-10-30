@@ -23,21 +23,49 @@ class EventsState extends Equatable {
     this.errorMessage,
   });
 
-  List<EventEntity> get allEvents =>
-      (eventsMap['all'] ?? []).where((e) => !e.isEnded).toList();
+  List<EventEntity> get allEvents {
+    final list = (eventsMap['all'] ?? []).where((e) => !e.isEnded).toList();
+    list.sort((a, b) {
+      if (a.isLive && !b.isLive) return -1;
+      if (!a.isLive && b.isLive) return 1;
+      if (a.startAt != null && b.startAt != null) {
+        return a.startAt!.compareTo(b.startAt!);
+      }
+      return 0;
+    });
+    return list;
+  }
 
-  List<EventEntity> get todayEvents =>
-      (eventsMap['today'] ?? []).where((e) => !e.isEnded).toList();
+  List<EventEntity> get todayEvents {
+    final list = (eventsMap['today'] ?? []).where((e) => !e.isEnded).toList();
+    list.sort((a, b) {
+      if (a.isLive && !b.isLive) return -1;
+      if (!a.isLive && b.isLive) return 1;
+      if (a.startAt != null && b.startAt != null) {
+        return a.startAt!.compareTo(b.startAt!);
+      }
+      return 0;
+    });
+    return list;
+  }
 
   List<EventEntity> get liveEvents =>
       (eventsMap['live'] ?? []).where((e) => !e.isEnded).toList();
 
   List<EventEntity> get upcomingEvents {
     final explicitUpcoming = eventsMap['upcoming'] ?? [];
-    if (explicitUpcoming.isNotEmpty) {
-      return explicitUpcoming.where((e) => !e.isEnded).toList();
-    }
-    return allEvents.where((e) => !e.isEnded && e.groupStatus != 'past').toList();
+    final list = explicitUpcoming.isNotEmpty
+        ? explicitUpcoming.where((e) => !e.isEnded).toList()
+        : allEvents.where((e) => !e.isEnded && e.groupStatus != 'past').toList();
+    list.sort((a, b) {
+      if (a.isLive && !b.isLive) return -1;
+      if (!a.isLive && b.isLive) return 1;
+      if (a.startAt != null && b.startAt != null) {
+        return a.startAt!.compareTo(b.startAt!);
+      }
+      return 0;
+    });
+    return list;
   }
 
   List<EventEntity> get pastEvents {
@@ -50,10 +78,21 @@ class EventsState extends Equatable {
         }
       }
     }
-    return unique.values.toList();
+    final list = unique.values.toList();
+    list.sort((a, b) {
+      if (a.startAt != null && b.startAt != null) {
+        return b.startAt!.compareTo(a.startAt!);
+      }
+      return 0;
+    });
+    return list;
   }
 
   EventEntity? get featuredEvent {
+    // 1. Any currently live event gets first priority for featured
+    final liveInAll = allEvents.where((e) => e.isLive && !e.isEnded).toList();
+    if (liveInAll.isNotEmpty) return liveInAll.first;
+
     final activeLive = liveEvents.where((e) => !e.isEnded).toList();
     if (activeLive.isNotEmpty) return activeLive.first;
 

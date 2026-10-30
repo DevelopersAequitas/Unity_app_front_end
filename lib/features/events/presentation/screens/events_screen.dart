@@ -139,8 +139,12 @@ class _EventsScreenState extends State<EventsScreen>
 
   Future<void> _onEventTap(EventEntity e) async {
     final snEvent = _speedNetworkingListEvent;
-    final isSnEnded =
-        e.isSpeedNetworking && (e.isEnded || (snEvent != null && snEvent.isEnded));
+    final isSnEnded = e.isEnded ||
+        (snEvent != null &&
+            (snEvent.eventId == e.eventId ||
+                (e.occurrenceId.isNotEmpty &&
+                    snEvent.occurrenceId == e.occurrenceId)) &&
+            snEvent.isEnded);
 
     if (e.isSpeedNetworking) {
       if (isSnEnded) {
@@ -153,6 +157,7 @@ class _EventsScreenState extends State<EventsScreen>
       await Navigator.pushNamed(
         context,
         AppRoutes.speedNetworkingLobby,
+        arguments: e.eventId.isNotEmpty ? e.eventId : e.occurrenceId,
       );
     } else {
       await Navigator.pushNamed(
@@ -231,15 +236,19 @@ class _EventsScreenState extends State<EventsScreen>
           builder: (context, state) {
             final snEvent = _speedNetworkingListEvent;
 
-            // Enrich any speed networking event from EventsBloc with exact start/end times
+            // Only enrich the exact matching event if active speed networking matches this specific event
             final enrichedBase = state.filteredEvents.map((e) {
               if (snEvent != null &&
-                  (e.eventId == snEvent.eventId || e.isSpeedNetworking)) {
+                  (e.eventId == snEvent.eventId ||
+                      (e.occurrenceId.isNotEmpty &&
+                          e.occurrenceId == snEvent.occurrenceId))) {
                 return e.copyWith(
-                  startAt: snEvent.startAt ?? e.startAt,
-                  endAt: snEvent.endAt ?? e.endAt,
+                  startAt: e.startAt ?? snEvent.startAt,
+                  endAt: e.endAt ?? snEvent.endAt,
                   status: snEvent.isEnded ? 'ended' : e.status,
                   groupStatus: snEvent.isEnded ? 'past' : e.groupStatus,
+                  userRegistration:
+                      snEvent.userRegistration ?? e.userRegistration,
                 );
               }
               return e;
@@ -252,7 +261,10 @@ class _EventsScreenState extends State<EventsScreen>
 
             if (snEvent != null) {
               final alreadyInList = filtered.any(
-                (e) => e.eventId == snEvent.eventId || e.isSpeedNetworking,
+                (e) =>
+                    e.eventId == snEvent.eventId ||
+                    (e.occurrenceId.isNotEmpty &&
+                        e.occurrenceId == snEvent.occurrenceId),
               );
               final q = state.searchQuery.trim().toLowerCase();
               final matchesSearch = q.isEmpty ||
@@ -268,14 +280,39 @@ class _EventsScreenState extends State<EventsScreen>
               }
             }
 
-            EventEntity? featured = state.featuredEvent;
-            if (featured != null && snEvent != null &&
-                (featured.eventId == snEvent.eventId || featured.isSpeedNetworking)) {
+            // Always prioritize and sort LIVE events to the top
+            if (state.activeFilter != 'past') {
+              filtered.sort((a, b) {
+                if (a.isLive && !b.isLive) return -1;
+                if (!a.isLive && b.isLive) return 1;
+                if (a.startAt != null && b.startAt != null) {
+                  return a.startAt!.compareTo(b.startAt!);
+                }
+                return 0;
+              });
+            } else {
+              filtered.sort((a, b) {
+                if (a.startAt != null && b.startAt != null) {
+                  return b.startAt!.compareTo(a.startAt!);
+                }
+                return 0;
+              });
+            }
+
+            EventEntity? featured = filtered.where((e) => e.isLive && !e.isEnded).firstOrNull ??
+                state.featuredEvent;
+            if (featured != null &&
+                snEvent != null &&
+                (featured.eventId == snEvent.eventId ||
+                    (featured.occurrenceId.isNotEmpty &&
+                        featured.occurrenceId == snEvent.occurrenceId))) {
               featured = featured.copyWith(
-                startAt: snEvent.startAt ?? featured.startAt,
-                endAt: snEvent.endAt ?? featured.endAt,
+                startAt: featured.startAt ?? snEvent.startAt,
+                endAt: featured.endAt ?? snEvent.endAt,
                 status: snEvent.isEnded ? 'ended' : featured.status,
                 groupStatus: snEvent.isEnded ? 'past' : featured.groupStatus,
+                userRegistration:
+                    snEvent.userRegistration ?? featured.userRegistration,
               );
             }
             if (featured != null && featured.isEnded) {

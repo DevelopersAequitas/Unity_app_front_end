@@ -444,6 +444,7 @@ class AppDependencies {
   static SpeedNetworkingLobbyBloc get speedNetworkingLobbyBloc =>
       SpeedNetworkingLobbyBloc(
         getActiveEventUseCase: instance.getActiveSpeedNetworkingEventUseCase,
+        getEventDetailsUseCase: instance.getSpeedNetworkingEventDetailsUseCase,
       );
 
   static SpeedNetworkingBloc get speedNetworkingBloc =>

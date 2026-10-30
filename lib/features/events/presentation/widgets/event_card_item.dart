@@ -105,7 +105,7 @@ class EventCardItem extends StatelessWidget {
                                   child: Image.asset(
                                     'assets/images/speed_networking_3d.png',
                                     fit: BoxFit.contain,
-                                    errorBuilder: (_, __, ___) => const Icon(Icons.bolt_rounded, size: 22),
+                                    errorBuilder: (context, error, stackTrace) => const Icon(Icons.bolt_rounded, size: 22),
                                   ),
                                 )
                               : const Icon(Icons.event_outlined, size: 22),
@@ -116,7 +116,7 @@ class EventCardItem extends StatelessWidget {
                               child: Image.asset(
                                 'assets/images/speed_networking_3d.png',
                                 fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => const Icon(Icons.bolt_rounded, size: 22),
+                                errorBuilder: (context, error, stackTrace) => const Icon(Icons.bolt_rounded, size: 22),
                               ),
                             )
                           : const Icon(Icons.event_outlined, size: 22),
@@ -186,6 +186,11 @@ class EventCardItem extends StatelessWidget {
                       spacing: 4,
                       runSpacing: 2,
                       children: [
+                        if (event.isLive && !isEnded)
+                          _buildChip(
+                            '● LIVE NOW',
+                            const Color(0xFFEF4444),
+                          ),
                         if (isEnded)
                           _buildChip(
                             'ENDED',

@@ -70,9 +70,9 @@ class SpeedNetworkingEventEntity extends Equatable {
     this.actionButton,
   });
 
-  bool get isPaidEvent => !isFree || ticketPrice > 0 || isPaid;
+  bool get isPaidEvent => (!isFree && (ticketPrice > 0 || isPaid)) || ticketPrice > 0;
   bool get userHasPaid =>
-      hasPaid || (!paymentRequired && isPaidEvent && isRegistered);
+      isPaidEvent && (hasPaid || (!paymentRequired && isRegistered));
   String? get actionButtonLabel => actionButton?['label']?.toString();
   String? get actionButtonHelperText =>
       actionButton?['helper_text']?.toString();

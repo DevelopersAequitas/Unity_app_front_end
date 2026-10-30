@@ -272,25 +272,34 @@ class EventModel extends EventEntity {
         ) ??
         0;
 
-    var endAt = (startAt != null && (durSec > 0 || durMin > 0))
-        ? startAt.add(durSec > 0 ? Duration(seconds: durSec) : Duration(minutes: durMin))
-        : AppDateFormatter.parseEventDateTime(
-            json['end_at'] ??
-                json['scheduled_end_time'] ??
-                json['end_datetime'] ??
-                json['ends_at'] ??
-                json['end_date'] ??
-                occurrenceObj?['end_at'] ??
-                occurrenceObj?['scheduled_end_time'] ??
-                occurrenceObj?['end_datetime'] ??
-                occurrenceObj?['ends_at'] ??
-                occurrenceObj?['end_date'] ??
-                eventObj?['end_at'] ??
-                eventObj?['scheduled_end_time'] ??
-                eventObj?['end_datetime'] ??
-                eventObj?['ends_at'] ??
-                eventObj?['end_date'],
-          );
+    // Prioritize direct scheduled end time from API (e.g. scheduled_end_time or end_at in UTC)
+    final rawEnd = json['scheduled_end_time'] ??
+        occurrenceObj?['scheduled_end_time'] ??
+        eventObj?['scheduled_end_time'] ??
+        json['end_at'] ??
+        json['actual_end_time'] ??
+        json['end_datetime'] ??
+        json['ends_at'] ??
+        json['end_date'] ??
+        occurrenceObj?['end_at'] ??
+        occurrenceObj?['actual_end_time'] ??
+        occurrenceObj?['end_datetime'] ??
+        occurrenceObj?['ends_at'] ??
+        occurrenceObj?['end_date'] ??
+        eventObj?['end_at'] ??
+        eventObj?['actual_end_time'] ??
+        eventObj?['end_datetime'] ??
+        eventObj?['ends_at'] ??
+        eventObj?['end_date'];
+
+    var endAt = AppDateFormatter.parseEventDateTime(rawEnd);
+
+    // Fallback to duration only if API does not provide an explicit end time
+    if (endAt == null && startAt != null && (durSec > 0 || durMin > 0)) {
+      endAt = startAt.add(
+        durSec > 0 ? Duration(seconds: durSec) : Duration(minutes: durMin),
+      );
+    }
 
     if (endAt == null && startAt != null) {
       final totalRounds = int.tryParse(

@@ -96,11 +96,17 @@ class UserRegistrationInfo extends Equatable {
       occurrenceMap = json['occurrence'] as Map<String, dynamic>;
     }
 
-    final rawStartAt = json['start_at'] ??
+    final rawStartAt = json['scheduled_start_time'] ??
+        json['start_at'] ??
+        json['start_datetime'] ??
         json['start_date'] ??
+        occurrenceMap?['scheduled_start_time'] ??
         occurrenceMap?['start_at'] ??
+        occurrenceMap?['start_datetime'] ??
         occurrenceMap?['start_date'] ??
+        eventMap?['scheduled_start_time'] ??
         eventMap?['start_at'] ??
+        eventMap?['start_datetime'] ??
         eventMap?['start_date'];
 
     return UserRegistrationInfo(

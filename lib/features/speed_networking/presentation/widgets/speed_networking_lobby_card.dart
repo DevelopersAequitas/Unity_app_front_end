@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../../../core/utils/app_date_formatter.dart';
 import '../../domain/entities/speed_networking_event_entity.dart';
 
 class SpeedNetworkingLobbyCard extends StatefulWidget {
@@ -44,7 +45,7 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
 
   void _calculateCountdown() {
     final parsed = widget.event.startDateTime ??
-        DateTime.tryParse(widget.event.scheduledStartTime)?.toLocal();
+        AppDateFormatter.parseEventDateTime(widget.event.scheduledStartTime);
     if (parsed == null) {
       _timeUntilStart = Duration.zero;
       return;
@@ -68,7 +69,7 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
 
   String _formatScheduledDate(SpeedNetworkingEventEntity event) {
     final parsed = event.startDateTime ??
-        DateTime.tryParse(event.scheduledStartTime)?.toLocal();
+        AppDateFormatter.parseEventDateTime(event.scheduledStartTime);
     if (parsed == null) return '';
     final months = [
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -120,8 +121,8 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
     final textPrimary = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
     final textSecondary = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
 
-    final isPaidEvent = !event.isFree || event.ticketPrice > 0 || event.isPaid;
-    final userPaid = event.userHasPaid;
+    final isPaidEvent = event.isPaidEvent;
+    final userPaid = isPaidEvent && event.userHasPaid;
     final priceText = event.ticketPrice > 0
         ? '₹${event.ticketPrice % 1 == 0 ? event.ticketPrice.toInt() : event.ticketPrice.toStringAsFixed(2)}'
         : 'Paid Event';
@@ -162,7 +163,7 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
                   AppColor.warning,
                 ),
               ],
-              if (userPaid) ...[
+              if (isPaidEvent && userPaid) ...[
                 const SizedBox(width: 8),
                 _buildTag('✓ Paid ($priceText)', AppColor.success),
               ] else if (isPaidEvent) ...[
@@ -301,7 +302,7 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
                       ],
                     ),
                   ),
-                  if (event.isRegistered || userPaid)
+                  if (isPaidEvent ? userPaid : event.isRegistered)
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 4),
@@ -354,7 +355,7 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
                 '${event.participantsCount} Registered',
                 isDark,
               ),
-              if (event.isRegistered)
+              if (isPaidEvent ? userPaid : event.isRegistered)
                 _buildMetaPill(
                   Icons.verified_outlined,
                   'You\'re Registered',

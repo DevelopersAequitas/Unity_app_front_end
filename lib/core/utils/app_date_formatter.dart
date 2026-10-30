@@ -101,8 +101,8 @@ class AppDateFormatter {
   static DateTime? parseEventDateTime(dynamic raw) {
     if (raw == null) return null;
     if (raw is DateTime) return raw.isUtc ? raw.toLocal() : raw;
-    final rawStr = raw.toString().trim();
-    if (rawStr.isEmpty) return null;
+    var rawStr = raw.toString().trim();
+    if (rawStr.isEmpty || rawStr == 'null') return null;
 
     final epochNum = int.tryParse(rawStr);
     if (epochNum != null) {
@@ -111,6 +111,23 @@ class AppDateFormatter {
     }
 
     try {
+      // Strip trailing timezone names like " UTC", " GMT"
+      if (rawStr.endsWith(' UTC') || rawStr.endsWith(' GMT')) {
+        rawStr = rawStr.substring(0, rawStr.length - 4).trim();
+      }
+
+      // Normalize spaces before timezone offset (e.g. "2026-10-07 08:00:00 +00:00" -> "2026-10-07 08:00:00+00:00")
+      rawStr = rawStr.replaceAllMapped(
+        RegExp(r'\s+([+-]\d{2}(?::?\d{2})?)$'),
+        (m) => m.group(1)!,
+      );
+
+      // Truncate fractional seconds to max 6 digits (Dart DateTime.parse fails if > 6 digits)
+      rawStr = rawStr.replaceAllMapped(
+        RegExp(r'\.(\d{6})\d+'),
+        (m) => '.${m.group(1)}',
+      );
+
       final hasTz =
           rawStr.endsWith('Z') ||
           rawStr.endsWith('z') ||
@@ -120,7 +137,7 @@ class AppDateFormatter {
         return DateTime.tryParse(rawStr)?.toLocal();
       }
 
-      // Formatted date string with month name, e.g. "01 Oct 2026 09:05 AM" or "01 Oct 2026"
+      // Formatted date string with month name, e.g. "30 Oct 2026 12:40 PM" or "30 Oct 2026"
       final textDateMatch = RegExp(
         r'^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM|am|pm))?)?',
       ).firstMatch(rawStr);
@@ -141,6 +158,12 @@ class AppDateFormatter {
         if (ampm == 'PM' && h < 12) h += 12;
         if (ampm == 'AM' && h == 12) h = 0;
         if (d != null && y != null) {
+          final hasTime = textDateMatch.group(4) != null;
+          if (hasTime) {
+            // Formatted date strings from backend (e.g. formatted_start_at: "30 Oct 2026 12:40 PM")
+            // operate in UTC. Always convert to device's local timezone.
+            return DateTime.utc(y, m, d, h, min, sec).toLocal();
+          }
           return DateTime(y, m, d, h, min, sec);
         }
       }
@@ -160,7 +183,11 @@ class AppDateFormatter {
       }
 
       // Fallback
-      return DateTime.tryParse(rawStr)?.toLocal();
+      final fallback = DateTime.tryParse(rawStr);
+      if (fallback != null) {
+        return fallback.isUtc ? fallback.toLocal() : fallback;
+      }
+      return null;
     } catch (_) {
       return null;
     }

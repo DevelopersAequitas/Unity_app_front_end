@@ -170,6 +170,7 @@ import '../../features/store/presentation/screens/wishlist_screen.dart';
 import '../../features/speed_networking/presentation/screens/speed_networking_call_screen.dart';
 import '../../features/speed_networking/presentation/screens/speed_networking_history_screen.dart';
 import '../../features/speed_networking/presentation/screens/speed_networking_lobby_screen.dart';
+import '../../features/speed_networking/domain/entities/speed_networking_event_entity.dart';
 import '../../features/ai_chatbot/presentation/screens/ai_chatbot_screen.dart';
 
 class AppRoutes {
@@ -2495,8 +2496,22 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.speedNetworkingLobby:
+        String? eventId;
+        SpeedNetworkingEventEntity? initialEvent;
+        if (settings.arguments is String) {
+          eventId = settings.arguments as String;
+        } else if (settings.arguments is Map) {
+          final map = settings.arguments as Map;
+          eventId = map['eventId']?.toString() ?? map['id']?.toString();
+          if (map['event'] is SpeedNetworkingEventEntity) {
+            initialEvent = map['event'] as SpeedNetworkingEventEntity;
+          }
+        }
         return MaterialPageRoute(
-          builder: (_) => const SpeedNetworkingLobbyScreen(),
+          builder: (_) => SpeedNetworkingLobbyScreen(
+            eventId: eventId,
+            initialEvent: initialEvent,
+          ),
           settings: settings,
         );
       case AppRoutes.speedNetworkingCall:
@@ -2565,8 +2580,18 @@ class AppRouter {
     }
   }
 
-  static Future<dynamic> toSpeedNetworkingLobby(BuildContext context) {
-    return Navigator.pushNamed(context, AppRoutes.speedNetworkingLobby);
+  static Future<dynamic> toSpeedNetworkingLobby(
+    BuildContext context, {
+    String? eventId,
+    SpeedNetworkingEventEntity? initialEvent,
+  }) {
+    return Navigator.pushNamed(
+      context,
+      AppRoutes.speedNetworkingLobby,
+      arguments: eventId != null || initialEvent != null
+          ? {'eventId': eventId, 'event': initialEvent}
+          : null,
+    );
   }
 
   static Future<dynamic> toSpeedNetworkingHistory(BuildContext context) {

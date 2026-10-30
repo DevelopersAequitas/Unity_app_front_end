@@ -117,6 +117,25 @@ class EventEntity extends Equatable {
         t.contains('speed networking');
   }
 
+  bool get isLive {
+    if (isEnded) return false;
+    final s = status.toLowerCase().trim();
+    if (s == 'live' || s == 'in_progress' || s == 'active' || s == 'started') {
+      return true;
+    }
+    if (groupStatus.toLowerCase() == 'live') return true;
+
+    // Check by actual scheduled start and end time
+    if (startAt != null) {
+      final now = DateTime.now();
+      final effectiveEnd = effectiveEndAt;
+      if (!now.isBefore(startAt!) && (effectiveEnd == null || now.isBefore(effectiveEnd))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   bool get isPaidEvent {
     if (pricing != null && !pricing!.isFree) return true;
     if (isPaid) return true;

@@ -73,18 +73,30 @@ class EventRegistrationModel extends EventRegistrationEntity {
         occurrenceMap?['title']?.toString();
 
     final startAt = AppDateFormatter.parseEventDateTime(
+        json['scheduled_start_time'] ??
         json['start_at'] ??
+        json['start_datetime'] ??
         json['start_date'] ??
+        occurrenceMap?['scheduled_start_time'] ??
         occurrenceMap?['start_at'] ??
+        occurrenceMap?['start_datetime'] ??
         occurrenceMap?['start_date'] ??
+        eventMap?['scheduled_start_time'] ??
         eventMap?['start_at'] ??
+        eventMap?['start_datetime'] ??
         eventMap?['start_date']);
     final endAt = AppDateFormatter.parseEventDateTime(
+        json['scheduled_end_time'] ??
         json['end_at'] ??
+        json['end_datetime'] ??
         json['end_date'] ??
+        occurrenceMap?['scheduled_end_time'] ??
         occurrenceMap?['end_at'] ??
+        occurrenceMap?['end_datetime'] ??
         occurrenceMap?['end_date'] ??
+        eventMap?['scheduled_end_time'] ??
         eventMap?['end_at'] ??
+        eventMap?['end_datetime'] ??
         eventMap?['end_date']);
     final location = json['location']?.toString() ??
         json['location_text']?.toString() ??
