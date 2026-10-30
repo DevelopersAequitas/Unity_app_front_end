@@ -1,3 +1,5 @@
+import '../../../../core/utils/app_date_formatter.dart';
+
 class SpeedNetworkingEventModel {
   final String id;
   final String title;
@@ -11,6 +13,9 @@ class SpeedNetworkingEventModel {
   final String scheduledStartTime;
   final String actualStartTime;
   final String scheduledEndTime;
+  final String? formattedStartAt;
+  final int? durationMinutes;
+  final int? durationSeconds;
   final int participantsCount;
   final bool isRegistered;
   final double ticketPrice;
@@ -42,6 +47,9 @@ class SpeedNetworkingEventModel {
     required this.scheduledStartTime,
     required this.actualStartTime,
     this.scheduledEndTime = '',
+    this.formattedStartAt,
+    this.durationMinutes,
+    this.durationSeconds,
     required this.participantsCount,
     required this.isRegistered,
     this.ticketPrice = 0.0,
@@ -123,6 +131,27 @@ class SpeedNetworkingEventModel {
       }
     }
 
+    final formattedStartAt = json['formatted_start_at']?.toString() ??
+        json['formatted_start_time']?.toString() ??
+        json['start_time_formatted']?.toString();
+
+    final durMin = _parseInt(json['duration_minutes'] ??
+        json['event_duration_minutes'] ??
+        json['duration_in_minutes'] ??
+        json['duration']);
+    final durSec = _parseInt(
+        json['duration_seconds'] ?? json['event_duration_seconds']);
+
+    final startRaw = (formattedStartAt != null && formattedStartAt.trim().isNotEmpty)
+        ? formattedStartAt.trim()
+        : (json['start_at'] ??
+                json['scheduled_start_time'] ??
+                json['starts_at'] ??
+                json['start_time'] ??
+                json['start_datetime'] ??
+                '')
+            .toString();
+
     return SpeedNetworkingEventModel(
       id: json['id']?.toString() ?? json['event_id']?.toString() ?? '',
       title: json['title']?.toString() ?? json['event_title']?.toString() ?? '',
@@ -135,22 +164,17 @@ class SpeedNetworkingEventModel {
           _parseInt(json['break_duration_seconds']) ?? 20,
       totalRounds: _parseInt(json['total_rounds']) ?? 0,
       currentRound: _parseInt(json['current_round']) ?? 0,
-      scheduledStartTime: (json['scheduled_start_time'] ??
-              json['start_at'] ??
-              json['starts_at'] ??
-              json['start_time'] ??
-              json['start_datetime'] ??
-              '')
-          .toString(),
+      scheduledStartTime: startRaw,
       actualStartTime: json['actual_start_time']?.toString() ?? '',
-      scheduledEndTime: (json['scheduled_end_time'] ??
-              json['end_at'] ??
-              json['ends_at'] ??
-              json['end_time'] ??
-              json['end_datetime'] ??
-              json['ended_at'] ??
-              '')
-          .toString(),
+      scheduledEndTime: _resolveScheduledEndTime(
+        json,
+        startStr: startRaw,
+        durationSec: durSec,
+        durationMin: durMin,
+      ),
+      formattedStartAt: formattedStartAt,
+      durationMinutes: durMin,
+      durationSeconds: durSec,
       participantsCount: _parseInt(json['participants_count']) ?? 0,
       isRegistered: isRegistered,
       ticketPrice: price,
@@ -170,6 +194,66 @@ class SpeedNetworkingEventModel {
       razorpayPayload: razorpayPayload,
       actionButton: actionButton,
     );
+  }
+
+  static String _resolveScheduledEndTime(
+    Map<String, dynamic> json, {
+    String? startStr,
+    int? durationSec,
+    int? durationMin,
+  }) {
+    // 1. Prioritize direct scheduled end time from API (end_at or scheduled_end_time)
+    final direct = (json['end_at'] ??
+            json['scheduled_end_time'] ??
+            json['actual_end_time'] ??
+            json['ends_at'] ??
+            json['end_time'] ??
+            json['end_datetime'] ??
+            json['ended_at'] ??
+            '')
+        .toString()
+        .trim();
+    if (direct.isNotEmpty && direct != 'null') {
+      return direct;
+    }
+
+    // 2. Fallback to start + duration only if API does not specify end time
+    final durSec = durationSec ??
+        _parseInt(json['duration_seconds'] ?? json['event_duration_seconds']);
+    final durMin = durationMin ??
+        _parseInt(
+          json['duration_minutes'] ??
+              json['event_duration_minutes'] ??
+              json['duration_in_minutes'] ??
+              json['duration'],
+        );
+
+    final startRaw = (startStr != null && startStr.trim().isNotEmpty)
+        ? startStr.trim()
+        : (json['formatted_start_at'] ??
+                json['start_at'] ??
+                json['scheduled_start_time'] ??
+                json['actual_start_time'] ??
+                json['starts_at'] ??
+                '')
+            .toString()
+            .trim();
+
+    if (startRaw.isNotEmpty &&
+        ((durSec != null && durSec > 0) || (durMin != null && durMin > 0))) {
+      final startDt = AppDateFormatter.parseEventDateTime(startRaw) ??
+          DateTime.tryParse(startRaw);
+      if (startDt != null) {
+        if (durSec != null && durSec > 0) {
+          return startDt.add(Duration(seconds: durSec)).toIso8601String();
+        }
+        if (durMin != null && durMin > 0) {
+          return startDt.add(Duration(minutes: durMin)).toIso8601String();
+        }
+      }
+    }
+
+    return '';
   }
 
   static int? _parseInt(dynamic value) {
@@ -192,6 +276,9 @@ class SpeedNetworkingEventModel {
       'scheduled_start_time': scheduledStartTime,
       'actual_start_time': actualStartTime,
       'scheduled_end_time': scheduledEndTime,
+      'formatted_start_at': formattedStartAt,
+      'duration_minutes': durationMinutes,
+      'duration_seconds': durationSeconds,
       'participants_count': participantsCount,
       'is_registered': isRegistered,
       'ticket_price': ticketPrice,

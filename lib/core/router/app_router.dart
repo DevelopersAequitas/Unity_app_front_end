@@ -273,6 +273,7 @@ class AppRoutes {
   static const String becomeMentor = '/become-mentor';
   static const String becomeSpeaker = '/become-speaker';
   static const String leadershipRole = '/leadership-role';
+  static const String becomeLeader = '/become-leader';
   static const String tutorials = '/tutorials';
   static const String partnerWithUs = '/partner-with-us';
   static const String registerVisitor = '/register-visitor';
@@ -1894,6 +1895,9 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.leadershipRole:
+      case '/become-leader':
+      case '/become_leader':
+      case '/leadership_role':
         String? initialRole;
         if (settings.arguments is String) {
           initialRole = settings.arguments as String;

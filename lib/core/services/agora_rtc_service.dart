@@ -3,6 +3,7 @@ import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:agora_token_service/agora_token_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import '../constants/agora_constants.dart';
 
 class AgoraRtcService {
@@ -62,6 +63,10 @@ class AgoraRtcService {
     String? appId,
     required RtcEngineEventHandler eventHandler,
   }) async {
+    try {
+      await WakelockPlus.enable();
+    } catch (_) {}
+
     if (_engine != null && _isInitialized) {
       _engine!.registerEventHandler(eventHandler);
       return _engine!;
@@ -79,7 +84,9 @@ class AgoraRtcService {
     String? appId,
     required RtcEngineEventHandler eventHandler,
   }) async {
-    final targetAppId = (appId != null && appId.trim().isNotEmpty) ? appId.trim() : AgoraConstants.appId;
+    final targetAppId = (appId != null && appId.trim().isNotEmpty)
+        ? appId.trim()
+        : AgoraConstants.appId;
     _engine = createAgoraRtcEngine();
 
     await _engine!.initialize(
@@ -114,11 +121,17 @@ class AgoraRtcService {
       throw StateError('Agora engine is not initialized');
     }
 
+    try {
+      await WakelockPlus.enable();
+    } catch (_) {}
+
     final tokenToUse = (token != null && token.isNotEmpty)
         ? token
         : generateRtcToken(channelId: channelId, uid: uid);
 
-    debugPrint('Agora joining channel "$channelId" (has token: ${tokenToUse.isNotEmpty})');
+    debugPrint(
+      'Agora joining channel "$channelId" (has token: ${tokenToUse.isNotEmpty})',
+    );
 
     await _engine!.joinChannel(
       token: tokenToUse,
@@ -220,14 +233,18 @@ class AgoraRtcService {
         try {
           await _engine!.setRouteInCommunicationMode(targetRoute);
           _currentAudioRoute = route;
-          _isSpeakerphone = (route == AudioRoute.routeSpeakerphone || route == AudioRoute.routeLoudspeaker);
+          _isSpeakerphone = (route == AudioRoute.routeSpeakerphone ||
+              route == AudioRoute.routeLoudspeaker);
           return;
         } catch (e) {
-          debugPrint('setRouteInCommunicationMode error: $e, falling back to setEnableSpeakerphone');
+          debugPrint(
+            'setRouteInCommunicationMode error: $e, falling back to setEnableSpeakerphone',
+          );
         }
       }
 
-      final isSpeaker = (route == AudioRoute.routeSpeakerphone || route == AudioRoute.routeLoudspeaker);
+      final isSpeaker = (route == AudioRoute.routeSpeakerphone ||
+          route == AudioRoute.routeLoudspeaker);
       await _engine!.setEnableSpeakerphone(isSpeaker);
       _isSpeakerphone = isSpeaker;
       _currentAudioRoute = route;
@@ -286,6 +303,10 @@ class AgoraRtcService {
 
   /// Release and clean up engine
   Future<void> dispose() async {
+    try {
+      await WakelockPlus.disable();
+    } catch (_) {}
+
     if (_engine != null) {
       try {
         await _engine!.stopPreview();

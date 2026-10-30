@@ -12,6 +12,15 @@ class StoreProductCard extends StatelessWidget {
 
   const StoreProductCard({super.key, required this.product, required this.onTap});
 
+  static String _formatNumber(num value) {
+    final parts = value.toString().split('.');
+    parts[0] = parts[0].replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
+    return parts.join('.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -94,13 +103,13 @@ class StoreProductCard extends StatelessWidget {
                           children: [
                             Image.asset('assets/images/coin.png', width: 12, height: 12),
                             const SizedBox(width: 4),
-                            Text('${product.coinPrice}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFD97706))),
+                            Text(_formatNumber(product.coinPrice), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFD97706))),
                           ],
                         ),
                       ),
                       if (product.mrp > 0) ...[
                         const SizedBox(width: 6),
-                        Text('₹${product.mrp}', style: TextStyle(decoration: TextDecoration.lineThrough, color: textSecondary, fontSize: 10)),
+                        Text('₹${_formatNumber(product.mrp)}', style: TextStyle(decoration: TextDecoration.lineThrough, color: textSecondary, fontSize: 10)),
                       ],
                       const Spacer(),
                       Icon(Icons.arrow_forward_ios_rounded, size: 10, color: textSecondary),

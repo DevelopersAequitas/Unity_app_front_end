@@ -1086,6 +1086,11 @@ class DeepLinkService with WidgetsBindingObserver {
         safePush(AppRoutes.becomeSpeaker);
         break;
 
+      case 'become_leader':
+      case 'become_a_leader':
+      case 'become_leaders':
+      case 'become_leader_screen':
+      case 'become_a_leader_screen':
       case 'explore_leadership':
       case 'explore_leadership_screen':
       case 'explore_leadership_roles':
@@ -1098,6 +1103,10 @@ class DeepLinkService with WidgetsBindingObserver {
         final roleParam = uri.queryParameters['role'] ??
             uri.queryParameters['selected_role'] ??
             uri.queryParameters['selectedRole'];
+        if (!isAuthenticated) {
+          safePush(AppRoutes.login);
+          return;
+        }
         safePush(AppRoutes.leadershipRole, arguments: {
           if (roleParam != null && roleParam.isNotEmpty) 'role': roleParam,
         });

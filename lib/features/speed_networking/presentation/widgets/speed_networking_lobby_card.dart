@@ -30,7 +30,8 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
   @override
   void didUpdateWidget(covariant SpeedNetworkingLobbyCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.event.scheduledStartTime != widget.event.scheduledStartTime) {
+    if (oldWidget.event.scheduledStartTime != widget.event.scheduledStartTime ||
+        oldWidget.event.formattedStartAt != widget.event.formattedStartAt) {
       _calculateCountdown();
     }
   }
@@ -42,11 +43,8 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
   }
 
   void _calculateCountdown() {
-    if (widget.event.scheduledStartTime.isEmpty) {
-      _timeUntilStart = Duration.zero;
-      return;
-    }
-    final parsed = DateTime.tryParse(widget.event.scheduledStartTime)?.toLocal();
+    final parsed = widget.event.startDateTime ??
+        DateTime.tryParse(widget.event.scheduledStartTime)?.toLocal();
     if (parsed == null) {
       _timeUntilStart = Duration.zero;
       return;
@@ -68,8 +66,13 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
     return '${minutes.toString().padLeft(2, '0')}m ${seconds.toString().padLeft(2, '0')}s';
   }
 
-  String _formatScheduledDate(String isoString) {
-    final parsed = DateTime.tryParse(isoString)?.toLocal();
+  String _formatScheduledDate(SpeedNetworkingEventEntity event) {
+    if (event.formattedStartAt != null &&
+        event.formattedStartAt!.trim().isNotEmpty) {
+      return event.formattedStartAt!.trim();
+    }
+    final parsed = event.startDateTime ??
+        DateTime.tryParse(event.scheduledStartTime)?.toLocal();
     if (parsed == null) return '';
     final months = [
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -81,6 +84,48 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
     final minute = parsed.minute.toString().padLeft(2, '0');
     final ampm = parsed.hour >= 12 ? 'PM' : 'AM';
     return '$month $day, $hour:$minute $ampm';
+  }
+
+  String _formatFullEventSchedule(SpeedNetworkingEventEntity event) {
+    if (event.formattedStartAt != null &&
+        event.formattedStartAt!.trim().isNotEmpty) {
+      final startStr = event.formattedStartAt!.trim();
+      final end = event.endDateTime;
+      if (end != null) {
+        final endHour = end.hour % 12 == 0 ? 12 : end.hour % 12;
+        final endMinute = end.minute.toString().padLeft(2, '0');
+        final endAmpm = end.hour >= 12 ? 'PM' : 'AM';
+        return '$startStr – $endHour:$endMinute $endAmpm';
+      }
+      return startStr;
+    }
+
+    final start = event.startDateTime;
+    final end = event.endDateTime;
+    if (start == null) {
+      return event.scheduledStartTime.isNotEmpty
+          ? event.scheduledStartTime
+          : 'Schedule TBA';
+    }
+
+    final months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    final month = months[start.month - 1];
+    final day = start.day;
+    final startHour = start.hour % 12 == 0 ? 12 : start.hour % 12;
+    final startMinute = start.minute.toString().padLeft(2, '0');
+    final startAmpm = start.hour >= 12 ? 'PM' : 'AM';
+
+    if (end != null) {
+      final endHour = end.hour % 12 == 0 ? 12 : end.hour % 12;
+      final endMinute = end.minute.toString().padLeft(2, '0');
+      final endAmpm = end.hour >= 12 ? 'PM' : 'AM';
+      return '$day $month ${start.year}, $startHour:$startMinute $startAmpm – $endHour:$endMinute $endAmpm';
+    }
+
+    return '$day $month ${start.year}, $startHour:$startMinute $startAmpm';
   }
 
   @override
@@ -176,9 +221,60 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
             ),
           ),
 
-          // Live Scheduled Countdown Banner
+          // Scheduled Event Time Row (Always Visible)
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? AppColor.darkSurfaceSubtle
+                  : AppColor.lightSurfaceSubtle,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: border.withValues(alpha: 0.6),
+                width: 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.calendar_month_rounded,
+                  size: 20,
+                  color: AppColor.primaryBlue,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Session Schedule',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _formatFullEventSchedule(event),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Live Scheduled Countdown Banner (Visible while upcoming)
           if (isUpcoming) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -207,10 +303,12 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
-                        if (event.scheduledStartTime.isNotEmpty) ...[
+                        if (event.scheduledStartTime.isNotEmpty ||
+                            (event.formattedStartAt != null &&
+                                event.formattedStartAt!.isNotEmpty)) ...[
                           const SizedBox(height: 2),
                           Text(
-                            _formatScheduledDate(event.scheduledStartTime),
+                            _formatScheduledDate(event),
                             style: TextStyle(
                               fontSize: 12,
                               color: textSecondary,

@@ -376,4 +376,11 @@ class AppEnvironment {
     };
     return Uri.https(appDomain, '/share', queryParams).toString();
   }
+
+  /// 18. Become a Leader / Leadership Role Deep Link
+  static String get becomeLeaderDeepLink =>
+      'https://$appDomain/share?type=become_leader';
+
+  /// Custom Scheme deep link to navigate directly to the Become a Leader screen
+  static String get becomeLeaderSchemeLink => '$appScheme://become_leader';
 }

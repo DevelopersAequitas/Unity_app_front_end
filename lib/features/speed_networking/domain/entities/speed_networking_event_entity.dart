@@ -14,6 +14,9 @@ class SpeedNetworkingEventEntity extends Equatable {
   final String scheduledStartTime;
   final String actualStartTime;
   final String scheduledEndTime;
+  final String? formattedStartAt;
+  final int? durationMinutes;
+  final int? durationSeconds;
   final int participantsCount;
   final bool isRegistered;
   final double ticketPrice;
@@ -45,6 +48,9 @@ class SpeedNetworkingEventEntity extends Equatable {
     required this.scheduledStartTime,
     required this.actualStartTime,
     this.scheduledEndTime = '',
+    this.formattedStartAt,
+    this.durationMinutes,
+    this.durationSeconds,
     required this.participantsCount,
     required this.isRegistered,
     this.ticketPrice = 0.0,
@@ -74,30 +80,44 @@ class SpeedNetworkingEventEntity extends Equatable {
   bool get actionButtonEnabled => actionButton?['is_enabled'] != false;
 
   DateTime? get startDateTime {
+    if (formattedStartAt != null && formattedStartAt!.trim().isNotEmpty) {
+      final parsed = AppDateFormatter.parseEventDateTime(formattedStartAt!.trim());
+      if (parsed != null) return parsed;
+    }
     final raw = scheduledStartTime.trim().isNotEmpty
         ? scheduledStartTime.trim()
         : actualStartTime.trim();
     if (raw.isEmpty) return null;
-    return AppDateFormatter.parseEventDateTime(raw) ??
-        AppDateFormatter.parseUtc(raw);
+    return _parseLocalOrUtc(raw);
   }
 
   DateTime? get endDateTime {
-    final start = startDateTime;
     if (scheduledEndTime.trim().isNotEmpty) {
-      final parsedEnd =
-          AppDateFormatter.parseEventDateTime(scheduledEndTime.trim()) ??
-          AppDateFormatter.parseUtc(scheduledEndTime.trim());
-      if (parsedEnd != null && (start == null || parsedEnd.isAfter(start))) {
-        return parsedEnd;
-      }
+      final parsedEnd = _parseLocalOrUtc(scheduledEndTime.trim());
+      if (parsedEnd != null) return parsedEnd;
     }
-    if (start == null) return null;
-    final rounds = totalRounds > 0 ? totalRounds : 1;
-    final roundSec = roundDurationSeconds > 0 ? roundDurationSeconds : 180;
-    final breakSec = breakDurationSeconds >= 0 ? breakDurationSeconds : 0;
-    final totalSec = rounds * (roundSec + breakSec);
-    return start.add(Duration(seconds: totalSec));
+    final start = startDateTime;
+    if (start != null) {
+      final durSec = durationSeconds ?? 0;
+      final durMin = durationMinutes ?? 0;
+      if (durSec > 0) return start.add(Duration(seconds: durSec));
+      if (durMin > 0) return start.add(Duration(minutes: durMin));
+    }
+    return null;
+  }
+
+  static DateTime? _parseLocalOrUtc(String rawStr) {
+    if (rawStr.isEmpty) return null;
+    var s = rawStr.trim();
+    // Strip trailing 'Z' if present to treat the time as local
+    if (s.endsWith('Z') || s.endsWith('z')) {
+      s = s.substring(0, s.length - 1).trim();
+    }
+    // Truncate microsecond digits > 6 for DateTime.tryParse
+    s = s.replaceAllMapped(RegExp(r'\.(\d{6})\d+'), (m) => '.${m.group(1)}');
+    final parsed = DateTime.tryParse(s);
+    if (parsed != null) return parsed;
+    return AppDateFormatter.parseEventDateTime(rawStr);
   }
 
   bool get isEndedByTimeOrStatus {
@@ -112,7 +132,7 @@ class SpeedNetworkingEventEntity extends Equatable {
       return true;
     }
     final end = endDateTime;
-    if (end != null && !DateTime.now().isBefore(end)) {
+    if (end != null && DateTime.now().isAfter(end)) {
       return true;
     }
     return false;
@@ -141,6 +161,9 @@ class SpeedNetworkingEventEntity extends Equatable {
     String? scheduledStartTime,
     String? actualStartTime,
     String? scheduledEndTime,
+    String? formattedStartAt,
+    int? durationMinutes,
+    int? durationSeconds,
     int? participantsCount,
     bool? isRegistered,
     double? ticketPrice,
@@ -172,6 +195,9 @@ class SpeedNetworkingEventEntity extends Equatable {
       scheduledStartTime: scheduledStartTime ?? this.scheduledStartTime,
       actualStartTime: actualStartTime ?? this.actualStartTime,
       scheduledEndTime: scheduledEndTime ?? this.scheduledEndTime,
+      formattedStartAt: formattedStartAt ?? this.formattedStartAt,
+      durationMinutes: durationMinutes ?? this.durationMinutes,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
       participantsCount: participantsCount ?? this.participantsCount,
       isRegistered: isRegistered ?? this.isRegistered,
       ticketPrice: ticketPrice ?? this.ticketPrice,
@@ -206,6 +232,9 @@ class SpeedNetworkingEventEntity extends Equatable {
     scheduledStartTime,
     actualStartTime,
     scheduledEndTime,
+    formattedStartAt,
+    durationMinutes,
+    durationSeconds,
     participantsCount,
     isRegistered,
     ticketPrice,

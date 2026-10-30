@@ -25,6 +25,16 @@ class SpeedNetworkingHeartbeatModel {
         _parseInt(json['active_attendees_count']) ??
         0;
 
+    final hasMatchFields = (data['channel_id'] != null &&
+            data['channel_id'].toString().isNotEmpty) ||
+        (data['channel'] != null && data['channel'].toString().isNotEmpty) ||
+        data['completed'] != null ||
+        data['has_met_all_peers'] != null ||
+        data['is_break_round'] != null ||
+        data['is_waiting'] != null ||
+        data['current_round'] != null ||
+        data['remaining_seconds'] != null;
+
     final rawMatch = data['match'] is Map<String, dynamic>
         ? data['match'] as Map<String, dynamic>
         : (data['current_match'] is Map<String, dynamic>
@@ -37,12 +47,7 @@ class SpeedNetworkingHeartbeatModel {
                         ? json['current_match'] as Map<String, dynamic>
                         : (json['active_match'] is Map<String, dynamic>
                             ? json['active_match'] as Map<String, dynamic>
-                            : ((data['channel_id'] != null &&
-                                        data['channel_id'].toString().isNotEmpty) ||
-                                    (data['channel'] != null &&
-                                        data['channel'].toString().isNotEmpty)
-                                ? data
-                                : null))))));
+                            : (hasMatchFields ? data : null))))));
 
     SpeedNetworkingMatchModel? matchModel;
     if (rawMatch != null) {
@@ -70,7 +75,9 @@ class SpeedNetworkingHeartbeatModel {
         json['has_active_match'] == true ||
         (matchModel != null &&
             matchModel.channelId.isNotEmpty &&
-            !matchModel.isWaiting);
+            !matchModel.isWaiting &&
+            !matchModel.isBreakRound &&
+            !matchModel.completed);
 
     final lastHeartbeat = data['last_heartbeat_at']?.toString() ??
         DateTime.now().toIso8601String();

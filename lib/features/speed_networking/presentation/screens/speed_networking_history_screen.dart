@@ -46,7 +46,8 @@ class _SpeedNetworkingHistoryScreenState
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString();
+        _historyEvents = [];
+        _errorMessage = null;
         _isLoading = false;
       });
     }
@@ -149,6 +150,9 @@ class _SpeedNetworkingHistoryScreenState
         : (item['summary'] is Map
             ? Map<String, dynamic>.from(item['summary'] as Map)
             : <String, dynamic>{});
+    final eventMap = item['event'] is Map
+        ? Map<String, dynamic>.from(item['event'] as Map)
+        : null;
 
     final rawPeers = summary['interacted_peers'] ??
         summary['peers_met'] ??
@@ -196,7 +200,13 @@ class _SpeedNetworkingHistoryScreenState
       }
     }
 
-    final eventId = (item['event_id'] ?? item['id'] ?? item['_id'])?.toString() ?? '';
+    final eventId = (item['event_id'] ??
+            item['id'] ??
+            item['_id'] ??
+            eventMap?['id'] ??
+            eventMap?['event_id'])
+        ?.toString() ??
+        '';
     if (peers.isEmpty && eventId.isNotEmpty) {
       try {
         final summaryEntity =
@@ -589,11 +599,24 @@ class _SpeedNetworkingHistoryScreenState
     Color textPrimary,
     Color textSecondary,
   ) {
-    final title = item['title']?.toString() ?? 'Speed Networking Session';
+    final eventMap = item['event'] is Map
+        ? Map<String, dynamic>.from(item['event'] as Map)
+        : null;
+    final title = (item['title'] ??
+            item['event_title'] ??
+            eventMap?['title'] ??
+            'Speed Networking Session')
+        .toString();
     final date = _formatDate(
-      item['actual_start_time']?.toString() ??
-          item['scheduled_start_time']?.toString() ??
-          '',
+      (item['actual_start_time'] ??
+              item['scheduled_start_time'] ??
+              item['started_at'] ??
+              item['ended_at'] ??
+              item['created_at'] ??
+              eventMap?['actual_start_time'] ??
+              eventMap?['scheduled_start_time'] ??
+              '')
+          .toString(),
     );
     final meetsCount = _extractMeetsCount(item);
     final lifeImpact = _extractImpact(item, meetsCount);

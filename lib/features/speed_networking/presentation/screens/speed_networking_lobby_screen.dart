@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/razorpay_service.dart';
@@ -37,6 +38,9 @@ class _SpeedNetworkingLobbyScreenState
   @override
   void initState() {
     super.initState();
+    try {
+      WakelockPlus.enable();
+    } catch (_) {}
     _lobbyBloc = AppDependencies.speedNetworkingLobbyBloc
       ..add(const FetchActiveSpeedNetworkingEvent());
     _expiryCheckTimer = Timer.periodic(const Duration(seconds: 5), (_) {
@@ -50,6 +54,9 @@ class _SpeedNetworkingLobbyScreenState
   void dispose() {
     _expiryCheckTimer?.cancel();
     _lobbyBloc.close();
+    try {
+      WakelockPlus.disable();
+    } catch (_) {}
     super.dispose();
   }
 
@@ -269,12 +276,16 @@ class _SpeedNetworkingLobbyScreenState
         helperText =
             'You are registered for this session. Direct join will unlock automatically once live!';
       } else if (isPaymentNeeded) {
-        buttonLabel = 'Register & Pre-Pay INR $formattedPrice';
+        buttonLabel = scheduledTime != null
+            ? 'Pre-Pay INR $formattedPrice (${_formatShortTime(scheduledTime)})'
+            : 'Register & Pre-Pay INR $formattedPrice';
         buttonIcon = Icons.how_to_reg_rounded;
         helperText =
             'Pre-register now to secure your spot. Attendees count scales automatically!';
       } else {
-        buttonLabel = 'Register for Free';
+        buttonLabel = scheduledTime != null
+            ? 'Register for Free (${_formatShortTime(scheduledTime)})'
+            : 'Register for Free';
         buttonIcon = Icons.how_to_reg_rounded;
         helperText =
             'Pre-register now to receive notification and join directly when the session goes live.';

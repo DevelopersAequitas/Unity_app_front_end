@@ -15,9 +15,19 @@ class StoreCoinHeaderCard extends StatelessWidget {
     this.onTap,
   });
 
+  static String formatCoins(num value) {
+    final parts = value.toString().split('.');
+    parts[0] = parts[0].replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
+    return parts.join('.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final balance = wallet?.balance ?? defaultCoinBalance;
+    final formattedBalance = formatCoins(balance);
     final isFrozen = wallet?.isFrozen ?? false;
 
     return InkWell(
@@ -117,7 +127,7 @@ class StoreCoinHeaderCard extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
-                          '$balance',
+                          formattedBalance,
                           style: AppTypography.displayLarge.copyWith(
                             color: const Color(0xFFFBBF24),
                             fontSize: 34,
