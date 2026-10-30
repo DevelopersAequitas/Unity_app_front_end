@@ -22,6 +22,13 @@ class NotificationTypeHelper {
     final t = type.toLowerCase().trim();
     final c = category.toLowerCase().trim();
 
+    if (t.contains('deactivat') || c.contains('deactivat')) {
+      return const NotificationBadgeConfig(
+        icon: Icons.block_rounded,
+        backgroundColor: Color(0xFFEF4444), // Red
+        fallbackIcon: Icons.block_rounded,
+      );
+    }
     if (t.contains('connection_accepted') || c.contains('connection_accepted')) {
       return const NotificationBadgeConfig(
         icon: Icons.check_rounded,

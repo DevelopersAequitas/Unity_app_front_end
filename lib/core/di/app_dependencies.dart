@@ -151,6 +151,11 @@ import '../../features/asks/domain/usecases/get_ask_responses_usecase.dart';
 import '../../features/asks/domain/usecases/update_ask_status_usecase.dart';
 
 
+
+
+
+
+
 import '../../features/peers/domain/usecases/block_peer_usecase.dart';
 import '../../features/peers/domain/usecases/unblock_peer_usecase.dart';
 import '../../features/peers/domain/usecases/get_blocked_peers_usecase.dart';
@@ -438,13 +443,23 @@ class AppDependencies {
         verifyEmailUseCase: instance.verifyBrandPartnerEmailUseCase,
         uploadAssetUseCase: instance.uploadBrandPartnerAssetUseCase,
         createPaymentOrderUseCase: instance.createAdvertiserPaymentOrderUseCase,
-        verifyPaymentUseCase: instance.verifyAdvertiserPaymentUseCase,
-      );
+        verifyPaymentUseCase: instance.verifyAdvertiserPaymentUseCase);
+
+
+
+
+
+
 
   static SpeedNetworkingLobbyBloc get speedNetworkingLobbyBloc =>
       SpeedNetworkingLobbyBloc(
-        getActiveEventUseCase: instance.getActiveSpeedNetworkingEventUseCase,
-      );
+        getActiveEventUseCase: instance.getActiveSpeedNetworkingEventUseCase);
+
+
+
+
+
+
 
   static SpeedNetworkingBloc get speedNetworkingBloc =>
       SpeedNetworkingBloc(
@@ -454,8 +469,13 @@ class AppDependencies {
         leaveUseCase: instance.leaveSpeedNetworkingUseCase,
         verifyPaymentUseCase: instance.verifySpeedNetworkingPaymentUseCase,
         getSummaryUseCase: instance.getSpeedNetworkingSummaryUseCase,
-        coordinator: SpeedNetworkingCallCoordinator(instance.agoraRtcService),
-      );
+        coordinator: SpeedNetworkingCallCoordinator(instance.agoraRtcService));
+
+
+
+
+
+
 
   // Brand Partner
   final BrandPartnerRemoteDataSource brandPartnerRemoteDataSource;
@@ -1143,8 +1163,13 @@ class AppDependencies {
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform,
-        );
+          options: DefaultFirebaseOptions.currentPlatform);
+  
+
+
+
+
+
       }
     } catch (e) {
       debugPrint('[Firebase] AppDependencies init note/warning: $e');
@@ -1172,12 +1197,22 @@ class AppDependencies {
     try {
       final userMap = await cacheStore.get<Map<dynamic, dynamic>>(
         AppCacheBoxes.authBox,
-        AppCacheKeys.authUser,
-      );
+        AppCacheKeys.authUser);
+
+
+
+
+
+
       final lastEmail = await cacheStore.get<String>(
         AppCacheBoxes.authBox,
-        AppCacheKeys.lastActiveEmail,
-      );
+        AppCacheKeys.lastActiveEmail);
+
+
+
+
+
+
       final email = userMap?['email']?.toString() ?? lastEmail;
       final phone = userMap?['phone']?.toString();
       final identifier = (email != null && email.isNotEmpty) ? email : phone;

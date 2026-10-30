@@ -724,6 +724,13 @@ class NotificationRouterHelper {
           normalizedDest == '/my-profile') {
         safePush(AppRoutes.profile);
         return;
+      } else if (normalizedDest == '/deactivated-posts' ||
+          normalizedDest == '/deactivated-post' ||
+          normalizedDest == '/posts/deactivated' ||
+          rawType.contains('deactivat') ||
+          rawCategory.contains('deactivat')) {
+        safePush(AppRoutes.deactivatedPosts);
+        return;
       } else if (normalizedDest == '/post-detail' ||
           normalizedDest == '/post-details' ||
           normalizedDest == '/post') {
@@ -1516,6 +1523,14 @@ class NotificationRouterHelper {
         // ═════════════════════════════════════════════════════════════════════════
         // Group 1: Feed, Posts & Social Interactions
         // ═════════════════════════════════════════════════════════════════════════
+        case 'post_deactivated':
+        case 'post_inactive':
+        case 'post_disabled':
+        case 'deactivated_post':
+        case 'deactivated_posts':
+          safePush(AppRoutes.deactivatedPosts);
+          break;
+
         case 'post_like':
         case 'post_comment':
           final postId = extractPostId();

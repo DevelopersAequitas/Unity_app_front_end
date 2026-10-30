@@ -58,6 +58,7 @@ class ApiEndpoints {
   // Home & Timeline Feed
   static const String timelineFeed = '/posts/feed';
   static const String createPost = '/posts';
+  static const String deactivatedPosts = '/posts/deactivated';
   static String postDetail(String id) => '/posts/$id';
   static const String brandPartners = '/brand-partners';
   static String brandPartnerDetail(String id) => '/brand-partners/$id';
