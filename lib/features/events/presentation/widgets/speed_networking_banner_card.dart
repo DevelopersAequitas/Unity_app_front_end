@@ -315,7 +315,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                       Text(
                         event.title.isNotEmpty
                             ? event.title
-                            : 'Speed Networking ⚡',
+                            : 'Speed Collaboration ⚡',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -507,7 +507,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                                 ),
                                 SizedBox(width: 2.5),
                                 Text(
-                                  'SPEED NETWORKING',
+                                  'SPEED COLLABORATION',
                                   style: TextStyle(
                                     fontSize: 8.5,
                                     fontWeight: FontWeight.w800,

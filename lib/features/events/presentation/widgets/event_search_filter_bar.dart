@@ -12,8 +12,6 @@ class EventSearchFilterBar extends StatelessWidget {
   });
 
   static const _filters = [
-    {'id': 'all', 'label': 'All Events'},
-    {'id': 'today', 'label': 'Today'},
     {'id': 'upcoming', 'label': 'Upcoming'},
     {'id': 'past', 'label': 'Past'},
   ];
@@ -28,7 +26,8 @@ class EventSearchFilterBar extends StatelessWidget {
       physics: const BouncingScrollPhysics(),
       child: Row(
         children: _filters.map((f) {
-          final isSelected = activeFilter == f['id'];
+          final isSelected = (activeFilter == 'past' && f['id'] == 'past') ||
+              (activeFilter != 'past' && f['id'] == 'upcoming');
           return Padding(
             padding: const EdgeInsets.only(right: 6),
             child: InkWell(
@@ -36,7 +35,7 @@ class EventSearchFilterBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 decoration: BoxDecoration(
                   color: isSelected
                       ? primary
@@ -67,4 +66,3 @@ class EventSearchFilterBar extends StatelessWidget {
     );
   }
 }
-

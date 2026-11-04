@@ -47,7 +47,9 @@ class SpeedNetworkingPaymentPendingView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              message.isNotEmpty ? message : 'Please complete the entry fee to join this speed networking session.',
+              message.isNotEmpty
+                  ? message
+                  : 'Please complete the entry fee to join this speed collaboration session.',
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,

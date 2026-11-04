@@ -16,10 +16,12 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return Center(
       heightFactor: 1.0,
@@ -78,7 +80,7 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
 
                   // Title
                   Text(
-                    'Leave Speed Networking?',
+                    'Leave Speed Collaboration?',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w500,

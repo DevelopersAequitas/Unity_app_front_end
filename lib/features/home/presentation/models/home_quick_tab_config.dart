@@ -283,7 +283,7 @@ class HomeQuickTabConfig {
       items: [
         HomeQuickTabItem(
           id: 'speed_networking',
-          title: 'Speed Networking',
+          title: 'Speed Collaboration',
           icon: Icons.bolt_rounded,
           color: Color(0xFF6366F1),
           imageAsset: 'assets/images/speed_networking_3d.png',

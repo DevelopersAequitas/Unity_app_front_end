@@ -2,6 +2,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 class BusinessDealCreativeCard extends StatelessWidget {
+  // Deal Value
+  final String? dealValue;
+
   // Current User (Left)
   final String myName;
   final String? myCity;
@@ -22,6 +25,7 @@ class BusinessDealCreativeCard extends StatelessWidget {
 
   const BusinessDealCreativeCard({
     super.key,
+    this.dealValue,
     required this.myName,
     this.myCity,
     this.myCompanyName,
@@ -38,7 +42,21 @@ class BusinessDealCreativeCard extends StatelessWidget {
 
   // Default Business Deal template fallback
   static const String defaultTemplateUrl =
-      'https://peersunity.com/storage/uploads/2026/05/27/63f8bb13-0c18-4b89-b3e8-b0e5d1a527df.webp';
+      'https://peersunity.com/storage/uploads/2026/05/28/85310b33-7a02-489f-8caa-f53dec2cf97d.webp';
+
+  String get _formattedDealValue {
+    if (dealValue == null || dealValue!.trim().isEmpty) return '';
+    final clean = dealValue!.replaceAll(',', '').replaceAll('₹', '').trim();
+    final parsed = double.tryParse(clean);
+    if (parsed == null) {
+      return dealValue!.startsWith('₹') ? dealValue! : '₹$dealValue';
+    }
+    final formatted = parsed.toInt().toString().replaceAllMapped(
+      RegExp(r'(\d+?)(?=(\d\d)+(\d)(?!\d))'),
+      (m) => '${m[1]},',
+    );
+    return '₹ $formatted';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,15 +67,17 @@ class BusinessDealCreativeCard extends StatelessWidget {
           final cardWidth = constraints.maxWidth;
           final cardHeight = constraints.maxHeight;
 
-          final leftCenterX = cardWidth * 0.2160;
-          final leftCenterY = cardHeight * 0.5296;
-          final leftDiameter = cardWidth * 0.2450;
+          // Proportional circle centers & diameters (aligned to 1080x1350 template)
+          // Exact pixel coordinates on 1080x1350:
+          // Left circle: Center X = 219.0, Center Y = 650.5, Diameter = 292.0
+          // Right circle: Center X = 851.0, Center Y = 650.5, Diameter = 292.0
+          final leftCenterX = cardWidth * (219.0 / 1080.0);
+          final rightCenterX = cardWidth * (851.0 / 1080.0);
+          final avatarCenterY = cardHeight * (650.5 / 1350.0);
+          final avatarDiameter = cardWidth * (292.0 / 1080.0);
 
-          final rightCenterX = cardWidth * 0.7737;
-          final rightCenterY = cardHeight * 0.5296;
-          final rightDiameter = cardWidth * 0.2450;
-
-          final backgroundUrl = (templateBackgroundUrl != null &&
+          final backgroundUrl =
+              (templateBackgroundUrl != null &&
                   templateBackgroundUrl!.isNotEmpty)
               ? templateBackgroundUrl!
               : defaultTemplateUrl;
@@ -94,65 +114,88 @@ class BusinessDealCreativeCard extends StatelessWidget {
 
               // 2. Left User Avatar (Current User)
               Positioned(
-                left: leftCenterX - (leftDiameter / 2),
-                top: leftCenterY - (leftDiameter * 1.2 / 2),
-                width: leftDiameter * 1.02,
-                height: leftDiameter * 1.15,
+                left: leftCenterX - (avatarDiameter / 2),
+                top: avatarCenterY - (avatarDiameter / 2),
+                width: avatarDiameter,
+                height: avatarDiameter,
                 child: _buildAvatar(
                   imageUrl: myAvatarUrl,
                   name: myName,
-                  diameter: leftDiameter,
+                  diameter: avatarDiameter,
                   fallbackColor: const Color(0xFF0038A8),
                 ),
               ),
 
               // 3. Right User Avatar (Peer)
               Positioned(
-                left: rightCenterX - (rightDiameter / 2),
-                top: rightCenterY - (rightDiameter * 1.2 / 2),
-                width: rightDiameter * 1.02,
-                height: rightDiameter * 1.15,
+                left: rightCenterX - (avatarDiameter / 2),
+                top: avatarCenterY - (avatarDiameter / 2),
+                width: avatarDiameter,
+                height: avatarDiameter,
                 child: _buildAvatar(
                   imageUrl: peerAvatarUrl,
                   name: peerName,
-                  diameter: rightDiameter,
+                  diameter: avatarDiameter,
                   fallbackColor: const Color(0xFFB90E0A),
                 ),
               ),
 
-              // 4. Left User Details
+              // 4. Left User Details (Name -> City -> Business Name)
               Positioned(
-                left: cardWidth * 0.02,
-                width: cardWidth * 0.44,
-                top: cardHeight * 0.67,
-                height: cardHeight * 0.20,
+                left: leftCenterX - (cardWidth * 0.38 / 2),
+                width: cardWidth * 0.38,
+                top: cardHeight * (836.0 / 1350.0),
+                height: cardHeight * 0.08,
                 child: _buildUserDetailsColumn(
                   name: myName,
                   city: myCity,
                   companyName: myCompanyName,
-                  category: myCategory,
                   cardWidth: cardWidth,
                   cardHeight: cardHeight,
                   isLeft: true,
                 ),
               ),
 
-              // 5. Right User Details
+              // 5. Right User Details (Name -> City -> Business Name)
               Positioned(
-                left: cardWidth * 0.54,
-                width: cardWidth * 0.44,
-                top: cardHeight * 0.67,
-                height: cardHeight * 0.20,
+                left: rightCenterX - (cardWidth * 0.38 / 2),
+                width: cardWidth * 0.38,
+                top: cardHeight * (836.0 / 1350.0),
+                height: cardHeight * 0.08,
                 child: _buildUserDetailsColumn(
                   name: peerName,
                   city: peerCity,
                   companyName: peerCompanyName,
-                  category: peerCategory,
                   cardWidth: cardWidth,
                   cardHeight: cardHeight,
                   isLeft: false,
                 ),
               ),
+
+              // 6. Deal Value (Inside the central white card below "DEAL VALUE")
+              if (dealValue != null && dealValue!.trim().isNotEmpty)
+                Positioned(
+                  left: cardWidth * 0.37,
+                  width: cardWidth * 0.26,
+                  top: cardHeight * 0.738,
+                  height: cardHeight * 0.052,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _formattedDealValue,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: const Color(0xFF0038A8),
+                          fontWeight: FontWeight.w800,
+                          fontSize: cardWidth * 0.042,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           );
         },
@@ -166,7 +209,8 @@ class BusinessDealCreativeCard extends StatelessWidget {
     required double diameter,
     required Color fallbackColor,
   }) {
-    final bool isNetwork = imageUrl != null &&
+    final bool isNetwork =
+        imageUrl != null &&
         imageUrl.isNotEmpty &&
         (imageUrl.startsWith('http://') || imageUrl.startsWith('https://'));
 
@@ -178,21 +222,24 @@ class BusinessDealCreativeCard extends StatelessWidget {
         child: isNetwork
             ? Image.network(
                 imageUrl,
+                width: diameter,
+                height: diameter,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) =>
                     _buildInitialsAvatar(name, diameter, fallbackColor),
               )
             : (imageUrl != null &&
-                    imageUrl.isNotEmpty &&
-                    File(imageUrl).existsSync()
-                ? Image.file(
-                    File(imageUrl),
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) =>
-                        _buildInitialsAvatar(name, diameter, fallbackColor),
-                  )
-                : _buildInitialsAvatar(name, diameter, fallbackColor)),
-
+                      imageUrl.isNotEmpty &&
+                      File(imageUrl).existsSync()
+                  ? Image.file(
+                      File(imageUrl),
+                      width: diameter,
+                      height: diameter,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          _buildInitialsAvatar(name, diameter, fallbackColor),
+                    )
+                  : _buildInitialsAvatar(name, diameter, fallbackColor)),
       ),
     );
   }
@@ -219,17 +266,16 @@ class BusinessDealCreativeCard extends StatelessWidget {
     required String name,
     required String? city,
     required String? companyName,
-    required String? category,
     required double cardWidth,
     required double cardHeight,
     required bool isLeft,
   }) {
-    final titleColor =
-        isLeft ? const Color(0xFF0038A8) : const Color(0xFFB90E0A);
+    final titleColor = isLeft
+        ? const Color(0xFF0038A8)
+        : const Color(0xFFB90E0A);
     final cleanName = name.trim().toUpperCase();
     final cleanCity = city?.trim() ?? '';
     final cleanCompany = companyName?.trim() ?? '';
-    final cleanCategory = category?.trim() ?? '';
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.start,
@@ -282,24 +328,6 @@ class BusinessDealCreativeCard extends StatelessWidget {
                 color: titleColor,
                 fontWeight: FontWeight.w500,
                 fontSize: cardWidth * 0.022,
-                height: 1.1,
-              ),
-            ),
-          ),
-        ],
-        if (cleanCategory.isNotEmpty) ...[
-          SizedBox(height: cardHeight * 0.0035),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              cleanCategory,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: const Color(0xFF64748B),
-                fontWeight: FontWeight.w400,
-                fontSize: cardWidth * 0.020,
                 height: 1.1,
               ),
             ),

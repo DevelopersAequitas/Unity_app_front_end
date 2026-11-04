@@ -114,7 +114,7 @@ class EventEntity extends Equatable {
     final t = title.toLowerCase();
     return type.contains('speed') ||
         cat.contains('speed') ||
-        t.contains('speed networking');
+    t.contains('speed networking') || t.contains('speed collaboration');
   }
 
   bool get isLive {
@@ -129,7 +129,8 @@ class EventEntity extends Equatable {
     if (startAt != null) {
       final now = DateTime.now();
       final effectiveEnd = effectiveEndAt;
-      if (!now.isBefore(startAt!) && (effectiveEnd == null || now.isBefore(effectiveEnd))) {
+      if (!now.isBefore(startAt!) &&
+          (effectiveEnd == null || now.isBefore(effectiveEnd))) {
         return true;
       }
     }
@@ -169,13 +170,19 @@ class EventEntity extends Equatable {
     return endAt;
   }
 
-  static DateTime? _parseEndTimeFromDisplay(DateTime baseDate, String? rawTime) {
+  static DateTime? _parseEndTimeFromDisplay(
+    DateTime baseDate,
+    String? rawTime,
+  ) {
     if (rawTime == null || rawTime.trim().isEmpty) return null;
-    final parts = rawTime.split(RegExp(r'\s*[-–—to]+\s*', caseSensitive: false));
+    final parts = rawTime.split(
+      RegExp(r'\s*[-–—to]+\s*', caseSensitive: false),
+    );
     if (parts.length < 2) return null;
     final endPart = parts.last.trim();
-    final match = RegExp(r'(\d{1,2}):(\d{2})(?:\s*(AM|PM|am|pm))?')
-        .firstMatch(endPart);
+    final match = RegExp(
+      r'(\d{1,2}):(\d{2})(?:\s*(AM|PM|am|pm))?',
+    ).firstMatch(endPart);
     if (match == null) return null;
     var hour = int.tryParse(match.group(1)!) ?? 0;
     final minute = int.tryParse(match.group(2)!) ?? 0;
@@ -216,8 +223,11 @@ class EventEntity extends Equatable {
     }
 
     if (startAt != null) {
-      final calendarStart =
-          DateTime(startAt!.year, startAt!.month, startAt!.day);
+      final calendarStart = DateTime(
+        startAt!.year,
+        startAt!.month,
+        startAt!.day,
+      );
       final calendarNow = DateTime(now.year, now.month, now.day);
       if (calendarStart.isBefore(calendarNow)) return true;
     }
@@ -367,6 +377,8 @@ class EventActionButton extends Equatable {
         t == 'JOIN_SESSION' ||
         t.contains('SPEED_NETWORKING') ||
         l.contains('speed networking') ||
+        l.contains('speed collaboration') ||
+        (l.contains('join') && l.contains('collaboration')) ||
         (l.contains('join') && l.contains('networking'));
   }
 

@@ -17,7 +17,7 @@ class EventsBloc extends Bloc<EventsEvent, EventsState> {
     FetchAllEventsEvent event,
     Emitter<EventsState> emit,
   ) async {
-    if (!event.isRefresh && state.status != EventsStatus.success) {
+    if (!event.isRefresh) {
       emit(state.copyWith(status: EventsStatus.loading));
     }
     try {

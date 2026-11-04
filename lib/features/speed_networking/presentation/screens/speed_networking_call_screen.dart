@@ -72,8 +72,9 @@ class _SpeedNetworkingCallScreenState extends State<SpeedNetworkingCallScreen>
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => AppDependencies.speedNetworkingBloc
-        ..add(JoinSpeedNetworkingSession(widget.eventId)),
+      create: (_) =>
+          AppDependencies.speedNetworkingBloc
+            ..add(JoinSpeedNetworkingSession(widget.eventId)),
       child: _SpeedNetworkingCallView(
         eventId: widget.eventId,
         eventTitle: widget.eventTitle,
@@ -151,18 +152,18 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                 return SpeedNetworkingActiveViewport(
                   state: state,
                   agoraService: agoraService,
-                  onToggleMic: () => context
-                      .read<SpeedNetworkingBloc>()
-                      .add(const ToggleMicrophone()),
-                  onToggleVideo: () => context
-                      .read<SpeedNetworkingBloc>()
-                      .add(const ToggleVideoCamera()),
-                  onSwitchCamera: () => context
-                      .read<SpeedNetworkingBloc>()
-                      .add(const SwitchCameraDevice()),
-                  onNextPeer: () => context
-                      .read<SpeedNetworkingBloc>()
-                      .add(const RoundEnded()),
+                  onToggleMic: () => context.read<SpeedNetworkingBloc>().add(
+                    const ToggleMicrophone(),
+                  ),
+                  onToggleVideo: () => context.read<SpeedNetworkingBloc>().add(
+                    const ToggleVideoCamera(),
+                  ),
+                  onSwitchCamera: () => context.read<SpeedNetworkingBloc>().add(
+                    const SwitchCameraDevice(),
+                  ),
+                  onNextPeer: () => context.read<SpeedNetworkingBloc>().add(
+                    const RoundEnded(),
+                  ),
                   onLeave: () => _confirmLeave(context),
                 );
               }
@@ -185,9 +186,9 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   secondsRemaining: state.secondsRemaining,
                   totalDurationSeconds: state.totalDurationSeconds,
                   incomingPeer: state.incomingPeer,
-                  onResumeEarly: () => context
-                      .read<SpeedNetworkingBloc>()
-                      .add(const EndBreakEarly()),
+                  onResumeEarly: () => context.read<SpeedNetworkingBloc>().add(
+                    const EndBreakEarly(),
+                  ),
                   onAcceptIncoming: () => context
                       .read<SpeedNetworkingBloc>()
                       .add(const AcceptIncomingMatch()),
@@ -212,9 +213,9 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   message: state.message.contains('MissingPluginException')
                       ? 'The live video plugin requires a full app rebuild. Please stop the app and run it again (flutter run).'
                       : state.message,
-                  onRetry: () => context
-                      .read<SpeedNetworkingBloc>()
-                      .add(JoinSpeedNetworkingSession(eventId)),
+                  onRetry: () => context.read<SpeedNetworkingBloc>().add(
+                    JoinSpeedNetworkingSession(eventId),
+                  ),
                   screenName: 'SpeedNetworkingCall',
                 );
               }
@@ -240,8 +241,9 @@ class _SpeedNetworkingCallView extends StatelessWidget {
       key: key,
       amount: (p['amount'] as num?) ?? 0,
       name: p['name']?.toString() ?? 'Peers Global Unity',
-      description: p['description']?.toString() ??
-          'Speed Networking Event Fee - $eventTitle',
+      description:
+          p['description']?.toString() ??
+      'Speed Collaboration Event Fee - $eventTitle',
       orderId: orderId,
       prefillName: prefill?['name']?.toString() ?? profile?.displayName,
       prefillEmail: prefill?['email']?.toString() ?? profile?.email,
@@ -249,13 +251,13 @@ class _SpeedNetworkingCallView extends StatelessWidget {
       onSuccess: (resp) {
         if (!context.mounted) return;
         context.read<SpeedNetworkingBloc>().add(
-              VerifyPaymentAndJoin(
-                eventId: state.eventId,
-                orderId: resp.orderId ?? orderId,
-                paymentId: resp.paymentId ?? '',
-                signature: resp.signature ?? '',
-              ),
-            );
+          VerifyPaymentAndJoin(
+            eventId: state.eventId,
+            orderId: resp.orderId ?? orderId,
+            paymentId: resp.paymentId ?? '',
+            signature: resp.signature ?? '',
+          ),
+        );
       },
       onError: (resp) {
         if (!context.mounted) return;
@@ -270,9 +272,9 @@ class _SpeedNetworkingCallView extends StatelessWidget {
   void _confirmLeave(BuildContext context) {
     SpeedNetworkingLeaveBottomSheet.show(context).then((confirmed) {
       if (confirmed == true && context.mounted) {
-        context
-            .read<SpeedNetworkingBloc>()
-            .add(const LeaveSpeedNetworkingSession());
+        context.read<SpeedNetworkingBloc>().add(
+          const LeaveSpeedNetworkingSession(),
+        );
         Navigator.of(context).pop();
       }
     });

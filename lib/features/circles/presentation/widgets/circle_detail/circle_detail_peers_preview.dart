@@ -272,58 +272,42 @@ class _CircleDetailPeersPreviewState extends State<CircleDetailPeersPreview> {
             );
           })
         else
-          _buildFallbackLeadershipList(isDark),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            decoration: BoxDecoration(
+              color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.people_outline_rounded,
+                  size: 18,
+                  color: isDark
+                      ? AppColor.darkTextSecondary
+                      : AppColor.lightTextSecondary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'No circle peers yet',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: isDark
+                        ? AppColor.darkTextSecondary
+                        : AppColor.lightTextSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
-    );
-  }
-
-  Widget _buildFallbackLeadershipList(bool isDark) {
-    if (widget.circle.leadership.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final cardBg = isDark ? AppColor.darkSurface : AppColor.lightSurface;
-    final primaryText = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final secondaryText = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor),
-      ),
-      child: Column(
-        children: widget.circle.leadership.take(4).map((leader) {
-          return ListTile(
-            dense: true,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-            leading: AppAvatar(
-              imageUrl: leader.avatarUrl,
-              name: leader.name,
-              size: 36,
-              showOnlineBadge: true,
-              isOnline: leader.isOnline,
-            ),
-            title: Text(
-              leader.name,
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: primaryText),
-            ),
-            subtitle: Text(
-              leader.role,
-              style: TextStyle(fontSize: 10.5, color: secondaryText),
-            ),
-            trailing: const Icon(Icons.chevron_right_rounded, size: 18, color: AppColor.primaryBlue),
-            onTap: () {
-              Navigator.pushNamed(
-                context,
-                AppRoutes.circleMembers,
-                arguments: widget.circle,
-              );
-            },
-          );
-        }).toList(),
-      ),
     );
   }
 }

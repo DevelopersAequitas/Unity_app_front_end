@@ -116,7 +116,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   children: [
                     MenuItemTile(
                       icon: Icons.bolt_rounded,
-                      title: 'Speed Networking',
+                      title: 'Speed Collaboration',
                       iconColor: const Color(0xFF6366F1),
                       onTap: () => Navigator.pushNamed(
                         context,
@@ -183,7 +183,10 @@ class _MenuScreenState extends State<MenuScreen> {
                       icon: Icons.storefront_outlined,
                       title: 'Brand Partner',
                       iconColor: AppColor.primaryPink,
-                      onTap: () => Navigator.pushNamed(context, AppRoutes.brandPartnerApplications),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.brandPartnerApplications,
+                      ),
                     ),
                     MenuItemTile(
                       icon: Icons.person_off_outlined,

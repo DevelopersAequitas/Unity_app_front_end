@@ -88,7 +88,7 @@ class _SpeedNetworkingLobbyScreenState
         child: Scaffold(
           backgroundColor: Colors.transparent,
           appBar: AppCommonBar(
-            title: 'Speed Networking',
+            title: 'Speed Collaboration',
             showBack: true,
             showSearch: false,
             showFilter: false,
@@ -98,7 +98,7 @@ class _SpeedNetworkingLobbyScreenState
             actions: [
               IconButton(
                 onPressed: () => AppRouter.toSpeedNetworkingHistory(context),
-                tooltip: 'Past Networking History',
+                tooltip: 'Past Collaboration History',
                 icon: Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
@@ -138,7 +138,7 @@ class _SpeedNetworkingLobbyScreenState
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Loading speed networking session...',
+                          'Loading speed collaboration session...',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w400,
@@ -163,8 +163,8 @@ class _SpeedNetworkingLobbyScreenState
                     return _buildEmptyView(
                       context,
                       message: event != null
-                          ? 'This speed networking session has ended. Stay tuned for upcoming sessions!'
-                          : 'No active speed networking session at the moment. Stay tuned for upcoming rounds!',
+                          ? 'This speed collaboration session has ended. Stay tuned for upcoming sessions!'
+                          : 'No active speed collaboration session at the moment. Stay tuned for upcoming rounds!',
                     );
                   }
                   return _buildContent(event);
@@ -288,8 +288,8 @@ class _SpeedNetworkingLobbyScreenState
     } else if (isUpcoming) {
       if (isPaymentNeeded) {
         buttonLabel = scheduledTime != null
-            ? 'Pre-Pay INR $formattedPrice (${_formatShortTime(scheduledTime)})'
-            : 'Register & Pre-Pay INR $formattedPrice';
+            ? 'Pre-Register (${_formatShortTime(scheduledTime)})'
+            : 'Pre-Register';
         buttonIcon = Icons.how_to_reg_rounded;
         isButtonEnabled = true;
         helperText =
@@ -304,8 +304,8 @@ class _SpeedNetworkingLobbyScreenState
             'You are registered for this session. Direct join will unlock automatically once live!';
       } else {
         buttonLabel = scheduledTime != null
-            ? 'Register for Free (${_formatShortTime(scheduledTime)})'
-            : 'Register for Free';
+            ? 'Register (${_formatShortTime(scheduledTime)})'
+            : 'Register';
         buttonIcon = Icons.how_to_reg_rounded;
         helperText =
             'Pre-register now to receive notification and join directly when the session goes live.';
@@ -313,11 +313,11 @@ class _SpeedNetworkingLobbyScreenState
     } else {
       // Event is LIVE
       if (isPaymentNeeded) {
-        buttonLabel = 'Pay INR $formattedPrice & Join Live';
+        buttonLabel = 'Join Live Session Now';
         buttonIcon = Icons.payment_rounded;
         isButtonEnabled = true;
         helperText =
-            'Session is live! Complete ticket fee to enter immediately.';
+            'Session is live! Tap to enter immediately.';
       } else if (isRegistered) {
         buttonLabel = '⚡ Join Live Session Now';
         buttonIcon = Icons.bolt_rounded;
@@ -541,7 +541,7 @@ class _SpeedNetworkingLobbyScreenState
     final amount = (rz['amount'] as num?) ?? (event.ticketPrice * 100).toInt();
     final name = rz['name']?.toString() ?? 'Peers Global Unity';
     final desc = rz['description']?.toString() ??
-        'Speed Networking Event Fee - ${event.title}';
+        'Speed Collaboration Event Fee - ${event.title}';
 
     final profile = context.read<ProfileBloc>().state.profile;
 
@@ -640,7 +640,7 @@ class _SpeedNetworkingLobbyScreenState
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
         ),
         content: Text(
-          'This speed networking session is exclusive to active members of $circle. Please join the circle to participate.',
+          'This speed collaboration session is exclusive to active members of $circle. Please join the circle to participate.',
           style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w400,

@@ -24,6 +24,8 @@ import '../widgets/profile_stats_row.dart';
 import '../widgets/profile_who_viewed_card.dart';
 import '../widgets/profile_membership_card.dart';
 import '../widgets/profile_circles_card.dart';
+import '../../../circles/presentation/bloc/circles_bloc.dart';
+import '../../../circles/presentation/bloc/circles_event.dart';
 import '../widgets/profile_introduced_peers_card.dart';
 import '../widgets/profile_content_tabs.dart';
 import '../widgets/profile_posts_tab.dart';
@@ -100,9 +102,25 @@ class _ProfileViewState extends State<_ProfileView> {
   void initState() {
     super.initState();
     context.read<ProfileBloc>().add(const ProfileFetchRequested());
-    context.read<ProfilePostsBloc>().add(const ProfilePostsFetchRequested());
+    if (widget.highlightPostId != null && widget.highlightPostId!.isNotEmpty) {
+      _selectedTab = ProfileTab.posts;
+      context.read<ProfilePostsBloc>().add(const ProfilePostsRefreshRequested());
+    } else {
+      context.read<ProfilePostsBloc>().add(const ProfilePostsFetchRequested());
+    }
     context.read<ProfileSavedPostsBloc>().add(const ProfileSavedPostsFetchRequested());
     context.read<TopBuildersBloc>().add(const FetchTopBuildersDataEvent());
+    context.read<CirclesBloc>().add(const CirclesFetchRequested());
+  }
+
+    @override
+  void didUpdateWidget(covariant _ProfileView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.highlightPostId != null &&
+        widget.highlightPostId != oldWidget.highlightPostId) {
+      setState(() => _selectedTab = ProfileTab.posts);
+      context.read<ProfilePostsBloc>().add(const ProfilePostsRefreshRequested());
+    }
   }
 
   void _scrollToMembershipIfNeeded() {
@@ -137,6 +155,7 @@ class _ProfileViewState extends State<_ProfileView> {
     context.read<ProfileSavedPostsBloc>().add(const ProfileSavedPostsRefreshRequested());
     context.read<TopBuildersBloc>().add(const FetchTopBuildersDataEvent(isRefresh: true));
     context.read<TestimonialsBloc>().add(const TestimonialsFetchReceivedRequested());
+    context.read<CirclesBloc>().add(const CirclesRefreshRequested());
   }
 
   Future<void> _handleEditPhoto({required bool isCover}) async {

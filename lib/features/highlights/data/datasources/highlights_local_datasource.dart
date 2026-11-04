@@ -83,6 +83,13 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
         assetImage: 'assets/images/intro_videos_3d.png',
       ),
       HighlightSectionModel(
+        id: 'build_circle',
+        title: 'Build a Circle',
+        category: 'Highlights',
+        icon: Icons.hub_rounded,
+        accentColor: Color(0xFF6366F1),
+      ),
+      HighlightSectionModel(
         id: 'leadership_role',
         title: 'Leadership Role',
         category: 'Highlights',
@@ -234,7 +241,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
       // Category 3: Core Collaboration Actions
       HighlightSectionModel(
         id: 'speed_networking',
-        title: 'Speed Networking',
+        title: 'Speed Collaboration',
         category: 'Core Collaboration Actions',
         icon: Icons.bolt_rounded,
         accentColor: Color(0xFF6366F1),

@@ -70,6 +70,40 @@ class NotificationRouterHelper {
     final tapDest = rawDest.startsWith('/') ? rawDest : '/$rawDest';
     final normalizedDest = tapDest.replaceAll('_', '-').toLowerCase();
 
+    final combinedLower = [
+      rawType,
+      rawCategory,
+      rawDest,
+      notification.title,
+      notification.body,
+      notification.message,
+      meta['title'],
+      meta['body'],
+      meta['message'],
+      meta['notification_type'],
+      meta['type'],
+      meta['category'],
+    ].where((e) => e != null).join(' ').toLowerCase();
+
+    final isPostRestored = rawType == 'post_restored' ||
+        rawType == 'post_restore' ||
+        rawType == 'post_reactivated' ||
+        rawType == 'post_activate' ||
+        rawType == 'post_activated' ||
+        rawType == 'restore_post' ||
+        rawType == 'restored_post' ||
+        rawType == 'post_reapproved' ||
+        rawType == 'post_approved' ||
+        rawCategory == 'post_restored' ||
+        rawCategory == 'post_restore' ||
+        rawCategory == 'post_reactivated' ||
+        normalizedDest == '/post-restored' ||
+        normalizedDest == '/posts/restored' ||
+        normalizedDest == '/post-reactivated' ||
+        normalizedDest == '/posts/reactivated' ||
+        ((combinedLower.contains('post') || combinedLower.contains('content')) &&
+            (combinedLower.contains('restor') || combinedLower.contains('reactivat')));
+
     // Helper to safely extract peer / author ID
     String extractPeerId() {
       if (fromUser != null && fromUser['id'] != null) {
@@ -722,7 +756,24 @@ class NotificationRouterHelper {
         return;
       } else if (normalizedDest == '/profile' ||
           normalizedDest == '/my-profile') {
-        safePush(AppRoutes.profile);
+        final postId = extractPostId();
+        safePush(
+          AppRoutes.profile,
+          arguments: {
+            if (postId.isNotEmpty) 'highlightPostId': postId,
+            if (postId.isNotEmpty) 'postId': postId,
+          },
+        );
+        return;
+      } else if (isPostRestored) {
+        final postId = extractPostId();
+        safePush(
+          AppRoutes.profile,
+          arguments: {
+            if (postId.isNotEmpty) 'highlightPostId': postId,
+            if (postId.isNotEmpty) 'postId': postId,
+          },
+        );
         return;
       } else if (normalizedDest == '/deactivated-posts' ||
           normalizedDest == '/deactivated-post' ||
@@ -1287,6 +1338,18 @@ class NotificationRouterHelper {
       return;
     }
 
+    if (isPostRestored) {
+      final postId = extractPostId();
+      safePush(
+        AppRoutes.profile,
+        arguments: {
+          if (postId.isNotEmpty) 'highlightPostId': postId,
+          if (postId.isNotEmpty) 'postId': postId,
+        },
+      );
+      return;
+    }
+
     if (rawCategory == 'post_like' ||
         rawCategory == 'post_comment' ||
         rawType == 'post_like' ||
@@ -1529,6 +1592,25 @@ class NotificationRouterHelper {
         case 'deactivated_post':
         case 'deactivated_posts':
           safePush(AppRoutes.deactivatedPosts);
+          break;
+
+        case 'post_restored':
+        case 'post_restore':
+        case 'post_reactivated':
+        case 'post_activate':
+        case 'post_activated':
+        case 'restore_post':
+        case 'restored_post':
+        case 'post_reapproved':
+        case 'post_approved':
+          final postId = extractPostId();
+          safePush(
+            AppRoutes.profile,
+            arguments: {
+              if (postId.isNotEmpty) 'highlightPostId': postId,
+              if (postId.isNotEmpty) 'postId': postId,
+            },
+          );
           break;
 
         case 'post_like':

@@ -412,6 +412,7 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
                 child: ProfileCirclesCard(
                   profile: profile,
                   hideIfEmpty: true,
+                  isOwnProfile: false,
                 ),
               ),
             ],

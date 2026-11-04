@@ -10,7 +10,8 @@ class SpeedNetworkingLobbyCard extends StatefulWidget {
   const SpeedNetworkingLobbyCard({super.key, required this.event});
 
   @override
-  State<SpeedNetworkingLobbyCard> createState() => _SpeedNetworkingLobbyCardState();
+  State<SpeedNetworkingLobbyCard> createState() =>
+      _SpeedNetworkingLobbyCardState();
 }
 
 class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
@@ -44,7 +45,8 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
   }
 
   void _calculateCountdown() {
-    final parsed = widget.event.startDateTime ??
+    final parsed =
+        widget.event.startDateTime ??
         AppDateFormatter.parseEventDateTime(widget.event.scheduledStartTime);
     if (parsed == null) {
       _timeUntilStart = Duration.zero;
@@ -68,12 +70,23 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
   }
 
   String _formatScheduledDate(SpeedNetworkingEventEntity event) {
-    final parsed = event.startDateTime ??
+    final parsed =
+        event.startDateTime ??
         AppDateFormatter.parseEventDateTime(event.scheduledStartTime);
     if (parsed == null) return '';
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final month = months[parsed.month - 1];
     final day = parsed.day;
@@ -93,8 +106,18 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
     }
 
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final month = months[start.month - 1];
     final day = start.day;
@@ -118,21 +141,24 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surface = isDark ? AppColor.darkSurface : AppColor.lightSurface;
     final border = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final textPrimary = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     final isPaidEvent = event.isPaidEvent;
     final userPaid = isPaidEvent && event.userHasPaid;
-    final priceText = event.ticketPrice > 0
-        ? '₹${event.ticketPrice % 1 == 0 ? event.ticketPrice.toInt() : event.ticketPrice.toStringAsFixed(2)}'
-        : 'Paid Event';
 
-    final isLive = event.status.toLowerCase() == 'live' ||
+    final isLive =
+        event.status.toLowerCase() == 'live' ||
         event.status.toLowerCase() == 'in_progress' ||
         event.status.toLowerCase() == 'active' ||
         event.status.toLowerCase() == 'started';
 
-    final isUpcoming = !isLive &&
+    final isUpcoming =
+        !isLive &&
         event.scheduledStartTime.isNotEmpty &&
         _timeUntilStart > Duration.zero;
 
@@ -163,25 +189,16 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
                   AppColor.warning,
                 ),
               ],
-              if (isPaidEvent && userPaid) ...[
+              if (isPaidEvent) ...[
                 const SizedBox(width: 8),
-                _buildTag('✓ Paid ($priceText)', AppColor.success),
-              ] else if (isPaidEvent) ...[
-                const SizedBox(width: 8),
-                _buildTag(priceText, AppColor.primaryBlue),
+                _buildTag(
+                  'Paid',
+                  userPaid ? AppColor.success : AppColor.primaryBlue,
+                ),
               ] else ...[
                 const SizedBox(width: 8),
-                _buildTag('Free Event', AppColor.success),
+                _buildTag('Free', AppColor.success),
               ],
-              const Spacer(),
-              const Icon(Icons.people_outline_rounded,
-                  size: 20, color: AppColor.primaryBlue),
-              const SizedBox(width: 4),
-              Text('${event.participantsCount}',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: textSecondary)),
             ],
           ),
           const SizedBox(height: 12),
@@ -194,16 +211,16 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
               height: 1.3,
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            event.description,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              color: textSecondary,
-              height: 1.4,
-            ),
-          ),
+          // const SizedBox(height: 8),
+          // Text(
+          //   event.description,
+          //   style: TextStyle(
+          //     fontSize: 14,
+          //     fontWeight: FontWeight.w400,
+          //     color: textSecondary,
+          //     height: 1.4,
+          //   ),
+          // ),
 
           // Scheduled Event Time Row (Always Visible)
           const SizedBox(height: 14),
@@ -263,7 +280,9 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFF6366F1).withValues(alpha: isDark ? 0.15 : 0.08),
+                color: const Color(
+                  0xFF6366F1,
+                ).withValues(alpha: isDark ? 0.15 : 0.08),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: const Color(0xFF6366F1).withValues(alpha: 0.3),
@@ -271,8 +290,11 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.hourglass_top_rounded,
-                      size: 24, color: Color(0xFF6366F1)),
+                  const Icon(
+                    Icons.hourglass_top_rounded,
+                    size: 24,
+                    color: Color(0xFF6366F1),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -302,31 +324,6 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
                       ],
                     ),
                   ),
-                  if (isPaidEvent ? userPaid : event.isRegistered)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColor.success.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.check_circle_rounded,
-                              size: 14, color: AppColor.success),
-                          SizedBox(width: 4),
-                          Text(
-                            'Registered',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppColor.success,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -342,25 +339,6 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
                 '${event.roundDurationSeconds ~/ 60}m per round',
                 isDark,
               ),
-              if (isPaidEvent)
-                _buildMetaPill(
-                  userPaid
-                      ? Icons.check_circle_rounded
-                      : Icons.confirmation_number_outlined,
-                  userPaid ? 'Paid' : 'Ticket: $priceText',
-                  isDark,
-                ),
-              _buildMetaPill(
-                Icons.people_alt_outlined,
-                '${event.participantsCount} Registered',
-                isDark,
-              ),
-              if (isPaidEvent ? userPaid : event.isRegistered)
-                _buildMetaPill(
-                  Icons.verified_outlined,
-                  'You\'re Registered',
-                  isDark,
-                ),
             ],
           ),
         ],
@@ -388,25 +366,32 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
   }
 
   Widget _buildMetaPill(IconData icon, String label, bool isDark) {
-    final bg =
-        isDark ? AppColor.darkSurfaceSubtle : AppColor.lightSurfaceSubtle;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final bg = isDark
+        ? AppColor.darkSurfaceSubtle
+        : AppColor.lightSurfaceSubtle;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(8),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 16, color: textSecondary),
           const SizedBox(width: 6),
-          Text(label,
-              style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: textSecondary)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              color: textSecondary,
+            ),
+          ),
         ],
       ),
     );

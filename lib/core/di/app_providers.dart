@@ -18,7 +18,8 @@ import 'package:unity_app/features/profile/domain/usecases/upload_file_usecase.d
 import '../../features/events/domain/repositories/events_repository.dart';
 import '../../features/events/domain/usecases/check_payment_status_usecase.dart';
 import '../../features/events/domain/usecases/get_event_detail_usecase.dart';
-import '../../features/events/domain/usecases/get_events_usecase.dart' as events_uc;
+import '../../features/events/domain/usecases/get_events_usecase.dart'
+    as events_uc;
 import '../../features/events/domain/usecases/get_my_events_with_qr_usecase.dart';
 import '../../features/events/domain/usecases/register_event_usecase.dart';
 import '../../features/events/domain/usecases/register_visitor_event_usecase.dart';
@@ -156,6 +157,9 @@ import '../../features/circles/domain/usecases/get_my_circles_usecase.dart';
 import '../../features/circles/domain/usecases/get_my_join_requests_usecase.dart';
 import '../../features/circles/domain/usecases/submit_circle_join_usecase.dart';
 import '../../features/circles/presentation/bloc/circles_bloc.dart';
+import '../../features/circles/presentation/bloc/build_circle/build_circle_bloc.dart';
+import '../../features/circles/domain/usecases/check_circle_request_peer_usecase.dart';
+import '../../features/circles/domain/usecases/get_user_circle_request_subcategories_usecase.dart';
 import '../../features/highlights/domain/usecases/get_highlight_sections_usecase.dart';
 import '../../features/highlights/presentation/bloc/highlights_bloc.dart';
 import '../../features/highlights/presentation/bloc/highlights_event.dart';
@@ -232,9 +236,7 @@ class AppProviders extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
-        RepositoryProvider<AppDependencies>.value(
-          value: dependencies,
-        ),
+        RepositoryProvider<AppDependencies>.value(value: dependencies),
         RepositoryProvider<AsksRemoteDataSource>.value(
           value: dependencies.asksRemoteDataSource,
         ),
@@ -409,7 +411,7 @@ class AppProviders extends StatelessWidget {
         RepositoryProvider<MarkCircleJoinRequestPaidUseCase>.value(
           value: dependencies.markCircleJoinRequestPaidUseCase,
         ),
-         RepositoryProvider<VerifyCircleJoinPaymentUseCase>.value(
+        RepositoryProvider<VerifyCircleJoinPaymentUseCase>.value(
           value: dependencies.verifyCircleJoinPaymentUseCase,
         ),
         RepositoryProvider<CreateCircleJoinPaymentOrderUseCase>.value(
@@ -613,9 +615,26 @@ class AppProviders extends StatelessWidget {
         RepositoryProvider<StoreRepository>.value(
           value: dependencies.storeRepository,
         ),
+        RepositoryProvider<CheckCircleRequestPeerUseCase>.value(
+          value: dependencies.checkCircleRequestPeerUseCase,
+        ),
+        RepositoryProvider<GetUserCircleRequestSubcategoriesUseCase>.value(
+          value: dependencies.getUserCircleRequestSubcategoriesUseCase,
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
+          BlocProvider<BuildCircleBloc>(
+            create: (_) => BuildCircleBloc(
+              getConfigUseCase: dependencies.getUserCircleRequestConfigUseCase,
+              getMyRequestsUseCase: dependencies.getMyUserCircleRequestsUseCase,
+              submitRequestUseCase: dependencies.submitUserCircleRequestUseCase,
+              getDetailUseCase: dependencies.getUserCircleRequestDetailUseCase,
+              updatePeersUseCase: dependencies.updateCircleRequestPeersUseCase,
+              cancelRequestUseCase: dependencies.cancelUserCircleRequestUseCase,
+              checkPeerUseCase: dependencies.checkCircleRequestPeerUseCase,
+            ),
+          ),
           BlocProvider<CirclesBloc>(
             create: (_) => CirclesBloc(
               getMyCirclesUseCase: dependencies.getMyCirclesUseCase,
@@ -809,31 +828,37 @@ class AppProviders extends StatelessWidget {
             )..add(const FetchGratitudeScriptEvent()),
           ),
           BlocProvider<LifeImpactBloc>(
-            create: (_) => LifeImpactBloc(
-              getLifeImpactHistoryUseCase:
-                  dependencies.getLifeImpactHistoryUseCase,
-              getLifeImpactActionsUseCase:
-                  dependencies.getLifeImpactActionsUseCase,
-              submitLifeImpactUseCase: dependencies.submitLifeImpactUseCase,
-            )
-              ..add(const FetchLifeImpactHistoryEvent())
-              ..add(const FetchLifeImpactActionsEvent()),
+            create: (_) =>
+                LifeImpactBloc(
+                    getLifeImpactHistoryUseCase:
+                        dependencies.getLifeImpactHistoryUseCase,
+                    getLifeImpactActionsUseCase:
+                        dependencies.getLifeImpactActionsUseCase,
+                    submitLifeImpactUseCase:
+                        dependencies.submitLifeImpactUseCase,
+                  )
+                  ..add(const FetchLifeImpactHistoryEvent())
+                  ..add(const FetchLifeImpactActionsEvent()),
           ),
           BlocProvider<CoinsBloc>(
-            create: (_) => CoinsBloc(
-              getCoinWalletDataUseCase: dependencies.getCoinWalletDataUseCase,
-              getCoinClaimActivitiesUseCase: dependencies.getCoinClaimActivitiesUseCase,
-              submitCoinClaimUseCase: dependencies.submitCoinClaimUseCase,
-              getCoinClaimsUseCase: dependencies.getCoinClaimsUseCase,
-            )
-              ..add(const FetchCoinsWalletEvent())
-              ..add(const FetchCoinClaimActivitiesEvent())
-              ..add(const FetchCoinClaimsEvent()),
+            create: (_) =>
+                CoinsBloc(
+                    getCoinWalletDataUseCase:
+                        dependencies.getCoinWalletDataUseCase,
+                    getCoinClaimActivitiesUseCase:
+                        dependencies.getCoinClaimActivitiesUseCase,
+                    submitCoinClaimUseCase: dependencies.submitCoinClaimUseCase,
+                    getCoinClaimsUseCase: dependencies.getCoinClaimsUseCase,
+                  )
+                  ..add(const FetchCoinsWalletEvent())
+                  ..add(const FetchCoinClaimActivitiesEvent())
+                  ..add(const FetchCoinClaimsEvent()),
           ),
           BlocProvider<MilestoneBloc>(
             create: (_) => MilestoneBloc(
               getLatestMilestoneUseCase: dependencies.getLatestMilestoneUseCase,
-              getMilestoneHistoryUseCase: dependencies.getMilestoneHistoryUseCase,
+              getMilestoneHistoryUseCase:
+                  dependencies.getMilestoneHistoryUseCase,
             ),
           ),
           BlocProvider<MenuBloc>(
@@ -923,13 +948,16 @@ class AppProviders extends StatelessWidget {
             )..add(const FetchMyAsksEvent()),
           ),
           BlocProvider<RegisterVisitorBloc>(
-            create: (_) => RegisterVisitorBloc(
-              submitRegisterVisitorUseCase: dependencies.submitRegisterVisitorUseCase,
-              getRegisterVisitorSubmissionsUseCase: dependencies.getRegisterVisitorSubmissionsUseCase,
-              getEventsUseCase: dependencies.getEventsUseCase,
-            )
-              ..add(const FetchRegisterVisitorHistoryEvent())
-              ..add(const FetchEventsEvent()),
+            create: (_) =>
+                RegisterVisitorBloc(
+                    submitRegisterVisitorUseCase:
+                        dependencies.submitRegisterVisitorUseCase,
+                    getRegisterVisitorSubmissionsUseCase:
+                        dependencies.getRegisterVisitorSubmissionsUseCase,
+                    getEventsUseCase: dependencies.getEventsUseCase,
+                  )
+                  ..add(const FetchRegisterVisitorHistoryEvent())
+                  ..add(const FetchEventsEvent()),
           ),
           BlocProvider<ChatListBloc>(
             create: (_) => ChatListBloc(
@@ -944,8 +972,7 @@ class AppProviders extends StatelessWidget {
                   dependencies.getDirectChatDetailUseCase,
               getDirectMessagesUseCase: dependencies.getDirectMessagesUseCase,
               sendDirectMessageUseCase: dependencies.sendDirectMessageUseCase,
-              markDirectChatReadUseCase:
-                  dependencies.markDirectChatReadUseCase,
+              markDirectChatReadUseCase: dependencies.markDirectChatReadUseCase,
               setTypingStatusUseCase: dependencies.setTypingStatusUseCase,
               deleteDirectMessageUseCase:
                   dependencies.deleteDirectMessageUseCase,
@@ -978,16 +1005,18 @@ class AppProviders extends StatelessWidget {
             ),
           ),
           BlocProvider<EventsBloc>(
-            create: (_) => EventsBloc(
-              getEventsUseCase: dependencies.getEventsAllUseCase,
-            )..add(const FetchAllEventsEvent()),
+            create: (_) =>
+                EventsBloc(getEventsUseCase: dependencies.getEventsAllUseCase)
+                  ..add(const FetchAllEventsEvent()),
           ),
           BlocProvider<EventDetailBloc>(
             create: (_) => EventDetailBloc(
               getEventDetailUseCase: dependencies.getEventDetailUseCase,
               registerEventUseCase: dependencies.registerEventUseCase,
-              registerVisitorEventUseCase: dependencies.registerVisitorEventUseCase,
-              registerVisitorEventAsUserUseCase: dependencies.registerVisitorEventAsUserUseCase,
+              registerVisitorEventUseCase:
+                  dependencies.registerVisitorEventUseCase,
+              registerVisitorEventAsUserUseCase:
+                  dependencies.registerVisitorEventAsUserUseCase,
               verifyEventPaymentUseCase: dependencies.verifyEventPaymentUseCase,
               checkPaymentStatusUseCase: dependencies.checkPaymentStatusUseCase,
             ),
@@ -1005,7 +1034,8 @@ class AppProviders extends StatelessWidget {
           ),
           BlocProvider<AskSubmissionBloc>(
             create: (_) => AskSubmissionBloc(
-              createAndPublishAskUseCase: dependencies.createAndPublishAskUseCase,
+              createAndPublishAskUseCase:
+                  dependencies.createAndPublishAskUseCase,
             ),
           ),
           BlocProvider<AskMatchesBloc>(
@@ -1044,8 +1074,7 @@ class AppProviders extends StatelessWidget {
           BlocProvider<StoreCatalogBloc>(
             create: (_) => StoreCatalogBloc(
               getProductsUseCase: dependencies.getProductsUseCase,
-              getStoreCategoriesUseCase:
-                  dependencies.getStoreCategoriesUseCase,
+              getStoreCategoriesUseCase: dependencies.getStoreCategoriesUseCase,
             ),
           ),
           BlocProvider<ProductDetailBloc>(

@@ -21,6 +21,7 @@ import '../widgets/circles_skeleton_loader.dart';
 import '../widgets/join_circle_view.dart';
 import '../widgets/my_circles_view.dart';
 import '../widgets/my_requests_view.dart';
+import 'build_circle_screen.dart';
 
 class CirclesScreen extends StatefulWidget {
   final int initialTabIndex;
@@ -45,9 +46,10 @@ class _CirclesScreenState extends State<CirclesScreen> {
     super.initState();
     final bloc = context.read<CirclesBloc>();
     final targetTab =
-        (widget.highlightCircleName != null && widget.highlightCircleName!.isNotEmpty)
-            ? 1
-            : widget.initialTabIndex;
+        (widget.highlightCircleName != null &&
+            widget.highlightCircleName!.isNotEmpty)
+        ? 1
+        : widget.initialTabIndex;
     if (targetTab != 0) {
       bloc.add(CirclesTabChanged(targetTab));
     }
@@ -75,7 +77,9 @@ class _CirclesScreenState extends State<CirclesScreen> {
     if (activeTab == 0) return 'My Circles';
     if (activeTab == 1) return 'Join a Circle';
     if (activeTab == 2) return 'My Requests';
-    return 'Recommend a Peer';
+    if (activeTab == 3) return 'Recommend a Peer';
+    if (activeTab == 4) return 'Build Your Circle';
+    return 'Circles';
   }
 
   String _getSearchHint(int activeTab) {
@@ -87,7 +91,8 @@ class _CirclesScreenState extends State<CirclesScreen> {
   void _handleCategoryTap(CircleCategoryEntity category, CirclesState state) {
     final req = state.getJoinRequestForCategory(category);
     final joinedCircle = state.getJoinedCircleForCategory(category);
-    final isAlreadyJoined = joinedCircle != null ||
+    final isAlreadyJoined =
+        joinedCircle != null ||
         (req != null && (req.isMember || req.isApproved || req.isPaid));
 
     if (isAlreadyJoined) {
@@ -102,7 +107,9 @@ class _CirclesScreenState extends State<CirclesScreen> {
                 Navigator.pop(context);
                 _navigateToStatus(
                   req.id,
-                  req.categoryName.isNotEmpty ? req.categoryName : category.name,
+                  req.categoryName.isNotEmpty
+                      ? req.categoryName
+                      : category.name,
                 );
               }
             : null,
@@ -121,7 +128,9 @@ class _CirclesScreenState extends State<CirclesScreen> {
               arguments: joinedCircle,
             ).then((_) {
               if (mounted) {
-                context.read<CirclesBloc>().add(const CirclesRefreshRequested());
+                context.read<CirclesBloc>().add(
+                  const CirclesRefreshRequested(),
+                );
               }
             });
           } else {
@@ -187,7 +196,8 @@ class _CirclesScreenState extends State<CirclesScreen> {
       if (profile.isOtherCategory ||
           (profile.otherCategoryName != null &&
               profile.otherCategoryName!.trim().isNotEmpty)) {
-        final customName = (profile.otherCategoryName != null &&
+        final customName =
+            (profile.otherCategoryName != null &&
                 profile.otherCategoryName!.trim().isNotEmpty)
             ? profile.otherCategoryName!.trim()
             : (profile.businessSubCategory ?? profile.businessCategory);
@@ -364,7 +374,7 @@ class _CirclesScreenState extends State<CirclesScreen> {
           appBar: AppCommonBar(
             title: _getAppTitle(state.activeTab),
             showBack: Navigator.canPop(context),
-            showSearch: state.activeTab != 3,
+            showSearch: state.activeTab != 3 && state.activeTab != 4,
             showChat: true,
             showNotifications: true,
             showProfile: true,
@@ -384,6 +394,7 @@ class _CirclesScreenState extends State<CirclesScreen> {
             },
             onBackTap: () => Navigator.of(context).pop(),
           ),
+
           bottomNavigationBar: CirclesBottomBar(
             activeTab: state.activeTab,
             myCirclesCount: state.myCircles.length,
@@ -394,14 +405,16 @@ class _CirclesScreenState extends State<CirclesScreen> {
           ),
           body: AppGradientBackground(
             child: ResponsiveContainer(
-              child: state.activeTab == 3
-                  ? const RecommendPeerScreen(isTab: true)
-                  : RefreshIndicator(
+              child: state.activeTab == 4
+                  ? const BuildCircleScreen(isTab: true)
+                  : state.activeTab == 3
+                      ? const RecommendPeerScreen(isTab: true)
+                      : RefreshIndicator(
                       color: AppColor.primaryBlue,
                       onRefresh: () async {
-                        context
-                            .read<CirclesBloc>()
-                            .add(const CirclesRefreshRequested());
+                        context.read<CirclesBloc>().add(
+                          const CirclesRefreshRequested(),
+                        );
                       },
                       child: CustomScrollView(
                         controller: _scrollController,
@@ -422,9 +435,9 @@ class _CirclesScreenState extends State<CirclesScreen> {
                               child: AppErrorView(
                                 title: 'Unable to Load Circles',
                                 message: state.errorMessage,
-                                onRetry: () => context
-                                    .read<CirclesBloc>()
-                                    .add(const CirclesRefreshRequested()),
+                                onRetry: () => context.read<CirclesBloc>().add(
+                                  const CirclesRefreshRequested(),
+                                ),
                                 screenName: 'Circles',
                               ),
                             )
@@ -447,9 +460,9 @@ class _CirclesScreenState extends State<CirclesScreen> {
                                 );
                               },
                               onExploreTap: () {
-                                context
-                                    .read<CirclesBloc>()
-                                    .add(const CirclesTabChanged(1));
+                                context.read<CirclesBloc>().add(
+                                  const CirclesTabChanged(1),
+                                );
                               },
                             )
                           else if (state.activeTab == 1)
@@ -475,15 +488,15 @@ class _CirclesScreenState extends State<CirclesScreen> {
                                     : req.circleName,
                               ),
                               onExploreTap: () {
-                                context
-                                    .read<CirclesBloc>()
-                                    .add(const CirclesTabChanged(1));
+                                context.read<CirclesBloc>().add(
+                                  const CirclesTabChanged(1),
+                                );
                               },
                             ),
                           SliverToBoxAdapter(
                             child: SizedBox(
-                              height: 24 +
-                                  MediaQuery.of(context).padding.bottom,
+                              height:
+                                  24 + MediaQuery.of(context).padding.bottom,
                             ),
                           ),
                         ],

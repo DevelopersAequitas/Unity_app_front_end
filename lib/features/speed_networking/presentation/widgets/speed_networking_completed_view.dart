@@ -410,7 +410,7 @@ class _SpeedNetworkingCompletedViewState
                   child: Text(
                     widget.message.isNotEmpty
                         ? widget.message
-                        : 'All speed networking rounds have concluded. Great conversations and connections made!',
+                        : 'All speed collaboration rounds have concluded. Great conversations and connections made!',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,

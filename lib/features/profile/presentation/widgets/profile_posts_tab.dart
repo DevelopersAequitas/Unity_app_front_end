@@ -43,7 +43,14 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
     final targetIndex = posts.indexWhere(
       (p) => p.id.toString() == widget.highlightPostId,
     );
-    if (targetIndex == -1) return;
+    if (targetIndex == -1) {
+      final postsBloc = context.read<ProfilePostsBloc>();
+      if (postsBloc.state.hasMore &&
+          postsBloc.state.status != ProfilePostsStatus.loading) {
+        postsBloc.add(const ProfilePostsLoadMoreRequested());
+      }
+      return;
+    }
 
     final key = _postKeys[widget.highlightPostId];
     if (key == null || key.currentContext == null) {
@@ -83,6 +90,15 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
         }
       }
     });
+  }
+
+    @override
+  void didUpdateWidget(covariant ProfilePostsTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.highlightPostId != oldWidget.highlightPostId &&
+        widget.highlightPostId != null) {
+      _hasScrolledToTarget = false;
+    }
   }
 
   @override

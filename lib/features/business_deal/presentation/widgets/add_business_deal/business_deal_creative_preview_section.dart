@@ -5,6 +5,7 @@ import '../business_deal_creative_card.dart';
 
 class BusinessDealCreativePreviewSection extends StatelessWidget {
   final GlobalKey cardKey;
+  final String? dealValue;
   final String myName;
   final String? myCity;
   final String? myCompanyName;
@@ -20,6 +21,7 @@ class BusinessDealCreativePreviewSection extends StatelessWidget {
   const BusinessDealCreativePreviewSection({
     super.key,
     required this.cardKey,
+    this.dealValue,
     required this.myName,
     this.myCity,
     this.myCompanyName,
@@ -82,6 +84,7 @@ class BusinessDealCreativePreviewSection extends StatelessWidget {
             child: RepaintBoundary(
               key: cardKey,
               child: BusinessDealCreativeCard(
+                dealValue: dealValue,
                 myName: myName,
                 myCity: myCity,
                 myCompanyName: myCompanyName,

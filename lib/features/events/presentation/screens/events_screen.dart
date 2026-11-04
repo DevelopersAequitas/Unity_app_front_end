@@ -41,9 +41,9 @@ class _EventsScreenState extends State<EventsScreen>
   @override
   void initState() {
     super.initState();
-    if (widget.initialFilter != null && widget.initialFilter!.trim().isNotEmpty) {
-      context.read<EventsBloc>().add(ChangeEventFilterTabEvent(widget.initialFilter!.trim()));
-    }
+    final initialTab = widget.initialFilter?.trim().toLowerCase();
+    final tab = (initialTab == 'past') ? 'past' : 'upcoming';
+    context.read<EventsBloc>().add(ChangeEventFilterTabEvent(tab));
     context.read<EventsBloc>().add(const FetchAllEventsEvent());
     _loadSpeedNetworkingForList();
 
@@ -59,7 +59,9 @@ class _EventsScreenState extends State<EventsScreen>
       if (mounted) {
         _loadSpeedNetworkingForList();
         _speedNetworkingKey.currentState?.checkActiveEvent();
-        context.read<EventsBloc>().add(const FetchAllEventsEvent(isRefresh: true));
+        context.read<EventsBloc>().add(
+          const FetchAllEventsEvent(isRefresh: true),
+        );
       }
     });
   }
@@ -69,7 +71,9 @@ class _EventsScreenState extends State<EventsScreen>
     if (state == AppLifecycleState.resumed && mounted) {
       _loadSpeedNetworkingForList();
       _speedNetworkingKey.currentState?.checkActiveEvent();
-      context.read<EventsBloc>().add(const FetchAllEventsEvent(isRefresh: true));
+      context.read<EventsBloc>().add(
+        const FetchAllEventsEvent(isRefresh: true),
+      );
     }
   }
 
@@ -95,7 +99,7 @@ class _EventsScreenState extends State<EventsScreen>
       final updated = EventEntity(
         eventId: sn.id,
         occurrenceId: sn.id,
-        title: sn.title.isNotEmpty ? sn.title : 'Speed Networking ⚡',
+        title: sn.title.isNotEmpty ? sn.title : 'Speed Collaboration ⚡',
         description: sn.description,
         eventType: 'speed_networking',
         eventCategory: 'speed_networking',
@@ -139,7 +143,8 @@ class _EventsScreenState extends State<EventsScreen>
 
   Future<void> _onEventTap(EventEntity e) async {
     final snEvent = _speedNetworkingListEvent;
-    final isSnEnded = e.isEnded ||
+    final isSnEnded =
+        e.isEnded ||
         (snEvent != null &&
             (snEvent.eventId == e.eventId ||
                 (e.occurrenceId.isNotEmpty &&
@@ -148,10 +153,7 @@ class _EventsScreenState extends State<EventsScreen>
 
     if (e.isSpeedNetworking) {
       if (isSnEnded) {
-        AppSnackBar.showInfo(
-          context,
-          'This virtual event has ended.',
-        );
+        AppSnackBar.showInfo(context, 'This virtual event has ended.');
         return;
       }
       await Navigator.pushNamed(
@@ -160,14 +162,12 @@ class _EventsScreenState extends State<EventsScreen>
         arguments: e.eventId.isNotEmpty ? e.eventId : e.occurrenceId,
       );
     } else {
-      await Navigator.pushNamed(
-        context,
-        AppRoutes.eventDetail,
-        arguments: e,
-      );
+      await Navigator.pushNamed(context, AppRoutes.eventDetail, arguments: e);
     }
     if (mounted) {
-      context.read<EventsBloc>().add(const FetchAllEventsEvent(isRefresh: true));
+      context.read<EventsBloc>().add(
+        const FetchAllEventsEvent(isRefresh: true),
+      );
       _loadSpeedNetworkingForList();
       _speedNetworkingKey.currentState?.checkActiveEvent();
     }
@@ -184,7 +184,9 @@ class _EventsScreenState extends State<EventsScreen>
         appBar: AppCommonBar(
           title: 'Events',
           showBack: Navigator.canPop(context),
-          onBackTap: Navigator.canPop(context) ? () => Navigator.pop(context) : null,
+          onBackTap: Navigator.canPop(context)
+              ? () => Navigator.pop(context)
+              : null,
           showSearch: true,
           showChat: false,
           showNotifications: false,
@@ -198,7 +200,8 @@ class _EventsScreenState extends State<EventsScreen>
             _searchController.clear();
             context.read<EventsBloc>().add(const SearchEventsQueryEvent(''));
           },
-          onSearchChanged: (q) => context.read<EventsBloc>().add(SearchEventsQueryEvent(q)),
+          onSearchChanged: (q) =>
+              context.read<EventsBloc>().add(SearchEventsQueryEvent(q)),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 12),
@@ -206,7 +209,9 @@ class _EventsScreenState extends State<EventsScreen>
                 onPressed: () async {
                   await Navigator.pushNamed(context, AppRoutes.myEvents);
                   if (context.mounted) {
-                    context.read<EventsBloc>().add(const FetchAllEventsEvent(isRefresh: true));
+                    context.read<EventsBloc>().add(
+                      const FetchAllEventsEvent(isRefresh: true),
+                    );
                   }
                 },
                 icon: const Icon(Icons.confirmation_number_outlined, size: 14),
@@ -221,7 +226,10 @@ class _EventsScreenState extends State<EventsScreen>
                 style: OutlinedButton.styleFrom(
                   foregroundColor: primary,
                   side: BorderSide(color: primary.withValues(alpha: 0.6)),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 2,
+                  ),
                   minimumSize: const Size(0, 30),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   shape: RoundedRectangleBorder(
@@ -254,10 +262,8 @@ class _EventsScreenState extends State<EventsScreen>
               return e;
             }).toList();
 
-            // Strictly separate active vs past events by time
-            final List<EventEntity> filtered = state.activeFilter == 'past'
-                ? enrichedBase.where((e) => e.isEnded).toList()
-                : enrichedBase.where((e) => !e.isEnded).toList();
+            // Both Today and Upcoming events appear in Upcoming tab; Past events only in Past tab
+            final List<EventEntity> filtered = List<EventEntity>.from(enrichedBase);
 
             if (snEvent != null) {
               final alreadyInList = filtered.any(
@@ -267,7 +273,8 @@ class _EventsScreenState extends State<EventsScreen>
                         e.occurrenceId == snEvent.occurrenceId),
               );
               final q = state.searchQuery.trim().toLowerCase();
-              final matchesSearch = q.isEmpty ||
+              final matchesSearch =
+                  q.isEmpty ||
                   snEvent.title.toLowerCase().contains(q) ||
                   'virtual event'.contains(q);
 
@@ -299,7 +306,8 @@ class _EventsScreenState extends State<EventsScreen>
               });
             }
 
-            EventEntity? featured = filtered.where((e) => e.isLive && !e.isEnded).firstOrNull ??
+            EventEntity? featured =
+                filtered.where((e) => e.isLive && !e.isEnded).firstOrNull ??
                 state.featuredEvent;
             if (featured != null &&
                 snEvent != null &&
@@ -324,39 +332,48 @@ class _EventsScreenState extends State<EventsScreen>
               sectionTitle = 'Search Results';
             } else if (state.activeFilter == 'past') {
               sectionTitle = 'Past Events';
-            } else if (state.activeFilter == 'today') {
-              sectionTitle = "Today's Events";
-            } else if (state.activeFilter == 'upcoming') {
-              sectionTitle = 'Upcoming Events';
             } else {
-              sectionTitle = 'All Events';
+              sectionTitle = 'Upcoming Events';
             }
 
             return RefreshIndicator(
               color: AppColor.primaryBlue,
               onRefresh: () async {
-                context.read<EventsBloc>().add(const FetchAllEventsEvent(isRefresh: true));
+                context.read<EventsBloc>().add(
+                  const FetchAllEventsEvent(isRefresh: true),
+                );
                 await _speedNetworkingKey.currentState?.checkActiveEvent();
                 await _loadSpeedNetworkingForList();
               },
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 children: [
                   // Filter Pills Row
                   EventSearchFilterBar(
                     activeFilter: state.activeFilter,
-                    onFilterChanged: (f) => context.read<EventsBloc>().add(ChangeEventFilterTabEvent(f)),
+                    onFilterChanged: (f) => context.read<EventsBloc>().add(
+                      ChangeEventFilterTabEvent(f),
+                    ),
                   ),
                   const SizedBox(height: 10),
 
                   // Speed Networking Quick Entry Banner (shows ONLY when live)
                   if (state.searchQuery.isEmpty) ...[
-                    SpeedNetworkingBannerCard(key: _speedNetworkingKey, sectionTitle: ''),
+                    SpeedNetworkingBannerCard(
+                      key: _speedNetworkingKey,
+                      sectionTitle: '',
+                    ),
                   ],
 
                   // Featured Event Card (shown only on 'all' and when not searching and not ended)
-                  if (featured != null && !featured.isEnded && state.activeFilter == 'all' && state.searchQuery.isEmpty) ...[
+                  if (featured != null &&
+                      !featured.isEnded &&
+                      state.activeFilter != 'past' &&
+                      state.searchQuery.isEmpty) ...[
                     FeaturedEventCard(
                       event: featured,
                       onTap: () => _onEventTap(featured!),
@@ -373,14 +390,19 @@ class _EventsScreenState extends State<EventsScreen>
                         Text(
                           sectionTitle,
                           style: TextStyle(
-                            color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                            color: isDark
+                                ? AppColor.darkTextPrimary
+                                : AppColor.lightTextPrimary,
                             fontWeight: FontWeight.w700,
                             fontSize: 14,
                           ),
                         ),
                         if (filtered.isNotEmpty)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: primary.withValues(alpha: 0.08),
                               borderRadius: BorderRadius.circular(10),
@@ -400,19 +422,24 @@ class _EventsScreenState extends State<EventsScreen>
                   const SizedBox(height: 8),
 
                   // List / Loading / Empty State
-                  if (state.status == EventsStatus.loading && filtered.isEmpty)
+                  if ((state.status == EventsStatus.loading ||
+                          state.status == EventsStatus.initial) &&
+                      filtered.isEmpty)
                     const Center(
                       child: Padding(
                         padding: EdgeInsets.all(32),
                         child: CircularProgressIndicator(),
                       ),
                     )
-                  else if (state.status == EventsStatus.failure && filtered.isEmpty)
+                  else if (state.status == EventsStatus.failure &&
+                      filtered.isEmpty)
                     AppErrorView(
                       title: 'Unable to Load Events',
                       message: state.errorMessage,
                       onRetry: () {
-                        context.read<EventsBloc>().add(const FetchAllEventsEvent(isRefresh: true));
+                        context.read<EventsBloc>().add(
+                          const FetchAllEventsEvent(isRefresh: true),
+                        );
                         _loadSpeedNetworkingForList();
                       },
                       screenName: 'Events',
@@ -427,7 +454,9 @@ class _EventsScreenState extends State<EventsScreen>
                           Icon(
                             Icons.event_busy_outlined,
                             size: 40,
-                            color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+                            color: isDark
+                                ? AppColor.darkTextSecondary
+                                : AppColor.lightTextSecondary,
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -436,7 +465,9 @@ class _EventsScreenState extends State<EventsScreen>
                                 : 'No events found in this category',
                             textAlign: TextAlign.center,
                             style: AppTypography.bodyMedium.copyWith(
-                              color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                              color: isDark
+                                  ? AppColor.darkTextPrimary
+                                  : AppColor.lightTextPrimary,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -445,10 +476,8 @@ class _EventsScreenState extends State<EventsScreen>
                     )
                   else
                     ...filtered.map(
-                      (e) => EventCardItem(
-                        event: e,
-                        onTap: () => _onEventTap(e),
-                      ),
+                      (e) =>
+                          EventCardItem(event: e, onTap: () => _onEventTap(e)),
                     ),
                 ],
               ),

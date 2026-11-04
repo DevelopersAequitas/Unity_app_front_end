@@ -51,6 +51,15 @@ class CirclesBottomBar extends StatelessWidget {
             ),
             Expanded(
               child: _BottomTabItem(
+                label: 'Build a Circle',
+                icon: Icons.add_circle_outline_rounded,
+                activeIcon: Icons.add_circle_rounded,
+                isSelected: activeTab == 4,
+                onTap: () => onTabSelected(4),
+              ),
+            ),
+            Expanded(
+              child: _BottomTabItem(
                 label: 'Join a Circle',
                 icon: Icons.explore_outlined,
                 activeIcon: Icons.explore_rounded,
@@ -134,22 +143,23 @@ class _BottomTabItem extends StatelessWidget {
                             color: Colors.white,
                           ),
                         )
-                      : Icon(
-                          icon,
-                          size: 22,
-                          color: color,
-                        ),
+                      : Icon(icon, size: 22, color: color),
                 ),
                 if (count != null && count! > 0)
                   Positioned(
                     top: -4,
                     right: -10,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1,
+                      ),
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppColor.primaryPink
-                            : (isDark ? AppColor.darkBorder : AppColor.lightBorder),
+                            : (isDark
+                                  ? AppColor.darkBorder
+                                  : AppColor.lightBorder),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -159,7 +169,9 @@ class _BottomTabItem extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                           color: isSelected
                               ? Colors.white
-                              : (isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary),
+                              : (isDark
+                                    ? AppColor.darkTextPrimary
+                                    : AppColor.lightTextPrimary),
                         ),
                       ),
                     ),

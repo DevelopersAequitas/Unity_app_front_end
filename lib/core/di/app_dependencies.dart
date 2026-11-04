@@ -26,12 +26,21 @@ import 'package:unity_app/features/circles/domain/usecases/verify_circle_join_pa
 import 'package:unity_app/features/circles/domain/usecases/create_circle_join_payment_order_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_my_join_requests_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/submit_circle_join_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/get_user_circle_request_config_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/get_my_user_circle_requests_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/submit_user_circle_request_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/get_user_circle_request_detail_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/update_circle_request_peers_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/cancel_user_circle_request_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/check_circle_request_peer_usecase.dart';
+import 'package:unity_app/features/circles/domain/usecases/get_user_circle_request_subcategories_usecase.dart';
 import '../../features/events/data/datasources/events_remote_datasource.dart';
 import '../../features/events/data/repositories_impl/events_repository_impl.dart';
 import '../../features/events/domain/repositories/events_repository.dart';
 import '../../features/events/domain/usecases/check_payment_status_usecase.dart';
 import '../../features/events/domain/usecases/get_event_detail_usecase.dart';
-import '../../features/events/domain/usecases/get_events_usecase.dart' as events_uc;
+import '../../features/events/domain/usecases/get_events_usecase.dart'
+    as events_uc;
 import '../../features/events/domain/usecases/get_my_events_with_qr_usecase.dart';
 import '../../features/events/domain/usecases/register_event_usecase.dart';
 import '../../features/events/domain/usecases/register_visitor_event_usecase.dart';
@@ -149,12 +158,6 @@ import '../../features/asks/domain/usecases/congratulate_ask_usecase.dart';
 import '../../features/asks/domain/usecases/toggle_save_ask_usecase.dart';
 import '../../features/asks/domain/usecases/get_ask_responses_usecase.dart';
 import '../../features/asks/domain/usecases/update_ask_status_usecase.dart';
-
-
-
-
-
-
 
 import '../../features/peers/domain/usecases/block_peer_usecase.dart';
 import '../../features/peers/domain/usecases/unblock_peer_usecase.dart';
@@ -321,6 +324,9 @@ import '../../features/circles/data/datasources/circles_local_datasource.dart';
 import '../../features/circles/data/datasources/circles_remote_datasource.dart';
 import '../../features/circles/data/repositories_impl/circles_repository_impl.dart';
 import '../../features/circles/domain/repositories/circles_repository.dart';
+import '../../features/circles/data/datasources/user_circle_requests_remote_datasource.dart';
+import '../../features/circles/data/repositories_impl/user_circle_requests_repository_impl.dart';
+import '../../features/circles/domain/repositories/user_circle_requests_repository.dart';
 import '../../features/circles/domain/usecases/get_cached_circles_usecase.dart';
 import '../../features/circles/domain/usecases/get_circle_categories_usecase.dart';
 import '../../features/circles/domain/usecases/get_circle_detail_usecase.dart';
@@ -436,20 +442,15 @@ class AppDependencies {
   static AppDependencies get instance => _instance!;
 
   static BrandPartnerBloc get brandPartnerBloc => BrandPartnerBloc(
-        getPackagesUseCase: instance.getAdvertiserPackagesUseCase,
-        submitApplicationUseCase: instance.submitBrandPartnerApplicationUseCase,
-        getApplicationUseCase: instance.getBrandPartnerApplicationUseCase,
-        getMyApplicationsUseCase: instance.getMyBrandPartnerApplicationsUseCase,
-        verifyEmailUseCase: instance.verifyBrandPartnerEmailUseCase,
-        uploadAssetUseCase: instance.uploadBrandPartnerAssetUseCase,
-        createPaymentOrderUseCase: instance.createAdvertiserPaymentOrderUseCase,
-        verifyPaymentUseCase: instance.verifyAdvertiserPaymentUseCase);
-
-
-
-
-
-
+    getPackagesUseCase: instance.getAdvertiserPackagesUseCase,
+    submitApplicationUseCase: instance.submitBrandPartnerApplicationUseCase,
+    getApplicationUseCase: instance.getBrandPartnerApplicationUseCase,
+    getMyApplicationsUseCase: instance.getMyBrandPartnerApplicationsUseCase,
+    verifyEmailUseCase: instance.verifyBrandPartnerEmailUseCase,
+    uploadAssetUseCase: instance.uploadBrandPartnerAssetUseCase,
+    createPaymentOrderUseCase: instance.createAdvertiserPaymentOrderUseCase,
+    verifyPaymentUseCase: instance.verifyAdvertiserPaymentUseCase,
+  );
 
   static SpeedNetworkingLobbyBloc get speedNetworkingLobbyBloc =>
       SpeedNetworkingLobbyBloc(
@@ -457,29 +458,25 @@ class AppDependencies {
         getEventDetailsUseCase: instance.getSpeedNetworkingEventDetailsUseCase,
       );
 
-  static SpeedNetworkingBloc get speedNetworkingBloc =>
-      SpeedNetworkingBloc(
-        joinUseCase: instance.joinSpeedNetworkingUseCase,
-        heartbeatUseCase: instance.sendSpeedNetworkingHeartbeatUseCase,
-        nextMatchUseCase: instance.getNextSpeedNetworkingMatchUseCase,
-        leaveUseCase: instance.leaveSpeedNetworkingUseCase,
-        verifyPaymentUseCase: instance.verifySpeedNetworkingPaymentUseCase,
-        getSummaryUseCase: instance.getSpeedNetworkingSummaryUseCase,
-        coordinator: SpeedNetworkingCallCoordinator(instance.agoraRtcService));
-
-
-
-
-
-
+  static SpeedNetworkingBloc get speedNetworkingBloc => SpeedNetworkingBloc(
+    joinUseCase: instance.joinSpeedNetworkingUseCase,
+    heartbeatUseCase: instance.sendSpeedNetworkingHeartbeatUseCase,
+    nextMatchUseCase: instance.getNextSpeedNetworkingMatchUseCase,
+    leaveUseCase: instance.leaveSpeedNetworkingUseCase,
+    verifyPaymentUseCase: instance.verifySpeedNetworkingPaymentUseCase,
+    getSummaryUseCase: instance.getSpeedNetworkingSummaryUseCase,
+    coordinator: SpeedNetworkingCallCoordinator(instance.agoraRtcService),
+  );
 
   // Brand Partner
   final BrandPartnerRemoteDataSource brandPartnerRemoteDataSource;
   final BrandPartnerRepository brandPartnerRepository;
   final GetAdvertiserPackagesUseCase getAdvertiserPackagesUseCase;
-  final SubmitBrandPartnerApplicationUseCase submitBrandPartnerApplicationUseCase;
+  final SubmitBrandPartnerApplicationUseCase
+  submitBrandPartnerApplicationUseCase;
   final GetBrandPartnerApplicationUseCase getBrandPartnerApplicationUseCase;
-  final GetMyBrandPartnerApplicationsUseCase getMyBrandPartnerApplicationsUseCase;
+  final GetMyBrandPartnerApplicationsUseCase
+  getMyBrandPartnerApplicationsUseCase;
   final VerifyBrandPartnerEmailUseCase verifyBrandPartnerEmailUseCase;
   final UploadBrandPartnerAssetUseCase uploadBrandPartnerAssetUseCase;
   final CreateAdvertiserPaymentOrderUseCase createAdvertiserPaymentOrderUseCase;
@@ -498,13 +495,15 @@ class AppDependencies {
   // Speed Networking
   final SpeedNetworkingRemoteDataSource speedNetworkingRemoteDataSource;
   final SpeedNetworkingRepository speedNetworkingRepository;
-  final GetActiveSpeedNetworkingEventUseCase getActiveSpeedNetworkingEventUseCase;
+  final GetActiveSpeedNetworkingEventUseCase
+  getActiveSpeedNetworkingEventUseCase;
   final JoinSpeedNetworkingUseCase joinSpeedNetworkingUseCase;
   final SendSpeedNetworkingHeartbeatUseCase sendSpeedNetworkingHeartbeatUseCase;
   final GetNextSpeedNetworkingMatchUseCase getNextSpeedNetworkingMatchUseCase;
   final LeaveSpeedNetworkingUseCase leaveSpeedNetworkingUseCase;
   final VerifySpeedNetworkingPaymentUseCase verifySpeedNetworkingPaymentUseCase;
-  final GetSpeedNetworkingEventDetailsUseCase getSpeedNetworkingEventDetailsUseCase;
+  final GetSpeedNetworkingEventDetailsUseCase
+  getSpeedNetworkingEventDetailsUseCase;
   final GetSpeedNetworkingSummaryUseCase getSpeedNetworkingSummaryUseCase;
   final RegisterSpeedNetworkingUseCase registerSpeedNetworkingUseCase;
   final GetSpeedNetworkingHistoryUseCase getSpeedNetworkingHistoryUseCase;
@@ -523,6 +522,15 @@ class AppDependencies {
   final GetProfileViewsUseCase getProfileViewsUseCase;
   final NotificationsRepository notificationsRepository;
   final CirclesRepository circlesRepository;
+  final UserCircleRequestsRepository userCircleRequestsRepository;
+  final GetUserCircleRequestConfigUseCase getUserCircleRequestConfigUseCase;
+  final GetMyUserCircleRequestsUseCase getMyUserCircleRequestsUseCase;
+  final SubmitUserCircleRequestUseCase submitUserCircleRequestUseCase;
+  final GetUserCircleRequestDetailUseCase getUserCircleRequestDetailUseCase;
+  final UpdateCircleRequestPeersUseCase updateCircleRequestPeersUseCase;
+  final CancelUserCircleRequestUseCase cancelUserCircleRequestUseCase;
+  final CheckCircleRequestPeerUseCase checkCircleRequestPeerUseCase;
+  final GetUserCircleRequestSubcategoriesUseCase getUserCircleRequestSubcategoriesUseCase;
   final MembershipRepository membershipRepository;
   final ShortsRepository shortsRepository;
   final GetIntroVideosUseCase getIntroVideosUseCase;
@@ -583,18 +591,25 @@ class AppDependencies {
   final GetLatestMilestoneUseCase getLatestMilestoneUseCase;
   final GetMilestoneHistoryUseCase getMilestoneHistoryUseCase;
   final LeadershipCertificationRepository leadershipCertificationRepository;
-  final GetLeadershipCertificationQuestionsUseCase getLeadershipCertificationQuestionsUseCase;
-  final GetLeadershipCertificationSubmissionsUseCase getLeadershipCertificationSubmissionsUseCase;
-  final SubmitLeadershipCertificationUseCase submitLeadershipCertificationUseCase;
+  final GetLeadershipCertificationQuestionsUseCase
+  getLeadershipCertificationQuestionsUseCase;
+  final GetLeadershipCertificationSubmissionsUseCase
+  getLeadershipCertificationSubmissionsUseCase;
+  final SubmitLeadershipCertificationUseCase
+  submitLeadershipCertificationUseCase;
   final EntrepreneurCertificationRepository entrepreneurCertificationRepository;
-  final GetEntrepreneurCertificationQuestionsUseCase getEntrepreneurCertificationQuestionsUseCase;
-  final GetEntrepreneurCertificationSubmissionsUseCase getEntrepreneurCertificationSubmissionsUseCase;
-  final SubmitEntrepreneurCertificationUseCase submitEntrepreneurCertificationUseCase;
+  final GetEntrepreneurCertificationQuestionsUseCase
+  getEntrepreneurCertificationQuestionsUseCase;
+  final GetEntrepreneurCertificationSubmissionsUseCase
+  getEntrepreneurCertificationSubmissionsUseCase;
+  final SubmitEntrepreneurCertificationUseCase
+  submitEntrepreneurCertificationUseCase;
   final LeadershipRoleRepository leadershipRoleRepository;
   final SubmitLeadershipInterestUseCase submitLeadershipInterestUseCase;
   final RecommendPeerRepository recommendPeerRepository;
   final SubmitPeerRecommendationUseCase submitPeerRecommendationUseCase;
-  final GetPeerRecommendationsHistoryUseCase getPeerRecommendationsHistoryUseCase;
+  final GetPeerRecommendationsHistoryUseCase
+  getPeerRecommendationsHistoryUseCase;
   final MentorRepository mentorRepository;
   final GetMentorSubmissionsUseCase getMentorSubmissionsUseCase;
   final SubmitMentorApplicationUseCase submitMentorApplicationUseCase;
@@ -612,10 +627,10 @@ class AppDependencies {
   final SubmitPostAskUseCase submitPostAskUseCase;
   final CompleteAskUseCase completeAskUseCase;
   final RegisterVisitorRepository registerVisitorRepository;
-  final GetRegisterVisitorSubmissionsUseCase getRegisterVisitorSubmissionsUseCase;
+  final GetRegisterVisitorSubmissionsUseCase
+  getRegisterVisitorSubmissionsUseCase;
   final SubmitRegisterVisitorUseCase submitRegisterVisitorUseCase;
   final GetEventsUseCase getEventsUseCase;
-
 
   // Events Feature
   final EventsRepository eventsRepository;
@@ -632,7 +647,8 @@ class AppDependencies {
   final MenuRepository menuRepository;
   final GetMenuSummaryUseCase getMenuSummaryUseCase;
   final GetNotificationPreferencesUseCase getNotificationPreferencesUseCase;
-  final UpdateNotificationPreferencesUseCase updateNotificationPreferencesUseCase;
+  final UpdateNotificationPreferencesUseCase
+  updateNotificationPreferencesUseCase;
 
   // Membership UseCases
   final GetMembershipPlansUseCase getMembershipPlansUseCase;
@@ -897,6 +913,15 @@ class AppDependencies {
     required this.getProfileViewsUseCase,
     required this.notificationsRepository,
     required this.circlesRepository,
+    required this.userCircleRequestsRepository,
+    required this.getUserCircleRequestConfigUseCase,
+    required this.getMyUserCircleRequestsUseCase,
+    required this.submitUserCircleRequestUseCase,
+    required this.getUserCircleRequestDetailUseCase,
+    required this.updateCircleRequestPeersUseCase,
+    required this.cancelUserCircleRequestUseCase,
+    required this.checkCircleRequestPeerUseCase,
+    required this.getUserCircleRequestSubcategoriesUseCase,
     required this.membershipRepository,
     required this.shortsRepository,
     required this.getIntroVideosUseCase,
@@ -1159,13 +1184,8 @@ class AppDependencies {
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform);
-  
-
-
-
-
-
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
       }
     } catch (e) {
       debugPrint('[Firebase] AppDependencies init note/warning: $e');
@@ -1193,21 +1213,13 @@ class AppDependencies {
     try {
       final userMap = await cacheStore.get<Map<dynamic, dynamic>>(
         AppCacheBoxes.authBox,
-        AppCacheKeys.authUser);
-
-
-
-
-
+        AppCacheKeys.authUser,
+      );
 
       final lastEmail = await cacheStore.get<String>(
         AppCacheBoxes.authBox,
-        AppCacheKeys.lastActiveEmail);
-
-
-
-
-
+        AppCacheKeys.lastActiveEmail,
+      );
 
       final email = userMap?['email']?.toString() ?? lastEmail;
       final phone = userMap?['phone']?.toString();
@@ -1297,6 +1309,37 @@ class AppDependencies {
       localDataSource: circlesLocalDataSource,
     );
 
+    final userCircleRequestsRemoteDataSource =
+        UserCircleRequestsRemoteDataSourceImpl(dioClient: dioClient);
+    final userCircleRequestsRepository = UserCircleRequestsRepositoryImpl(
+      remoteDataSource: userCircleRequestsRemoteDataSource,
+    );
+
+    // User Circle Requests (Build Your Own Circle) UseCases
+    final getUserCircleRequestConfigUseCase = GetUserCircleRequestConfigUseCase(
+      userCircleRequestsRepository,
+    );
+    final getMyUserCircleRequestsUseCase = GetMyUserCircleRequestsUseCase(
+      userCircleRequestsRepository,
+    );
+    final submitUserCircleRequestUseCase = SubmitUserCircleRequestUseCase(
+      userCircleRequestsRepository,
+    );
+    final getUserCircleRequestDetailUseCase = GetUserCircleRequestDetailUseCase(
+      userCircleRequestsRepository,
+    );
+    final updateCircleRequestPeersUseCase = UpdateCircleRequestPeersUseCase(
+      userCircleRequestsRepository,
+    );
+    final cancelUserCircleRequestUseCase = CancelUserCircleRequestUseCase(
+      userCircleRequestsRepository,
+    );
+    final checkCircleRequestPeerUseCase = CheckCircleRequestPeerUseCase(
+      userCircleRequestsRepository,
+    );
+    final getUserCircleRequestSubcategoriesUseCase =
+        GetUserCircleRequestSubcategoriesUseCase(userCircleRequestsRepository);
+
     // Circles UseCases
     final getMyCirclesUseCase = GetMyCirclesUseCase(circlesRepository);
     final getCircleCategoriesUseCase = GetCircleCategoriesUseCase(
@@ -1306,7 +1349,9 @@ class AppDependencies {
     final getCachedCirclesUseCase = GetCachedCirclesUseCase(circlesRepository);
     final getCircleMembersUseCase = GetCircleMembersUseCase(circlesRepository);
     final getCircleLeadersUseCase = GetCircleLeadersUseCase(circlesRepository);
-    final getRegionalLeadersUseCase = GetRegionalLeadersUseCase(circlesRepository);
+    final getRegionalLeadersUseCase = GetRegionalLeadersUseCase(
+      circlesRepository,
+    );
     final getCategorySubcategoriesUseCase = GetCategorySubcategoriesUseCase(
       circlesRepository,
     );
@@ -1327,12 +1372,16 @@ class AppDependencies {
       circlesRepository,
     );
     final getCirclePackageUseCase = GetCirclePackageUseCase(circlesRepository);
-    final getCircleCheckoutUrlUseCase = GetCircleCheckoutUrlUseCase(circlesRepository);
+    final getCircleCheckoutUrlUseCase = GetCircleCheckoutUrlUseCase(
+      circlesRepository,
+    );
     final getJoinedCirclesUseCase = GetJoinedCirclesUseCase(circlesRepository);
-    final markCircleJoinRequestPaidUseCase =
-        MarkCircleJoinRequestPaidUseCase(circlesRepository);
-    final verifyCircleJoinPaymentUseCase =
-        VerifyCircleJoinPaymentUseCase(circlesRepository);
+    final markCircleJoinRequestPaidUseCase = MarkCircleJoinRequestPaidUseCase(
+      circlesRepository,
+    );
+    final verifyCircleJoinPaymentUseCase = VerifyCircleJoinPaymentUseCase(
+      circlesRepository,
+    );
     final createCircleJoinPaymentOrderUseCase =
         CreateCircleJoinPaymentOrderUseCase(circlesRepository);
     final leaveCircleUseCase = LeaveCircleUseCase(circlesRepository);
@@ -1346,139 +1395,293 @@ class AppDependencies {
       highlightsRepository,
     );
 
-    final myNetworkRemoteDataSource = MyNetworkRemoteDataSourceImpl(dioClient: dioClient);
-    final myNetworkRepository = MyNetworkRepositoryImpl(remoteDataSource: myNetworkRemoteDataSource);
+    final myNetworkRemoteDataSource = MyNetworkRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final myNetworkRepository = MyNetworkRepositoryImpl(
+      remoteDataSource: myNetworkRemoteDataSource,
+    );
     final getNetworkStatsUseCase = GetNetworkStatsUseCase(myNetworkRepository);
-    final getNetworkMembersUseCase = GetNetworkMembersUseCase(myNetworkRepository);
-    final generateInviteCodeUseCase = GenerateInviteCodeUseCase(myNetworkRepository);
+    final getNetworkMembersUseCase = GetNetworkMembersUseCase(
+      myNetworkRepository,
+    );
+    final generateInviteCodeUseCase = GenerateInviteCodeUseCase(
+      myNetworkRepository,
+    );
 
-    final topBuildersRemoteDataSource = TopBuildersRemoteDataSourceImpl(dioClient: dioClient);
-    final topBuildersRepository = TopBuildersRepositoryImpl(remoteDataSource: topBuildersRemoteDataSource);
+    final topBuildersRemoteDataSource = TopBuildersRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final topBuildersRepository = TopBuildersRepositoryImpl(
+      remoteDataSource: topBuildersRemoteDataSource,
+    );
     final getTopBuildersUseCase = GetTopBuildersUseCase(topBuildersRepository);
-    final getMyIntroducedPeersUseCase = GetMyIntroducedPeersUseCase(topBuildersRepository);
+    final getMyIntroducedPeersUseCase = GetMyIntroducedPeersUseCase(
+      topBuildersRepository,
+    );
 
-    final lastMonthActivityRemoteDataSource = LastMonthActivityRemoteDataSourceImpl(dioClient: dioClient);
-    final lastMonthActivityRepository = LastMonthActivityRepositoryImpl(remoteDataSource: lastMonthActivityRemoteDataSource);
-    final getLastMonthActivityUseCase = GetLastMonthActivityUseCase(lastMonthActivityRepository);
+    final lastMonthActivityRemoteDataSource =
+        LastMonthActivityRemoteDataSourceImpl(dioClient: dioClient);
+    final lastMonthActivityRepository = LastMonthActivityRepositoryImpl(
+      remoteDataSource: lastMonthActivityRemoteDataSource,
+    );
+    final getLastMonthActivityUseCase = GetLastMonthActivityUseCase(
+      lastMonthActivityRepository,
+    );
 
-    final gratitudeScriptRemoteDataSource = GratitudeScriptRemoteDataSourceImpl(dioClient: dioClient);
-    final gratitudeScriptRepository = GratitudeScriptRepositoryImpl(remoteDataSource: gratitudeScriptRemoteDataSource);
-    final getGratitudeScriptUseCase = GetGratitudeScriptUseCase(gratitudeScriptRepository);
-    final saveGratitudeScriptUseCase = SaveGratitudeScriptUseCase(gratitudeScriptRepository);
+    final gratitudeScriptRemoteDataSource = GratitudeScriptRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final gratitudeScriptRepository = GratitudeScriptRepositoryImpl(
+      remoteDataSource: gratitudeScriptRemoteDataSource,
+    );
+    final getGratitudeScriptUseCase = GetGratitudeScriptUseCase(
+      gratitudeScriptRepository,
+    );
+    final saveGratitudeScriptUseCase = SaveGratitudeScriptUseCase(
+      gratitudeScriptRepository,
+    );
 
-    final lifeImpactRemoteDataSource = LifeImpactRemoteDataSourceImpl(dioClient: dioClient);
-    final lifeImpactRepository = LifeImpactRepositoryImpl(remoteDataSource: lifeImpactRemoteDataSource);
-    final getLifeImpactHistoryUseCase = GetLifeImpactHistoryUseCase(lifeImpactRepository);
-    final getLifeImpactActionsUseCase = GetLifeImpactActionsUseCase(lifeImpactRepository);
-    final submitLifeImpactUseCase = SubmitLifeImpactUseCase(lifeImpactRepository);
+    final lifeImpactRemoteDataSource = LifeImpactRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final lifeImpactRepository = LifeImpactRepositoryImpl(
+      remoteDataSource: lifeImpactRemoteDataSource,
+    );
+    final getLifeImpactHistoryUseCase = GetLifeImpactHistoryUseCase(
+      lifeImpactRepository,
+    );
+    final getLifeImpactActionsUseCase = GetLifeImpactActionsUseCase(
+      lifeImpactRepository,
+    );
+    final submitLifeImpactUseCase = SubmitLifeImpactUseCase(
+      lifeImpactRepository,
+    );
 
-    final coinsRemoteDataSource = CoinsRemoteDataSourceImpl(dioClient: dioClient);
-    final coinsRepository = CoinsRepositoryImpl(remoteDataSource: coinsRemoteDataSource);
+    final coinsRemoteDataSource = CoinsRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final coinsRepository = CoinsRepositoryImpl(
+      remoteDataSource: coinsRemoteDataSource,
+    );
     final getCoinWalletDataUseCase = GetCoinWalletDataUseCase(coinsRepository);
-    final getCoinClaimActivitiesUseCase = GetCoinClaimActivitiesUseCase(coinsRepository);
+    final getCoinClaimActivitiesUseCase = GetCoinClaimActivitiesUseCase(
+      coinsRepository,
+    );
     final submitCoinClaimUseCase = SubmitCoinClaimUseCase(coinsRepository);
     final getCoinClaimsUseCase = GetCoinClaimsUseCase(coinsRepository);
     final uploadClaimProofUseCase = UploadClaimProofUseCase(coinsRepository);
 
     // Milestones & Badges
-    final milestoneRemoteDataSource = MilestoneRemoteDataSourceImpl(dioClient: dioClient);
-    final milestoneRepository = MilestoneRepositoryImpl(remoteDataSource: milestoneRemoteDataSource);
-    final getLatestMilestoneUseCase = GetLatestMilestoneUseCase(milestoneRepository);
-    final getMilestoneHistoryUseCase = GetMilestoneHistoryUseCase(milestoneRepository);
+    final milestoneRemoteDataSource = MilestoneRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final milestoneRepository = MilestoneRepositoryImpl(
+      remoteDataSource: milestoneRemoteDataSource,
+    );
+    final getLatestMilestoneUseCase = GetLatestMilestoneUseCase(
+      milestoneRepository,
+    );
+    final getMilestoneHistoryUseCase = GetMilestoneHistoryUseCase(
+      milestoneRepository,
+    );
 
     // Certifications Data Sources & Repositories
-    final leadershipCertificationRemoteDataSource = LeadershipCertificationRemoteDataSourceImpl(dioClient: dioClient);
-    final leadershipCertificationRepository = LeadershipCertificationRepositoryImpl(remoteDataSource: leadershipCertificationRemoteDataSource);
-    final getLeadershipCertificationQuestionsUseCase = GetLeadershipCertificationQuestionsUseCase(leadershipCertificationRepository);
-    final getLeadershipCertificationSubmissionsUseCase = GetLeadershipCertificationSubmissionsUseCase(leadershipCertificationRepository);
-    final submitLeadershipCertificationUseCase = SubmitLeadershipCertificationUseCase(leadershipCertificationRepository);
+    final leadershipCertificationRemoteDataSource =
+        LeadershipCertificationRemoteDataSourceImpl(dioClient: dioClient);
+    final leadershipCertificationRepository =
+        LeadershipCertificationRepositoryImpl(
+          remoteDataSource: leadershipCertificationRemoteDataSource,
+        );
+    final getLeadershipCertificationQuestionsUseCase =
+        GetLeadershipCertificationQuestionsUseCase(
+          leadershipCertificationRepository,
+        );
+    final getLeadershipCertificationSubmissionsUseCase =
+        GetLeadershipCertificationSubmissionsUseCase(
+          leadershipCertificationRepository,
+        );
+    final submitLeadershipCertificationUseCase =
+        SubmitLeadershipCertificationUseCase(leadershipCertificationRepository);
 
-    final entrepreneurCertificationRemoteDataSource = EntrepreneurCertificationRemoteDataSourceImpl(dioClient: dioClient);
-    final entrepreneurCertificationRepository = EntrepreneurCertificationRepositoryImpl(remoteDataSource: entrepreneurCertificationRemoteDataSource);
-    final getEntrepreneurCertificationQuestionsUseCase = GetEntrepreneurCertificationQuestionsUseCase(entrepreneurCertificationRepository);
-    final getEntrepreneurCertificationSubmissionsUseCase = GetEntrepreneurCertificationSubmissionsUseCase(entrepreneurCertificationRepository);
-    final submitEntrepreneurCertificationUseCase = SubmitEntrepreneurCertificationUseCase(entrepreneurCertificationRepository);
+    final entrepreneurCertificationRemoteDataSource =
+        EntrepreneurCertificationRemoteDataSourceImpl(dioClient: dioClient);
+    final entrepreneurCertificationRepository =
+        EntrepreneurCertificationRepositoryImpl(
+          remoteDataSource: entrepreneurCertificationRemoteDataSource,
+        );
+    final getEntrepreneurCertificationQuestionsUseCase =
+        GetEntrepreneurCertificationQuestionsUseCase(
+          entrepreneurCertificationRepository,
+        );
+    final getEntrepreneurCertificationSubmissionsUseCase =
+        GetEntrepreneurCertificationSubmissionsUseCase(
+          entrepreneurCertificationRepository,
+        );
+    final submitEntrepreneurCertificationUseCase =
+        SubmitEntrepreneurCertificationUseCase(
+          entrepreneurCertificationRepository,
+        );
 
     // Leadership Role & Recommend Peer
-    final leadershipRoleRemoteDataSource = LeadershipRoleRemoteDataSourceImpl(dioClient: dioClient);
-    final leadershipRoleRepository = LeadershipRoleRepositoryImpl(remoteDataSource: leadershipRoleRemoteDataSource);
-    final submitLeadershipInterestUseCase = SubmitLeadershipInterestUseCase(leadershipRoleRepository);
+    final leadershipRoleRemoteDataSource = LeadershipRoleRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final leadershipRoleRepository = LeadershipRoleRepositoryImpl(
+      remoteDataSource: leadershipRoleRemoteDataSource,
+    );
+    final submitLeadershipInterestUseCase = SubmitLeadershipInterestUseCase(
+      leadershipRoleRepository,
+    );
 
-    final recommendPeerRemoteDataSource = RecommendPeerRemoteDataSourceImpl(dioClient: dioClient);
-    final recommendPeerRepository = RecommendPeerRepositoryImpl(remoteDataSource: recommendPeerRemoteDataSource);
-    final submitPeerRecommendationUseCase = SubmitPeerRecommendationUseCase(recommendPeerRepository);
-    final getPeerRecommendationsHistoryUseCase = GetPeerRecommendationsHistoryUseCase(recommendPeerRepository);
+    final recommendPeerRemoteDataSource = RecommendPeerRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final recommendPeerRepository = RecommendPeerRepositoryImpl(
+      remoteDataSource: recommendPeerRemoteDataSource,
+    );
+    final submitPeerRecommendationUseCase = SubmitPeerRecommendationUseCase(
+      recommendPeerRepository,
+    );
+    final getPeerRecommendationsHistoryUseCase =
+        GetPeerRecommendationsHistoryUseCase(recommendPeerRepository);
 
     // Mentor & Speaker
-    final mentorRemoteDataSource = MentorRemoteDataSourceImpl(dioClient: dioClient);
-    final mentorRepository = MentorRepositoryImpl(remoteDataSource: mentorRemoteDataSource);
-    final getMentorSubmissionsUseCase = GetMentorSubmissionsUseCase(mentorRepository);
-    final submitMentorApplicationUseCase = SubmitMentorApplicationUseCase(mentorRepository);
+    final mentorRemoteDataSource = MentorRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final mentorRepository = MentorRepositoryImpl(
+      remoteDataSource: mentorRemoteDataSource,
+    );
+    final getMentorSubmissionsUseCase = GetMentorSubmissionsUseCase(
+      mentorRepository,
+    );
+    final submitMentorApplicationUseCase = SubmitMentorApplicationUseCase(
+      mentorRepository,
+    );
 
-    final speakerRemoteDataSource = SpeakerRemoteDataSourceImpl(dioClient: dioClient);
-    final speakerRepository = SpeakerRepositoryImpl(remoteDataSource: speakerRemoteDataSource);
-    final getSpeakerSubmissionsUseCase = GetSpeakerSubmissionsUseCase(speakerRepository);
-    final submitSpeakerApplicationUseCase = SubmitSpeakerApplicationUseCase(speakerRepository);
+    final speakerRemoteDataSource = SpeakerRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final speakerRepository = SpeakerRepositoryImpl(
+      remoteDataSource: speakerRemoteDataSource,
+    );
+    final getSpeakerSubmissionsUseCase = GetSpeakerSubmissionsUseCase(
+      speakerRepository,
+    );
+    final submitSpeakerApplicationUseCase = SubmitSpeakerApplicationUseCase(
+      speakerRepository,
+    );
 
     // Partner With Us & Vyapaar Jagat Story
-    final partnerWithUsRemoteDataSource = PartnerWithUsRemoteDataSourceImpl(dioClient: dioClient);
-    final partnerWithUsRepository = PartnerWithUsRepositoryImpl(remoteDataSource: partnerWithUsRemoteDataSource);
-    final getPartnerWithUsSubmissionsUseCase = GetPartnerWithUsSubmissionsUseCase(partnerWithUsRepository);
-    final submitPartnerWithUsUseCase = SubmitPartnerWithUsUseCase(partnerWithUsRepository);
+    final partnerWithUsRemoteDataSource = PartnerWithUsRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final partnerWithUsRepository = PartnerWithUsRepositoryImpl(
+      remoteDataSource: partnerWithUsRemoteDataSource,
+    );
+    final getPartnerWithUsSubmissionsUseCase =
+        GetPartnerWithUsSubmissionsUseCase(partnerWithUsRepository);
+    final submitPartnerWithUsUseCase = SubmitPartnerWithUsUseCase(
+      partnerWithUsRepository,
+    );
 
-    final vyapaarJagatRemoteDataSource = VyapaarJagatRemoteDataSourceImpl(dioClient: dioClient);
-    final vyapaarJagatRepository = VyapaarJagatRepositoryImpl(remoteDataSource: vyapaarJagatRemoteDataSource);
-    final getVyapaarJagatStoryStatusUseCase = GetVyapaarJagatStoryStatusUseCase(vyapaarJagatRepository);
-    final submitVyapaarJagatStoryUseCase = SubmitVyapaarJagatStoryUseCase(vyapaarJagatRepository);
+    final vyapaarJagatRemoteDataSource = VyapaarJagatRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final vyapaarJagatRepository = VyapaarJagatRepositoryImpl(
+      remoteDataSource: vyapaarJagatRemoteDataSource,
+    );
+    final getVyapaarJagatStoryStatusUseCase = GetVyapaarJagatStoryStatusUseCase(
+      vyapaarJagatRepository,
+    );
+    final submitVyapaarJagatStoryUseCase = SubmitVyapaarJagatStoryUseCase(
+      vyapaarJagatRepository,
+    );
 
-    final postAskRemoteDataSource = PostAskRemoteDataSourceImpl(dioClient: dioClient);
-    final postAskRepository = PostAskRepositoryImpl(remoteDataSource: postAskRemoteDataSource);
+    final postAskRemoteDataSource = PostAskRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final postAskRepository = PostAskRepositoryImpl(
+      remoteDataSource: postAskRemoteDataSource,
+    );
     final getMyAsksUseCase = GetMyAsksUseCase(postAskRepository);
     final submitPostAskUseCase = SubmitPostAskUseCase(postAskRepository);
     final completeAskUseCase = CompleteAskUseCase(postAskRepository);
 
-    final registerVisitorRemoteDataSource = RegisterVisitorRemoteDataSourceImpl(dioClient: dioClient);
-    final registerVisitorRepository = RegisterVisitorRepositoryImpl(remoteDataSource: registerVisitorRemoteDataSource);
-    final getRegisterVisitorSubmissionsUseCase = GetRegisterVisitorSubmissionsUseCase(registerVisitorRepository);
-    final submitRegisterVisitorUseCase = SubmitRegisterVisitorUseCase(registerVisitorRepository);
+    final registerVisitorRemoteDataSource = RegisterVisitorRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final registerVisitorRepository = RegisterVisitorRepositoryImpl(
+      remoteDataSource: registerVisitorRemoteDataSource,
+    );
+    final getRegisterVisitorSubmissionsUseCase =
+        GetRegisterVisitorSubmissionsUseCase(registerVisitorRepository);
+    final submitRegisterVisitorUseCase = SubmitRegisterVisitorUseCase(
+      registerVisitorRepository,
+    );
     final getEventsUseCase = GetEventsUseCase(registerVisitorRepository);
 
     // Events Feature System
-    final eventsRemoteDataSource = EventsRemoteDataSourceImpl(dioClient: dioClient);
-    final eventsRepository = EventsRepositoryImpl(remoteDataSource: eventsRemoteDataSource);
+    final eventsRemoteDataSource = EventsRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final eventsRepository = EventsRepositoryImpl(
+      remoteDataSource: eventsRemoteDataSource,
+    );
     final getEventsAllUseCase = events_uc.GetEventsUseCase(eventsRepository);
     final getEventDetailUseCase = GetEventDetailUseCase(eventsRepository);
     final registerEventUseCase = RegisterEventUseCase(eventsRepository);
-    final registerVisitorEventUseCase = RegisterVisitorEventUseCase(eventsRepository);
-    final registerVisitorEventAsUserUseCase = RegisterVisitorEventAsUserUseCase(eventsRepository);
-    final verifyEventPaymentUseCase = VerifyEventPaymentUseCase(eventsRepository);
-    final checkPaymentStatusUseCase = CheckPaymentStatusUseCase(eventsRepository);
+    final registerVisitorEventUseCase = RegisterVisitorEventUseCase(
+      eventsRepository,
+    );
+    final registerVisitorEventAsUserUseCase = RegisterVisitorEventAsUserUseCase(
+      eventsRepository,
+    );
+    final verifyEventPaymentUseCase = VerifyEventPaymentUseCase(
+      eventsRepository,
+    );
+    final checkPaymentStatusUseCase = CheckPaymentStatusUseCase(
+      eventsRepository,
+    );
     final getMyEventsWithQrUseCase = GetMyEventsWithQrUseCase(eventsRepository);
-
 
     // Asks Data Sources & Repositories
     final asksRemoteDataSource = AsksRemoteDataSourceImpl(dioClient: dioClient);
-    final asksRepository = AsksRepositoryImpl(remoteDataSource: asksRemoteDataSource);
+    final asksRepository = AsksRepositoryImpl(
+      remoteDataSource: asksRemoteDataSource,
+    );
     final getAskFlowsUseCase = GetAskFlowsUseCase(asksRepository);
     final getAskTypesUseCase = GetAskTypesUseCase(asksRepository);
     final getAskFormConfigUseCase = GetAskFormConfigUseCase(asksRepository);
-    final createAndPublishAskUseCase = CreateAndPublishAskUseCase(repository: asksRepository);
-    final getAskMatchesUseCase = GetAskMatchesUseCase(repository: asksRepository);
-    final submitAskResponseUseCase = SubmitAskResponseUseCase(repository: asksRepository);
+    final createAndPublishAskUseCase = CreateAndPublishAskUseCase(
+      repository: asksRepository,
+    );
+    final getAskMatchesUseCase = GetAskMatchesUseCase(
+      repository: asksRepository,
+    );
+    final submitAskResponseUseCase = SubmitAskResponseUseCase(
+      repository: asksRepository,
+    );
     final getMyAsksListUseCase = GetMyAsksListUseCase(asksRepository);
     final getAskHistoryUseCase = GetAskHistoryUseCase(asksRepository);
     final getPeersFeedUseCase = GetPeersFeedUseCase(asksRepository);
     final congratulateAskUseCase = CongratulateAskUseCase(asksRepository);
     final toggleSaveAskUseCase = ToggleSaveAskUseCase(asksRepository);
-    final getAskResponsesUseCase = GetAskResponsesUseCase(repository: asksRepository);
+    final getAskResponsesUseCase = GetAskResponsesUseCase(
+      repository: asksRepository,
+    );
     final updateAskStatusUseCase = UpdateAskStatusUseCase(asksRepository);
 
     // Menu Data Sources & Repositories
     final menuRemoteDataSource = MenuRemoteDataSourceImpl(dioClient);
     final menuRepository = MenuRepositoryImpl(menuRemoteDataSource);
     final getMenuSummaryUseCase = GetMenuSummaryUseCase(menuRepository);
-    final getNotificationPreferencesUseCase = GetNotificationPreferencesUseCase(menuRepository);
-    final updateNotificationPreferencesUseCase = UpdateNotificationPreferencesUseCase(menuRepository);
+    final getNotificationPreferencesUseCase = GetNotificationPreferencesUseCase(
+      menuRepository,
+    );
+    final updateNotificationPreferencesUseCase =
+        UpdateNotificationPreferencesUseCase(menuRepository);
 
     // Membership Data Sources & Repositories
     final membershipRemoteDataSource = MembershipRemoteDataSourceImpl(
@@ -1491,9 +1694,7 @@ class AppDependencies {
       membershipRepository,
     );
     final createMembershipPaymentOrderUseCase =
-        CreateMembershipPaymentOrderUseCase(
-      membershipRepository,
-    );
+        CreateMembershipPaymentOrderUseCase(membershipRepository);
     final verifyMembershipPaymentUseCase = VerifyMembershipPaymentUseCase(
       membershipRepository,
     );
@@ -1518,35 +1719,45 @@ class AppDependencies {
       localDataSource: chatLocalDataSource,
     );
     final getDirectChatsUseCase = GetDirectChatsUseCase(chatRepository);
-    final getOrCreateDirectChatUseCase =
-        GetOrCreateDirectChatUseCase(chatRepository);
-    final getDirectChatDetailUseCase =
-        GetDirectChatDetailUseCase(chatRepository);
+    final getOrCreateDirectChatUseCase = GetOrCreateDirectChatUseCase(
+      chatRepository,
+    );
+    final getDirectChatDetailUseCase = GetDirectChatDetailUseCase(
+      chatRepository,
+    );
     final getDirectMessagesUseCase = GetDirectMessagesUseCase(chatRepository);
     final sendDirectMessageUseCase = SendDirectMessageUseCase(chatRepository);
-    final markDirectChatReadUseCase =
-        MarkDirectChatReadUseCase(chatRepository);
+    final markDirectChatReadUseCase = MarkDirectChatReadUseCase(chatRepository);
     final setTypingStatusUseCase = SetTypingStatusUseCase(chatRepository);
-    final deleteDirectMessageUseCase =
-        DeleteDirectMessageUseCase(chatRepository);
+    final deleteDirectMessageUseCase = DeleteDirectMessageUseCase(
+      chatRepository,
+    );
     final getCircleMessagesUseCase = GetCircleMessagesUseCase(chatRepository);
     final sendCircleMessageUseCase = SendCircleMessageUseCase(chatRepository);
-    final markCircleMessagesReadUseCase =
-        MarkCircleMessagesReadUseCase(chatRepository);
-    final getCircleMessageReadsUseCase =
-        GetCircleMessageReadsUseCase(chatRepository);
-    final deleteCircleMessageUseCase =
-        DeleteCircleMessageUseCase(chatRepository);
-    final getLeadershipRosterUseCase =
-        GetLeadershipRosterUseCase(chatRepository);
-    final getLeadershipMessagesUseCase =
-        GetLeadershipMessagesUseCase(chatRepository);
-    final sendLeadershipMessageUseCase =
-        SendLeadershipMessageUseCase(chatRepository);
-    final markLeadershipMessagesReadUseCase =
-        MarkLeadershipMessagesReadUseCase(chatRepository);
-    final deleteLeadershipMessageUseCase =
-        DeleteLeadershipMessageUseCase(chatRepository);
+    final markCircleMessagesReadUseCase = MarkCircleMessagesReadUseCase(
+      chatRepository,
+    );
+    final getCircleMessageReadsUseCase = GetCircleMessageReadsUseCase(
+      chatRepository,
+    );
+    final deleteCircleMessageUseCase = DeleteCircleMessageUseCase(
+      chatRepository,
+    );
+    final getLeadershipRosterUseCase = GetLeadershipRosterUseCase(
+      chatRepository,
+    );
+    final getLeadershipMessagesUseCase = GetLeadershipMessagesUseCase(
+      chatRepository,
+    );
+    final sendLeadershipMessageUseCase = SendLeadershipMessageUseCase(
+      chatRepository,
+    );
+    final markLeadershipMessagesReadUseCase = MarkLeadershipMessagesReadUseCase(
+      chatRepository,
+    );
+    final deleteLeadershipMessageUseCase = DeleteLeadershipMessageUseCase(
+      chatRepository,
+    );
 
     // Shorts Data Sources & Repositories
     final shortsLocalDataSource = ShortsLocalDataSourceImpl(
@@ -1602,12 +1813,15 @@ class AppDependencies {
     // Home UseCases
     final getTimelineFeedUseCase = GetTimelineFeedUseCase(homeRepository);
     final getBrandPartnersUseCase = GetBrandPartnersUseCase(homeRepository);
-    final recordBrandPartnerViewUseCase =
-        RecordBrandPartnerViewUseCase(homeRepository);
-    final recordBrandPartnerClickUseCase =
-        RecordBrandPartnerClickUseCase(homeRepository);
-    final getBrandPartnerDetailUseCase =
-        GetBrandPartnerDetailUseCase(homeRepository);
+    final recordBrandPartnerViewUseCase = RecordBrandPartnerViewUseCase(
+      homeRepository,
+    );
+    final recordBrandPartnerClickUseCase = RecordBrandPartnerClickUseCase(
+      homeRepository,
+    );
+    final getBrandPartnerDetailUseCase = GetBrandPartnerDetailUseCase(
+      homeRepository,
+    );
     final getCachedTimelineFeedUseCase = GetCachedTimelineFeedUseCase(
       homeRepository,
     );
@@ -1623,7 +1837,9 @@ class AppDependencies {
     final deletePostUseCase = DeletePostUseCase(homeRepository);
     final updatePostUseCase = UpdatePostUseCase(homeRepository);
     final reportPostUseCase = ReportPostUseCase(homeRepository);
-    final getPostReportReasonsUseCase = GetPostReportReasonsUseCase(homeRepository);
+    final getPostReportReasonsUseCase = GetPostReportReasonsUseCase(
+      homeRepository,
+    );
 
     // Peers UseCases
     final getAllPeersUseCase = GetAllPeersUseCase(peersRepository);
@@ -1650,12 +1866,14 @@ class AppDependencies {
     final togglePeerBookmarkUseCase = TogglePeerBookmarkUseCase(
       peersRepository,
     );
-    final getBookmarkedPeersUseCase =
-        GetBookmarkedPeersUseCase(peersRepository);
+    final getBookmarkedPeersUseCase = GetBookmarkedPeersUseCase(
+      peersRepository,
+    );
     final getMemberProfileUseCase = GetMemberProfileUseCase(peersRepository);
     final getMemberPostsUseCase = GetMemberPostsUseCase(peersRepository);
-    final getMemberIntroducedPeersUseCase =
-        GetMemberIntroducedPeersUseCase(peersRepository);
+    final getMemberIntroducedPeersUseCase = GetMemberIntroducedPeersUseCase(
+      peersRepository,
+    );
     final getPeerBadgesUseCase = GetPeerBadgesUseCase(peersRepository);
     final followUserUseCase = FollowUserUseCase(peersRepository);
     final unfollowUserUseCase = UnfollowUserUseCase(peersRepository);
@@ -1663,12 +1881,16 @@ class AppDependencies {
     final blockPeerUseCase = BlockPeerUseCase(peersRepository);
     final unblockPeerUseCase = UnblockPeerUseCase(peersRepository);
     final getBlockedPeersUseCase = GetBlockedPeersUseCase(peersRepository);
-    final getPeerBlockStatusUseCase = GetPeerBlockStatusUseCase(peersRepository);
+    final getPeerBlockStatusUseCase = GetPeerBlockStatusUseCase(
+      peersRepository,
+    );
 
     // Profile UseCases
     final getProfileUseCase = GetProfileUseCase(profileRepository);
     final getFollowersUseCase = GetFollowersUseCase(profileRepository);
-    final recordProfileViewUseCase = RecordProfileViewUseCase(profileRepository);
+    final recordProfileViewUseCase = RecordProfileViewUseCase(
+      profileRepository,
+    );
     final getProfileViewsUseCase = GetProfileViewsUseCase(profileRepository);
     final updateProfileUseCase = UpdateProfileUseCase(profileRepository);
     final getUserPostsUseCase = GetUserPostsUseCase(profileRepository);
@@ -1749,9 +1971,8 @@ class AppDependencies {
     final uploadBusinessDealCreativeUseCase = UploadBusinessDealCreativeUseCase(
       businessDealsRepository,
     );
-    final getBusinessDealsLeaderboardUseCase = GetBusinessDealsLeaderboardUseCase(
-      businessDealsRepository,
-    );
+    final getBusinessDealsLeaderboardUseCase =
+        GetBusinessDealsLeaderboardUseCase(businessDealsRepository);
 
     // Referrals
     final referralsRemoteDataSource = ReferralsRemoteDataSourceImpl(
@@ -1786,9 +2007,7 @@ class AppDependencies {
       referralsRepository,
     );
     final getContactInvitationHistoryUseCase =
-        GetContactInvitationHistoryUseCase(
-      referralsRepository,
-    );
+        GetContactInvitationHistoryUseCase(referralsRepository);
     final getContactInvitationStatsUseCase = GetContactInvitationStatsUseCase(
       referralsRepository,
     );
@@ -1867,15 +2086,18 @@ class AppDependencies {
     );
 
     // Store Data Sources & Repositories
-    final storeRemoteDataSource =
-        StoreRemoteDataSourceImpl(dioClient: dioClient);
-    final storeRepository =
-        StoreRepositoryImpl(remoteDataSource: storeRemoteDataSource);
+    final storeRemoteDataSource = StoreRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final storeRepository = StoreRepositoryImpl(
+      remoteDataSource: storeRemoteDataSource,
+    );
     final getStoreHomeDataUseCase = GetStoreHomeDataUseCase(storeRepository);
     final getProductsUseCase = GetProductsUseCase(storeRepository);
     final getProductDetailUseCase = GetProductDetailUseCase(storeRepository);
-    final getStoreCategoriesUseCase =
-        GetStoreCategoriesUseCase(storeRepository);
+    final getStoreCategoriesUseCase = GetStoreCategoriesUseCase(
+      storeRepository,
+    );
     final getStoreWalletUseCase = GetStoreWalletUseCase(storeRepository);
     final getCartUseCase = GetCartUseCase(storeRepository);
     final addToCartUseCase = AddToCartUseCase(storeRepository);
@@ -1884,8 +2106,9 @@ class AppDependencies {
     final getAddressesUseCase = GetAddressesUseCase(storeRepository);
     final createAddressUseCase = CreateAddressUseCase(storeRepository);
     final getPickupPointsUseCase = GetPickupPointsUseCase(storeRepository);
-    final createCheckoutQuoteUseCase =
-        CreateCheckoutQuoteUseCase(storeRepository);
+    final createCheckoutQuoteUseCase = CreateCheckoutQuoteUseCase(
+      storeRepository,
+    );
     final sendCheckoutOtpUseCase = SendCheckoutOtpUseCase(storeRepository);
     final verifyCheckoutOtpUseCase = VerifyCheckoutOtpUseCase(storeRepository);
     final placeOrderUseCase = PlaceOrderUseCase(storeRepository);
@@ -1894,91 +2117,118 @@ class AppDependencies {
     final cancelOrderUseCase = CancelOrderUseCase(storeRepository);
     final submitReturnUseCase = SubmitReturnUseCase(storeRepository);
     final getOrderTrackingUseCase = GetOrderTrackingUseCase(storeRepository);
-    final getStoreMembershipStatusUseCase =
-        GetStoreMembershipStatusUseCase(storeRepository);
-    final getStoreMembershipPlansUseCase =
-        GetStoreMembershipPlansUseCase(storeRepository);
-    final getStoreMembershipQuoteUseCase =
-        GetStoreMembershipQuoteUseCase(storeRepository);
-    final renewStoreMembershipUseCase =
-        RenewStoreMembershipUseCase(storeRepository);
-    final storeWishlistRemoteDataSource =
-        StoreWishlistRemoteDataSourceImpl(dioClient: dioClient);
-    final storeWishlistLocalDataSource =
-        StoreWishlistLocalDataSourceImpl(cacheStore: cacheStore);
+    final getStoreMembershipStatusUseCase = GetStoreMembershipStatusUseCase(
+      storeRepository,
+    );
+    final getStoreMembershipPlansUseCase = GetStoreMembershipPlansUseCase(
+      storeRepository,
+    );
+    final getStoreMembershipQuoteUseCase = GetStoreMembershipQuoteUseCase(
+      storeRepository,
+    );
+    final renewStoreMembershipUseCase = RenewStoreMembershipUseCase(
+      storeRepository,
+    );
+    final storeWishlistRemoteDataSource = StoreWishlistRemoteDataSourceImpl(
+      dioClient: dioClient,
+    );
+    final storeWishlistLocalDataSource = StoreWishlistLocalDataSourceImpl(
+      cacheStore: cacheStore,
+    );
     final storeWishlistRepository = StoreWishlistRepositoryImpl(
       remoteDataSource: storeWishlistRemoteDataSource,
       localDataSource: storeWishlistLocalDataSource,
     );
 
-    final speedNetworkingRemoteDataSource =
-        SpeedNetworkingRemoteDataSourceImpl(dioClient);
-    final speedNetworkingRepository =
-        SpeedNetworkingRepositoryImpl(speedNetworkingRemoteDataSource);
+    final speedNetworkingRemoteDataSource = SpeedNetworkingRemoteDataSourceImpl(
+      dioClient,
+    );
+    final speedNetworkingRepository = SpeedNetworkingRepositoryImpl(
+      speedNetworkingRemoteDataSource,
+    );
     final getActiveSpeedNetworkingEventUseCase =
         GetActiveSpeedNetworkingEventUseCase(speedNetworkingRepository);
-    final joinSpeedNetworkingUseCase =
-        JoinSpeedNetworkingUseCase(speedNetworkingRepository);
+    final joinSpeedNetworkingUseCase = JoinSpeedNetworkingUseCase(
+      speedNetworkingRepository,
+    );
     final sendSpeedNetworkingHeartbeatUseCase =
         SendSpeedNetworkingHeartbeatUseCase(speedNetworkingRepository);
     final getNextSpeedNetworkingMatchUseCase =
         GetNextSpeedNetworkingMatchUseCase(speedNetworkingRepository);
-    final leaveSpeedNetworkingUseCase =
-        LeaveSpeedNetworkingUseCase(speedNetworkingRepository);
+    final leaveSpeedNetworkingUseCase = LeaveSpeedNetworkingUseCase(
+      speedNetworkingRepository,
+    );
     final verifySpeedNetworkingPaymentUseCase =
         VerifySpeedNetworkingPaymentUseCase(speedNetworkingRepository);
     final getSpeedNetworkingEventDetailsUseCase =
         GetSpeedNetworkingEventDetailsUseCase(speedNetworkingRepository);
-    final getSpeedNetworkingSummaryUseCase =
-        GetSpeedNetworkingSummaryUseCase(speedNetworkingRepository);
-    final registerSpeedNetworkingUseCase =
-        RegisterSpeedNetworkingUseCase(speedNetworkingRepository);
-    final getSpeedNetworkingHistoryUseCase =
-        GetSpeedNetworkingHistoryUseCase(speedNetworkingRepository);
+    final getSpeedNetworkingSummaryUseCase = GetSpeedNetworkingSummaryUseCase(
+      speedNetworkingRepository,
+    );
+    final registerSpeedNetworkingUseCase = RegisterSpeedNetworkingUseCase(
+      speedNetworkingRepository,
+    );
+    final getSpeedNetworkingHistoryUseCase = GetSpeedNetworkingHistoryUseCase(
+      speedNetworkingRepository,
+    );
     final agoraRtcService = AgoraRtcService();
 
-    final brandPartnerRemoteDataSource =
-        BrandPartnerRemoteDataSourceImpl(dioClient);
-    final brandPartnerRepository =
-        BrandPartnerRepositoryImpl(brandPartnerRemoteDataSource);
-    final getAdvertiserPackagesUseCase =
-        GetAdvertiserPackagesUseCase(brandPartnerRepository);
+    final brandPartnerRemoteDataSource = BrandPartnerRemoteDataSourceImpl(
+      dioClient,
+    );
+    final brandPartnerRepository = BrandPartnerRepositoryImpl(
+      brandPartnerRemoteDataSource,
+    );
+    final getAdvertiserPackagesUseCase = GetAdvertiserPackagesUseCase(
+      brandPartnerRepository,
+    );
     final submitBrandPartnerApplicationUseCase =
         SubmitBrandPartnerApplicationUseCase(brandPartnerRepository);
-    final getBrandPartnerApplicationUseCase =
-        GetBrandPartnerApplicationUseCase(brandPartnerRepository);
+    final getBrandPartnerApplicationUseCase = GetBrandPartnerApplicationUseCase(
+      brandPartnerRepository,
+    );
     final getMyBrandPartnerApplicationsUseCase =
         GetMyBrandPartnerApplicationsUseCase(brandPartnerRepository);
-    final verifyBrandPartnerEmailUseCase =
-        VerifyBrandPartnerEmailUseCase(brandPartnerRepository);
-    final uploadBrandPartnerAssetUseCase =
-        UploadBrandPartnerAssetUseCase(brandPartnerRepository);
+    final verifyBrandPartnerEmailUseCase = VerifyBrandPartnerEmailUseCase(
+      brandPartnerRepository,
+    );
+    final uploadBrandPartnerAssetUseCase = UploadBrandPartnerAssetUseCase(
+      brandPartnerRepository,
+    );
     final createAdvertiserPaymentOrderUseCase =
         CreateAdvertiserPaymentOrderUseCase(brandPartnerRepository);
     final extendAdvertiserSubscriptionUseCase =
         ExtendAdvertiserSubscriptionUseCase(brandPartnerRepository);
-    final verifyAdvertiserPaymentUseCase =
-        VerifyAdvertiserPaymentUseCase(brandPartnerRepository);
-    final getAdvertiserDashboardUseCase =
-        GetAdvertiserDashboardUseCase(brandPartnerRepository);
+    final verifyAdvertiserPaymentUseCase = VerifyAdvertiserPaymentUseCase(
+      brandPartnerRepository,
+    );
+    final getAdvertiserDashboardUseCase = GetAdvertiserDashboardUseCase(
+      brandPartnerRepository,
+    );
 
     final aiChatbotRemoteDataSource = AiChatbotRemoteDataSourceImpl(dioClient);
-    final aiChatbotRepository =
-        AiChatbotRepositoryImpl(aiChatbotRemoteDataSource);
-    final getAiChatbotConfigUseCase =
-        GetAiChatbotConfigUseCase(aiChatbotRepository);
-    final getAiChatHistoryUseCase =
-        GetAiChatHistoryUseCase(aiChatbotRepository);
-    final sendAiChatMessageUseCase =
-        SendAiChatMessageUseCase(aiChatbotRepository);
-    final clearAiChatHistoryUseCase =
-        ClearAiChatHistoryUseCase(aiChatbotRepository);
+    final aiChatbotRepository = AiChatbotRepositoryImpl(
+      aiChatbotRemoteDataSource,
+    );
+    final getAiChatbotConfigUseCase = GetAiChatbotConfigUseCase(
+      aiChatbotRepository,
+    );
+    final getAiChatHistoryUseCase = GetAiChatHistoryUseCase(
+      aiChatbotRepository,
+    );
+    final sendAiChatMessageUseCase = SendAiChatMessageUseCase(
+      aiChatbotRepository,
+    );
+    final clearAiChatHistoryUseCase = ClearAiChatHistoryUseCase(
+      aiChatbotRepository,
+    );
 
     final deps = AppDependencies(
       menuRepository: menuRepository,
       getMenuSummaryUseCase: getMenuSummaryUseCase,
       getNotificationPreferencesUseCase: getNotificationPreferencesUseCase,
-      updateNotificationPreferencesUseCase: updateNotificationPreferencesUseCase,
+      updateNotificationPreferencesUseCase:
+          updateNotificationPreferencesUseCase,
       p2pMeetingsRepository: p2pMeetingsRepository,
       logP2pMeetingUseCase: logP2pMeetingUseCase,
       uploadActivityCreativeUseCase: uploadActivityCreativeUseCase,
@@ -2038,6 +2288,15 @@ class AppDependencies {
       getProfileViewsUseCase: getProfileViewsUseCase,
       notificationsRepository: notificationsRepository,
       circlesRepository: circlesRepository,
+      userCircleRequestsRepository: userCircleRequestsRepository,
+      getUserCircleRequestConfigUseCase: getUserCircleRequestConfigUseCase,
+      getMyUserCircleRequestsUseCase: getMyUserCircleRequestsUseCase,
+      submitUserCircleRequestUseCase: submitUserCircleRequestUseCase,
+      getUserCircleRequestDetailUseCase: getUserCircleRequestDetailUseCase,
+      updateCircleRequestPeersUseCase: updateCircleRequestPeersUseCase,
+      cancelUserCircleRequestUseCase: cancelUserCircleRequestUseCase,
+      checkCircleRequestPeerUseCase: checkCircleRequestPeerUseCase,
+      getUserCircleRequestSubcategoriesUseCase: getUserCircleRequestSubcategoriesUseCase,
       getMyCirclesUseCase: getMyCirclesUseCase,
       getCircleCategoriesUseCase: getCircleCategoriesUseCase,
       getCircleDetailUseCase: getCircleDetailUseCase,
@@ -2165,18 +2424,25 @@ class AppDependencies {
       getLatestMilestoneUseCase: getLatestMilestoneUseCase,
       getMilestoneHistoryUseCase: getMilestoneHistoryUseCase,
       leadershipCertificationRepository: leadershipCertificationRepository,
-      getLeadershipCertificationQuestionsUseCase: getLeadershipCertificationQuestionsUseCase,
-      getLeadershipCertificationSubmissionsUseCase: getLeadershipCertificationSubmissionsUseCase,
-      submitLeadershipCertificationUseCase: submitLeadershipCertificationUseCase,
+      getLeadershipCertificationQuestionsUseCase:
+          getLeadershipCertificationQuestionsUseCase,
+      getLeadershipCertificationSubmissionsUseCase:
+          getLeadershipCertificationSubmissionsUseCase,
+      submitLeadershipCertificationUseCase:
+          submitLeadershipCertificationUseCase,
       entrepreneurCertificationRepository: entrepreneurCertificationRepository,
-      getEntrepreneurCertificationQuestionsUseCase: getEntrepreneurCertificationQuestionsUseCase,
-      getEntrepreneurCertificationSubmissionsUseCase: getEntrepreneurCertificationSubmissionsUseCase,
-      submitEntrepreneurCertificationUseCase: submitEntrepreneurCertificationUseCase,
+      getEntrepreneurCertificationQuestionsUseCase:
+          getEntrepreneurCertificationQuestionsUseCase,
+      getEntrepreneurCertificationSubmissionsUseCase:
+          getEntrepreneurCertificationSubmissionsUseCase,
+      submitEntrepreneurCertificationUseCase:
+          submitEntrepreneurCertificationUseCase,
       leadershipRoleRepository: leadershipRoleRepository,
       submitLeadershipInterestUseCase: submitLeadershipInterestUseCase,
       recommendPeerRepository: recommendPeerRepository,
       submitPeerRecommendationUseCase: submitPeerRecommendationUseCase,
-      getPeerRecommendationsHistoryUseCase: getPeerRecommendationsHistoryUseCase,
+      getPeerRecommendationsHistoryUseCase:
+          getPeerRecommendationsHistoryUseCase,
       mentorRepository: mentorRepository,
       getMentorSubmissionsUseCase: getMentorSubmissionsUseCase,
       submitMentorApplicationUseCase: submitMentorApplicationUseCase,
@@ -2194,7 +2460,8 @@ class AppDependencies {
       submitPostAskUseCase: submitPostAskUseCase,
       completeAskUseCase: completeAskUseCase,
       registerVisitorRepository: registerVisitorRepository,
-      getRegisterVisitorSubmissionsUseCase: getRegisterVisitorSubmissionsUseCase,
+      getRegisterVisitorSubmissionsUseCase:
+          getRegisterVisitorSubmissionsUseCase,
       submitRegisterVisitorUseCase: submitRegisterVisitorUseCase,
       getEventsUseCase: getEventsUseCase,
       eventsRepository: eventsRepository,
@@ -2267,13 +2534,10 @@ class AppDependencies {
       getActiveSpeedNetworkingEventUseCase:
           getActiveSpeedNetworkingEventUseCase,
       joinSpeedNetworkingUseCase: joinSpeedNetworkingUseCase,
-      sendSpeedNetworkingHeartbeatUseCase:
-          sendSpeedNetworkingHeartbeatUseCase,
-      getNextSpeedNetworkingMatchUseCase:
-          getNextSpeedNetworkingMatchUseCase,
+      sendSpeedNetworkingHeartbeatUseCase: sendSpeedNetworkingHeartbeatUseCase,
+      getNextSpeedNetworkingMatchUseCase: getNextSpeedNetworkingMatchUseCase,
       leaveSpeedNetworkingUseCase: leaveSpeedNetworkingUseCase,
-      verifySpeedNetworkingPaymentUseCase:
-          verifySpeedNetworkingPaymentUseCase,
+      verifySpeedNetworkingPaymentUseCase: verifySpeedNetworkingPaymentUseCase,
       getSpeedNetworkingEventDetailsUseCase:
           getSpeedNetworkingEventDetailsUseCase,
       getSpeedNetworkingSummaryUseCase: getSpeedNetworkingSummaryUseCase,
@@ -2283,9 +2547,11 @@ class AppDependencies {
       brandPartnerRemoteDataSource: brandPartnerRemoteDataSource,
       brandPartnerRepository: brandPartnerRepository,
       getAdvertiserPackagesUseCase: getAdvertiserPackagesUseCase,
-      submitBrandPartnerApplicationUseCase: submitBrandPartnerApplicationUseCase,
+      submitBrandPartnerApplicationUseCase:
+          submitBrandPartnerApplicationUseCase,
       getBrandPartnerApplicationUseCase: getBrandPartnerApplicationUseCase,
-      getMyBrandPartnerApplicationsUseCase: getMyBrandPartnerApplicationsUseCase,
+      getMyBrandPartnerApplicationsUseCase:
+          getMyBrandPartnerApplicationsUseCase,
       verifyBrandPartnerEmailUseCase: verifyBrandPartnerEmailUseCase,
       uploadBrandPartnerAssetUseCase: uploadBrandPartnerAssetUseCase,
       createAdvertiserPaymentOrderUseCase: createAdvertiserPaymentOrderUseCase,

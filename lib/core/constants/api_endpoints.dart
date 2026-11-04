@@ -178,6 +178,34 @@ class ApiEndpoints {
       '/admin/circle-join-requests/$id/mark-paid';
   static String leaveCircle(String circleId) => '/circles/$circleId/leave';
 
+  // User Circle Requests ("Build Your Own Circle")
+  static const String userCircleRequestsConfig = '/user-circle-requests/config';
+  static const String userCircleRequests = '/user-circle-requests';
+  static const String checkUserCircleRequestPeer =
+      '/user-circle-requests/check-peer';
+  static const String myUserCircleRequests = '/user-circle-requests/my';
+  static String userCircleRequestDetail(String id) =>
+      '/user-circle-requests/$id';
+  static String updateUserCircleRequestPeers(String id) =>
+      '/user-circle-requests/$id/recommended-peers';
+  static String cancelUserCircleRequest(String id) =>
+      '/user-circle-requests/$id/cancel';
+  static String userCircleRequestCategorySubcategories(
+    int categoryId, {
+    String? requestId,
+    List<int>? takenIds,
+  }) {
+    final params = <String>[];
+    if (requestId != null && requestId.isNotEmpty) {
+      params.add('request_id=$requestId');
+    }
+    if (takenIds != null && takenIds.isNotEmpty) {
+      params.add('taken_ids=${takenIds.join(',')}');
+    }
+    final query = params.isNotEmpty ? '?${params.join('&')}' : '';
+    return '/user-circle-requests/categories/$categoryId/subcategories$query';
+  }
+
   // Membership & Billing (Razorpay)
   static const String zohoPlans = '/zoho/plans';
   static const String membershipPlans = '/membership-plans';
@@ -744,6 +772,5 @@ class ApiEndpoints {
       '/speed-networking/events/$eventId/summary';
   static String speedNetworkingCompleteP2p(String eventId) =>
       '/speed-networking/events/$eventId/complete-p2p';
-  static const String speedNetworkingHistory =
-      '/speed-networking/history';
+  static const String speedNetworkingHistory = '/speed-networking/history';
 }

@@ -269,6 +269,7 @@ class _AddBusinessDealViewState extends State<_AddBusinessDealView> {
                     const SizedBox(height: 20),
                     BusinessDealCreativePreviewSection(
                       cardKey: _cardKey,
+                      dealValue: state.amount,
                       myName: myName,
                       myCity: myCity,
                       myCompanyName: myCompanyName,

@@ -262,7 +262,7 @@ class P2pMeetingsRemoteDataSourceImpl implements P2pMeetingsRemoteDataSource {
           'post_id': effectivePostId,
           'title': 'P2P Meeting Creative',
           'description': 'Creative generated from Flutter',
-          'meta[template]': 'requirement_creative',
+          'meta[template]': 'p2p_meeting_creative',
           'meta[source]': 'flutter',
           'media_type': 'image',
           'creative_image': await MultipartFile.fromFile(

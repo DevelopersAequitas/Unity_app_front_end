@@ -61,6 +61,8 @@ import '../../features/circles/presentation/screens/circle_join_screen.dart';
 import '../../features/circles/presentation/screens/circle_members_screen.dart';
 import '../../features/circles/presentation/screens/circle_subcategories_screen.dart';
 import '../../features/circles/presentation/screens/circles_screen.dart';
+import '../../features/circles/presentation/screens/build_circle_screen.dart';
+import '../../features/circles/presentation/screens/circle_request_detail_screen.dart';
 import '../../features/circles/presentation/screens/join_request_status_screen.dart';
 import '../../features/membership/presentation/screens/membership_paywall_screen.dart';
 import '../../features/testimonials/presentation/screens/add_testimonial_screen.dart';
@@ -222,7 +224,8 @@ class AppRoutes {
   static const String polaroidReferAndEarn = '/polaroid-refer-and-earn';
   static const String addReferral = '/add-referral';
   static const String inviteContacts = '/invite-contacts';
-  static const String contactInvitationsHistory = '/contact-invitations-history';
+  static const String contactInvitationsHistory =
+      '/contact-invitations-history';
   static const String p2pMeetings = '/p2p-meetings';
   static const String addP2pMeeting = '/add-p2p-meeting';
   static const String leaderboard = '/leaderboard';
@@ -314,6 +317,8 @@ class AppRoutes {
   static const String circleSubcategories = '/circle-subcategories';
   static const String circleJoin = '/circle-join';
   static const String joinRequestStatus = '/join-request-status';
+  static const String buildCircle = '/build-circle';
+  static const String circleRequestDetail = '/circle-request-detail';
   static const String circleChat = '/circle-chat';
   static const String circleLeadershipChat = '/circle-leadership-chat';
   static const String chatList = '/chats';
@@ -353,7 +358,9 @@ class AppRouter {
         name.startsWith('https://') ||
         name.startsWith('http://') ||
         name.startsWith('peersunity://')) {
-      debugPrint('[AppRouter] 🛑 Intercepted non-screen OAuth/external callback route: $name');
+      debugPrint(
+        '[AppRouter] 🛑 Intercepted non-screen OAuth/external callback route: $name',
+      );
       return MaterialPageRoute<void>(
         builder: (_) => const SizedBox.shrink(),
         settings: settings,
@@ -431,11 +438,12 @@ class AppRouter {
           highlightPostId = settings.arguments as String;
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
-          highlightPostId = (map['postId'] ??
-                  map['post_id'] ??
-                  map['highlightPostId'] ??
-                  map['id'])
-              ?.toString();
+          highlightPostId =
+              (map['postId'] ??
+                      map['post_id'] ??
+                      map['highlightPostId'] ??
+                      map['id'])
+                  ?.toString();
         }
         return MaterialPageRoute(
           builder: (_) => HomeScreen(highlightPostId: highlightPostId),
@@ -492,9 +500,21 @@ class AppRouter {
           peerId = settings.arguments as String;
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
-          peerId = (map['peerId'] ?? map['memberId'] ?? map['actor_id'] ?? map['author_id'] ?? map['user_id'] ?? map['id'] ?? '')
-              .toString();
-          highlightPostId = (map['postId'] ?? map['post_id'] ?? map['post_scroll_id'] ?? map['highlightPostId'])?.toString();
+          peerId =
+              (map['peerId'] ??
+                      map['memberId'] ??
+                      map['actor_id'] ??
+                      map['author_id'] ??
+                      map['user_id'] ??
+                      map['id'] ??
+                      '')
+                  .toString();
+          highlightPostId =
+              (map['postId'] ??
+                      map['post_id'] ??
+                      map['post_scroll_id'] ??
+                      map['highlightPostId'])
+                  ?.toString();
         } else if (settings.arguments != null) {
           peerId = settings.arguments.toString();
         }
@@ -506,7 +526,8 @@ class AppRouter {
             final currentRefCode = profile?.referralCode?.trim();
             final trimmedPeerId = peerId.trim();
 
-            final isSelf = trimmedPeerId.isNotEmpty &&
+            final isSelf =
+                trimmedPeerId.isNotEmpty &&
                 (trimmedPeerId == currentUserId ||
                     (currentRefCode != null &&
                         currentRefCode.isNotEmpty &&
@@ -514,9 +535,7 @@ class AppRouter {
                             currentRefCode.toLowerCase()));
 
             if (isSelf) {
-              return ProfileScreen(
-                highlightPostId: highlightPostId,
-              );
+              return ProfileScreen(highlightPostId: highlightPostId);
             }
 
             return BlocProvider(
@@ -532,13 +551,15 @@ class AppRouter {
                     .read<SendConnectionRequestUseCase>(),
                 cancelSentConnectionRequestUseCase: ctx
                     .read<CancelSentConnectionRequestUseCase>(),
-                togglePeerBookmarkUseCase: ctx.read<TogglePeerBookmarkUseCase>(),
+                togglePeerBookmarkUseCase: ctx
+                    .read<TogglePeerBookmarkUseCase>(),
                 removeConnectionUseCase: ctx.read<RemoveConnectionUseCase>(),
                 togglePostLikeUseCase: ctx.read<TogglePostLikeUseCase>(),
                 togglePostSaveUseCase: ctx.read<TogglePostSaveUseCase>(),
                 blockPeerUseCase: ctx.read<BlockPeerUseCase>(),
                 unblockPeerUseCase: ctx.read<UnblockPeerUseCase>(),
-                getPeerBlockStatusUseCase: ctx.read<GetPeerBlockStatusUseCase>(),
+                getPeerBlockStatusUseCase: ctx
+                    .read<GetPeerBlockStatusUseCase>(),
               ),
               child: PeerProfileScreen(
                 peerId: peerId,
@@ -554,15 +575,17 @@ class AppRouter {
         bool openComments = false;
         if (settings.arguments is Map) {
           final map = settings.arguments as Map;
-          highlightMembership = map['highlightMembership'] == true ||
+          highlightMembership =
+              map['highlightMembership'] == true ||
               map['highlight_membership'] == true;
-          highlightPostId = (map['highlightPostId'] ??
-                  map['highlight_post_id'] ??
-                  map['postId'] ??
-                  map['post_id'])
-              ?.toString();
-          openComments = map['openComments'] == true ||
-              map['open_comments'] == true;
+          highlightPostId =
+              (map['highlightPostId'] ??
+                      map['highlight_post_id'] ??
+                      map['postId'] ??
+                      map['post_id'])
+                  ?.toString();
+          openComments =
+              map['openComments'] == true || map['open_comments'] == true;
         } else if (settings.arguments is bool) {
           highlightMembership = settings.arguments as bool;
         } else if (settings.arguments is String) {
@@ -586,10 +609,11 @@ class AppRouter {
           userId = settings.arguments as String;
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
-          highlightPeerId = (map['highlightPeerId'] ??
-                  map['highlight_peer_id'] ??
-                  map['targetPeerId'])
-              ?.toString();
+          highlightPeerId =
+              (map['highlightPeerId'] ??
+                      map['highlight_peer_id'] ??
+                      map['targetPeerId'])
+                  ?.toString();
           userId = (map['userId'] ?? map['memberId'] ?? map['id'])?.toString();
           userName = (map['userName'] ?? map['name'] ?? map['displayName'])
               ?.toString();
@@ -615,21 +639,21 @@ class AppRouter {
           highlightPeerId = settings.arguments as String;
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
-          highlightPeerId = (map['highlightPeerId'] ??
-                  map['highlight_peer_id'] ??
-                  map['viewerId'] ??
-                  map['viewer_id'] ??
-                  map['peerId'] ??
-                  map['peer_id'] ??
-                  map['userId'] ??
-                  map['user_id'] ??
-                  map['id'])
-              ?.toString();
+          highlightPeerId =
+              (map['highlightPeerId'] ??
+                      map['highlight_peer_id'] ??
+                      map['viewerId'] ??
+                      map['viewer_id'] ??
+                      map['peerId'] ??
+                      map['peer_id'] ??
+                      map['userId'] ??
+                      map['user_id'] ??
+                      map['id'])
+                  ?.toString();
         }
         return MaterialPageRoute(
-          builder: (_) => WhoViewedMyProfileScreen(
-            highlightPeerId: highlightPeerId,
-          ),
+          builder: (_) =>
+              WhoViewedMyProfileScreen(highlightPeerId: highlightPeerId),
           settings: settings,
         );
       case AppRoutes.postDetails:
@@ -641,8 +665,22 @@ class AppRouter {
           peerId = settings.arguments as String;
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
-          peerId = (map['actor_id'] ?? map['author_id'] ?? map['member_id'] ?? map['user_id'] ?? map['peer_id'] ?? map['profile_id'] ?? map['id'] ?? '').toString();
-          highlightPostId = (map['postId'] ?? map['post_id'] ?? map['post_scroll_id'] ?? map['highlightPostId'])?.toString();
+          peerId =
+              (map['actor_id'] ??
+                      map['author_id'] ??
+                      map['member_id'] ??
+                      map['user_id'] ??
+                      map['peer_id'] ??
+                      map['profile_id'] ??
+                      map['id'] ??
+                      '')
+                  .toString();
+          highlightPostId =
+              (map['postId'] ??
+                      map['post_id'] ??
+                      map['post_scroll_id'] ??
+                      map['highlightPostId'])
+                  ?.toString();
         }
         if (peerId.isNotEmpty) {
           return MaterialPageRoute(
@@ -656,16 +694,18 @@ class AppRouter {
                 followUserUseCase: ctx.read<FollowUserUseCase>(),
                 unfollowUserUseCase: ctx.read<UnfollowUserUseCase>(),
                 sendConnectionRequestUseCase: ctx
-                  .read<SendConnectionRequestUseCase>(),
+                    .read<SendConnectionRequestUseCase>(),
                 cancelSentConnectionRequestUseCase: ctx
                     .read<CancelSentConnectionRequestUseCase>(),
-                togglePeerBookmarkUseCase: ctx.read<TogglePeerBookmarkUseCase>(),
+                togglePeerBookmarkUseCase: ctx
+                    .read<TogglePeerBookmarkUseCase>(),
                 removeConnectionUseCase: ctx.read<RemoveConnectionUseCase>(),
                 togglePostLikeUseCase: ctx.read<TogglePostLikeUseCase>(),
                 togglePostSaveUseCase: ctx.read<TogglePostSaveUseCase>(),
                 blockPeerUseCase: ctx.read<BlockPeerUseCase>(),
                 unblockPeerUseCase: ctx.read<UnblockPeerUseCase>(),
-                getPeerBlockStatusUseCase: ctx.read<GetPeerBlockStatusUseCase>(),
+                getPeerBlockStatusUseCase: ctx
+                    .read<GetPeerBlockStatusUseCase>(),
               ),
               child: PeerProfileScreen(
                 peerId: peerId,
@@ -700,9 +740,8 @@ class AppRouter {
             );
             final useCase = GetDeactivatedPostsUseCase(repository: repo);
             return BlocProvider(
-              create: (_) => DeactivatedPostsBloc(
-                getDeactivatedPostsUseCase: useCase,
-              ),
+              create: (_) =>
+                  DeactivatedPostsBloc(getDeactivatedPostsUseCase: useCase),
               child: const DeactivatedPostsScreen(),
             );
           },
@@ -711,6 +750,21 @@ class AppRouter {
       case AppRoutes.notifications:
         return MaterialPageRoute(
           builder: (_) => const NotificationsScreen(),
+          settings: settings,
+        );
+      case AppRoutes.buildCircle:
+        return MaterialPageRoute(
+          builder: (_) => const BuildCircleScreen(),
+          settings: settings,
+        );
+      case AppRoutes.circleRequestDetail:
+        final requestId = settings.arguments is String
+            ? settings.arguments as String
+            : (settings.arguments is Map
+                  ? (settings.arguments as Map)['id']?.toString() ?? ''
+                  : '');
+        return MaterialPageRoute(
+          builder: (_) => CircleRequestDetailScreen(requestId: requestId),
           settings: settings,
         );
       case AppRoutes.circles:
@@ -726,11 +780,12 @@ class AppRouter {
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
           circlesTab = (map['initialTabIndex'] ?? map['tab'] ?? 0) as int;
-          highlightCircleName = (map['highlightCircleName'] ??
-                  map['circleName'] ??
-                  map['categoryName'] ??
-                  map['name'])
-              ?.toString();
+          highlightCircleName =
+              (map['highlightCircleName'] ??
+                      map['circleName'] ??
+                      map['categoryName'] ??
+                      map['name'])
+                  ?.toString();
           if (highlightCircleName != null && highlightCircleName.isNotEmpty) {
             circlesTab = 1;
           }
@@ -762,8 +817,15 @@ class AppRouter {
             circle = map['circle'] as CircleEntity;
           } else {
             circle = CircleEntity(
-              id: (map['circle_id'] ?? map['circleId'] ?? map['id'] ?? '').toString(),
-              name: (map['circle_name'] ?? map['circleName'] ?? map['name'] ?? map['title'] ?? 'Circle').toString(),
+              id: (map['circle_id'] ?? map['circleId'] ?? map['id'] ?? '')
+                  .toString(),
+              name:
+                  (map['circle_name'] ??
+                          map['circleName'] ??
+                          map['name'] ??
+                          map['title'] ??
+                          'Circle')
+                      .toString(),
             );
           }
           scrollToPeers = map['scrollToPeers'] == true;
@@ -827,19 +889,22 @@ class AppRouter {
             ? Map<String, dynamic>.from(settings.arguments as Map)
             : <String, dynamic>{};
         final circleObj = args['circle'];
-        final circleId = (args['circleId'] != null &&
+        final circleId =
+            (args['circleId'] != null &&
                 args['circleId'].toString().trim().isNotEmpty)
             ? args['circleId'].toString().trim()
             : (circleObj is CircleEntity
-                ? circleObj.id
-                : (circleObj is Map
-                    ? circleObj['id']?.toString()
-                    : null)) ??
-            '';
-        final defaultSectorName = args['defaultSectorName']?.toString() ??
+                      ? circleObj.id
+                      : (circleObj is Map
+                            ? circleObj['id']?.toString()
+                            : null)) ??
+                  '';
+        final defaultSectorName =
+            args['defaultSectorName']?.toString() ??
             args['circleName']?.toString() ??
             (circleObj is CircleEntity ? circleObj.name : null);
-        final defaultSectorId = args['defaultSectorId']?.toString() ??
+        final defaultSectorId =
+            args['defaultSectorId']?.toString() ??
             (circleObj is CircleEntity ? circleObj.id : null);
 
         CircleCategoryEntity? preselectedCategory =
@@ -848,7 +913,8 @@ class AppRouter {
             args['defaultCategoryName'] != null &&
             args['defaultCategoryName'].toString().trim().isNotEmpty) {
           preselectedCategory = CircleCategoryEntity(
-            id: args['defaultCategoryId']?.toString() ??
+            id:
+                args['defaultCategoryId']?.toString() ??
                 args['defaultSectorId']?.toString() ??
                 '',
             name: args['defaultCategoryName'].toString(),
@@ -1033,11 +1099,13 @@ class AppRouter {
           referralCode = settings.arguments as String;
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
-          referralCode = map['referralCode']?.toString() ??
+          referralCode =
+              map['referralCode']?.toString() ??
               map['ref']?.toString() ??
               map['code']?.toString();
           userName = map['userName']?.toString() ?? map['name']?.toString();
-          userImageUrl = map['userImageUrl']?.toString() ??
+          userImageUrl =
+              map['userImageUrl']?.toString() ??
               map['avatar']?.toString() ??
               map['image']?.toString();
           shareUrl = map['shareUrl']?.toString() ?? map['link']?.toString();
@@ -1094,7 +1162,8 @@ class AppRouter {
                       map['subTab'] ??
                       0)
                   as int;
-          autoOpen = map['autoOpenScheduleSheet'] == true ||
+          autoOpen =
+              map['autoOpenScheduleSheet'] == true ||
               map['openScheduleSheet'] == true;
         }
         return MaterialPageRoute(
@@ -1180,9 +1249,17 @@ class AppRouter {
       case '/certification_approved':
       case '/certification-approved':
         final dynamic rawArgs = settings.arguments;
-        final bool isLead = (rawArgs is Map &&
-                ((rawArgs['type']?.toString().toLowerCase().contains('leader') ?? false) ||
-                    (rawArgs['certification_type']?.toString().toLowerCase().contains('leader') ?? false))) ||
+        final bool isLead =
+            (rawArgs is Map &&
+                ((rawArgs['type']?.toString().toLowerCase().contains(
+                          'leader',
+                        ) ??
+                        false) ||
+                    (rawArgs['certification_type']
+                            ?.toString()
+                            .toLowerCase()
+                            .contains('leader') ??
+                        false))) ||
             (rawArgs is String && rawArgs.toLowerCase().contains('leader'));
         return MaterialPageRoute(
           builder: (_) => isLead
@@ -1253,7 +1330,13 @@ class AppRouter {
         final args = (settings.arguments is Map)
             ? (settings.arguments as Map).cast<String, dynamic>()
             : <String, dynamic>{};
-        final askId = (args['askId'] ?? args['id'] ?? (settings.arguments is String ? settings.arguments as String : '')).toString();
+        final askId =
+            (args['askId'] ??
+                    args['id'] ??
+                    (settings.arguments is String
+                        ? settings.arguments as String
+                        : ''))
+                .toString();
         final title = (args['title'] ?? args['askTitle'] ?? '').toString();
         final flowName = (args['flowName'] ?? '').toString();
         final askItem = args['askItem'] as AskItemEntity?;
@@ -1273,7 +1356,8 @@ class AppRouter {
         final askId = (args['askId'] ?? '').toString();
         final title = (args['title'] ?? '').toString();
         final flowName = (args['flowName'] ?? 'Collaboration').toString();
-        final peer = args['peer'] as AskMatchPeerEntity? ??
+        final peer =
+            args['peer'] as AskMatchPeerEntity? ??
             AskMatchPeerEntity(
               id: '',
               name: 'Peer',
@@ -1286,7 +1370,8 @@ class AppRouter {
               stageLabel: '',
               isStageMatched: true,
             );
-        final submission = args['submission'] as AskSubmissionEntity? ??
+        final submission =
+            args['submission'] as AskSubmissionEntity? ??
             AskSubmissionEntity(
               flow: AskFlowEntity(
                 id: 'collab',
@@ -1315,7 +1400,8 @@ class AppRouter {
             ? (settings.arguments as Map).cast<String, dynamic>()
             : <String, dynamic>{};
         final askIdCollabRoom = (args['askId'] ?? args['id'] ?? '').toString();
-        final peer = args['peer'] as AskMatchPeerEntity? ??
+        final peer =
+            args['peer'] as AskMatchPeerEntity? ??
             const AskMatchPeerEntity(
               id: '',
               name: 'Peer',
@@ -1328,7 +1414,8 @@ class AppRouter {
               stageLabel: '',
               isStageMatched: true,
             );
-        final rawSubmissionCollab = args['submission'] as AskSubmissionEntity? ??
+        final rawSubmissionCollab =
+            args['submission'] as AskSubmissionEntity? ??
             const AskSubmissionEntity(
               flow: AskFlowEntity(
                 id: 'collab',
@@ -1344,7 +1431,8 @@ class AppRouter {
               ),
               goal: '',
             );
-        final submission = (askIdCollabRoom.isNotEmpty && rawSubmissionCollab.askId == null)
+        final submission =
+            (askIdCollabRoom.isNotEmpty && rawSubmissionCollab.askId == null)
             ? rawSubmissionCollab.copyWith(askId: askIdCollabRoom)
             : rawSubmissionCollab;
         final isPoster = (args['isPoster'] as bool?) ?? false;
@@ -1360,7 +1448,8 @@ class AppRouter {
         final args = (settings.arguments is Map)
             ? (settings.arguments as Map).cast<String, dynamic>()
             : <String, dynamic>{};
-        final peer = args['peer'] as AskMatchPeerEntity? ??
+        final peer =
+            args['peer'] as AskMatchPeerEntity? ??
             const AskMatchPeerEntity(
               id: '',
               name: 'Peer',
@@ -1373,7 +1462,8 @@ class AppRouter {
               stageLabel: '',
               isStageMatched: false,
             );
-        final submission = args['submission'] as AskSubmissionEntity? ??
+        final submission =
+            args['submission'] as AskSubmissionEntity? ??
             const AskSubmissionEntity(
               flow: AskFlowEntity(
                 id: 'referral',
@@ -1402,8 +1492,10 @@ class AppRouter {
         final args = (settings.arguments is Map)
             ? (settings.arguments as Map).cast<String, dynamic>()
             : <String, dynamic>{};
-        final askIdCollabOutcome = (args['askId'] ?? args['id'] ?? '').toString();
-        final peer = args['peer'] as AskMatchPeerEntity? ??
+        final askIdCollabOutcome = (args['askId'] ?? args['id'] ?? '')
+            .toString();
+        final peer =
+            args['peer'] as AskMatchPeerEntity? ??
             const AskMatchPeerEntity(
               id: '',
               name: 'Peer',
@@ -1416,7 +1508,8 @@ class AppRouter {
               stageLabel: '',
               isStageMatched: true,
             );
-        final rawSubmission = args['submission'] as AskSubmissionEntity? ??
+        final rawSubmission =
+            args['submission'] as AskSubmissionEntity? ??
             const AskSubmissionEntity(
               flow: AskFlowEntity(
                 id: 'collab',
@@ -1432,7 +1525,8 @@ class AppRouter {
               ),
               goal: '',
             );
-        final submission = (askIdCollabOutcome.isNotEmpty && rawSubmission.askId == null)
+        final submission =
+            (askIdCollabOutcome.isNotEmpty && rawSubmission.askId == null)
             ? rawSubmission.copyWith(askId: askIdCollabOutcome)
             : rawSubmission;
         return MaterialPageRoute(
@@ -1447,7 +1541,8 @@ class AppRouter {
         final askId = (args['askId'] ?? '').toString();
         final title = (args['title'] ?? '').toString();
         final flowName = (args['flowName'] ?? 'Help & Advice').toString();
-        final peer = args['peer'] as AskMatchPeerEntity? ??
+        final peer =
+            args['peer'] as AskMatchPeerEntity? ??
             AskMatchPeerEntity(
               id: '',
               name: 'Peer',
@@ -1460,7 +1555,8 @@ class AppRouter {
               stageLabel: '',
               isStageMatched: true,
             );
-        final submission = args['submission'] as AskSubmissionEntity? ??
+        final submission =
+            args['submission'] as AskSubmissionEntity? ??
             AskSubmissionEntity(
               flow: AskFlowEntity(
                 id: 'help',
@@ -1489,7 +1585,8 @@ class AppRouter {
             ? (settings.arguments as Map).cast<String, dynamic>()
             : <String, dynamic>{};
         final askIdHelp = (args['askId'] ?? args['id'] ?? '').toString();
-        final peer = args['peer'] as AskMatchPeerEntity? ??
+        final peer =
+            args['peer'] as AskMatchPeerEntity? ??
             const AskMatchPeerEntity(
               id: '',
               name: 'Peer',
@@ -1502,7 +1599,8 @@ class AppRouter {
               stageLabel: '',
               isStageMatched: true,
             );
-        final rawSubmissionHelp = args['submission'] as AskSubmissionEntity? ??
+        final rawSubmissionHelp =
+            args['submission'] as AskSubmissionEntity? ??
             const AskSubmissionEntity(
               flow: AskFlowEntity(
                 id: 'help',
@@ -1518,7 +1616,8 @@ class AppRouter {
               ),
               goal: '',
             );
-        final submission = (askIdHelp.isNotEmpty && rawSubmissionHelp.askId == null)
+        final submission =
+            (askIdHelp.isNotEmpty && rawSubmissionHelp.askId == null)
             ? rawSubmissionHelp.copyWith(askId: askIdHelp)
             : rawSubmissionHelp;
         return MaterialPageRoute(
@@ -1531,7 +1630,8 @@ class AppRouter {
             ? (settings.arguments as Map).cast<String, dynamic>()
             : <String, dynamic>{};
         final askIdRef = (args['askId'] ?? args['id'] ?? '').toString();
-        final peer = args['peer'] as AskMatchPeerEntity? ??
+        final peer =
+            args['peer'] as AskMatchPeerEntity? ??
             const AskMatchPeerEntity(
               id: '',
               name: 'Peer',
@@ -1544,7 +1644,8 @@ class AppRouter {
               stageLabel: '',
               isStageMatched: true,
             );
-        final rawSubmissionRef = args['submission'] as AskSubmissionEntity? ??
+        final rawSubmissionRef =
+            args['submission'] as AskSubmissionEntity? ??
             const AskSubmissionEntity(
               flow: AskFlowEntity(
                 id: 'referral',
@@ -1560,7 +1661,8 @@ class AppRouter {
               ),
               goal: '',
             );
-        final submission = (askIdRef.isNotEmpty && rawSubmissionRef.askId == null)
+        final submission =
+            (askIdRef.isNotEmpty && rawSubmissionRef.askId == null)
             ? rawSubmissionRef.copyWith(askId: askIdRef)
             : rawSubmissionRef;
         return MaterialPageRoute(
@@ -1576,8 +1678,11 @@ class AppRouter {
             initialTab = settings.arguments as int;
           } else if (settings.arguments is Map) {
             final map = settings.arguments as Map;
-            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 1) as int;
-            highlightAskId = (map['highlightAskId'] ?? map['askId'] ?? map['id'])?.toString();
+            initialTab =
+                (map['initialTab'] ?? map['initialTabIndex'] ?? 1) as int;
+            highlightAskId =
+                (map['highlightAskId'] ?? map['askId'] ?? map['id'])
+                    ?.toString();
           } else if (settings.arguments is String) {
             highlightAskId = settings.arguments as String;
           }
@@ -1599,8 +1704,11 @@ class AppRouter {
             initialTab = settings.arguments as int;
           } else if (settings.arguments is Map) {
             final map = settings.arguments as Map;
-            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 1) as int;
-            highlightAskId = (map['highlightAskId'] ?? map['askId'] ?? map['id'])?.toString();
+            initialTab =
+                (map['initialTab'] ?? map['initialTabIndex'] ?? 1) as int;
+            highlightAskId =
+                (map['highlightAskId'] ?? map['askId'] ?? map['id'])
+                    ?.toString();
           } else if (settings.arguments is String) {
             highlightAskId = settings.arguments as String;
           }
@@ -1622,8 +1730,11 @@ class AppRouter {
             initialTab = settings.arguments as int;
           } else if (settings.arguments is Map) {
             final map = settings.arguments as Map;
-            initialTab = (map['initialTab'] ?? map['initialTabIndex'] ?? 1) as int;
-            highlightAskId = (map['highlightAskId'] ?? map['askId'] ?? map['id'])?.toString();
+            initialTab =
+                (map['initialTab'] ?? map['initialTabIndex'] ?? 1) as int;
+            highlightAskId =
+                (map['highlightAskId'] ?? map['askId'] ?? map['id'])
+                    ?.toString();
           } else if (settings.arguments is String) {
             highlightAskId = settings.arguments as String;
           }
@@ -1641,9 +1752,7 @@ class AppRouter {
       case AppRoutes.myAsks:
       case AppRoutes.openAsks:
       case AppRoutes.openRequirements:
-        int initialTab = (settings.name == AppRoutes.peersFeed)
-            ? 1
-            : 0;
+        int initialTab = (settings.name == AppRoutes.peersFeed) ? 1 : 0;
         String? highlightAskId;
         String? flowCode;
         String? flowTitle;
@@ -1651,13 +1760,13 @@ class AppRouter {
           initialTab = settings.arguments as int;
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
-          initialTab = (map['initialTab'] ??
-              map['initialTabIndex'] ??
-              ((settings.name == AppRoutes.peersFeed)
-                  ? 1
-                  : 0)) as int;
-          highlightAskId =
-              (map['highlightAskId'] ?? map['askId'] ?? map['id'])?.toString();
+          initialTab =
+              (map['initialTab'] ??
+                      map['initialTabIndex'] ??
+                      ((settings.name == AppRoutes.peersFeed) ? 1 : 0))
+                  as int;
+          highlightAskId = (map['highlightAskId'] ?? map['askId'] ?? map['id'])
+              ?.toString();
           flowCode = map['flowCode']?.toString();
           flowTitle = map['flowTitle']?.toString();
         } else if (settings.arguments is String) {
@@ -1695,19 +1804,21 @@ class AppRouter {
         final args = (settings.arguments is Map)
             ? Map<String, dynamic>.from(settings.arguments as Map)
             : <String, dynamic>{};
-        final initialCategory = args['initialCategory']?.toString() ??
+        final initialCategory =
+            args['initialCategory']?.toString() ??
             args['category']?.toString() ??
             args['categoryName']?.toString();
         final initialCategoryId = args['initialCategoryId'] is int
             ? args['initialCategoryId'] as int
             : int.tryParse(args['initialCategoryId']?.toString() ?? '');
-        final initialCircleId = args['initialCircleId']?.toString() ??
-            args['circleId']?.toString();
-        final initialCircleName = args['initialCircleName']?.toString() ??
+        final initialCircleId =
+            args['initialCircleId']?.toString() ?? args['circleId']?.toString();
+        final initialCircleName =
+            args['initialCircleName']?.toString() ??
             args['circleName']?.toString();
         final initialSectorName = args['initialSectorName']?.toString();
-        final initialSubcategoryName =
-            args['initialSubcategoryName']?.toString();
+        final initialSubcategoryName = args['initialSubcategoryName']
+            ?.toString();
         final isTab = args['isTab'] == true;
 
         return MaterialPageRoute(
@@ -1769,7 +1880,8 @@ class AppRouter {
       case '/lives-impacted-badges':
       case '/lives_impacted_badges':
         String? userId;
-        int initialTab = (settings.name != null &&
+        int initialTab =
+            (settings.name != null &&
                 (settings.name!.toLowerCase().contains('peer') ||
                     settings.name!.toLowerCase().contains('intro') ||
                     settings.name!.toLowerCase().contains('member')))
@@ -1818,11 +1930,12 @@ class AppRouter {
           }
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
-          userId = (map['userId'] ??
-                  map['user_id'] ??
-                  map['peerId'] ??
-                  map['peer_id'])
-              ?.toString();
+          userId =
+              (map['userId'] ??
+                      map['user_id'] ??
+                      map['peerId'] ??
+                      map['peer_id'])
+                  ?.toString();
           final parsedTab = parseBadgeTab(
             map['initialTabIndex'] ??
                 map['initialTab'] ??
@@ -1837,10 +1950,8 @@ class AppRouter {
         }
 
         return MaterialPageRoute(
-          builder: (_) => CoinMilestonesScreen(
-            userId: userId,
-            initialTabIndex: initialTab,
-          ),
+          builder: (_) =>
+              CoinMilestonesScreen(userId: userId, initialTabIndex: initialTab),
           settings: settings,
         );
       case AppRoutes.lifeImpact:
@@ -1858,7 +1969,8 @@ class AppRouter {
       case '/top_community_builders':
       case '/introduced-peers':
       case '/introduced_peers':
-        int initialTab = (settings.name == '/introduced-peers' ||
+        int initialTab =
+            (settings.name == '/introduced-peers' ||
                 settings.name == '/introduced_peers')
             ? 1
             : 0;
@@ -1890,7 +2002,8 @@ class AppRouter {
           initialFilter = settings.arguments as String;
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
-          initialFilter = (map['filter'] ?? map['initialFilter'] ?? map['tab'])?.toString();
+          initialFilter = (map['filter'] ?? map['initialFilter'] ?? map['tab'])
+              ?.toString();
         }
         return MaterialPageRoute(
           builder: (_) => EventsScreen(initialFilter: initialFilter),
@@ -1924,17 +2037,23 @@ class AppRouter {
               map['is_feedback'] == true) {
             openFeedback = true;
           }
-          String occId = (map['occurrence_id'] ?? map['occurrenceId'] ?? '').toString();
-          if (occId.isEmpty && map['occurrences'] is List && (map['occurrences'] as List).isNotEmpty) {
+          String occId = (map['occurrence_id'] ?? map['occurrenceId'] ?? '')
+              .toString();
+          if (occId.isEmpty &&
+              map['occurrences'] is List &&
+              (map['occurrences'] as List).isNotEmpty) {
             final first = (map['occurrences'] as List).first;
             if (first is Map) {
               occId = (first['occurrence_id'] ?? first['id'] ?? '').toString();
             }
           }
           event = EventEntity(
-            eventId: (map['event_id'] ?? map['eventId'] ?? map['id'] ?? '').toString(),
+            eventId: (map['event_id'] ?? map['eventId'] ?? map['id'] ?? '')
+                .toString(),
             occurrenceId: occId,
-            title: (map['event_title'] ?? map['eventTitle'] ?? map['title'] ?? '').toString(),
+            title:
+                (map['event_title'] ?? map['eventTitle'] ?? map['title'] ?? '')
+                    .toString(),
             startAt: DateTime.now(),
           );
         }
@@ -1964,7 +2083,9 @@ class AppRouter {
           final u = settings.arguments as UserRegistrationInfo;
           ticket = EventRegistrationEntity(
             registrationId: u.registrationId ?? '',
-            eventId: (u.eventId != null && u.eventId!.isNotEmpty) ? u.eventId : u.occurrenceId,
+            eventId: (u.eventId != null && u.eventId!.isNotEmpty)
+                ? u.eventId
+                : u.occurrenceId,
             occurrenceId: u.occurrenceId,
             qrToken: u.qrToken,
             qrCodeUrl: u.qrCodeUrl,
@@ -1982,16 +2103,24 @@ class AppRouter {
             registrationId: (ticketInfo?.ticketId.isNotEmpty == true)
                 ? ticketInfo!.ticketId
                 : ((u?.registrationId?.isNotEmpty == true)
-                    ? u!.registrationId!
-                    : (e.occurrenceId.isNotEmpty ? e.occurrenceId : e.eventId)),
-            eventId: e.eventId.isNotEmpty ? e.eventId : (u?.eventId ?? e.occurrenceId),
-            occurrenceId: e.occurrenceId.isNotEmpty ? e.occurrenceId : u?.occurrenceId,
+                      ? u!.registrationId!
+                      : (e.occurrenceId.isNotEmpty
+                            ? e.occurrenceId
+                            : e.eventId)),
+            eventId: e.eventId.isNotEmpty
+                ? e.eventId
+                : (u?.eventId ?? e.occurrenceId),
+            occurrenceId: e.occurrenceId.isNotEmpty
+                ? e.occurrenceId
+                : u?.occurrenceId,
             qrToken: ticketInfo?.qrCodeData ?? u?.qrToken,
             qrCodeUrl: ticketInfo?.qrImageUrl ?? u?.qrCodeUrl,
             status: e.userContext?.status ?? u?.status ?? 'confirmed',
             attendeeName: u?.attendeeName,
             startAt: e.startAt ?? u?.startAt,
-            location: (e.location?.isNotEmpty == true) ? e.location : u?.location,
+            location: (e.location?.isNotEmpty == true)
+                ? e.location
+                : u?.location,
             eventTitle: e.title.isNotEmpty ? e.title : u?.eventTitle,
           );
         }
@@ -2049,8 +2178,8 @@ class AppRouter {
           initialRole = settings.arguments as String;
         } else if (settings.arguments is Map) {
           final m = settings.arguments as Map;
-          initialRole =
-              (m['role'] ?? m['leadershipRole'] ?? m['selectedRole'])?.toString();
+          initialRole = (m['role'] ?? m['leadershipRole'] ?? m['selectedRole'])
+              ?.toString();
         }
         return MaterialPageRoute(
           builder: (_) => LeadershipRoleScreen(initialRole: initialRole),
@@ -2085,7 +2214,8 @@ class AppRouter {
         } else if (settings.arguments is Map) {
           final args = settings.arguments as Map;
           targetVideoId = args['videoId']?.toString() ?? args['id']?.toString();
-          targetPeerId = args['peerId']?.toString() ?? args['userId']?.toString();
+          targetPeerId =
+              args['peerId']?.toString() ?? args['userId']?.toString();
         }
         return MaterialPageRoute(
           builder: (_) => ShortsScreen(
@@ -2227,35 +2357,41 @@ class AppRouter {
           }
         } else if (settings.arguments is Map) {
           final args = settings.arguments as Map;
-          chatId = (args['chat_id'] ?? args['conversation_id'] ?? args['chatId'])?.toString();
-          peerUserId = (args['peer_id'] ??
-                  args['peerId'] ??
-                  args['user_id'] ??
-                  args['userId'] ??
-                  args['sender_id'] ??
-                  args['senderId'] ??
-                  args['actor_id'] ??
-                  args['from_user_id'])
-              ?.toString();
-          peerName = (args['peer_name'] ??
-                  args['peerName'] ??
-                  args['user_name'] ??
-                  args['userName'] ??
-                  args['sender_name'] ??
-                  args['senderName'] ??
-                  args['name'] ??
-                  args['title'])
-              ?.toString();
-          peerAvatar = (args['peer_avatar'] ??
-                  args['peerAvatar'] ??
-                  args['avatar_url'] ??
-                  args['avatarUrl'] ??
-                  args['profile_photo_url'])
-              ?.toString();
-          initialMessage = (args['initial_message'] ??
-                  args['message'] ??
-                  args['initial_text'])
-              ?.toString();
+          chatId =
+              (args['chat_id'] ?? args['conversation_id'] ?? args['chatId'])
+                  ?.toString();
+          peerUserId =
+              (args['peer_id'] ??
+                      args['peerId'] ??
+                      args['user_id'] ??
+                      args['userId'] ??
+                      args['sender_id'] ??
+                      args['senderId'] ??
+                      args['actor_id'] ??
+                      args['from_user_id'])
+                  ?.toString();
+          peerName =
+              (args['peer_name'] ??
+                      args['peerName'] ??
+                      args['user_name'] ??
+                      args['userName'] ??
+                      args['sender_name'] ??
+                      args['senderName'] ??
+                      args['name'] ??
+                      args['title'])
+                  ?.toString();
+          peerAvatar =
+              (args['peer_avatar'] ??
+                      args['peerAvatar'] ??
+                      args['avatar_url'] ??
+                      args['avatarUrl'] ??
+                      args['profile_photo_url'])
+                  ?.toString();
+          initialMessage =
+              (args['initial_message'] ??
+                      args['message'] ??
+                      args['initial_text'])
+                  ?.toString();
         } else if (settings.arguments is PeerEntity) {
           final p = settings.arguments as PeerEntity;
           peerUserId = p.id;
@@ -2279,17 +2415,19 @@ class AppRouter {
           circleId = settings.arguments as String;
         } else if (settings.arguments is Map) {
           final args = settings.arguments as Map;
-          circleId = (args['circle_id'] ??
-                  args['circleId'] ??
-                  args['circle_chat_id'] ??
-                  args['id'] ??
-                  '')
-              .toString();
-          circleName = (args['circle_name'] ??
-                  args['circleName'] ??
-                  args['name'] ??
-                  args['title'])
-              ?.toString();
+          circleId =
+              (args['circle_id'] ??
+                      args['circleId'] ??
+                      args['circle_chat_id'] ??
+                      args['id'] ??
+                      '')
+                  .toString();
+          circleName =
+              (args['circle_name'] ??
+                      args['circleName'] ??
+                      args['name'] ??
+                      args['title'])
+                  ?.toString();
         } else if (settings.arguments is CircleEntity) {
           final c = settings.arguments as CircleEntity;
           circleId = c.id;
@@ -2307,17 +2445,19 @@ class AppRouter {
           circleId = settings.arguments as String;
         } else if (settings.arguments is Map) {
           final args = settings.arguments as Map;
-          circleId = (args['circle_id'] ??
-                  args['circleId'] ??
-                  args['circle_chat_id'] ??
-                  args['id'] ??
-                  '')
-              .toString();
-          circleName = (args['circle_name'] ??
-                  args['circleName'] ??
-                  args['name'] ??
-                  args['title'])
-              ?.toString();
+          circleId =
+              (args['circle_id'] ??
+                      args['circleId'] ??
+                      args['circle_chat_id'] ??
+                      args['id'] ??
+                      '')
+                  .toString();
+          circleName =
+              (args['circle_name'] ??
+                      args['circleName'] ??
+                      args['name'] ??
+                      args['title'])
+                  ?.toString();
         } else if (settings.arguments is CircleEntity) {
           final c = settings.arguments as CircleEntity;
           circleId = c.id;
@@ -2467,7 +2607,11 @@ class AppRouter {
           productId = settings.arguments as String;
         } else if (settings.arguments is Map) {
           final args = (settings.arguments as Map).cast<String, dynamic>();
-          productId = args['productId']?.toString() ?? args['id']?.toString() ?? args['product_id']?.toString() ?? '';
+          productId =
+              args['productId']?.toString() ??
+              args['id']?.toString() ??
+              args['product_id']?.toString() ??
+              '';
         } else {
           productId = settings.arguments?.toString() ?? '';
         }
@@ -2509,7 +2653,10 @@ class AppRouter {
           orderId = rawArg.id;
           initialOrder = rawArg;
         } else if (rawArg is Map) {
-          orderId = (rawArg['orderId'] ?? rawArg['id'] ?? rawArg['order_id'])?.toString() ?? '';
+          orderId =
+              (rawArg['orderId'] ?? rawArg['id'] ?? rawArg['order_id'])
+                  ?.toString() ??
+              '';
           if (rawArg['order'] is StoreOrderEntity) {
             initialOrder = rawArg['order'] as StoreOrderEntity;
           }
@@ -2517,7 +2664,8 @@ class AppRouter {
           orderId = rawArg?.toString() ?? '';
         }
         return MaterialPageRoute(
-          builder: (_) => OrderDetailScreen(orderId: orderId, initialOrder: initialOrder),
+          builder: (_) =>
+              OrderDetailScreen(orderId: orderId, initialOrder: initialOrder),
           settings: settings,
         );
       case AppRoutes.speedNetworkingLobby:
@@ -2540,9 +2688,12 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.speedNetworkingCall:
-        final map = (settings.arguments is Map) ? settings.arguments as Map : const {};
+        final map = (settings.arguments is Map)
+            ? settings.arguments as Map
+            : const {};
         final eventId = map['eventId']?.toString() ?? '';
-        final eventTitle = map['eventTitle']?.toString() ?? 'Speed Networking';
+        final eventTitle =
+            map['eventTitle']?.toString() ?? 'Speed Collaboration';
         return MaterialPageRoute(
           builder: (_) => SpeedNetworkingCallScreen(
             eventId: eventId,
@@ -2559,8 +2710,8 @@ class AppRouter {
         final promptArg = settings.arguments is String
             ? settings.arguments as String
             : (settings.arguments is Map
-                ? (settings.arguments as Map)['prompt']?.toString()
-                : null);
+                  ? (settings.arguments as Map)['prompt']?.toString()
+                  : null);
         return MaterialPageRoute(
           builder: (_) => AiChatbotScreen(initialPrompt: promptArg),
           settings: settings,
@@ -2573,7 +2724,9 @@ class AppRouter {
             name.contains('callback') ||
             name.contains('linkedin') ||
             name.contains('peersunity:')) {
-          debugPrint('[AppRouter] 🛑 Ignoring external URL / OAuth callback route: ${settings.name}');
+          debugPrint(
+            '[AppRouter] 🛑 Ignoring external URL / OAuth callback route: ${settings.name}',
+          );
           return PageRouteBuilder(
             pageBuilder: (context, _, _) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -2589,17 +2742,23 @@ class AppRouter {
           );
         }
 
-        debugPrint('[AppRouter] ⚠️ Unknown route requested: "${settings.name}"');
+        debugPrint(
+          '[AppRouter] ⚠️ Unknown route requested: "${settings.name}"',
+        );
         bool isAuthenticated = false;
         try {
           if (Hive.isBoxOpen(AppCacheBoxes.authBox)) {
-            final token = Hive.box(AppCacheBoxes.authBox).get(AppCacheKeys.authToken);
-            isAuthenticated = token != null && token.toString().trim().isNotEmpty;
+            final token = Hive.box(
+              AppCacheBoxes.authBox,
+            ).get(AppCacheKeys.authToken);
+            isAuthenticated =
+                token != null && token.toString().trim().isNotEmpty;
           }
         } catch (_) {}
 
         return MaterialPageRoute(
-          builder: (_) => isAuthenticated ? const HomeScreen() : const WelcomeScreen(),
+          builder: (_) =>
+              isAuthenticated ? const HomeScreen() : const WelcomeScreen(),
           settings: settings,
         );
     }
@@ -2631,10 +2790,7 @@ class AppRouter {
     return Navigator.pushNamed(
       context,
       AppRoutes.speedNetworkingCall,
-      arguments: {
-        'eventId': eventId,
-        'eventTitle': eventTitle,
-      },
+      arguments: {'eventId': eventId, 'eventTitle': eventTitle},
     );
   }
 }

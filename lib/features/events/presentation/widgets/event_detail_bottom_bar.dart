@@ -132,7 +132,8 @@ class EventDetailBottomBar extends StatelessWidget {
     IconData? icon;
 
     final action = event.actionButton;
-    final isVisitorWithoutCircle = (!isInEventCircle && !hasAnyJoinedCircle) ||
+    final isVisitorWithoutCircle =
+        (!isInEventCircle && !hasAnyJoinedCircle) ||
         (event.userContext?.isGuest == true && !isInEventCircle);
 
     // =========================================================================
@@ -164,17 +165,21 @@ class EventDetailBottomBar extends StatelessWidget {
         }
       } else if (action.isSpeedNetworking ||
           action.label.toLowerCase().contains('speed networking') ||
+          action.label.toLowerCase().contains('speed collaboration') ||
           action.actionType.toUpperCase().contains('SPEED_NETWORKING') ||
           (event.isSpeedNetworking &&
               (action.actionType.toUpperCase().contains('JOIN') ||
                   action.label.toLowerCase().contains('join')))) {
-        btnText = action.label.isNotEmpty ? action.label : '⚡ Join Speed Networking';
-        onTap = onJoinSpeedNetworking ??
+        btnText = action.label.isNotEmpty
+            ? action.label
+            : '⚡ Join Speed Collaboration';
+        onTap =
+            onJoinSpeedNetworking ??
             () => AppRouter.toSpeedNetworkingCall(
-                  context,
-                  eventId: event.eventId,
-                  eventTitle: event.title,
-                );
+              context,
+              eventId: event.eventId,
+              eventTitle: event.title,
+            );
         icon = Icons.bolt_rounded;
         gradient = const LinearGradient(
           colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
@@ -235,13 +240,14 @@ class EventDetailBottomBar extends StatelessWidget {
 
       if (isAttendingOrConfirmed) {
         if (event.isSpeedNetworking) {
-          btnText = '⚡ Join Speed Networking';
-          onTap = onJoinSpeedNetworking ??
+          btnText = '⚡ Join Speed Collaboration';
+          onTap =
+              onJoinSpeedNetworking ??
               () => AppRouter.toSpeedNetworkingCall(
-                    context,
-                    eventId: event.eventId,
-                    eventTitle: event.title,
-                  );
+                context,
+                eventId: event.eventId,
+                eventTitle: event.title,
+              );
           icon = Icons.bolt_rounded;
           gradient = const LinearGradient(
             colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
@@ -266,13 +272,14 @@ class EventDetailBottomBar extends StatelessWidget {
     else if (isVisitorWithoutCircle) {
       if (hasActiveReg && isPaidPaymentStatus) {
         if (event.isSpeedNetworking) {
-          btnText = '⚡ Join Speed Networking';
-          onTap = onJoinSpeedNetworking ??
+          btnText = '⚡ Join Speed Collaboration';
+          onTap =
+              onJoinSpeedNetworking ??
               () => AppRouter.toSpeedNetworkingCall(
-                    context,
-                    eventId: event.eventId,
-                    eventTitle: event.title,
-                  );
+                context,
+                eventId: event.eventId,
+                eventTitle: event.title,
+              );
           icon = Icons.bolt_rounded;
           gradient = const LinearGradient(
             colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
@@ -308,13 +315,14 @@ class EventDetailBottomBar extends StatelessWidget {
         icon = Icons.cancel_outlined;
       } else if (hasActiveReg && isPaidPaymentStatus) {
         if (event.isSpeedNetworking) {
-          btnText = '⚡ Join Speed Networking';
-          onTap = onJoinSpeedNetworking ??
+          btnText = '⚡ Join Speed Collaboration';
+          onTap =
+              onJoinSpeedNetworking ??
               () => AppRouter.toSpeedNetworkingCall(
-                    context,
-                    eventId: event.eventId,
-                    eventTitle: event.title,
-                  );
+                context,
+                eventId: event.eventId,
+                eventTitle: event.title,
+              );
           icon = Icons.bolt_rounded;
           gradient = const LinearGradient(
             colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],

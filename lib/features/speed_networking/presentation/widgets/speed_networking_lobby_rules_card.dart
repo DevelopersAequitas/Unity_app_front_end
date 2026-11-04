@@ -9,8 +9,9 @@ class SpeedNetworkingLobbyRulesCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surface = isDark ? AppColor.darkSurface : AppColor.lightSurface;
     final border = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
 
     return Container(
       decoration: BoxDecoration(
@@ -23,7 +24,7 @@ class SpeedNetworkingLobbyRulesCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'How Speed Networking Works',
+            'How Speed Collaboration Works',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
@@ -33,7 +34,7 @@ class SpeedNetworkingLobbyRulesCard extends StatelessWidget {
           const SizedBox(height: 12),
           _buildRuleRow(
             Icons.person_pin_outlined,
-            'Strict 1-on-1 Pairing',
+            '1-on-1 Pairing',
             'Connect privately with one fellow peer at a time.',
             isDark,
           ),
@@ -56,16 +57,13 @@ class SpeedNetworkingLobbyRulesCard extends StatelessWidget {
     );
   }
 
-  Widget _buildRuleRow(
-    IconData icon,
-    String title,
-    String desc,
-    bool isDark,
-  ) {
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+  Widget _buildRuleRow(IconData icon, String title, String desc, bool isDark) {
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

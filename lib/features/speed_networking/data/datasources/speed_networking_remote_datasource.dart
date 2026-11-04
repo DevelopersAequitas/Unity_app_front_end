@@ -83,7 +83,7 @@ class SpeedNetworkingRemoteDataSourceImpl
         if (resolvedOcc.isNotEmpty) 'occurrence_id': resolvedOcc,
         'title': event.title.isNotEmpty
             ? event.title
-            : (prev['title']?.toString() ?? 'Speed Networking Session'),
+            : (prev['title']?.toString() ?? 'Speed Collaboration Session'),
         'scheduled_start_time': event.scheduledStartTime,
         'actual_start_time': event.actualStartTime,
         'scheduled_end_time': event.scheduledEndTime,
@@ -361,7 +361,7 @@ class SpeedNetworkingRemoteDataSourceImpl
       final nowIso = DateTime.now().toIso8601String();
       final title = match.title.isNotEmpty
           ? match.title
-          : (meta['title']?.toString() ?? 'Speed Networking Session');
+          : (meta['title']?.toString() ?? 'Speed Collaboration Session');
       final startTime = meta['actual_start_time']?.toString().isNotEmpty == true
           ? meta['actual_start_time'].toString()
           : (meta['scheduled_start_time']?.toString().isNotEmpty == true
@@ -451,7 +451,7 @@ class SpeedNetworkingRemoteDataSourceImpl
           ? meta['title'].toString()
           : (prevItem?['title']?.toString().isNotEmpty == true
               ? prevItem!['title'].toString()
-              : 'Speed Networking Session');
+              : 'Speed Collaboration Session');
       final startTime = meta['actual_start_time']?.toString().isNotEmpty == true
           ? meta['actual_start_time'].toString()
           : (meta['scheduled_start_time']?.toString().isNotEmpty == true

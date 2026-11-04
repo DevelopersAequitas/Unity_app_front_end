@@ -514,7 +514,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       AppRouter.toSpeedNetworkingCall(
         context,
         eventId: event.eventId,
-        eventTitle: event.title.isNotEmpty ? event.title : 'Speed Networking',
+        eventTitle: event.title.isNotEmpty ? event.title : 'Speed Collaboration',
       );
     } else {
       AppRouter.toSpeedNetworkingLobby(
@@ -527,7 +527,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Future<void> _handleAttend(EventEntity event) async {
     if (event.isSpeedNetworking ||
         event.actionButton?.isSpeedNetworking == true ||
-        event.actionButton?.label.toLowerCase().contains('speed networking') ==
+        event.actionButton?.label.toLowerCase().contains('speed networking') == true ||
+        event.actionButton?.label.toLowerCase().contains('speed collaboration') ==
             true) {
       _navigateToSpeedNetworking(event);
       return;

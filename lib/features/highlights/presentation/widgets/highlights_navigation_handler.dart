@@ -93,6 +93,11 @@ class HighlightsNavigationHandler {
           ),
         );
         break;
+      case 'build_circle':
+      case 'build_your_circle':
+      case 'create_circle':
+        Navigator.pushNamed(context, AppRoutes.buildCircle);
+        break;
       case 'bookmarks':
       case 'bookmarked_peers':
       case 'bookmark':

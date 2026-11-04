@@ -87,7 +87,9 @@ class AiChatActionEnricher {
       addBtn('nav_add_p2p', 'Schedule P2P Meeting', '/add-p2p-meeting');
     }
 
-    if (lower.contains('speed networking') || lower.contains('live peer session')) {
+    if (lower.contains('speed networking') ||
+        lower.contains('speed collaboration') ||
+        lower.contains('live peer session')) {
       addBtn('nav_speed', 'Live Peer Sessions', '/speed-networking');
     }
 

@@ -124,8 +124,7 @@ class SpeedNetworkingBloc
       SpeedNetworkingCompleted(
         eventId: _eventId,
         message: fallbackMessage,
-        roundsCompleted:
-            initialRounds > 0 ? initialRounds : localPeers.length,
+        roundsCompleted: initialRounds > 0 ? initialRounds : localPeers.length,
         interactedPeers: localPeers,
       ),
     );
@@ -232,12 +231,12 @@ class SpeedNetworkingBloc
     if (m.completed || m.hasMetAllPeers) {
       await coordinator.leave();
       final localPeers = _buildInteractedPeers(m);
-      final initialRounds =
-          m.currentRound > 0 ? m.currentRound : localPeers.length;
+      final initialRounds = m.currentRound > 0
+          ? m.currentRound
+          : localPeers.length;
       await _emitCompletedWithSummary(
         emit,
-        fallbackMessage:
-            m.message ?? 'You have met all peers in this session.',
+        fallbackMessage: m.message ?? 'You have met all peers in this session.',
         initialRounds: initialRounds,
         localPeers: localPeers,
       );
@@ -251,11 +250,7 @@ class SpeedNetworkingBloc
           ? m.remainingSeconds
           : (m.roundDurationSeconds > 0 ? m.roundDurationSeconds : 180);
       emit(
-        SpeedNetworkingInCall(
-          eventId: _eventId,
-          match: m,
-          secondsRemaining: s,
-        ),
+        SpeedNetworkingInCall(eventId: _eventId, match: m, secondsRemaining: s),
       );
       _timers.startCallCountdown(() => add(const CallTimerTicked()));
       _timers.startCallSync(() => add(const InCallSyncTriggered()));
@@ -280,8 +275,8 @@ class SpeedNetworkingBloc
         message: m.message?.isNotEmpty == true
             ? m.message!
             : (m.isBreakRound
-                ? 'Break between rounds...'
-                : 'Waiting for next available peer...'),
+                  ? 'Break between rounds...'
+                  : 'Waiting for next available peer...'),
       ),
     );
     _timers.startHeartbeat(() => add(const HeartbeatTriggered()));
@@ -341,11 +336,7 @@ class SpeedNetworkingBloc
             ),
           );
         } else if (hb.incomingMatchPeer != null) {
-          emit(
-            cur.copyWith(
-              incomingPeer: hb.incomingMatchPeer,
-            ),
-          );
+          emit(cur.copyWith(incomingPeer: hb.incomingMatchPeer));
         }
       } catch (_) {}
     }
@@ -364,8 +355,9 @@ class SpeedNetworkingBloc
       _accumulatedPeers[cur.match.peer!.id] = cur.match.peer!;
     }
     final allPeers = _buildInteractedPeers(cur.match);
-    final completedRoundNumber =
-        cur.match.currentRound > 0 ? cur.match.currentRound : allPeers.length;
+    final completedRoundNumber = cur.match.currentRound > 0
+        ? cur.match.currentRound
+        : allPeers.length;
 
     // Always show the Round Complete screen first after finishing a round
     emit(
@@ -423,10 +415,7 @@ class SpeedNetworkingBloc
     }
   }
 
-  void _onEndBreakEarly(
-    EndBreakEarly e,
-    Emitter<SpeedNetworkingState> emit,
-  ) {
+  void _onEndBreakEarly(EndBreakEarly e, Emitter<SpeedNetworkingState> emit) {
     _timers.stopBreakCountdown();
     add(const NextMatchRequested());
   }
@@ -517,7 +506,7 @@ class SpeedNetworkingBloc
         await _emitCompletedWithSummary(
           emit,
           fallbackMessage:
-              'You have completed all speed networking rounds! Great job expanding your network.',
+          'You have completed all speed collaboration rounds! Great job expanding your network.',
           initialRounds: localPeers.length,
           localPeers: localPeers,
         );
@@ -540,7 +529,7 @@ class SpeedNetworkingBloc
     await _emitCompletedWithSummary(
       emit,
       fallbackMessage:
-          'All speed networking rounds have concluded. Great conversations and connections made!',
+      'All speed collaboration rounds have concluded. Great conversations and connections made!',
       initialRounds: localPeers.length,
       localPeers: localPeers,
     );

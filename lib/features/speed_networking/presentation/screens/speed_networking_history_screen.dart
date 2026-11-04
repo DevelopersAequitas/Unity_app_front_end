@@ -226,7 +226,7 @@ class _SpeedNetworkingHistoryScreenState
 
     final message = summary['message']?.toString() ??
         item['message']?.toString() ??
-        'Past speed networking session summary and connections made.';
+        'Past speed collaboration session summary and connections made.';
 
     if (!mounted) return;
     Navigator.of(context).push(
@@ -255,7 +255,7 @@ class _SpeedNetworkingHistoryScreenState
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppCommonBar(
-          title: 'Speed Networking History',
+          title: 'Speed Collaboration History',
           showBack: true,
           onBackTap: () => Navigator.of(context).pop(),
           showSearch: false,
@@ -318,7 +318,7 @@ class _SpeedNetworkingHistoryScreenState
               ),
               const SizedBox(height: 8),
               Text(
-                'Completed speed networking sessions and the peers you met will appear here.',
+                'Completed speed collaboration sessions and the peers you met will appear here.',
                 style: TextStyle(
                   fontSize: 14,
                   color: textSecondary,
@@ -457,7 +457,7 @@ class _SpeedNetworkingHistoryScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Total Networking Impact',
+                      'Total Collaboration Impact',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -624,7 +624,7 @@ class _SpeedNetworkingHistoryScreenState
     final title = (item['title'] ??
             item['event_title'] ??
             eventMap?['title'] ??
-            'Speed Networking Session')
+            'Speed Collaboration Session')
         .toString();
     String extractDateStr(Map<String, dynamic> source) {
       for (final key in [
