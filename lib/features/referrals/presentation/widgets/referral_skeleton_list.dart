@@ -7,10 +7,8 @@ class ReferralSkeletonList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      physics: const NeverScrollableScrollPhysics(),
-      shrinkWrap: true,
-      itemCount: 4,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+      itemCount: 6,
       itemBuilder: (_, _) => _buildSkeletonCard(),
     );
   }

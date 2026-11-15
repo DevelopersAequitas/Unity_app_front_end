@@ -6,14 +6,22 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../domain/entities/gratitude_script_entity.dart';
+import '../../domain/utils/gratitude_script_filter_helper.dart';
 
-class GratitudeCardPreview extends StatelessWidget {
+class GratitudeCardPreview extends StatefulWidget {
   final GratitudeScriptEntity script;
 
   const GratitudeCardPreview({super.key, required this.script});
 
+  @override
+  State<GratitudeCardPreview> createState() => _GratitudeCardPreviewState();
+}
+
+class _GratitudeCardPreviewState extends State<GratitudeCardPreview> {
+  bool _showAllChecklist = false;
+
   void _copyScript(BuildContext context) {
-    Clipboard.setData(ClipboardData(text: script.buildFullScript()));
+    Clipboard.setData(ClipboardData(text: widget.script.buildFullScript()));
     AppSnackBar.showSuccess(context, 'Full script copied to clipboard!');
   }
 
@@ -21,7 +29,7 @@ class GratitudeCardPreview extends StatelessWidget {
     final footer = InviteShareHelper.getInviteFooter();
     SharePlus.instance.share(
       ShareParams(
-        text: '🎙️ Monthly Impact Script:\n\n${script.buildFullScript()}\n\n$footer',
+        text: '🎙️ Monthly Impact Script:\n\n${widget.script.buildFullScript()}\n\n$footer',
       ),
     );
   }
@@ -29,6 +37,21 @@ class GratitudeCardPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final script = widget.script;
+
+    final cleanChecklist = GratitudeScriptFilterHelper.filterAndSanitizeChecklist(
+      script.checklist,
+      authorName: script.authorName,
+    );
+
+    final visibleChecklist = (_showAllChecklist || cleanChecklist.length <= 3)
+        ? cleanChecklist
+        : cleanChecklist.take(3).toList();
+
+    final cleanMonthlyBusiness =
+        GratitudeScriptFilterHelper.cleanAmountDecimals(script.monthlyBusinessDoneText);
+    final cleanBusinessDeals =
+        GratitudeScriptFilterHelper.cleanAmountDecimals(script.businessDealsText);
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -73,10 +96,10 @@ class GratitudeCardPreview extends StatelessWidget {
           const SizedBox(height: 4),
           if (script.introductionText.isNotEmpty) _buildParagraph(script.introductionText, isDark),
           if (script.monthlyLivesImpactedText.isNotEmpty) _buildParagraph(script.monthlyLivesImpactedText, isDark),
-          if (script.monthlyBusinessDoneText.isNotEmpty) _buildParagraph(script.monthlyBusinessDoneText, isDark),
-          if (script.checklist.isNotEmpty) ...[
+          if (cleanMonthlyBusiness.isNotEmpty) _buildParagraph(cleanMonthlyBusiness, isDark),
+          if (cleanChecklist.isNotEmpty) ...[
             const SizedBox(height: 4),
-            ...script.checklist.take(3).map(
+            ...visibleChecklist.map(
                   (item) => Padding(
                     padding: const EdgeInsets.only(bottom: 3, left: 4),
                     child: Row(
@@ -88,8 +111,39 @@ class GratitudeCardPreview extends StatelessWidget {
                     ),
                   ),
                 ),
+            if (cleanChecklist.length > 3)
+              GestureDetector(
+                onTap: () => setState(() => _showAllChecklist = !_showAllChecklist),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 4, top: 2, bottom: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _showAllChecklist
+                            ? 'Show less'
+                            : 'Show ${cleanChecklist.length - 3} more activities',
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: AppColor.primaryBlue,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        _showAllChecklist
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
+                        size: 13,
+                        color: AppColor.primaryBlue,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
-          if (script.businessDealsText.isNotEmpty) _buildParagraph(script.businessDealsText, isDark),
+          if (cleanBusinessDeals.isNotEmpty) _buildParagraph(cleanBusinessDeals, isDark),
           if (script.lifetimeImpactText.isNotEmpty) _buildParagraph(script.lifetimeImpactText, isDark),
           if (script.progressWord.isNotEmpty) _buildHighlightBlock('Progress:', script.progressWord, isDark),
           if (script.nextMonthGoal.isNotEmpty) _buildHighlightBlock('Goal:', script.nextMonthGoal, isDark),
@@ -123,5 +177,3 @@ class GratitudeCardPreview extends StatelessWidget {
     );
   }
 }
-
-

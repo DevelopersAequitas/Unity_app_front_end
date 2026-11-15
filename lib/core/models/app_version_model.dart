@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
+import '../constants/app_environment.dart';
 
 enum AppUpdateState {
   upToDate,
@@ -11,6 +13,7 @@ class AppVersionModel {
   final String minVersion;
   final String updateType;
   final bool isActive;
+  final bool isForce;
   final String playStoreUrl;
   final String appStoreUrl;
   final String releaseNotes;
@@ -22,6 +25,7 @@ class AppVersionModel {
     required this.minVersion,
     required this.updateType,
     required this.isActive,
+    this.isForce = false,
     required this.playStoreUrl,
     required this.appStoreUrl,
     required this.releaseNotes,
@@ -30,16 +34,87 @@ class AppVersionModel {
   });
 
   factory AppVersionModel.fromJson(Map<String, dynamic> json) {
+    final rawForce = json['force'] ??
+        json['force_update'] ??
+        json['is_force'] ??
+        json['is_force_update'] ??
+        json['isForce'] ??
+        json['isForceUpdate'];
+
+    final bool isForceVal = rawForce == 1 ||
+        rawForce == '1' ||
+        rawForce == true ||
+        rawForce == 'true' ||
+        (json['update_type']?.toString().toLowerCase().trim() == 'force') ||
+        (json['update_type']?.toString().toLowerCase().trim() == 'mandatory');
+
+    final rawPlayStoreUrl = (json['playstore_url'] ??
+            json['play_store_url'] ??
+            json['google_play_url'] ??
+            json['playStoreUrl'] ??
+            json['android_url'] ??
+            json['store_url'] ??
+            json['url'] ??
+            '')
+        .toString()
+        .trim();
+
+    final rawAppStoreUrl = (json['appstore_url'] ??
+            json['app_store_url'] ??
+            json['apple_store_url'] ??
+            json['appStoreUrl'] ??
+            json['ios_url'] ??
+            json['store_url'] ??
+            json['url'] ??
+            '')
+        .toString()
+        .trim();
+
     return AppVersionModel(
-      latestVersion: (json['latest_version'] ?? '1.0.0').toString().trim(),
-      minVersion: (json['min_version'] ?? '1.0.0').toString().trim(),
-      updateType: (json['update_type'] ?? 'optional').toString().toLowerCase().trim(),
-      isActive: json['is_active'] == true || json['is_active'] == 1 || json['is_active'] == '1',
-      playStoreUrl: (json['playstore_url'] ?? '').toString().trim(),
-      appStoreUrl: (json['appstore_url'] ?? '').toString().trim(),
-      releaseNotes: (json['release_notes'] ?? '').toString().trim(),
-      latestVersionAndroid: json['latest_version_android']?.toString().trim(),
-      latestVersionIos: json['latest_version_ios']?.toString().trim(),
+      latestVersion: (json['latest_version'] ??
+              json['latestVersion'] ??
+              json['version'] ??
+              json['app_version'] ??
+              '1.0.0')
+          .toString()
+          .trim(),
+      minVersion: (json['min_version'] ??
+              json['minVersion'] ??
+              json['minimum_version'] ??
+              '1.0.0')
+          .toString()
+          .trim(),
+      updateType: isForceVal
+          ? 'force'
+          : (json['update_type'] ?? json['updateType'] ?? 'optional')
+              .toString()
+              .toLowerCase()
+              .trim(),
+      isActive: json['is_active'] == null
+          ? true
+          : (json['is_active'] == true ||
+              json['is_active'] == 1 ||
+              json['is_active'] == '1' ||
+              json['is_active'] == 'true'),
+      isForce: isForceVal,
+      playStoreUrl: rawPlayStoreUrl,
+      appStoreUrl: rawAppStoreUrl,
+      releaseNotes: (json['release_notes'] ??
+              json['releaseNotes'] ??
+              json['notes'] ??
+              json['description'] ??
+              json['message'] ??
+              '')
+          .toString()
+          .trim(),
+      latestVersionAndroid: (json['latest_version_android'] ??
+              json['latestVersionAndroid'])
+          ?.toString()
+          .trim(),
+      latestVersionIos:
+          (json['latest_version_ios'] ?? json['latestVersionIos'])
+              ?.toString()
+              .trim(),
     );
   }
 
@@ -48,6 +123,7 @@ class AppVersionModel {
         'min_version': minVersion,
         'update_type': updateType,
         'is_active': isActive,
+        'is_force': isForce,
         'playstore_url': playStoreUrl,
         'appstore_url': appStoreUrl,
         'release_notes': releaseNotes,
@@ -56,20 +132,23 @@ class AppVersionModel {
       };
 
   String get effectiveLatestVersion {
-    if (Platform.isIOS && latestVersionIos != null && latestVersionIos!.isNotEmpty) {
+    if (!kIsWeb && Platform.isIOS && latestVersionIos != null && latestVersionIos!.isNotEmpty) {
       return latestVersionIos!;
     }
-    if (Platform.isAndroid && latestVersionAndroid != null && latestVersionAndroid!.isNotEmpty) {
+    if (!kIsWeb && Platform.isAndroid && latestVersionAndroid != null && latestVersionAndroid!.isNotEmpty) {
       return latestVersionAndroid!;
     }
     return latestVersion;
   }
 
   String get targetStoreUrl {
-    if (Platform.isIOS && appStoreUrl.isNotEmpty) {
-      return appStoreUrl;
+    final isIos = !kIsWeb && Platform.isIOS;
+    if (isIos) {
+      if (appStoreUrl.isNotEmpty) return appStoreUrl;
+      return AppEnvironment.appStoreUrl;
     }
-    return playStoreUrl;
+    if (playStoreUrl.isNotEmpty) return playStoreUrl;
+    return AppEnvironment.playStoreUrl;
   }
 }
 
@@ -109,14 +188,17 @@ AppUpdateState evaluateAppUpdate({
 
   final isBelowMin = compareSemVer(currentVersion, targetMin) < 0;
   final isBelowLatest = compareSemVer(currentVersion, targetLatest) < 0;
-  final isForceType = config.updateType.toLowerCase() == 'force';
+  final isForce = config.isForce ||
+      config.updateType.toLowerCase() == 'force' ||
+      config.updateType.toLowerCase() == 'mandatory';
 
-  // 1. Force update if below min_version OR (below latest_version AND update_type is force)
-  if (isBelowMin || (isBelowLatest && isForceType)) {
+  // 1. Force update if below min_version OR (below latest_version AND isForce)
+  // Or if force=1 is explicitly commanded by backend and a different version is published
+  if (isBelowMin || (isBelowLatest && isForce) || (isForce && targetLatest.isNotEmpty && targetLatest != currentVersion)) {
     return AppUpdateState.forceUpdate;
   }
 
-  // 2. Optional update if below latest_version and update_type is optional
+  // 2. Optional update if below latest_version
   if (isBelowLatest) {
     return AppUpdateState.optionalUpdate;
   }

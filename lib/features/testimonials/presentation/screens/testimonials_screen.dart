@@ -41,9 +41,7 @@ class TestimonialsScreen extends StatelessWidget {
           getGivenTestimonialsUseCase: ctx.read<GetGivenTestimonialsUseCase>(),
           getUserTestimonialsUseCase: ctx.read<GetUserTestimonialsUseCase>(),
           getTestimonialsLeaderboardUseCase: ctx.read<GetTestimonialsLeaderboardUseCase>(),
-        )
-          ..add(const TestimonialsFetchLeaderboardRequested())
-          ..add(TestimonialsTabChanged(initialTab));
+        )..add(TestimonialsTabChanged(initialTab));
         return bloc;
       },
       child: _TestimonialsView(isModal: isModal),
@@ -126,8 +124,9 @@ class _TestimonialsViewState extends State<_TestimonialsView> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: AppColor.lightBackground,
+      backgroundColor: isDark ? AppColor.darkBackground : AppColor.lightBackground,
       appBar: AppCommonBar(
         title: 'Testimonials',
         showBack: Navigator.canPop(context),
@@ -150,36 +149,35 @@ class _TestimonialsViewState extends State<_TestimonialsView> {
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: ResponsiveContainer(
           child: BlocBuilder<TestimonialsBloc, TestimonialsState>(
             builder: (context, state) {
-              final activeTab = state.activeTab;
-
-              return Stack(
-                children: [
-                  activeTab == TestimonialTab.leaderboard
-                      ? const TestimonialLeaderboardView()
-                      : _buildBodyContent(context, state),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: TestimonialsBottomNav(
-                      activeTab: activeTab,
-                      onTabChanged: (tab) => context.read<TestimonialsBloc>().add(TestimonialsTabChanged(tab)),
-                    ),
-                  ),
-                  Positioned(
-                    right: 16,
-                    bottom: 76,
-                    child: AddTestimonialFab(onTap: _openAddTestimonial),
-                  ),
-                ],
+              if (state.activeTab == TestimonialTab.leaderboard) {
+                return const TestimonialLeaderboardView();
+              }
+              return _buildBodyContent(context, state);
+            },
+          ),
+        ),
+      ),
+      bottomNavigationBar: Container(
+        color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
+        child: ResponsiveContainer(
+          alignment: Alignment.bottomCenter,
+          child: BlocBuilder<TestimonialsBloc, TestimonialsState>(
+            buildWhen: (prev, curr) => prev.activeTab != curr.activeTab,
+            builder: (context, state) {
+              return TestimonialsBottomNav(
+                activeTab: state.activeTab,
+                onTabChanged: (tab) => context.read<TestimonialsBloc>().add(TestimonialsTabChanged(tab)),
               );
             },
           ),
         ),
       ),
+      floatingActionButton: AddTestimonialFab(onTap: _openAddTestimonial),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 

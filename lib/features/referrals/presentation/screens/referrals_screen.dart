@@ -46,7 +46,6 @@ class ReferralsScreen extends StatelessWidget {
           updateReferralStatusUseCase: ctx.read<UpdateReferralStatusUseCase>(),
           getReferralsLeaderboardUseCase: ctx.read<GetReferralsLeaderboardUseCase>(),
         )
-          ..add(const ReferralsFetchLeaderboardRequested())
           ..add(const ReferralsFetchStatsRequested())
           ..add(const ReferralsStatusesFetchRequested())
           ..add(ReferralsTabChanged(initialTab));
@@ -181,8 +180,9 @@ class _ReferralsViewState extends State<_ReferralsView> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: AppColor.lightBackground,
+      backgroundColor: isDark ? AppColor.darkBackground : AppColor.lightBackground,
       appBar: AppCommonBar(
         title: 'Referrals',
         showBack: Navigator.canPop(context),
@@ -205,36 +205,19 @@ class _ReferralsViewState extends State<_ReferralsView> {
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: ResponsiveContainer(
           child: BlocBuilder<ReferralsBloc, ReferralsState>(
             builder: (context, state) {
               final activeTab = state.activeTab;
 
-              return Stack(
+              return Column(
                 children: [
-                  Column(
-                    children: [
-                      if (activeTab != ReferralTab.leaderboard) _buildStatusFilterBar(context, state),
-                      Expanded(
-                        child: activeTab == ReferralTab.leaderboard
-                            ? const ReferralLeaderboardView()
-                            : _buildBodyContent(context, state),
-                      ),
-                    ],
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: ReferralsBottomNav(
-                      activeTab: activeTab,
-                      onTabChanged: (tab) => context.read<ReferralsBloc>().add(ReferralsTabChanged(tab)),
-                    ),
-                  ),
-                  Positioned(
-                    right: 16,
-                    bottom: 76,
-                    child: AddReferralFab(onTap: _openAddReferral),
+                  if (activeTab != ReferralTab.leaderboard) _buildStatusFilterBar(context, state),
+                  Expanded(
+                    child: activeTab == ReferralTab.leaderboard
+                        ? const ReferralLeaderboardView()
+                        : _buildBodyContent(context, state),
                   ),
                 ],
               );
@@ -242,6 +225,23 @@ class _ReferralsViewState extends State<_ReferralsView> {
           ),
         ),
       ),
+      bottomNavigationBar: Container(
+        color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
+        child: ResponsiveContainer(
+          alignment: Alignment.bottomCenter,
+          child: BlocBuilder<ReferralsBloc, ReferralsState>(
+            buildWhen: (prev, curr) => prev.activeTab != curr.activeTab,
+            builder: (context, state) {
+              return ReferralsBottomNav(
+                activeTab: state.activeTab,
+                onTabChanged: (tab) => context.read<ReferralsBloc>().add(ReferralsTabChanged(tab)),
+              );
+            },
+          ),
+        ),
+      ),
+      floatingActionButton: AddReferralFab(onTap: _openAddReferral),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 

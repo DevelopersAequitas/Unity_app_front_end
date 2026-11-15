@@ -30,6 +30,8 @@
 	<true/>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
+		<string>itms-apps</string>
+		<string>itms</string>
 		<string>whatsapp</string>
 		<string>instagram</string>
 		<string>instagram-stories</string>

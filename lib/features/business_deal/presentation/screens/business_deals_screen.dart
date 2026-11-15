@@ -41,9 +41,7 @@ class BusinessDealsScreen extends StatelessWidget {
           getGivenBusinessDealsUseCase: ctx.read<GetGivenBusinessDealsUseCase>(),
           getUserBusinessDealsUseCase: ctx.read<GetUserBusinessDealsUseCase>(),
           getBusinessDealsLeaderboardUseCase: ctx.read<GetBusinessDealsLeaderboardUseCase>(),
-        )
-          ..add(const BusinessDealsFetchLeaderboardRequested())
-          ..add(BusinessDealsTabChanged(initialTab));
+        )..add(BusinessDealsTabChanged(initialTab));
         return bloc;
       },
       child: _BusinessDealsView(isModal: isModal),
@@ -134,8 +132,9 @@ class _BusinessDealsViewState extends State<_BusinessDealsView> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: AppColor.lightBackground,
+      backgroundColor: isDark ? AppColor.darkBackground : AppColor.lightBackground,
       appBar: AppCommonBar(
         title: 'Business Deals',
         showBack: Navigator.canPop(context),
@@ -155,38 +154,37 @@ class _BusinessDealsViewState extends State<_BusinessDealsView> {
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: ResponsiveContainer(
           child: BlocBuilder<BusinessDealsBloc, BusinessDealsState>(
             builder: (context, state) {
-              final activeTab = state.activeTab;
-
-              return Stack(
-                children: [
-                  activeTab == BusinessDealTab.leaderboard
-                      ? const BusinessDealLeaderboardView()
-                      : _buildBodyContent(context, state),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: BusinessDealsBottomNav(
-                      activeTab: activeTab,
-                      onTabChanged: (tab) => context
-                          .read<BusinessDealsBloc>()
-                          .add(BusinessDealsTabChanged(tab)),
-                    ),
-                  ),
-                  Positioned(
-                    right: 16,
-                    bottom: 76,
-                    child: AddBusinessDealFab(onTap: _openAddBusinessDeal),
-                  ),
-                ],
+              if (state.activeTab == BusinessDealTab.leaderboard) {
+                return const BusinessDealLeaderboardView();
+              }
+              return _buildBodyContent(context, state);
+            },
+          ),
+        ),
+      ),
+      bottomNavigationBar: Container(
+        color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
+        child: ResponsiveContainer(
+          alignment: Alignment.bottomCenter,
+          child: BlocBuilder<BusinessDealsBloc, BusinessDealsState>(
+            buildWhen: (prev, curr) => prev.activeTab != curr.activeTab,
+            builder: (context, state) {
+              return BusinessDealsBottomNav(
+                activeTab: state.activeTab,
+                onTabChanged: (tab) => context
+                    .read<BusinessDealsBloc>()
+                    .add(BusinessDealsTabChanged(tab)),
               );
             },
           ),
         ),
       ),
+      floatingActionButton: AddBusinessDealFab(onTap: _openAddBusinessDeal),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
