@@ -8,7 +8,7 @@ enum Product { peers }
 class AppEnvironment {
   static Product get product => Product.peers;
 
-  static Flavor flavor = kDebugMode ? Flavor.dev : Flavor.prod;
+  static Flavor flavor = Flavor.prod;
 
   static const List<String> devEmails = [
     'usera125@gmail.com',
@@ -69,7 +69,7 @@ class AppEnvironment {
   ];
 
   static bool isDevEmail(String? email) {
-    if (email == null) return false;
+    if (!kDebugMode || email == null) return false;
     final normalized = email.trim().toLowerCase();
     if (normalized.isEmpty) return false;
     return devEmails.any((e) => e.trim().toLowerCase() == normalized) ||
@@ -77,14 +77,14 @@ class AppEnvironment {
   }
 
   static bool isDevPasswordEmail(String? email) {
-    if (email == null) return false;
+    if (!kDebugMode || email == null) return false;
     final normalized = email.trim().toLowerCase();
     if (normalized.isEmpty) return false;
     return devPasswordEmails.any((e) => e.trim().toLowerCase() == normalized);
   }
 
   static bool isDevPhone(String? phone) {
-    if (phone == null) return false;
+    if (!kDebugMode || phone == null) return false;
     final digits = phone.replaceAll(RegExp(r'[^\d]'), '');
     if (digits.isEmpty || digits.length < 10) return false;
     final phoneLast10 = digits.substring(digits.length - 10);
@@ -99,51 +99,59 @@ class AppEnvironment {
   }
 
   /// Strictly checks if a user identifier (email or phone) or active environment belongs to a verified dev account.
+  /// Only active in Debug mode (`kDebugMode`).
   static bool isDevAccount({String? email, String? phone}) {
-    if (kDebugMode || flavor == Flavor.dev) return true;
-    if (isDevEmail(email) || isDevPhone(phone)) return true;
-    return false;
+    if (!kDebugMode) return false;
+    if (flavor == Flavor.dev) return true;
+    return isDevEmail(email) || isDevPhone(phone);
   }
 
-  /// Strictly adjusts AppEnvironment flavor.
-  /// In debug mode (kDebugMode), it ALWAYS retains Flavor.dev so all calls use Dev base URL.
-  /// In release mode, it adjusts based on verified dev accounts.
-  static void adjustEnvironmentForIdentifier(String? identifier) {
-    if (kDebugMode) {
-      flavor = Flavor.dev;
-      debugPrint(
-        '[AppEnvironment] 🛠️ Debug Mode active -> Defaulting to DEV base URL: $baseUrl',
-      );
-      return;
-    }
-    if (identifier == null || identifier.trim().isEmpty) {
+  /// Strictly adjusts AppEnvironment flavor based on user identifier (email or phone).
+  /// Dev base URL is ONLY enabled in Debug mode (`kDebugMode`) for listed dev emails/phones.
+  /// Non-dev accounts in Debug mode and all Release builds strictly use Production base URL.
+  static void adjustEnvironmentForIdentifier(String? identifier, {String? phone}) {
+    if (!kDebugMode) {
       flavor = Flavor.prod;
       return;
     }
-    final cleanIdentifier = identifier.trim();
-    if (isDevEmail(cleanIdentifier) || isDevPhone(cleanIdentifier)) {
+
+    final cleanIdentifier = identifier?.trim() ?? '';
+    final cleanPhone = phone?.trim() ?? '';
+    if (cleanIdentifier.isEmpty && cleanPhone.isEmpty) {
+      flavor = Flavor.prod;
+      return;
+    }
+
+    final matchesDev =
+        isDevEmail(cleanIdentifier) ||
+        isDevPhone(cleanIdentifier) ||
+        isDevEmail(cleanPhone) ||
+        isDevPhone(cleanPhone);
+
+    final label = cleanIdentifier.isNotEmpty ? cleanIdentifier : cleanPhone;
+    if (matchesDev) {
       flavor = Flavor.dev;
       debugPrint(
-        '[AppEnvironment] ⚡ Dev account detected ($cleanIdentifier) -> Switched to DEV base URL: $baseUrl',
+        '[AppEnvironment] ⚡ Dev account detected in Debug Mode ($label) -> Switched to DEV base URL: $baseUrl',
       );
     } else {
       flavor = Flavor.prod;
       debugPrint(
-        '[AppEnvironment] 🌐 Production account ($cleanIdentifier) -> Using PROD base URL: $baseUrl',
+        '[AppEnvironment] 🌐 Production account ($label) -> Using PROD base URL: $baseUrl',
       );
     }
   }
 
-  /// Resets environment back to default base URL (Dev in debug mode, Prod in release mode)
+  /// Resets environment back to default Production base URL.
   static void resetToDefault() {
-    flavor = kDebugMode ? Flavor.dev : Flavor.prod;
+    flavor = Flavor.prod;
     debugPrint(
       '[AppEnvironment] 🔄 Environment reset to default base URL: $baseUrl',
     );
   }
 
   static String get baseUrl {
-    final isDev = kDebugMode || flavor == Flavor.dev;
+    final isDev = kDebugMode && flavor == Flavor.dev;
     if (AppConfig.isInitialized) {
       return isDev
           ? AppConfig.current.devBaseUrl
@@ -176,7 +184,7 @@ class AppEnvironment {
       AppConfig.isInitialized ? AppConfig.current.appScheme : 'peersunity';
 
   static String get appDomain {
-    final isDev = kDebugMode || flavor == Flavor.dev;
+    final isDev = kDebugMode && flavor == Flavor.dev;
     if (AppConfig.isInitialized) {
       if (isDev && AppConfig.current.appDomain == 'peersunity.com') {
         return 'dev.peersunity.com';

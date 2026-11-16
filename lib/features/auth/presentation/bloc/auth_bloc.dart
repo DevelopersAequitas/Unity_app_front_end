@@ -56,9 +56,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         debugPrint('Bearer ${cached.token}');
         debugPrint('====================================================\n');
         AppEnvironment.adjustEnvironmentForIdentifier(
-          cached.user!.email.isNotEmpty
-              ? cached.user!.email
-              : cached.user!.phone,
+          cached.user!.email,
+          phone: cached.user!.phone,
         );
         UserPresenceService.instance.markOnlineAndStart();
         LocationSyncService.instance.syncLocationIfPermitted();

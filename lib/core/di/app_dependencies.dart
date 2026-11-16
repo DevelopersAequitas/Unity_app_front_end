@@ -1224,9 +1224,9 @@ class AppDependencies {
 
       final email = userMap?['email']?.toString() ?? lastEmail;
       final phone = userMap?['phone']?.toString();
-      final identifier = (email != null && email.isNotEmpty) ? email : phone;
-      if (identifier != null && identifier.isNotEmpty) {
-        AppEnvironment.adjustEnvironmentForIdentifier(identifier);
+      if ((email != null && email.trim().isNotEmpty) ||
+          (phone != null && phone.trim().isNotEmpty)) {
+        AppEnvironment.adjustEnvironmentForIdentifier(email, phone: phone);
       }
     } catch (_) {}
 
