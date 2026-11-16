@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_avatar.dart';
 import '../../domain/entities/peer_profile_entity.dart';
@@ -91,27 +92,10 @@ class SpeedNetworkingPreviewProfileCard extends StatelessWidget {
           ],
           if (peer.bio.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? AppColor.darkSurfaceSubtle
-                    : AppColor.lightSurfaceMuted,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                peer.bio,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w400,
-                  color: textSecondary,
-                  height: 1.4,
-                ),
-                textAlign: TextAlign.center,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
+            _ExpandableBio(
+              bio: peer.bio,
+              isDark: isDark,
+              textSecondary: textSecondary,
             ),
           ],
           if (peer.skills.isNotEmpty) ...[
@@ -188,6 +172,106 @@ class _MetaChip extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ExpandableBio extends StatefulWidget {
+  final String bio;
+  final bool isDark;
+  final Color textSecondary;
+
+  const _ExpandableBio({
+    required this.bio,
+    required this.isDark,
+    required this.textSecondary,
+  });
+
+  @override
+  State<_ExpandableBio> createState() => _ExpandableBioState();
+}
+
+class _ExpandableBioState extends State<_ExpandableBio> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLongBio = widget.bio.length > 105;
+
+    return InkWell(
+      onTap: isLongBio
+          ? () {
+              HapticFeedback.selectionClick();
+              setState(() => _isExpanded = !_isExpanded);
+            }
+          : null,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: widget.isDark
+              ? AppColor.darkSurfaceSubtle
+              : AppColor.lightSurfaceMuted,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: widget.isDark
+                ? AppColor.darkBorder
+                : AppColor.lightBorder.withValues(alpha: 0.6),
+            width: 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.format_quote_rounded,
+                  size: 18,
+                  color: AppColor.primaryBlue.withValues(alpha: 0.7),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeInOut,
+                    alignment: Alignment.topCenter,
+                    child: Text(
+                      widget.bio,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                        color: widget.textSecondary,
+                        height: 1.45,
+                      ),
+                      maxLines: _isExpanded ? null : 3,
+                      overflow: _isExpanded
+                          ? TextOverflow.visible
+                          : TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (isLongBio) ...[
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  _isExpanded ? 'Show less' : 'Read more',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.primaryBlue,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
