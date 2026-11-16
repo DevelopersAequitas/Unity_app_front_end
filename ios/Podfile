@@ -7,15 +7,12 @@ project 'Runner', {
   'Debug' => :debug,
   'Profile' => :release,
   'Release' => :release,
-  'Debug-peersGlobal' => :debug,
-  'Profile-peersGlobal' => :release,
-  'Release-peersGlobal' => :release,
-  'Debug-fempreneur' => :debug,
-  'Profile-fempreneur' => :release,
-  'Release-fempreneur' => :release,
-  'Debug-greenpreneur' => :debug,
-  'Profile-greenpreneur' => :release,
-  'Release-greenpreneur' => :release,
+  'Debug-dev' => :debug,
+  'Profile-dev' => :release,
+  'Release-dev' => :release,
+  'Debug-prod' => :debug,
+  'Profile-prod' => :release,
+  'Release-prod' => :release,
 }
 
 def flutter_root

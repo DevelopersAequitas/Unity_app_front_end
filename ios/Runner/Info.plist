@@ -57,8 +57,6 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>peersunity</string>
-				<string>fempreneur</string>
-				<string>greenpreneur</string>
 			</array>
 		</dict>
 	</array>

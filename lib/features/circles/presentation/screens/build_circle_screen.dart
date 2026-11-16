@@ -19,7 +19,6 @@ import 'package:unity_app/features/circles/presentation/bloc/build_circle/build_
 import 'package:unity_app/features/circles/presentation/widgets/build_circle/build_circle_declarations_section.dart';
 import 'package:unity_app/features/circles/presentation/widgets/build_circle/build_circle_form_data.dart';
 import 'package:unity_app/features/circles/presentation/widgets/build_circle/build_circle_form_sections.dart';
-import 'package:unity_app/features/circles/presentation/widgets/build_circle/build_circle_hero_card.dart';
 import 'package:unity_app/features/circles/presentation/widgets/build_circle/build_circle_history_banner.dart';
 import 'package:unity_app/features/circles/presentation/widgets/build_circle/build_circle_peer_picker_coordinator.dart';
 import 'package:unity_app/features/circles/presentation/widgets/build_circle/build_circle_peers_container.dart';

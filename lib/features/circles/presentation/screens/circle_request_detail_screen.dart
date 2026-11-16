@@ -20,7 +20,6 @@ import 'package:unity_app/features/circles/presentation/widgets/circle_request_d
 import 'package:unity_app/features/circles/presentation/widgets/circle_request_detail/circle_request_detail_cancel_button.dart';
 import 'package:unity_app/features/circles/presentation/widgets/circle_request_detail/circle_request_detail_header.dart';
 import 'package:unity_app/features/circles/presentation/widgets/circle_request_detail/circle_request_detail_info_card.dart';
-import 'package:unity_app/features/circles/presentation/widgets/circle_request_detail/circle_request_detail_metrics.dart';
 import 'package:unity_app/features/circles/presentation/widgets/circle_request_detail/circle_request_detail_peer_tile.dart';
 import 'package:unity_app/features/circles/presentation/widgets/circle_request_detail/circle_request_detail_search_bar.dart';
 import 'package:unity_app/features/circles/presentation/widgets/circle_request_detail/circle_request_detail_tracking_header.dart';
@@ -100,13 +99,15 @@ class _CircleRequestDetailScreenState extends State<CircleRequestDetailScreen> {
             p.id,
           )).phone;
         } catch (_) {}
-        if (mounted)
+        if (mounted) {
           _checkAndAdd(req, p.displayName, phone, p.companyName, prof);
+        }
       },
       onPickContact: () async {
         final c = await ContactPickerSheet.pickContact(context);
-        if (c != null && mounted)
+        if (c != null && mounted) {
           _checkAndAdd(req, c.name, c.phone, null, prof);
+        }
       },
       onManual: () => _checkAndAdd(req, null, null, null, prof),
     );
@@ -138,10 +139,12 @@ class _CircleRequestDetailScreenState extends State<CircleRequestDetailScreen> {
                   curr.status == BuildCircleStatus.success &&
                   curr.successMessage != null),
           listener: (context, state) {
-            if (state.errorMessage != null)
+            if (state.errorMessage != null) {
               AppSnackBar.showError(context, state.errorMessage!);
-            if (state.successMessage != null)
+            }
+            if (state.successMessage != null) {
               AppSnackBar.showSuccess(context, state.successMessage!);
+            }
           },
           builder: (context, state) {
             final request =

@@ -3,7 +3,7 @@ import '../core/theme/app_theme.dart';
 import 'app_flavor.dart';
 
 /// Strongly typed application configuration model.
-/// Supports multi-app flavors (Peers Global, Greenpreneur, Fempreneur).
+/// Supports dev and prod flavors for Peers Global.
 class AppConfig {
   final AppFlavor flavor;
   final String appName;
