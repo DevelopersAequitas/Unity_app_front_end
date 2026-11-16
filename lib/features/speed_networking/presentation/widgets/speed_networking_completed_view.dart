@@ -84,8 +84,9 @@ class _SpeedNetworkingCompletedViewState
       if (_fetchedPeerImpactScores.containsKey(peer.id)) continue;
 
       try {
-        final profile =
-            await AppDependencies.instance.getMemberProfileUseCase(peer.id);
+        final profile = await AppDependencies.instance.getMemberProfileUseCase(
+          peer.id,
+        );
         if (!mounted) return;
         setState(() {
           _fetchedPeerImpactScores[peer.id] = profile.lifeImpactedCount;
@@ -116,15 +117,13 @@ class _SpeedNetworkingCompletedViewState
         ? AppConfig.current.logoPath
         : 'assets/logo/peers_global_logo.png';
 
-    final meetsCount = widget.interactedPeers.isNotEmpty
-        ? widget.interactedPeers.length
-        : (widget.roundsCompleted > 0 ? widget.roundsCompleted : 0);
+    final meetsCount = widget.interactedPeers.length;
     final totalCoins = meetsCount * 3000;
     final totalImpact = meetsCount * 5;
     final formattedCoins = totalCoins.toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]},',
-        );
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
 
     return Container(
       width: double.infinity,
@@ -476,7 +475,10 @@ class _SpeedNetworkingCompletedViewState
                 // Rewards Banner (Multiplied by meets: 3,000 Coins & 5 Life Impact per meet)
                 Container(
                   margin: const EdgeInsets.only(bottom: 24),
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 10,
+                    horizontal: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: isDark ? AppColor.darkSurface : AppColor.white,
                     borderRadius: BorderRadius.circular(16),
@@ -678,7 +680,9 @@ class _SpeedNetworkingCompletedViewState
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                         side: BorderSide(
-                          color: AppColor.primaryBlue.withValues(alpha: isDark ? 0.35 : 0.25),
+                          color: AppColor.primaryBlue.withValues(
+                            alpha: isDark ? 0.35 : 0.25,
+                          ),
                           width: 1.2,
                         ),
                       ),
@@ -920,8 +924,13 @@ class _SpeedNetworkingCompletedViewState
                               blendMode: BlendMode.srcIn,
                               shaderCallback: (bounds) =>
                                   AppColor.brandGradient.createShader(
-                                Rect.fromLTWH(0, 0, bounds.width, bounds.height),
-                              ),
+                                    Rect.fromLTWH(
+                                      0,
+                                      0,
+                                      bounds.width,
+                                      bounds.height,
+                                    ),
+                                  ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -1063,11 +1072,16 @@ class _SpeedNetworkingCompletedViewState
                   ),
                 ],
                 */
-
                 const SizedBox(height: 8),
 
                 // Actions Row: CONNECT, FOLLOW, MESSAGE, BOOKMARK
-                _buildCardActions(context, peer, isDark, textPrimary, textSecondary),
+                _buildCardActions(
+                  context,
+                  peer,
+                  isDark,
+                  textPrimary,
+                  textSecondary,
+                ),
               ],
             ),
           ),
@@ -1084,10 +1098,12 @@ class _SpeedNetworkingCompletedViewState
     Color textSecondary,
   ) {
     final statusLower = peer.connectionStatus.toLowerCase();
-    final isConnected = statusLower == 'connected' ||
+    final isConnected =
+        statusLower == 'connected' ||
         statusLower == 'approved' ||
         statusLower == 'accepted';
-    final isPending = statusLower == 'pending' ||
+    final isPending =
+        statusLower == 'pending' ||
         statusLower == 'pending_sent' ||
         statusLower == 'requested' ||
         _requestedPeerIds.contains(peer.id);
@@ -1105,13 +1121,16 @@ class _SpeedNetworkingCompletedViewState
               gradient: (!isPending) ? AppColor.brandGradient : null,
               color: isPending
                   ? (isDark
-                      ? AppColor.darkSurfaceSubtle
-                      : AppColor.lightSurfaceSubtle)
+                        ? AppColor.darkSurfaceSubtle
+                        : AppColor.lightSurfaceSubtle)
                   : null,
               borderRadius: BorderRadius.circular(6),
               border: isPending
                   ? Border.all(
-                      color: isDark ? AppColor.darkBorder : AppColor.lightBorder)
+                      color: isDark
+                          ? AppColor.darkBorder
+                          : AppColor.lightBorder,
+                    )
                   : null,
             ),
             padding: (!isPending) ? const EdgeInsets.all(1.0) : EdgeInsets.zero,
@@ -1125,7 +1144,8 @@ class _SpeedNetworkingCompletedViewState
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  onTap: () => _handleConnect(context, peer, hasScheduleP2P, isPending),
+                  onTap: () =>
+                      _handleConnect(context, peer, hasScheduleP2P, isPending),
                   borderRadius: BorderRadius.circular(5),
                   child: Center(
                     child: isPending
@@ -1151,8 +1171,13 @@ class _SpeedNetworkingCompletedViewState
                             blendMode: BlendMode.srcIn,
                             shaderCallback: (bounds) =>
                                 AppColor.brandGradient.createShader(
-                              Rect.fromLTWH(0, 0, bounds.width, bounds.height),
-                            ),
+                                  Rect.fromLTWH(
+                                    0,
+                                    0,
+                                    bounds.width,
+                                    bounds.height,
+                                  ),
+                                ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
@@ -1215,14 +1240,11 @@ class _SpeedNetworkingCompletedViewState
             decoration: BoxDecoration(
               color: isFollowing
                   ? (isDark
-                      ? AppColor.primaryBlue.withValues(alpha: 0.15)
-                      : const Color(0xFFEFF4FF))
+                        ? AppColor.primaryBlue.withValues(alpha: 0.15)
+                        : const Color(0xFFEFF4FF))
                   : (isDark ? AppColor.darkSurface : Colors.white),
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: AppColor.primaryBlue,
-                width: 1.0,
-              ),
+              border: Border.all(color: AppColor.primaryBlue, width: 1.0),
             ),
             child: Material(
               color: Colors.transparent,
@@ -1271,7 +1293,8 @@ class _SpeedNetworkingCompletedViewState
               color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
-                  color: isDark ? AppColor.darkBorder : AppColor.lightBorder),
+                color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+              ),
             ),
             child: Material(
               color: Colors.transparent,
@@ -1335,7 +1358,8 @@ class _SpeedNetworkingCompletedViewState
             color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
-                color: isDark ? AppColor.darkBorder : AppColor.lightBorder),
+              color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+            ),
           ),
           child: Material(
             color: Colors.transparent,
@@ -1356,7 +1380,12 @@ class _SpeedNetworkingCompletedViewState
     );
   }
 
-  void _handleConnect(BuildContext context, PeerProfileEntity peer, bool hasScheduleP2P, bool isPending) {
+  void _handleConnect(
+    BuildContext context,
+    PeerProfileEntity peer,
+    bool hasScheduleP2P,
+    bool isPending,
+  ) {
     if (hasScheduleP2P) {
       // If connected, SCHEDULE 1-on-1 P2P Meeting!
       final peerEntity = PeerEntity(
@@ -1394,10 +1423,7 @@ class _SpeedNetworkingCompletedViewState
       } catch (_) {}
     }
 
-    AppSnackBar.showSuccess(
-      context,
-      'Connection request sent to ${peer.name}',
-    );
+    AppSnackBar.showSuccess(context, 'Connection request sent to ${peer.name}');
   }
 
   void _handleFollow(BuildContext context, PeerProfileEntity peer) {
@@ -1413,10 +1439,7 @@ class _SpeedNetworkingCompletedViewState
     if (peer.id.isNotEmpty && !peer.id.startsWith('demo_')) {
       try {
         context.read<PeersBloc>().add(
-          PeerFollowToggled(
-            peerId: peer.id,
-            isCurrentlyFollowing: isFollowing,
-          ),
+          PeerFollowToggled(peerId: peer.id, isCurrentlyFollowing: isFollowing),
         );
       } catch (_) {}
     }
@@ -1458,11 +1481,7 @@ class _SpeedNetworkingCompletedViewState
 
   void _openPeerProfile(BuildContext context, PeerProfileEntity peer) {
     if (peer.id.isNotEmpty && !peer.id.startsWith('demo_')) {
-      Navigator.pushNamed(
-        context,
-        AppRoutes.peerProfile,
-        arguments: peer.id,
-      );
+      Navigator.pushNamed(context, AppRoutes.peerProfile, arguments: peer.id);
     } else {
       AppSnackBar.showInfo(
         context,

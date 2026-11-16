@@ -37,7 +37,8 @@ class PeerProfileModel {
   });
 
   factory PeerProfileModel.fromJson(Map<String, dynamic> json) {
-    final rawImpact = json['life_impacted_count'] ??
+    final rawImpact =
+        json['life_impacted_count'] ??
         json['total_life_impact'] ??
         json['impact_score'] ??
         json['life_impact_score'] ??
@@ -47,33 +48,40 @@ class PeerProfileModel {
         json['impacts_count'];
 
     return PeerProfileModel(
-      id: json['id']?.toString() ?? '',
-      name: json['name']?.toString() ??
-          json['display_name']?.toString() ??
-          'Peer',
+      id:
+          (json['id'] ??
+                  json['peer_id'] ??
+                  json['user_id'] ??
+                  json['_id'] ??
+                  json['attendee_id'] ??
+                  '')
+              .toString()
+              .trim(),
+      name:
+          (json['name'] ?? json['display_name'] ?? json['full_name'] ?? 'Peer')
+              .toString()
+              .trim(),
       designation: json['designation']?.toString() ?? '',
-      company: json['company']?.toString() ??
-          json['company_name']?.toString() ??
-          '',
-      avatarUrl: json['avatar_url']?.toString() ??
+      company:
+          json['company']?.toString() ?? json['company_name']?.toString() ?? '',
+      avatarUrl:
+          json['avatar_url']?.toString() ??
           json['profile_photo_url']?.toString() ??
           json['profile_photo_image']?.toString() ??
           '',
       city: json['city']?.toString() ?? '',
       bio: json['bio']?.toString() ?? '',
-      industry: json['industry']?.toString() ??
-          json['category']?.toString() ??
-          '',
+      industry:
+          json['industry']?.toString() ?? json['category']?.toString() ?? '',
       skills: json['skills'] is List
-          ? List<String>.from(
-              (json['skills'] as List).map((e) => e.toString()),
-            )
+          ? List<String>.from((json['skills'] as List).map((e) => e.toString()))
           : const [],
       connectionStatus: json['connection_status']?.toString() ?? 'none',
       impactScore: _parseInt(rawImpact) ?? 0,
       creativeUrl: json['creative_url']?.toString(),
       p2pMeetingId: json['p2p_meeting_id']?.toString(),
-      p2pLogged: json['p2p_logged'] == true ||
+      p2pLogged:
+          json['p2p_logged'] == true ||
           json['p2p_logged'] == 1 ||
           json['p2p_logged'] == '1',
       round: _parseInt(json['round']) ?? 1,

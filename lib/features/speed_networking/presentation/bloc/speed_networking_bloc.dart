@@ -9,6 +9,8 @@ import '../../domain/usecases/leave_speed_networking_usecase.dart';
 import '../../domain/usecases/send_speed_networking_heartbeat_usecase.dart';
 import '../../domain/usecases/verify_speed_networking_payment_usecase.dart';
 import '../../../peers/domain/usecases/block_peer_usecase.dart';
+import '../../../../core/cache/app_cache_keys.dart';
+import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/services/agora_rtc_service.dart';
 import 'speed_networking_call_coordinator.dart';
 import 'speed_networking_event.dart';
@@ -17,6 +19,11 @@ import 'speed_networking_timer_manager.dart';
 
 class SpeedNetworkingBloc
     extends Bloc<SpeedNetworkingEvent, SpeedNetworkingState> {
+  /// Duration (in seconds) for the match preview countdown before auto-skipping.
+  /// You can adjust this value (e.g. 5, 10, 15) to change how long users have
+  /// to view a peer and tap Connect or Pass.
+  static const int matchPreviewDurationSeconds = 15;
+
   final JoinSpeedNetworkingUseCase joinUseCase;
   final SendSpeedNetworkingHeartbeatUseCase heartbeatUseCase;
   final GetNextSpeedNetworkingMatchUseCase nextMatchUseCase;
@@ -28,6 +35,10 @@ class SpeedNetworkingBloc
   final SpeedNetworkingTimerManager _timers = SpeedNetworkingTimerManager();
   final Map<String, PeerProfileEntity> _accumulatedPeers = {};
   final Set<String> _blockedPeerIds = {};
+  final Set<String> _passedPeerIdsThisSession = {};
+  final Map<String, DateTime> _debouncedChannelExpirations = {};
+  int? _currentRemoteUid;
+  bool _hasRemotePeerInChannel = false;
   String _eventId = '';
 
   SpeedNetworkingBloc({
@@ -55,6 +66,7 @@ class SpeedNetworkingBloc
     on<DeclineMatchedPeer>(_onDeclineMatchedPeer);
     on<MatchPreviewTimerTicked>(_onMatchPreviewTimerTick);
     on<BlockAndSkipPeer>(_onBlockAndSkipPeer);
+    on<UnblockPeerFromMatching>(_onUnblockPeerFromMatching);
     on<NextMatchRequested>(_onNextMatch);
     on<LeaveSpeedNetworkingSession>(_onLeave);
     on<ToggleMicrophone>((_, emit) async {
@@ -75,6 +87,8 @@ class SpeedNetworkingBloc
       }
     });
     on<RemoteUserJoined>((e, emit) async {
+      _currentRemoteUid = e.uid;
+      _hasRemotePeerInChannel = true;
       // 2-SIDED HANDSHAKE:
       // When RemoteUserJoined fires while on the preview screen and current user has accepted,
       // BOTH users are confirmed present in the Agora room -> Enter the live call!
@@ -85,7 +99,12 @@ class SpeedNetworkingBloc
           if (cur.match.peer != null && cur.match.peer!.id.isNotEmpty) {
             _accumulatedPeers[cur.match.peer!.id] = cur.match.peer!;
           }
-          await _connectToCall(cur.match, emit, remoteUid: e.uid);
+          await _connectToCall(
+            cur.match,
+            emit,
+            remoteUid: e.uid,
+            alreadyJoinedAgora: true,
+          );
           return;
         }
       }
@@ -98,7 +117,28 @@ class SpeedNetworkingBloc
         );
       }
     });
-    on<RemoteUserLeft>((_, emit) {
+    on<RemoteUserLeft>((_, emit) async {
+      _currentRemoteUid = null;
+      _hasRemotePeerInChannel = false;
+      if (state is SpeedNetworkingMatchPreview) {
+        final cur = state as SpeedNetworkingMatchPreview;
+        _timers.stopPreviewCountdown();
+        if (cur.match.channelId.isNotEmpty) {
+          _debouncedChannelExpirations[cur.match.channelId] =
+              DateTime.now().add(const Duration(seconds: 3));
+        }
+        if (cur.peer.id.isNotEmpty) {
+          _accumulatedPeers.remove(cur.peer.id);
+        }
+        await coordinator.leave();
+        emit(
+          SpeedNetworkingLoading(
+            message: '${cur.peer.name} passed. Finding next peer...',
+          ),
+        );
+        add(const NextMatchRequested());
+        return;
+      }
       if (state is SpeedNetworkingInCall) {
         emit(
           (state as SpeedNetworkingInCall).copyWith(
@@ -127,13 +167,6 @@ class SpeedNetworkingBloc
         map[p.id] = p;
       }
     }
-    if (m != null) {
-      for (final p in m.interactedPeers) {
-        if (p.id.isNotEmpty && !_blockedPeerIds.contains(p.id)) {
-          map[p.id] = p;
-        }
-      }
-    }
     return map.values.toList();
   }
 
@@ -143,14 +176,27 @@ class SpeedNetworkingBloc
     required int initialRounds,
     required List<PeerProfileEntity> localPeers,
   }) async {
-    final filteredLocal =
-        localPeers.where((p) => !_blockedPeerIds.contains(p.id)).toList();
+    final filteredLocal = localPeers
+        .where((p) => !_blockedPeerIds.contains(p.id))
+        .toList();
+    if (filteredLocal.isEmpty) {
+      // 0 peers actually met! Stay in waiting room, NEVER show rewards for 0 peers!
+      emit(
+        SpeedNetworkingWaitingRoom(
+          eventId: _eventId,
+          title: 'Speed Collaboration',
+          activeAttendeesCount: 0,
+          message: 'Waiting for available peers to join...',
+        ),
+      );
+      _timers.startHeartbeat(() => add(const HeartbeatTriggered()));
+      return;
+    }
     emit(
       SpeedNetworkingCompleted(
         eventId: _eventId,
         message: fallbackMessage,
-        roundsCompleted:
-            initialRounds > 0 ? initialRounds : filteredLocal.length,
+        roundsCompleted: filteredLocal.length,
         interactedPeers: filteredLocal,
       ),
     );
@@ -163,14 +209,14 @@ class SpeedNetworkingBloc
         }
       }
       for (final p in summary.interactedPeers) {
-        if (p.id.isNotEmpty && !_blockedPeerIds.contains(p.id)) {
+        if (p.id.isNotEmpty &&
+            !_blockedPeerIds.contains(p.id) &&
+            _accumulatedPeers.containsKey(p.id)) {
           mergedPeersMap[p.id] = p;
         }
       }
       final mergedPeers = mergedPeersMap.values.toList();
-      final rounds = summary.roundsCompleted > 0
-          ? summary.roundsCompleted
-          : (initialRounds > 0 ? initialRounds : mergedPeers.length);
+      final rounds = mergedPeers.length;
 
       emit(
         SpeedNetworkingCompleted(
@@ -191,6 +237,23 @@ class SpeedNetworkingBloc
   ) async {
     _eventId = e.eventId;
     _accumulatedPeers.clear();
+    _debouncedChannelExpirations.clear();
+    _passedPeerIdsThisSession.clear();
+    _currentRemoteUid = null;
+    _hasRemotePeerInChannel = false;
+    try {
+      final cached = await HiveCacheStore().get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        'speed_networking_blocked_peer_ids_v1',
+      );
+      if (cached is List) {
+        for (final item in cached) {
+          if (item != null && item.toString().isNotEmpty) {
+            _blockedPeerIds.add(item.toString());
+          }
+        }
+      }
+    } catch (_) {}
     emit(const SpeedNetworkingLoading(message: 'Joining session...'));
     try {
       await AgoraRtcService.requestPermissions();
@@ -238,6 +301,8 @@ class SpeedNetworkingBloc
     Emitter<SpeedNetworkingState> emit,
   ) async {
     _timers.stopAll();
+    _currentRemoteUid = null;
+    _hasRemotePeerInChannel = false;
     if (m.requiresPayment && m.razorpayPayload != null) {
       emit(
         SpeedNetworkingPaymentRequired(
@@ -261,8 +326,8 @@ class SpeedNetworkingBloc
     if (m.completed || m.hasMetAllPeers) {
       await coordinator.leave();
       final localPeers = _buildInteractedPeers(m);
-      if (localPeers.isEmpty && m.currentRound <= 0) {
-        // No peers met yet! Keep user in standard waiting room, NEVER show completed rewards at the start!
+      if (localPeers.isEmpty) {
+        // No peers actually met yet in call! Keep user in standard waiting room, NEVER show completed rewards at the start!
         emit(
           SpeedNetworkingWaitingRoom(
             eventId: _eventId,
@@ -276,9 +341,7 @@ class SpeedNetworkingBloc
         _timers.startHeartbeat(() => add(const HeartbeatTriggered()));
         return;
       }
-      final initialRounds = m.currentRound > 0
-          ? m.currentRound
-          : localPeers.length;
+      final initialRounds = localPeers.length;
       await _emitCompletedWithSummary(
         emit,
         fallbackMessage: m.message ?? 'You have met all peers in this session.',
@@ -288,11 +351,48 @@ class SpeedNetworkingBloc
       return;
     }
     if (!m.isWaiting && !m.isBreakRound && m.channelId.isNotEmpty) {
-      // Check if peer is blocked
+      // Check if peer is permanently blocked
       if (m.peer != null && m.peer!.id.isNotEmpty) {
         if (_blockedPeerIds.contains(m.peer!.id)) {
-          // Auto-skip blocked peer silently
-          add(const NextMatchRequested());
+          // Auto-skip blocked peer silently to waiting room
+          emit(
+            SpeedNetworkingWaitingRoom(
+              eventId: _eventId,
+              title: m.title,
+              activeAttendeesCount: 0,
+              message: 'Finding another peer...',
+            ),
+          );
+          _timers.startHeartbeat(() => add(const HeartbeatTriggered()));
+          return;
+        }
+
+        // Check if user manually tapped PASS on this peer in this event
+        if (_passedPeerIdsThisSession.contains(m.peer!.id)) {
+          emit(
+            SpeedNetworkingWaitingRoom(
+              eventId: _eventId,
+              title: m.title,
+              activeAttendeesCount: 0,
+              message: 'Looking for next peer...',
+            ),
+          );
+          _timers.startHeartbeat(() => add(const HeartbeatTriggered()));
+          return;
+        }
+
+        // Check if user already passed this channel in this round (temporary 3s debounce)
+        final debouncedUntil = _debouncedChannelExpirations[m.channelId];
+        if (debouncedUntil != null && DateTime.now().isBefore(debouncedUntil)) {
+          emit(
+            SpeedNetworkingWaitingRoom(
+              eventId: _eventId,
+              title: m.title,
+              activeAttendeesCount: 0,
+              message: 'Looking for next peer...',
+            ),
+          );
+          _timers.startHeartbeat(() => add(const HeartbeatTriggered()));
           return;
         }
 
@@ -302,11 +402,35 @@ class SpeedNetworkingBloc
             eventId: _eventId,
             match: m,
             peer: m.peer!,
-            secondsRemaining: 15,
+            secondsRemaining: matchPreviewDurationSeconds,
             isAcceptedByMe: false,
           ),
         );
-        _timers.startPreviewCountdown(() => add(const MatchPreviewTimerTicked()));
+        _timers.startPreviewCountdown(
+          () => add(const MatchPreviewTimerTicked()),
+        );
+        _timers.startHeartbeat(
+          () => add(const HeartbeatTriggered()),
+          intervalSeconds: 1,
+        );
+
+        // Pre-join Agora channel with media MUTED so peer pass/presence signaling is sub-second!
+        try {
+          if (m.agoraAppId != null && m.agoraAppId!.isNotEmpty) {
+            await coordinator.init(
+              appId: m.agoraAppId,
+              onUserJoined: (uid) => add(RemoteUserJoined(uid)),
+              onUserLeft: () => add(const RemoteUserLeft(0)),
+              onRemoteVideoMuted: (uid, isMuted) =>
+                  add(RemoteVideoMutedChanged(uid: uid, isMuted: isMuted)),
+            );
+          }
+          await coordinator.join(
+            m.channelId,
+            m.agoraToken,
+            publishMedia: false,
+          );
+        } catch (_) {}
         return;
       }
 
@@ -334,6 +458,7 @@ class SpeedNetworkingBloc
     SpeedNetworkingMatchEntity m,
     Emitter<SpeedNetworkingState> emit, {
     int? remoteUid,
+    bool alreadyJoinedAgora = false,
   }) async {
     _timers.stopAll();
     final s = m.remainingSeconds > 0
@@ -349,18 +474,20 @@ class SpeedNetworkingBloc
     );
     _timers.startCallCountdown(() => add(const CallTimerTicked()));
     _timers.startCallSync(() => add(const InCallSyncTriggered()));
-    try {
-      if (m.agoraAppId != null && m.agoraAppId!.isNotEmpty) {
-        await coordinator.init(
-          appId: m.agoraAppId,
-          onUserJoined: (uid) => add(RemoteUserJoined(uid)),
-          onUserLeft: () => add(const RemoteUserLeft(0)),
-          onRemoteVideoMuted: (uid, isMuted) =>
-              add(RemoteVideoMutedChanged(uid: uid, isMuted: isMuted)),
-        );
-      }
-      await coordinator.join(m.channelId, m.agoraToken);
-    } catch (_) {}
+    if (!alreadyJoinedAgora) {
+      try {
+        if (m.agoraAppId != null && m.agoraAppId!.isNotEmpty) {
+          await coordinator.init(
+            appId: m.agoraAppId,
+            onUserJoined: (uid) => add(RemoteUserJoined(uid)),
+            onUserLeft: () => add(const RemoteUserLeft(0)),
+            onRemoteVideoMuted: (uid, isMuted) =>
+                add(RemoteVideoMutedChanged(uid: uid, isMuted: isMuted)),
+          );
+        }
+        await coordinator.join(m.channelId, m.agoraToken);
+      } catch (_) {}
+    }
   }
 
   Future<void> _onAcceptMatchedPeer(
@@ -374,19 +501,37 @@ class SpeedNetworkingBloc
     // Mark accepted on preview card
     emit(cur.copyWith(isAcceptedByMe: true));
 
-    // Connect to Agora channel in background so we detect when peer accepts and joins!
+    // Unmute media so remote peer receives our audio/video upon 2-sided accept
     try {
-      if (cur.match.agoraAppId != null && cur.match.agoraAppId!.isNotEmpty) {
-        await coordinator.init(
-          appId: cur.match.agoraAppId,
-          onUserJoined: (uid) => add(RemoteUserJoined(uid)),
-          onUserLeft: () => add(const RemoteUserLeft(0)),
-          onRemoteVideoMuted: (uid, isMuted) =>
-              add(RemoteVideoMutedChanged(uid: uid, isMuted: isMuted)),
-        );
+      await coordinator.unpauseMedia();
+    } catch (_) {
+      try {
+        if (cur.match.agoraAppId != null && cur.match.agoraAppId!.isNotEmpty) {
+          await coordinator.init(
+            appId: cur.match.agoraAppId,
+            onUserJoined: (uid) => add(RemoteUserJoined(uid)),
+            onUserLeft: () => add(const RemoteUserLeft(0)),
+            onRemoteVideoMuted: (uid, isMuted) =>
+                add(RemoteVideoMutedChanged(uid: uid, isMuted: isMuted)),
+          );
+        }
+        await coordinator.join(cur.match.channelId, cur.match.agoraToken);
+      } catch (_) {}
+    }
+
+    // If remote user was ALREADY in the channel when I joined, connect immediately!
+    if (_hasRemotePeerInChannel && _currentRemoteUid != null) {
+      _timers.stopPreviewCountdown();
+      if (cur.match.peer != null && cur.match.peer!.id.isNotEmpty) {
+        _accumulatedPeers[cur.match.peer!.id] = cur.match.peer!;
       }
-      await coordinator.join(cur.match.channelId, cur.match.agoraToken);
-    } catch (_) {}
+      await _connectToCall(
+        cur.match,
+        emit,
+        remoteUid: _currentRemoteUid,
+        alreadyJoinedAgora: true,
+      );
+    }
   }
 
   Future<void> _onDeclineMatchedPeer(
@@ -396,9 +541,20 @@ class SpeedNetworkingBloc
     if (state is! SpeedNetworkingMatchPreview) return;
     final cur = state as SpeedNetworkingMatchPreview;
     _timers.stopPreviewCountdown();
-    if (cur.isAcceptedByMe) {
-      await coordinator.leave();
+    if (cur.match.channelId.isNotEmpty) {
+      _debouncedChannelExpirations[cur.match.channelId] =
+          DateTime.now().add(const Duration(seconds: 3));
     }
+    if (cur.peer.id.isNotEmpty) {
+      // User explicitly clicked PASS -> do not show this peer again in this specific event session
+      _passedPeerIdsThisSession.add(cur.peer.id);
+      _accumulatedPeers.remove(cur.peer.id);
+    }
+    await coordinator.leave();
+    try {
+      heartbeatUseCase(_eventId, userStatus: 'waiting');
+    } catch (_) {}
+    emit(const SpeedNetworkingLoading(message: 'Finding next peer...'));
     add(const NextMatchRequested());
   }
 
@@ -412,10 +568,20 @@ class SpeedNetworkingBloc
       emit(cur.copyWith(secondsRemaining: cur.secondsRemaining - 1));
     } else {
       _timers.stopPreviewCountdown();
-      if (cur.isAcceptedByMe) {
-        await coordinator.leave();
+      // Auto-skip due to preview timer running out:
+      // Note: We DO NOT add peer.id to _passedPeerIdsThisSession so they can be matched again!
+      if (cur.match.channelId.isNotEmpty) {
+        _debouncedChannelExpirations[cur.match.channelId] =
+            DateTime.now().add(const Duration(seconds: 3));
       }
-      // Auto-skip when timer reaches 0 to avoid stalling the lobby
+      if (cur.peer.id.isNotEmpty) {
+        _accumulatedPeers.remove(cur.peer.id);
+      }
+      await coordinator.leave();
+      try {
+        heartbeatUseCase(_eventId, userStatus: 'waiting');
+      } catch (_) {}
+      emit(const SpeedNetworkingLoading(message: 'Finding next peer...'));
       add(const NextMatchRequested());
     }
   }
@@ -432,12 +598,62 @@ class SpeedNetworkingBloc
       _blockedPeerIds.add(e.peerId);
       _accumulatedPeers.remove(e.peerId);
       try {
-        if (blockPeerUseCase != null) {
-          await blockPeerUseCase!(e.peerId, reason: e.reason);
-        }
+        await HiveCacheStore().set(
+          AppCacheBoxes.appCacheBox,
+          'speed_networking_blocked_peer_ids_v1',
+          _blockedPeerIds.toList(),
+        );
+        final rawMeta = await HiveCacheStore().get<dynamic>(
+          AppCacheBoxes.appCacheBox,
+          'speed_networking_blocked_peers_meta_v1',
+        );
+        final metaMap = rawMeta is Map
+            ? Map<String, dynamic>.from(rawMeta)
+            : <String, dynamic>{};
+        metaMap[e.peerId] = {
+          'id': e.peerId,
+          'name': e.peerName,
+          'avatar_url': e.peerAvatar,
+          'blocked_at': DateTime.now().toIso8601String(),
+        };
+        await HiveCacheStore().set(
+          AppCacheBoxes.appCacheBox,
+          'speed_networking_blocked_peers_meta_v1',
+          metaMap,
+        );
       } catch (_) {}
     }
+    try {
+      heartbeatUseCase(_eventId, userStatus: 'waiting');
+    } catch (_) {}
     add(const NextMatchRequested());
+  }
+
+  Future<void> _onUnblockPeerFromMatching(
+    UnblockPeerFromMatching e,
+    Emitter<SpeedNetworkingState> emit,
+  ) async {
+    _blockedPeerIds.remove(e.peerId);
+    try {
+      await HiveCacheStore().set(
+        AppCacheBoxes.appCacheBox,
+        'speed_networking_blocked_peer_ids_v1',
+        _blockedPeerIds.toList(),
+      );
+      final rawMeta = await HiveCacheStore().get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        'speed_networking_blocked_peers_meta_v1',
+      );
+      if (rawMeta is Map) {
+        final metaMap = Map<String, dynamic>.from(rawMeta);
+        metaMap.remove(e.peerId);
+        await HiveCacheStore().set(
+          AppCacheBoxes.appCacheBox,
+          'speed_networking_blocked_peers_meta_v1',
+          metaMap,
+        );
+      }
+    } catch (_) {}
   }
 
   Future<void> _onHeartbeat(
@@ -497,6 +713,70 @@ class SpeedNetworkingBloc
           emit(cur.copyWith(incomingPeer: hb.incomingMatchPeer));
         }
       } catch (_) {}
+    } else if (state is SpeedNetworkingMatchPreview) {
+      final cur = state as SpeedNetworkingMatchPreview;
+      try {
+        final hb = await heartbeatUseCase(
+          _eventId,
+          userStatus: cur.isAcceptedByMe ? 'accepted' : 'preview',
+        );
+
+        // 1. If backend says session is completed:
+        if (hb.match != null &&
+            (hb.match!.completed || hb.match!.hasMetAllPeers)) {
+          _timers.stopPreviewCountdown();
+          if (cur.isAcceptedByMe) {
+            await coordinator.leave();
+          }
+          await _handleMatch(hb.match!, emit);
+          return;
+        }
+
+        // 2. Check if the match is no longer active / other peer passed / room disbanded:
+        final m = hb.match;
+        final matchIsGone =
+            !hb.hasActiveMatch ||
+            m == null ||
+            m.isWaiting ||
+            m.isBreakRound ||
+            (m.channelId.isNotEmpty && m.channelId != cur.match.channelId) ||
+            m.channelId.isEmpty ||
+            m.status == 'declined' ||
+            m.status == 'cancelled' ||
+            m.status == 'skipped' ||
+            m.status == 'passed' ||
+            m.status == 'waiting';
+
+        if (matchIsGone) {
+          _timers.stopPreviewCountdown();
+          if (cur.isAcceptedByMe) {
+            await coordinator.leave();
+          }
+          if (cur.match.channelId.isNotEmpty) {
+            _debouncedChannelExpirations[cur.match.channelId] =
+                DateTime.now().add(const Duration(seconds: 3));
+          }
+          if (cur.peer.id.isNotEmpty) {
+            _accumulatedPeers.remove(cur.peer.id);
+          }
+          emit(
+            SpeedNetworkingLoading(
+              message: '${cur.peer.name} passed. Finding next peer...',
+            ),
+          );
+          if (m != null &&
+              !m.isWaiting &&
+              !m.isBreakRound &&
+              m.channelId.isNotEmpty &&
+              m.channelId != cur.match.channelId) {
+            // Backend already returned the next match!
+            await _handleMatch(m, emit);
+          } else {
+            add(const NextMatchRequested());
+          }
+          return;
+        }
+      } catch (_) {}
     }
   }
 
@@ -534,6 +814,7 @@ class SpeedNetworkingBloc
     Emitter<SpeedNetworkingState> emit,
   ) async {
     _timers.stopAll();
+    _debouncedChannelExpirations.clear();
     await coordinator.leave();
     final seconds = e.durationMinutes * 60;
     emit(
