@@ -78,7 +78,7 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
   List<_SpeedDialOption> _buildOptions() {
     return [
       _SpeedDialOption(
-        title: 'Create Post',
+        title: 'Create a Post',
         imageAsset: 'assets/images/create_post_3d.png',
         fallbackIcon: Icons.post_add_rounded,
         badgeColor: AppColor.primaryBlue,
@@ -94,9 +94,8 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
         badgeColor: AppColor.secondaryBlue,
         onExecute: (ctx) {
           final flows = ctx.read<AskFlowsBloc>().state.flows;
-          final flow = flows
-                  .where((f) => f.code.toLowerCase() == 'help')
-                  .firstOrNull ??
+          final flow =
+              flows.where((f) => f.code.toLowerCase() == 'help').firstOrNull ??
               const AskFlowEntity(
                 id: 'help',
                 code: 'help',
@@ -114,7 +113,8 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
         badgeColor: AppColor.primaryBlue,
         onExecute: (ctx) {
           final flows = ctx.read<AskFlowsBloc>().state.flows;
-          final flow = flows
+          final flow =
+              flows
                   .where((f) => f.code.toLowerCase() == 'referral')
                   .firstOrNull ??
               const AskFlowEntity(
@@ -134,7 +134,8 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
         badgeColor: AppColor.primaryPink,
         onExecute: (ctx) {
           final flows = ctx.read<AskFlowsBloc>().state.flows;
-          final flow = flows
+          final flow =
+              flows
                   .where((f) => f.code.toLowerCase() == 'collaboration')
                   .firstOrNull ??
               const AskFlowEntity(
@@ -282,11 +283,7 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
                 // Google Drive style: easeOutBack pop for upward expansion, easeIn for drop
                 final itemAnim = CurvedAnimation(
                   parent: _animController,
-                  curve: Interval(
-                    start,
-                    end,
-                    curve: Curves.easeOutBack,
-                  ),
+                  curve: Interval(start, end, curve: Curves.easeOutBack),
                   reverseCurve: Interval(
                     (1.0 - end).clamp(0.0, 1.0),
                     (1.0 - start).clamp(0.0, 1.0),
@@ -322,7 +319,10 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
                       child: ScaleTransition(
                         // Scales out originating from the bottom-right FAB direction
                         alignment: Alignment.bottomRight,
-                        scale: Tween<double>(begin: 0.35, end: 1.0).animate(itemAnim),
+                        scale: Tween<double>(
+                          begin: 0.35,
+                          end: 1.0,
+                        ).animate(itemAnim),
                         child: _buildSpeedDialPill(option, isDark),
                       ),
                     ),
@@ -342,7 +342,11 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
               builder: (context, child) {
                 final t = _animController.value;
                 final curvedT = Curves.easeOutCubic.transform(t);
-                final currentWidth = ui.lerpDouble(initialWidth, 54.0, curvedT)!;
+                final currentWidth = ui.lerpDouble(
+                  initialWidth,
+                  54.0,
+                  curvedT,
+                )!;
 
                 // Text fades out cleanly in the first 35% of compression
                 final textOpacity = (1.0 - (t / 0.35)).clamp(0.0, 1.0);
@@ -401,7 +405,7 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
                               child: Opacity(
                                 opacity: textOpacity,
                                 child: const Text(
-                                  'Create Post',
+                                  'Create a Post',
                                   maxLines: 1,
                                   softWrap: false,
                                   style: TextStyle(
@@ -448,7 +452,9 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
             ),
             boxShadow: [
               BoxShadow(
-                color: AppColor.primaryBlue.withValues(alpha: isDark ? 0.25 : 0.12),
+                color: AppColor.primaryBlue.withValues(
+                  alpha: isDark ? 0.25 : 0.12,
+                ),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -538,7 +544,7 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
                   Icon(Icons.add_rounded, color: Colors.white, size: 28),
                   SizedBox(width: 8),
                   Text(
-                    'Create Post',
+                    'Create a Post',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 15,
