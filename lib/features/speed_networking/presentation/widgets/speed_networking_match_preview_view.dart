@@ -54,7 +54,7 @@ class SpeedNetworkingMatchPreviewView extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Block from Matching?',
+                'Block ${peer.name}?',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -65,9 +65,9 @@ class SpeedNetworkingMatchPreviewView extends StatelessWidget {
           ],
         ),
         content: Text(
-          'You will pass this connection immediately and will never be paired with ${peer.name} in Speed Collaboration rounds again.\n\n(This only affects Speed Networking matching and does not block them in other parts of the app.)',
+          'You will pass this connection immediately, and you will never be paired with ${peer.name} again in any Speed Collaboration round.',
           style: TextStyle(
-            fontSize: 13.5,
+            fontSize: 14,
             fontWeight: FontWeight.w400,
             color: textSecondary,
             height: 1.4,
@@ -671,7 +671,7 @@ class SpeedNetworkingMatchPreviewView extends StatelessWidget {
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            'Never match with ${peer.name}',
+                            'Block ${peer.name}',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,

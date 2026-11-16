@@ -26,7 +26,6 @@ class SpeedNetworkingCallCoordinator {
             onRemoteVideoMuted(uid, true);
           } else if (state == RemoteVideoState.remoteVideoStateDecoding ||
               state == RemoteVideoState.remoteVideoStateStarting) {
-            onUserJoined(uid);
             onRemoteVideoMuted(uid, false);
           }
         },
@@ -34,42 +33,24 @@ class SpeedNetworkingCallCoordinator {
     );
   }
 
-  Future<void> join(
-    String channelId,
-    String token, {
-    bool publishMedia = true,
-  }) => agoraService.joinChannel(
-    channelId: channelId,
-    token: token,
-    publishMedia: publishMedia,
-  );
-
-  Future<void> unpauseMedia() async {
-    await agoraService.muteLocalVideoStream(false);
-    await agoraService.muteLocalAudioStream(false);
-  }
+  Future<void> join(String channelId, String token) =>
+      agoraService.joinChannel(channelId: channelId, token: token);
 
   Future<void> leave() => agoraService.leaveChannel();
 
-  Future<SpeedNetworkingInCall> toggleMicState(
-    SpeedNetworkingInCall cur,
-  ) async {
+  Future<SpeedNetworkingInCall> toggleMicState(SpeedNetworkingInCall cur) async {
     final next = !cur.isMicMuted;
     await agoraService.toggleMuteAudio(next);
     return cur.copyWith(isMicMuted: next);
   }
 
-  Future<SpeedNetworkingInCall> toggleVideoState(
-    SpeedNetworkingInCall cur,
-  ) async {
+  Future<SpeedNetworkingInCall> toggleVideoState(SpeedNetworkingInCall cur) async {
     final next = !cur.isVideoDisabled;
     await agoraService.toggleMuteVideo(next);
     return cur.copyWith(isVideoDisabled: next);
   }
 
-  Future<SpeedNetworkingInCall> switchCamState(
-    SpeedNetworkingInCall cur,
-  ) async {
+  Future<SpeedNetworkingInCall> switchCamState(SpeedNetworkingInCall cur) async {
     await agoraService.switchCamera();
     return cur.copyWith(isFrontCamera: !cur.isFrontCamera);
   }

@@ -123,10 +123,6 @@ class _SpeedNetworkingCallView extends StatelessWidget {
               if (state is SpeedNetworkingPaymentRequired) {
                 _triggerPayment(context, state);
               }
-              if (state is SpeedNetworkingLoading &&
-                  state.message.contains('passed')) {
-                AppSnackBar.showInfo(context, state.message);
-              }
             },
             builder: (context, state) {
               if (state is SpeedNetworkingLoading) {
@@ -169,12 +165,11 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                       BlockAndSkipPeer(
                         peerId: state.peer.id,
                         peerName: state.peer.name,
-                        peerAvatar: state.peer.avatarUrl,
                       ),
                     );
                     AppSnackBar.showSuccess(
                       context,
-                      '${state.peer.name} will not be matched with you in Speed Collaboration.',
+                      '${state.peer.name} has been blocked.',
                     );
                   },
                   onLeave: () => _confirmLeave(context),

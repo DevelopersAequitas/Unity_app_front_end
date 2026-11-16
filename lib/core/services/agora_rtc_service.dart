@@ -46,7 +46,10 @@ class AgoraRtcService {
 
   /// Request microphone and camera permissions required for Agora RTC
   static Future<bool> requestPermissions() async {
-    final statuses = await [Permission.camera, Permission.microphone].request();
+    final statuses = await [
+      Permission.camera,
+      Permission.microphone,
+    ].request();
 
     final micGranted = statuses[Permission.microphone]?.isGranted ?? false;
     final camGranted = statuses[Permission.camera]?.isGranted ?? false;
@@ -113,7 +116,6 @@ class AgoraRtcService {
     String? token,
     int uid = 0,
     ClientRoleType role = ClientRoleType.clientRoleBroadcaster,
-    bool publishMedia = true,
   }) async {
     if (_engine == null) {
       throw StateError('Agora engine is not initialized');
@@ -128,7 +130,7 @@ class AgoraRtcService {
         : generateRtcToken(channelId: channelId, uid: uid);
 
     debugPrint(
-      'Agora joining channel "$channelId" (has token: ${tokenToUse.isNotEmpty}, publishMedia: $publishMedia)',
+      'Agora joining channel "$channelId" (has token: ${tokenToUse.isNotEmpty})',
     );
 
     await _engine!.joinChannel(
@@ -137,14 +139,14 @@ class AgoraRtcService {
       uid: uid,
       options: ChannelMediaOptions(
         clientRoleType: role,
-        publishCameraTrack: publishMedia,
-        publishMicrophoneTrack: publishMedia,
-        autoSubscribeAudio: publishMedia,
-        autoSubscribeVideo: publishMedia,
+        publishCameraTrack: true,
+        publishMicrophoneTrack: true,
+        autoSubscribeAudio: true,
+        autoSubscribeVideo: true,
       ),
     );
-    await _engine!.muteLocalVideoStream(!publishMedia);
-    await _engine!.muteLocalAudioStream(!publishMedia);
+    await _engine!.muteLocalVideoStream(false);
+    await _engine!.muteLocalAudioStream(false);
   }
 
   /// Leave the current channel
@@ -231,8 +233,7 @@ class AgoraRtcService {
         try {
           await _engine!.setRouteInCommunicationMode(targetRoute);
           _currentAudioRoute = route;
-          _isSpeakerphone =
-              (route == AudioRoute.routeSpeakerphone ||
+          _isSpeakerphone = (route == AudioRoute.routeSpeakerphone ||
               route == AudioRoute.routeLoudspeaker);
           return;
         } catch (e) {
@@ -242,8 +243,7 @@ class AgoraRtcService {
         }
       }
 
-      final isSpeaker =
-          (route == AudioRoute.routeSpeakerphone ||
+      final isSpeaker = (route == AudioRoute.routeSpeakerphone ||
           route == AudioRoute.routeLoudspeaker);
       await _engine!.setEnableSpeakerphone(isSpeaker);
       _isSpeakerphone = isSpeaker;
@@ -321,8 +321,4 @@ class AgoraRtcService {
       }
     }
   }
-
-  Future<void> muteLocalVideoStream(bool bool) async {}
-
-  Future<void> muteLocalAudioStream(bool bool) async {}
 }

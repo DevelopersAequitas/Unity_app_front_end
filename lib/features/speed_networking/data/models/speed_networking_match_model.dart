@@ -57,11 +57,8 @@ class SpeedNetworkingMatchModel {
         ? json['data'] as Map<String, dynamic>
         : json;
 
-    final status = (json['status'] ?? data['status'] ?? 'success')
-        .toString()
-        .toLowerCase();
-    final requiresPayment =
-        json['requires_payment'] == true ||
+    final status = (json['status'] ?? data['status'] ?? 'success').toString().toLowerCase();
+    final requiresPayment = json['requires_payment'] == true ||
         json['requires_payment'] == 1 ||
         json['requires_payment'] == '1' ||
         data['requires_payment'] == true ||
@@ -75,18 +72,15 @@ class SpeedNetworkingMatchModel {
         data['payment_required'] == '1' ||
         status == 'payment_required';
 
-    final circleRestricted =
-        json['circle_restricted'] == true ||
+    final circleRestricted = json['circle_restricted'] == true ||
         data['circle_restricted'] == true ||
         status == 'circle_restricted';
 
-    final isRegistrationRequired =
-        status == 'registration_required' ||
+    final isRegistrationRequired = status == 'registration_required' ||
         json['registration_required'] == true ||
         data['registration_required'] == true;
 
-    final isAccessRestricted =
-        circleRestricted ||
+    final isAccessRestricted = circleRestricted ||
         isRegistrationRequired ||
         status == 'forbidden' ||
         status == 'access_restricted' ||
@@ -113,80 +107,61 @@ class SpeedNetworkingMatchModel {
     return SpeedNetworkingMatchModel(
       eventId: (data['event_id'] ?? data['id'] ?? json['event_id'] ?? '')
           .toString(),
-      title:
-          (data['title'] ??
-                  data['event_title'] ??
-                  json['title'] ??
-                  json['event_title'] ??
-                  '')
-              .toString(),
-      currentRound:
-          _parseInt(data['current_round']) ??
+      title: (data['title'] ??
+              data['event_title'] ??
+              json['title'] ??
+              json['event_title'] ??
+              '')
+          .toString(),
+      currentRound: _parseInt(data['current_round']) ??
           _parseInt(json['current_round']) ??
           0,
-      totalRounds:
-          _parseInt(data['total_rounds']) ??
+      totalRounds: _parseInt(data['total_rounds']) ??
           _parseInt(json['total_rounds']) ??
           0,
       roundDurationSeconds:
           _parseInt(data['round_duration_seconds']) ??
-          _parseInt(json['round_duration_seconds']) ??
-          180,
+              _parseInt(json['round_duration_seconds']) ??
+              180,
       breakDurationSeconds:
           _parseInt(data['break_duration_seconds']) ??
-          _parseInt(json['break_duration_seconds']) ??
-          20,
-      remainingSeconds:
-          _parseInt(data['remaining_seconds']) ??
+              _parseInt(json['break_duration_seconds']) ??
+              20,
+      remainingSeconds: _parseInt(data['remaining_seconds']) ??
           _parseInt(json['remaining_seconds']) ??
           0,
-      channelId:
-          (data['channel_id'] ??
-                  data['channel'] ??
-                  data['channel_name'] ??
-                  data['room_id'] ??
-                  json['channel_id'] ??
-                  json['channel'] ??
-                  '')
-              .toString(),
-      agoraToken:
-          (data['agora_token'] ??
-                  data['token'] ??
-                  data['rtc_token'] ??
-                  json['agora_token'] ??
-                  json['token'] ??
-                  '')
-              .toString(),
-      agoraAppId:
-          (data['agora_app_id'] ??
-                  data['app_id'] ??
-                  json['agora_app_id'] ??
-                  json['app_id'])
-              ?.toString(),
-      isBreakRound:
-          data['is_break_round'] == true || json['is_break_round'] == true,
-      isWaiting:
-          data['is_waiting'] == true ||
-          json['is_waiting'] == true ||
-          status == 'waiting' ||
-          status == 'queued' ||
-          status == 'idle' ||
-          status == 'declined' ||
-          status == 'skipped' ||
-          status == 'passed' ||
-          status == 'cancelled',
-      hasMetAllPeers:
-          data['has_met_all_peers'] == true ||
+      channelId: (data['channel_id'] ??
+              data['channel'] ??
+              data['channel_name'] ??
+              data['room_id'] ??
+              json['channel_id'] ??
+              json['channel'] ??
+              '')
+          .toString(),
+      agoraToken: (data['agora_token'] ??
+              data['token'] ??
+              data['rtc_token'] ??
+              json['agora_token'] ??
+              json['token'] ??
+              '')
+          .toString(),
+      agoraAppId: (data['agora_app_id'] ??
+              data['app_id'] ??
+              json['agora_app_id'] ??
+              json['app_id'])
+          ?.toString(),
+      isBreakRound: data['is_break_round'] == true ||
+          json['is_break_round'] == true,
+      isWaiting: data['is_waiting'] == true || json['is_waiting'] == true,
+      hasMetAllPeers: data['has_met_all_peers'] == true ||
           json['has_met_all_peers'] == true,
       completed: data['completed'] == true || json['completed'] == true,
       message: (json['message'] ?? data['message'])?.toString(),
       peer: data['peer'] != null && data['peer'] is Map<String, dynamic>
           ? PeerProfileModel.fromJson(data['peer'] as Map<String, dynamic>)
           : (json['peer'] != null && json['peer'] is Map<String, dynamic>
-                ? PeerProfileModel.fromJson(
-                    json['peer'] as Map<String, dynamic>,
-                  )
-                : null),
+              ? PeerProfileModel.fromJson(json['peer'] as Map<String, dynamic>)
+              : null),
       status: status,
       requiresPayment: requiresPayment,
       canJoin: canJoin,
@@ -195,8 +170,7 @@ class SpeedNetworkingMatchModel {
           ?.toString(),
       razorpayPayload: rzPayload,
       interactedPeers: () {
-        final raw =
-            data['interacted_peers'] ??
+        final raw = data['interacted_peers'] ??
             data['peers_met'] ??
             json['interacted_peers'] ??
             json['peers_met'];

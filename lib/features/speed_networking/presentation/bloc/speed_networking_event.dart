@@ -87,7 +87,10 @@ class RemoteVideoMutedChanged extends SpeedNetworkingEvent {
   final int uid;
   final bool isMuted;
 
-  const RemoteVideoMutedChanged({required this.uid, required this.isMuted});
+  const RemoteVideoMutedChanged({
+    required this.uid,
+    required this.isMuted,
+  });
 
   @override
   List<Object?> get props => [uid, isMuted];
@@ -141,26 +144,14 @@ class MatchPreviewTimerTicked extends SpeedNetworkingEvent {
 class BlockAndSkipPeer extends SpeedNetworkingEvent {
   final String peerId;
   final String peerName;
-  final String? peerAvatar;
   final String reason;
 
   const BlockAndSkipPeer({
     required this.peerId,
     this.peerName = 'Peer',
-    this.peerAvatar,
     this.reason = 'Blocked during Speed Networking',
   });
 
   @override
-  List<Object?> get props => [peerId, peerName, peerAvatar, reason];
-}
-
-/// Dispatched when the user unblocks a peer from matching
-class UnblockPeerFromMatching extends SpeedNetworkingEvent {
-  final String peerId;
-
-  const UnblockPeerFromMatching(this.peerId);
-
-  @override
-  List<Object?> get props => [peerId];
+  List<Object?> get props => [peerId, peerName, reason];
 }
