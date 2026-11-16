@@ -47,9 +47,9 @@ class PeerProfileHeader extends StatelessWidget {
         profile.otherCategoryName ??
         (profile.categories.isNotEmpty
             ? (profile.categories.first.level4 ??
-                profile.categories.first.level3 ??
-                profile.categories.first.level2 ??
-                profile.categories.first.level1)
+                  profile.categories.first.level3 ??
+                  profile.categories.first.level2 ??
+                  profile.categories.first.level1)
             : null);
 
     return Padding(
@@ -89,7 +89,8 @@ class PeerProfileHeader extends StatelessWidget {
                           end: Alignment.bottomRight,
                         ),
                         borderRadius: BorderRadius.circular(16),
-                        image: (profile.coverPhotoUrl != null &&
+                        image:
+                            (profile.coverPhotoUrl != null &&
                                 profile.coverPhotoUrl!.isNotEmpty)
                             ? DecorationImage(
                                 image: NetworkImage(profile.coverPhotoUrl!),
@@ -97,7 +98,8 @@ class PeerProfileHeader extends StatelessWidget {
                               )
                             : null,
                       ),
-                      child: (profile.coverPhotoUrl == null ||
+                      child:
+                          (profile.coverPhotoUrl == null ||
                               profile.coverPhotoUrl!.isEmpty)
                           ? Center(
                               child: Opacity(
@@ -132,10 +134,10 @@ class PeerProfileHeader extends StatelessWidget {
                               child: GestureDetector(
                                 onTap: () =>
                                     PeerEarnedBadgesCard.showBadgeDetailSheet(
-                                  context,
-                                  latestBadge,
-                                  profile.displayName,
-                                ),
+                                      context,
+                                      latestBadge,
+                                      profile.displayName,
+                                    ),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
@@ -150,7 +152,9 @@ class PeerProfileHeader extends StatelessWidget {
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.04),
+                                        color: Colors.black.withValues(
+                                          alpha: 0.04,
+                                        ),
                                         blurRadius: 4,
                                         offset: const Offset(0, 1),
                                       ),
@@ -161,22 +165,25 @@ class PeerProfileHeader extends StatelessWidget {
                                     children: [
                                       ClipRRect(
                                         borderRadius: BorderRadius.circular(4),
-                                        child: latestBadge.badgeImageUrl.isNotEmpty
+                                        child:
+                                            latestBadge.badgeImageUrl.isNotEmpty
                                             ? Image.network(
                                                 latestBadge.badgeImageUrl,
                                                 width: 24,
                                                 height: 24,
                                                 fit: BoxFit.contain,
-                                                errorBuilder: (
-                                                  context,
-                                                  error,
-                                                  stackTrace,
-                                                ) =>
-                                                    const Icon(
-                                                  Icons.workspace_premium_rounded,
-                                                  size: 16,
-                                                  color: AppColor.primaryBlue,
-                                                ),
+                                                errorBuilder:
+                                                    (
+                                                      context,
+                                                      error,
+                                                      stackTrace,
+                                                    ) => const Icon(
+                                                      Icons
+                                                          .workspace_premium_rounded,
+                                                      size: 16,
+                                                      color:
+                                                          AppColor.primaryBlue,
+                                                    ),
                                               )
                                             : const Icon(
                                                 Icons.workspace_premium_rounded,
@@ -196,15 +203,15 @@ class PeerProfileHeader extends StatelessWidget {
                                               style: const TextStyle(
                                                 fontSize: 10,
                                                 fontWeight: FontWeight.w700,
-                                                color: AppColor.lightTextPrimary,
+                                                color:
+                                                    AppColor.lightTextPrimary,
                                                 height: 1.1,
                                               ),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                             ),
                                             Text(
-                                              PeerEarnedBadgesCard
-                                                  .getBadgeCompactValue(
+                                              PeerEarnedBadgesCard.getBadgeCompactValue(
                                                 latestBadge,
                                               ),
                                               style: const TextStyle(
@@ -246,8 +253,9 @@ class PeerProfileHeader extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(20),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: AppColor.primaryPink
-                                            .withValues(alpha: 0.3),
+                                        color: AppColor.primaryPink.withValues(
+                                          alpha: 0.3,
+                                        ),
                                         blurRadius: 6,
                                         offset: const Offset(0, 2),
                                       ),
@@ -263,7 +271,7 @@ class PeerProfileHeader extends StatelessWidget {
                                       ),
                                       SizedBox(width: 4),
                                       Text(
-                                        'Intro Video',
+                                        'Short Video',
                                         style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w500,
@@ -403,8 +411,8 @@ class PeerProfileHeader extends StatelessWidget {
                   blendMode: BlendMode.srcIn,
                   shaderCallback: (bounds) =>
                       AppColor.brandGradient.createShader(
-                    Rect.fromLTWH(0, 0, bounds.width, bounds.height),
-                  ),
+                        Rect.fromLTWH(0, 0, bounds.width, bounds.height),
+                      ),
                   child: const Icon(
                     Icons.sell_outlined,
                     size: 13,
