@@ -63,48 +63,6 @@ class SpeedNetworkingAccessRestricted extends SpeedNetworkingState {
   List<Object?> get props => [eventId, message, isCircleRestricted];
 }
 
-/// Shown to preview the matched peer's profile before initiating the Agora video call.
-class SpeedNetworkingMatchPreview extends SpeedNetworkingState {
-  final String eventId;
-  final SpeedNetworkingMatchEntity match;
-  final PeerProfileEntity peer;
-  final int secondsRemaining;
-  final bool isAcceptedByMe;
-
-  const SpeedNetworkingMatchPreview({
-    required this.eventId,
-    required this.match,
-    required this.peer,
-    required this.secondsRemaining,
-    this.isAcceptedByMe = false,
-  });
-
-  SpeedNetworkingMatchPreview copyWith({
-    String? eventId,
-    SpeedNetworkingMatchEntity? match,
-    PeerProfileEntity? peer,
-    int? secondsRemaining,
-    bool? isAcceptedByMe,
-  }) {
-    return SpeedNetworkingMatchPreview(
-      eventId: eventId ?? this.eventId,
-      match: match ?? this.match,
-      peer: peer ?? this.peer,
-      secondsRemaining: secondsRemaining ?? this.secondsRemaining,
-      isAcceptedByMe: isAcceptedByMe ?? this.isAcceptedByMe,
-    );
-  }
-
-  @override
-  List<Object?> get props => [
-    eventId,
-    match,
-    peer,
-    secondsRemaining,
-    isAcceptedByMe,
-  ];
-}
-
 class SpeedNetworkingInCall extends SpeedNetworkingState {
   final String eventId;
   final SpeedNetworkingMatchEntity match;
@@ -151,15 +109,15 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
 
   @override
   List<Object?> get props => [
-    eventId,
-    match,
-    secondsRemaining,
-    isMicMuted,
-    isVideoDisabled,
-    isFrontCamera,
-    remoteUid,
-    isRemoteVideoMuted,
-  ];
+        eventId,
+        match,
+        secondsRemaining,
+        isMicMuted,
+        isVideoDisabled,
+        isFrontCamera,
+        remoteUid,
+        isRemoteVideoMuted,
+      ];
 }
 
 class SpeedNetworkingRoundFinished extends SpeedNetworkingState {
@@ -179,12 +137,12 @@ class SpeedNetworkingRoundFinished extends SpeedNetworkingState {
 
   @override
   List<Object?> get props => [
-    eventId,
-    lastMetPeer,
-    currentRound,
-    totalRounds,
-    interactedPeers,
-  ];
+        eventId,
+        lastMetPeer,
+        currentRound,
+        totalRounds,
+        interactedPeers,
+      ];
 }
 
 class SpeedNetworkingOnBreak extends SpeedNetworkingState {
@@ -215,20 +173,18 @@ class SpeedNetworkingOnBreak extends SpeedNetworkingState {
       secondsRemaining: secondsRemaining ?? this.secondsRemaining,
       totalDurationSeconds: totalDurationSeconds ?? this.totalDurationSeconds,
       incomingPeer: clearIncoming ? null : (incomingPeer ?? this.incomingPeer),
-      incomingMatch: clearIncoming
-          ? null
-          : (incomingMatch ?? this.incomingMatch),
+      incomingMatch: clearIncoming ? null : (incomingMatch ?? this.incomingMatch),
     );
   }
 
   @override
   List<Object?> get props => [
-    eventId,
-    secondsRemaining,
-    totalDurationSeconds,
-    incomingPeer,
-    incomingMatch,
-  ];
+        eventId,
+        secondsRemaining,
+        totalDurationSeconds,
+        incomingPeer,
+        incomingMatch,
+      ];
 }
 
 class SpeedNetworkingCompleted extends SpeedNetworkingState {
@@ -245,11 +201,11 @@ class SpeedNetworkingCompleted extends SpeedNetworkingState {
   });
   @override
   List<Object?> get props => [
-    eventId,
-    message,
-    roundsCompleted,
-    interactedPeers,
-  ];
+        eventId,
+        message,
+        roundsCompleted,
+        interactedPeers,
+      ];
 }
 
 class SpeedNetworkingError extends SpeedNetworkingState {
