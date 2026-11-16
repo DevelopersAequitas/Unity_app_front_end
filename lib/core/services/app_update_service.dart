@@ -89,9 +89,14 @@ class AppUpdateService {
 
       final dynamic data = response.data;
       if (data is Map<String, dynamic>) {
-        final versionData = data['data'] ?? data;
+        dynamic versionData = data['data'] ?? data;
         if (versionData is Map<String, dynamic>) {
-          return AppVersionModel.fromJson(versionData);
+          if (versionData['version'] is Map<String, dynamic>) {
+            versionData = versionData['version'];
+          } else if (versionData['app_version'] is Map<String, dynamic>) {
+            versionData = versionData['app_version'];
+          }
+          return AppVersionModel.fromJson(versionData as Map<String, dynamic>);
         }
       }
       return null;
@@ -182,20 +187,80 @@ class AppUpdateService {
 
   /// Launches the App Store or Google Play Store update link.
   Future<bool> launchStoreUpdate({String? customUrl}) async {
-    final targetUrl = customUrl ??
-        _lastResult?.config?.targetStoreUrl ??
-        (Platform.isIOS ? AppEnvironment.appStoreUrl : AppEnvironment.playStoreUrl);
+    final isIos = !kIsWeb && Platform.isIOS;
+    final isAndroid = !kIsWeb && Platform.isAndroid;
 
-    if (targetUrl.isEmpty) return false;
+    final defaultStoreUrl = isIos
+        ? AppEnvironment.appStoreUrl
+        : AppEnvironment.playStoreUrl;
 
+    String targetUrl = (customUrl != null && customUrl.trim().isNotEmpty)
+        ? customUrl.trim()
+        : (_lastResult?.config?.targetStoreUrl.trim().isNotEmpty == true
+            ? _lastResult!.config!.targetStoreUrl.trim()
+            : defaultStoreUrl);
+
+    if (targetUrl.isEmpty) {
+      targetUrl = defaultStoreUrl;
+    }
+
+    debugPrint('[AppUpdateService] Launching store update URL: $targetUrl');
+
+    // 1. On Android: Try native market:// scheme first for direct Play Store app navigation
+    if (isAndroid) {
+      final pkg = AppEnvironment.packageName;
+      try {
+        final marketUri = Uri.parse('market://details?id=$pkg');
+        final launched = await launchUrl(
+          marketUri,
+          mode: LaunchMode.externalNonBrowserApplication,
+        );
+        if (launched) {
+          debugPrint('[AppUpdateService] Successfully launched Play Store app via market://');
+          return true;
+        }
+      } catch (e) {
+        debugPrint('[AppUpdateService] market:// launch exception, falling back: $e');
+      }
+    }
+
+    // 2. On iOS: Try native itms-apps:// scheme first for direct App Store app navigation
+    if (isIos) {
+      final appId = AppEnvironment.appStoreId;
+      try {
+        final itmsUri = Uri.parse('itms-apps://itunes.apple.com/app/id$appId');
+        final launched = await launchUrl(
+          itmsUri,
+          mode: LaunchMode.externalNonBrowserApplication,
+        );
+        if (launched) {
+          debugPrint('[AppUpdateService] Successfully launched App Store app via itms-apps://');
+          return true;
+        }
+      } catch (e) {
+        debugPrint('[AppUpdateService] itms-apps:// launch exception, falling back: $e');
+      }
+    }
+
+    // 3. Fallback: Launch store HTTPS URL with externalApplication
     try {
       final uri = Uri.parse(targetUrl);
-      if (await canLaunchUrl(uri)) {
-        return await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (launched) return true;
     } catch (e) {
-      debugPrint('[AppUpdateService] Launch store error: $e');
+      debugPrint('[AppUpdateService] externalApplication launch exception: $e');
     }
-    return false;
+
+    // 4. Last resort: Launch with platformDefault
+    try {
+      final uri = Uri.parse(targetUrl);
+      return await launchUrl(uri, mode: LaunchMode.platformDefault);
+    } catch (e) {
+      debugPrint('[AppUpdateService] platformDefault launch exception: $e');
+      return false;
+    }
   }
 }

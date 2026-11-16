@@ -259,27 +259,10 @@ class _LogoTitle extends StatelessWidget {
         ? AppConfig.current.logoPath
         : 'assets/logo/peers_global_logo.png';
 
-    final String firstWord;
-    final String secondWord;
-    final Color firstColor;
-    final Color secondColor;
-
-    if (AppConfig.isInitialized && AppConfig.current.flavor.isFempreneur) {
-      firstWord = 'Fempreneur';
-      secondWord = ' Unity';
-      firstColor = AppColor.primaryPink;
-      secondColor = isDark ? AppColor.white : const Color(0xFFC2185B);
-    } else if (AppConfig.isInitialized && AppConfig.current.flavor.isGreenpreneur) {
-      firstWord = 'Greenpreneur';
-      secondWord = ' Unity';
-      firstColor = const Color(0xFF2E7D32);
-      secondColor = isDark ? AppColor.white : const Color(0xFF1B5E20);
-    } else {
-      firstWord = 'Peers';
-      secondWord = 'Global';
-      firstColor = AppColor.primaryPink;
-      secondColor = AppColor.primaryBlue;
-    }
+    const String firstWord = 'Peers';
+    const String secondWord = 'Global';
+    const Color firstColor = AppColor.primaryPink;
+    const Color secondColor = AppColor.primaryBlue;
 
     return Row(
       mainAxisSize: MainAxisSize.min,

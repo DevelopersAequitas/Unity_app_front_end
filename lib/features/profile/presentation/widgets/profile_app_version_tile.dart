@@ -47,7 +47,11 @@ class _ProfileAppVersionTileState extends State<ProfileAppVersionTile> {
       if (!mounted) return;
 
       if (result.isForceUpdate || result.isOptionalUpdate) {
-        AppUpdateDialog.show(context, result: result);
+        AppUpdateDialog.show(
+          context,
+          result: result,
+          isManualCheck: true,
+        );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

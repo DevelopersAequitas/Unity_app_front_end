@@ -1,9 +1,10 @@
 enum AppFlavor {
-  peersGlobal,
-  greenpreneur,
-  fempreneur;
+  dev,
+  prod;
 
-  bool get isPeersGlobal => this == AppFlavor.peersGlobal;
-  bool get isGreenpreneur => this == AppFlavor.greenpreneur;
-  bool get isFempreneur => this == AppFlavor.fempreneur;
+  bool get isDev => this == AppFlavor.dev;
+  bool get isProd => this == AppFlavor.prod;
+
+  /// Retained for compatibility; all builds are now Peers Global.
+  bool get isPeersGlobal => true;
 }

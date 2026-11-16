@@ -5,7 +5,6 @@ import 'package:unity_app/core/events/peers_event_bus.dart';
 import '../../../../../core/router/app_router.dart';
 import '../../../../../core/theme/app_color.dart';
 import '../../../../../core/theme/app_typography.dart';
-import '../../../../../core/widgets/app_avatar.dart';
 import '../../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../../peers/presentation/bloc/peers_bloc.dart';
 import '../../../../peers/presentation/bloc/peers_event.dart';

@@ -126,7 +126,7 @@ class _BuildCirclePickerSheetState<T> extends State<BuildCirclePickerSheet<T>> {
               child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: filtered.length,
-                separatorBuilder: (_, __) =>
+                separatorBuilder: (_, _) =>
                     const Divider(height: 1, color: AppColor.lightBorder),
                 itemBuilder: (ctx, index) {
                   final item = filtered[index];

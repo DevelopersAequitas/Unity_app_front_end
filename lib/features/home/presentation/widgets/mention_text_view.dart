@@ -8,13 +8,15 @@ import '../../domain/entities/timeline_mention_entity.dart';
 /// 1. Mentioned peer names in UPPERCASE.
 /// 2. Brand gradient styling for peer mentions.
 /// 3. Clickable interaction to open the mentioned peer's profile.
-/// 4. Inline "...." truncation at the end of maxLines (even across newlines) with tap-to-expand.
+/// 4. Reliable "Show more" / "Show less" toggle for long text with clean ellipsis truncation.
 class MentionTextView extends StatefulWidget {
   final String text;
   final List<TimelineMentionEntity> mentions;
   final TextStyle? style;
   final int maxLines;
   final bool expandable;
+  final String moreLabel;
+  final String lessLabel;
   final void Function(String peerId)? onMentionTap;
 
   const MentionTextView({
@@ -24,6 +26,8 @@ class MentionTextView extends StatefulWidget {
     this.style,
     this.maxLines = 3,
     this.expandable = true,
+    this.moreLabel = 'Show more',
+    this.lessLabel = 'Show less',
     this.onMentionTap,
   });
 
@@ -33,6 +37,14 @@ class MentionTextView extends StatefulWidget {
 
 class _MentionTextViewState extends State<MentionTextView> {
   bool _isExpanded = false;
+
+  @override
+  void didUpdateWidget(covariant MentionTextView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.text != oldWidget.text) {
+      _isExpanded = false;
+    }
+  }
 
   void _handlePeerTap(String peerId) {
     if (peerId.trim().isEmpty) return;
@@ -58,129 +70,103 @@ class _MentionTextViewState extends State<MentionTextView> {
           color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
         );
 
-    // Collapse multiple consecutive blank lines when collapsed so preview lines aren't empty
-    final displaySource = (!_isExpanded && widget.expandable)
+    final fullRawSpans = _buildSpans(rawText, defaultStyle);
+    final fullRawTextSpan = TextSpan(children: fullRawSpans, style: defaultStyle);
+
+    if (!widget.expandable) {
+      return Text.rich(fullRawTextSpan);
+    }
+
+    // Collapse multiple consecutive blank lines when collapsed so preview lines aren't just empty space
+    final displaySource = (!_isExpanded)
         ? rawText.replaceAll(RegExp(r'\n\s*\n+'), '\n')
         : rawText;
 
-    final fullSpans = _buildSpans(displaySource, defaultStyle);
-    final fullTextSpan = TextSpan(children: fullSpans, style: defaultStyle);
-
-    if (!widget.expandable) {
-      return Text.rich(fullTextSpan);
-    }
+    final previewSpans = _buildSpans(displaySource, defaultStyle);
+    final previewTextSpan = TextSpan(children: previewSpans, style: defaultStyle);
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final tp = TextPainter(
-          text: fullTextSpan,
+        final double maxWidth = constraints.maxWidth.isFinite && constraints.maxWidth > 0
+            ? constraints.maxWidth
+            : (MediaQuery.maybeOf(context)?.size.width ?? 360) - 28;
+
+        // Measure with original rawText layout
+        final tpRaw = TextPainter(
+          text: fullRawTextSpan,
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
-        )..layout(maxWidth: constraints.maxWidth);
+          maxLines: widget.maxLines,
+        )..layout(maxWidth: maxWidth);
 
-        final lineMetrics = tp.computeLineMetrics();
-        final exceedsMaxLines = lineMetrics.length > widget.maxLines;
+        // Also measure preview layout
+        final tpPreview = TextPainter(
+          text: previewTextSpan,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: widget.maxLines,
+        )..layout(maxWidth: maxWidth);
 
-        if (!exceedsMaxLines || _isExpanded) {
-          return GestureDetector(
-            onTap: exceedsMaxLines
-                ? () => setState(() => _isExpanded = false)
-                : null,
-            behavior: HitTestBehavior.translucent,
-            child: Text.rich(
-              TextSpan(
-                children: _buildSpans(rawText, defaultStyle),
-                style: defaultStyle,
-              ),
-            ),
-          );
+        final bool exceedsLines = tpRaw.didExceedMaxLines ||
+            tpPreview.didExceedMaxLines ||
+            rawText.split(RegExp(r'\r?\n')).length > widget.maxLines ||
+            (rawText != displaySource);
+
+        tpRaw.dispose();
+        tpPreview.dispose();
+
+        if (!exceedsLines) {
+          return Text.rich(fullRawTextSpan);
         }
 
-        final lastLine = lineMetrics[widget.maxLines - 1];
-        final targetY = lastLine.baseline - (lastLine.ascent * 0.25);
-        final targetX = (constraints.maxWidth - 28).clamp(
-          0.0,
-          constraints.maxWidth,
-        );
-        final endPos = tp.getPositionForOffset(Offset(targetX, targetY));
-
-        final truncatedSpans = _truncateSpans(
-          fullSpans,
-          endPos.offset,
-          defaultStyle,
-        );
-
-        return GestureDetector(
-          onTap: () => setState(() => _isExpanded = true),
-          behavior: HitTestBehavior.translucent,
-          child: Text.rich(
-            TextSpan(children: truncatedSpans, style: defaultStyle),
-            maxLines: widget.maxLines,
-            overflow: TextOverflow.clip,
-          ),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GestureDetector(
+              onTap: !_isExpanded
+                  ? () => setState(() => _isExpanded = true)
+                  : null,
+              behavior: HitTestBehavior.translucent,
+              child: Text.rich(
+                _isExpanded ? fullRawTextSpan : previewTextSpan,
+                maxLines: _isExpanded ? null : widget.maxLines,
+                overflow:
+                    _isExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
+              ),
+            ),
+            GestureDetector(
+              onTap: () => setState(() => _isExpanded = !_isExpanded),
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _isExpanded ? widget.lessLabel : widget.moreLabel,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColor.primaryBlue,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      _isExpanded
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      size: 14,
+                      color: AppColor.primaryBlue,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
-  }
-
-  List<InlineSpan> _truncateSpans(
-    List<InlineSpan> spans,
-    int maxOffset,
-    TextStyle baseStyle,
-  ) {
-    final result = <InlineSpan>[];
-    int remaining = maxOffset;
-
-    for (final span in spans) {
-      if (remaining <= 0) break;
-      if (span is TextSpan) {
-        final spanText = span.text ?? '';
-        if (spanText.length <= remaining) {
-          result.add(span);
-          remaining -= spanText.length;
-        } else {
-          final cut = spanText.substring(0, remaining);
-          if (cut.isNotEmpty) {
-            result.add(
-              TextSpan(
-                text: cut,
-                style: span.style,
-                recognizer: span.recognizer,
-              ),
-            );
-          }
-          remaining = 0;
-          break;
-        }
-      }
-    }
-
-    while (result.isNotEmpty && result.last is TextSpan) {
-      final last = result.last as TextSpan;
-      final trimmed = (last.text ?? '').replaceAll(RegExp(r'[\s\r\n]+$'), '');
-      if (trimmed.isEmpty) {
-        result.removeLast();
-      } else {
-        result[result.length - 1] = TextSpan(
-          text: trimmed,
-          style: last.style,
-          recognizer: last.recognizer,
-        );
-        break;
-      }
-    }
-
-    result.add(
-      TextSpan(
-        text: ' ....',
-        style: baseStyle.copyWith(
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
-        ),
-      ),
-    );
-
-    return result;
   }
 
   List<InlineSpan> _buildSpans(String text, TextStyle baseStyle) {

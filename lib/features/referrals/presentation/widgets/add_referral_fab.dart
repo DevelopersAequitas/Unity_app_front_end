@@ -3,20 +3,23 @@ import '../../../../core/theme/app_color.dart';
 
 class AddReferralFab extends StatelessWidget {
   final VoidCallback onTap;
+  final String label;
+  final IconData icon;
 
   const AddReferralFab({
     super.key,
     required this.onTap,
+    this.label = 'Send Referral',
+    this.icon = Icons.add_rounded,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 48,
-      height: 48,
+      height: 46,
       decoration: BoxDecoration(
         gradient: AppColor.brandGradient,
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
             color: AppColor.primaryPink.withValues(alpha: 0.35),
@@ -29,12 +32,27 @@ class AddReferralFab extends StatelessWidget {
         color: AppColor.transparent,
         child: InkWell(
           onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: const Center(
-            child: Icon(
-              Icons.add_rounded,
-              size: 26,
-              color: AppColor.white,
+          borderRadius: BorderRadius.circular(24),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 20,
+                  color: AppColor.white,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.white,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

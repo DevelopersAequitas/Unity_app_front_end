@@ -19,8 +19,9 @@ class BuildCirclePeerTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final parts = <String>[];
     if (peer.phone != null && peer.phone!.isNotEmpty) parts.add(peer.phone!);
-    if (peer.businessName != null && peer.businessName!.isNotEmpty)
+    if (peer.businessName != null && peer.businessName!.isNotEmpty) {
       parts.add(peer.businessName!);
+    }
     if (peer.subcategoryName != null && peer.subcategoryName!.isNotEmpty) {
       parts.add(peer.subcategoryName!);
     } else if (peer.categoryName != null && peer.categoryName!.isNotEmpty) {

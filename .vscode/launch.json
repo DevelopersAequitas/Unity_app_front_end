@@ -2,66 +2,45 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Peers Global Unity (Debug)",
+            "name": "Peers Global (Dev - Debug)",
             "request": "launch",
             "type": "dart",
-            "program": "lib/main_peers_global.dart",
+            "program": "lib/main_dev.dart",
             "args": [
                 "--flavor",
-                "peersGlobal"
+                "dev"
             ]
         },
         {
-            "name": "Peers Global Unity (Release)",
+            "name": "Peers Global (Dev - Release)",
             "request": "launch",
             "type": "dart",
             "flutterMode": "release",
-            "program": "lib/main_peers_global.dart",
+            "program": "lib/main_dev.dart",
             "args": [
                 "--flavor",
-                "peersGlobal"
+                "dev"
             ]
         },
         {
-            "name": "Greenpreneur Unity (Debug)",
+            "name": "Peers Global (Prod - Debug)",
             "request": "launch",
             "type": "dart",
-            "program": "lib/main_greenpreneur.dart",
+            "program": "lib/main_prod.dart",
             "args": [
                 "--flavor",
-                "greenpreneur"
+                "prod"
             ]
         },
         {
-            "name": "Greenpreneur Unity (Release)",
-            "request": "launch",
-            "type": "dart",
-            "flutterMode": "release",
-            "program": "lib/main_greenpreneur.dart",
-            "args": [
-                "--flavor",
-                "greenpreneur"
-            ]
-        },
-        {
-            "name": "Fempreneur Unity (Debug)",
-            "request": "launch",
-            "type": "dart",
-            "program": "lib/main_fempreneur.dart",
-            "args": [
-                "--flavor",
-                "fempreneur"
-            ]
-        },
-        {
-            "name": "Fempreneur Unity (Release)",
+            "name": "Peers Global (Prod - Release)",
             "request": "launch",
             "type": "dart",
             "flutterMode": "release",
-            "program": "lib/main_fempreneur.dart",
+            "program": "lib/main_prod.dart",
             "args": [
                 "--flavor",
-                "fempreneur"
+                "prod"
             ]
         }
     ]

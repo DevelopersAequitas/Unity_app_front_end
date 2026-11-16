@@ -145,7 +145,7 @@ class BusinessDealCreativeCard extends StatelessWidget {
                 left: leftCenterX - (cardWidth * 0.38 / 2),
                 width: cardWidth * 0.38,
                 top: cardHeight * (836.0 / 1350.0),
-                height: cardHeight * 0.08,
+                height: cardHeight * 0.092,
                 child: _buildUserDetailsColumn(
                   name: myName,
                   city: myCity,
@@ -161,7 +161,7 @@ class BusinessDealCreativeCard extends StatelessWidget {
                 left: rightCenterX - (cardWidth * 0.38 / 2),
                 width: cardWidth * 0.38,
                 top: cardHeight * (836.0 / 1350.0),
-                height: cardHeight * 0.08,
+                height: cardHeight * 0.092,
                 child: _buildUserDetailsColumn(
                   name: peerName,
                   city: peerCity,
@@ -188,9 +188,9 @@ class BusinessDealCreativeCard extends StatelessWidget {
                         maxLines: 1,
                         style: TextStyle(
                           color: const Color(0xFF0038A8),
-                          fontWeight: FontWeight.w800,
-                          fontSize: cardWidth * 0.042,
-                          letterSpacing: 0.5,
+                          fontWeight: FontWeight.w500,
+                          fontSize: cardWidth * 0.032,
+                          letterSpacing: 0.1,
                         ),
                       ),
                     ),
@@ -277,63 +277,71 @@ class BusinessDealCreativeCard extends StatelessWidget {
     final cleanCity = city?.trim() ?? '';
     final cleanCompany = companyName?.trim() ?? '';
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.start,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            cleanName,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: titleColor,
-              fontWeight: FontWeight.w500,
-              fontSize: cardWidth * 0.029,
-              letterSpacing: 0.2,
-              height: 1.1,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.topCenter,
+      child: SizedBox(
+        width: cardWidth * 0.38,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                cleanName,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: titleColor,
+                  fontWeight: FontWeight.w500,
+                  fontSize: cardWidth * 0.029,
+                  letterSpacing: 0.2,
+                  height: 1.1,
+                ),
+              ),
             ),
-          ),
+            if (cleanCity.isNotEmpty) ...[
+              SizedBox(height: cardHeight * 0.0035),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  cleanCity,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: const Color(0xFF475569),
+                    fontWeight: FontWeight.w500,
+                    fontSize: cardWidth * 0.022,
+                    height: 1.1,
+                  ),
+                ),
+              ),
+            ],
+            if (cleanCompany.isNotEmpty) ...[
+              SizedBox(height: cardHeight * 0.0035),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  cleanCompany,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: titleColor,
+                    fontWeight: FontWeight.w500,
+                    fontSize: cardWidth * 0.022,
+                    height: 1.1,
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
-        if (cleanCity.isNotEmpty) ...[
-          SizedBox(height: cardHeight * 0.0035),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              cleanCity,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: const Color(0xFF475569),
-                fontWeight: FontWeight.w500,
-                fontSize: cardWidth * 0.022,
-                height: 1.1,
-              ),
-            ),
-          ),
-        ],
-        if (cleanCompany.isNotEmpty) ...[
-          SizedBox(height: cardHeight * 0.0035),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              cleanCompany,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: titleColor,
-                fontWeight: FontWeight.w500,
-                fontSize: cardWidth * 0.022,
-                height: 1.1,
-              ),
-            ),
-          ),
-        ],
-      ],
+      ),
     );
   }
 

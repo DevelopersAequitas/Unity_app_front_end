@@ -1,4 +1,5 @@
 import '../../domain/entities/gratitude_script_entity.dart';
+import '../../domain/utils/gratitude_script_filter_helper.dart';
 
 class GratitudeScriptModel {
   final String authorName;
@@ -56,7 +57,10 @@ class GratitudeScriptModel {
     final script = json['script'] as Map<String, dynamic>? ?? {};
     final form = json['form_fields'] as Map<String, dynamic>? ?? {};
 
-    final List<String> items = [];
+    final authorName =
+        user['display_name']?.toString() ?? user['name']?.toString() ?? 'Peer';
+
+    final List<String> rawItems = [];
     final rawChecklist = script['checklist_items'] ?? json['checklist_items'];
     if (rawChecklist is List) {
       for (final it in rawChecklist) {
@@ -67,24 +71,33 @@ class GratitudeScriptModel {
             if (related is List && related.isNotEmpty) {
               for (final r in related) {
                 if (r is Map<String, dynamic> && r['display_text'] != null) {
-                  items.add(r['display_text'].toString());
+                  rawItems.add(r['display_text'].toString());
                 }
               }
             } else if (it['display_text'] != null) {
-              items.add(it['display_text'].toString());
+              rawItems.add(it['display_text'].toString());
             }
           }
         }
       }
     }
 
+    final items = GratitudeScriptFilterHelper.filterAndSanitizeChecklist(
+      rawItems,
+      authorName: authorName,
+    );
+
     double parseNum(dynamic val) {
       if (val is num) return val.toDouble();
       return double.tryParse(val?.toString() ?? '') ?? 0.0;
     }
 
+    final monthlyBusinessDoneRaw =
+        script['monthly_business_done_text']?.toString() ?? '';
+    final businessDealsRaw = script['business_deals_text']?.toString() ?? '';
+
     return GratitudeScriptModel(
-      authorName: user['display_name']?.toString() ?? user['name']?.toString() ?? 'Peer',
+      authorName: authorName,
       businessName: user['business_name']?.toString() ?? user['company_name']?.toString() ?? '',
       category: user['category']?.toString() ?? user['business_type']?.toString() ?? '',
       profilePhotoUrl: user['profile_photo_url']?.toString() ?? '',
@@ -98,9 +111,9 @@ class GratitudeScriptModel {
       greetingText: script['greeting_text']?.toString() ?? 'Hello Peers,',
       introductionText: script['introduction_text']?.toString() ?? '',
       monthlyLivesImpactedText: script['monthly_lives_impacted_text']?.toString() ?? '',
-      monthlyBusinessDoneText: script['monthly_business_done_text']?.toString() ?? '',
+      monthlyBusinessDoneText: GratitudeScriptFilterHelper.cleanAmountDecimals(monthlyBusinessDoneRaw),
       lifetimeImpactText: script['lifetime_impact_text']?.toString() ?? '',
-      businessDealsText: script['business_deals_text']?.toString() ?? '',
+      businessDealsText: GratitudeScriptFilterHelper.cleanAmountDecimals(businessDealsRaw),
       progressWord: form['meaningful_progress_this_month']?.toString() ?? form['meaningful_progress']?.toString() ?? '',
       nextMonthGoal: form['goal_for_next_month']?.toString() ?? '',
       experienceStory: form['experience_or_story_optional']?.toString() ?? form['story']?.toString() ?? '',

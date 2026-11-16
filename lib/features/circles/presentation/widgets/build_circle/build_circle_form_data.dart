@@ -44,18 +44,23 @@ class BuildCircleFormData {
 
   void prefill(ProfileEntity? profile) {
     if (profile == null) return;
-    if (founderNameCtrl.text.isEmpty)
+    if (founderNameCtrl.text.isEmpty) {
       founderNameCtrl.text = profile.displayName;
-    if (bizCtrl.text.isEmpty && profile.companyName != null)
+    }
+    if (bizCtrl.text.isEmpty && profile.companyName != null) {
       bizCtrl.text = profile.companyName!;
-    if (cityCtrl.text.isEmpty && profile.city?.name != null)
+    }
+    if (cityCtrl.text.isEmpty && profile.city?.name != null) {
       cityCtrl.text = profile.city!.name;
+    }
     final web = profile.businessWebsite ?? profile.socialLinks?.linkedin;
     if (linkedinCtrl.text.isEmpty && web != null) linkedinCtrl.text = web;
-    if (yearsCtrl.text.isEmpty && profile.experienceYears != null)
+    if (yearsCtrl.text.isEmpty && profile.experienceYears != null) {
       yearsCtrl.text = profile.experienceYears.toString();
-    if (leadershipExpCtrl.text.isEmpty && profile.leadershipRoles.isNotEmpty)
+    }
+    if (leadershipExpCtrl.text.isEmpty && profile.leadershipRoles.isNotEmpty) {
       leadershipExpCtrl.text = profile.leadershipRoles.join(', ');
+    }
   }
 
   void dispose() {

@@ -69,51 +69,21 @@ android {
                 keyPassword = kPass
             }
         }
-
-        create("greenpreneurRelease") {
-            val keyPath = keystoreProperties.getProperty("greenpreneur.storeFile")
-                ?: keystoreProperties.getProperty("storeFile")
-                ?: "upload-keystore.jks"
-            val keyFile = resolveKeyFile(keyPath)
-            val sPass = keystoreProperties.getProperty("greenpreneur.storePassword") ?: keystoreProperties.getProperty("storePassword")
-            val kAlias = keystoreProperties.getProperty("greenpreneur.keyAlias") ?: keystoreProperties.getProperty("keyAlias")
-            val kPass = keystoreProperties.getProperty("greenpreneur.keyPassword") ?: keystoreProperties.getProperty("keyPassword")
-            if (keyFile != null && keyFile.exists() && !sPass.isNullOrEmpty() && !kAlias.isNullOrEmpty() && !kPass.isNullOrEmpty()) {
-                storeFile = keyFile
-                storePassword = sPass
-                keyAlias = kAlias
-                keyPassword = kPass
-            }
-        }
-
-        create("fempreneurRelease") {
-            val keyPath = keystoreProperties.getProperty("fampreneur.storeFile")
-                ?: keystoreProperties.getProperty("fempreneur.storeFile")
-                ?: keystoreProperties.getProperty("storeFile")
-                ?: "fempreneur-app-key.jks"
-            val keyFile = resolveKeyFile(keyPath)
-            val sPass = keystoreProperties.getProperty("fampreneur.storePassword")
-                ?: keystoreProperties.getProperty("fempreneur.storePassword")
-                ?: keystoreProperties.getProperty("storePassword")
-            val kAlias = keystoreProperties.getProperty("fampreneur.keyAlias")
-                ?: keystoreProperties.getProperty("fempreneur.keyAlias")
-                ?: keystoreProperties.getProperty("keyAlias")
-            val kPass = keystoreProperties.getProperty("fampreneur.keyPassword")
-                ?: keystoreProperties.getProperty("fempreneur.keyPassword")
-                ?: keystoreProperties.getProperty("keyPassword")
-            if (keyFile != null && keyFile.exists() && !sPass.isNullOrEmpty() && !kAlias.isNullOrEmpty() && !kPass.isNullOrEmpty()) {
-                storeFile = keyFile
-                storePassword = sPass
-                keyAlias = kAlias
-                keyPassword = kPass
-            }
-        }
     }
 
     flavorDimensions += "default"
 
     productFlavors {
-        create("peersGlobal") {
+        create("dev") {
+            dimension = "default"
+            applicationId = "com.peers.peersunity.dev"
+            resValue("string", "app_name", "Peers Global Unity Dev")
+            val sc = signingConfigs.getByName("peersRelease")
+            if (sc.storeFile?.exists() == true && !sc.storePassword.isNullOrEmpty() && !sc.keyAlias.isNullOrEmpty()) {
+                signingConfig = sc
+            }
+        }
+        create("prod") {
             dimension = "default"
             applicationId = "com.peers.peersunity"
             resValue("string", "app_name", "Peers Global Unity")
@@ -124,44 +94,16 @@ android {
                 logger.warn("WARNING: peersRelease signingConfig is incomplete! Resulting bundle will be UNSIGNED.")
             }
         }
-        create("greenpreneur") {
-            dimension = "default"
-            applicationId = "com.unity.greenpreneur"
-            resValue("string", "app_name", "Greenpreneur Unity")
-            val sc = signingConfigs.getByName("greenpreneurRelease")
-            if (sc.storeFile?.exists() == true && !sc.storePassword.isNullOrEmpty() && !sc.keyAlias.isNullOrEmpty()) {
-                signingConfig = sc
-            }
-        }
-        create("fempreneur") {
-            dimension = "default"
-            applicationId = "com.unity.fempreneur"
-            resValue("string", "app_name", "Fempreneur Unity")
-            val sc = signingConfigs.getByName("fempreneurRelease")
-            if (sc.storeFile?.exists() == true && !sc.storePassword.isNullOrEmpty() && !sc.keyAlias.isNullOrEmpty()) {
-                signingConfig = sc
-            }
-        }
     }
 
     sourceSets {
         getByName("main") {
             res.srcDirs("src/main/res")
         }
-        getByName("peersGlobal") {
-            res.srcDirs("src/peersGlobal/res")
-        }
-        getByName("greenpreneur") {
-            res.srcDirs("src/greenpreneur/res")
-        }
-        getByName("fempreneur") {
-            res.srcDirs("src/fempreneur/res")
-        }
     }
 
     buildTypes {
         getByName("debug") {
-            applicationIdSuffix = ".dev"
         }
         release {
             isMinifyEnabled = true

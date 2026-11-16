@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../utils/gratitude_script_filter_helper.dart';
 
 class GratitudeScriptEntity extends Equatable {
   final String authorName;
@@ -54,11 +55,21 @@ class GratitudeScriptEntity extends Equatable {
     if (greetingText.isNotEmpty) buffer.writeln(greetingText);
     if (introductionText.isNotEmpty) buffer.writeln(introductionText);
     if (monthlyLivesImpactedText.isNotEmpty) buffer.writeln(monthlyLivesImpactedText);
-    if (monthlyBusinessDoneText.isNotEmpty) buffer.writeln(monthlyBusinessDoneText);
-    for (final item in checklist) {
+    final cleanMonthlyBusiness =
+        GratitudeScriptFilterHelper.cleanAmountDecimals(monthlyBusinessDoneText);
+    if (cleanMonthlyBusiness.isNotEmpty) buffer.writeln(cleanMonthlyBusiness);
+
+    final cleanItems = GratitudeScriptFilterHelper.filterAndSanitizeChecklist(
+      checklist,
+      authorName: authorName,
+    );
+    for (final item in cleanItems) {
       if (item.isNotEmpty) buffer.writeln('• $item');
     }
-    if (businessDealsText.isNotEmpty) buffer.writeln(businessDealsText);
+
+    final cleanDeals =
+        GratitudeScriptFilterHelper.cleanAmountDecimals(businessDealsText);
+    if (cleanDeals.isNotEmpty) buffer.writeln(cleanDeals);
     if (lifetimeImpactText.isNotEmpty) buffer.writeln(lifetimeImpactText);
     if (progressWord.isNotEmpty) buffer.writeln('Meaningful Progress: $progressWord');
     if (nextMonthGoal.isNotEmpty) buffer.writeln('Next Month Goal: $nextMonthGoal');

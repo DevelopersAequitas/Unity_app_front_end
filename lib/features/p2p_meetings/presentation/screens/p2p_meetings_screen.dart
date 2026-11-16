@@ -169,40 +169,125 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
     }
   }
 
-  void _onFabPressed() async {
-    if (_mainTabIndex == 0 || _mainTabIndex == 2) {
-      if (!OfflineGuard.check(context, actionName: 'log 1-to-1 meetings')) {
-        return;
-      }
-      final result = await Navigator.pushNamed(
-        context,
-        AppRoutes.addP2pMeeting,
-      );
-      if (result == true && mounted) {
-        context.read<P2pMeetingsBloc>().add(
-          const P2pMeetingsRefreshRequested(),
-        );
-      }
-    } else if (_mainTabIndex == 1) {
-      if (!OfflineGuard.check(context, actionName: 'schedule 1-to-1 meetings')) {
-        return;
-      }
-      ScheduleP2pMeetingSheet.show(
-        context,
-        onSuccess: () {
-          AppSnackBar.showSuccess(context, 'Meeting request sent successfully');
-          context.read<P2pMeetingsBloc>().add(
-            const P2pMeetingsRefreshRequested(),
-          );
-        },
+  void _openLogP2pMeeting() async {
+    if (!OfflineGuard.check(context, actionName: 'log 1-to-1 meetings')) {
+      return;
+    }
+    final result = await Navigator.pushNamed(
+      context,
+      AppRoutes.addP2pMeeting,
+    );
+    if (result == true && mounted) {
+      context.read<P2pMeetingsBloc>().add(
+        const P2pMeetingsRefreshRequested(),
       );
     }
   }
 
+  void _openScheduleP2pMeeting() {
+    if (!OfflineGuard.check(context, actionName: 'schedule 1-to-1 meetings')) {
+      return;
+    }
+    ScheduleP2pMeetingSheet.show(
+      context,
+      onSuccess: () {
+        AppSnackBar.showSuccess(context, 'Meeting request sent successfully');
+        context.read<P2pMeetingsBloc>().add(
+          const P2pMeetingsRefreshRequested(),
+        );
+      },
+    );
+  }
+
+  void _onFabPressed() {
+    if (_mainTabIndex == 1) {
+      _openScheduleP2pMeeting();
+    } else {
+      _openLogP2pMeeting();
+    }
+  }
+
+  void _showP2pActionChooser() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        decoration: BoxDecoration(
+          color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'P2P 1-to-1 Meetings',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+              ),
+            ),
+            const SizedBox(height: 14),
+            ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  gradient: AppColor.brandGradient,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.add_rounded, color: Colors.white, size: 20),
+              ),
+              title: const Text('Log P2P Meeting', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('Record a completed 1-to-1 meeting with a peer'),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _openLogP2pMeeting();
+              },
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  gradient: AppColor.brandGradient,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 20),
+              ),
+              title: const Text('Schedule P2P Meeting', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('Invite a peer to schedule an upcoming meeting'),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _openScheduleP2pMeeting();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: AppColor.lightBackground,
+      backgroundColor: isDark ? AppColor.darkBackground : AppColor.lightBackground,
       appBar: AppCommonBar(
         title: 'P2P Meetings',
         showBack: Navigator.canPop(context),
@@ -232,6 +317,7 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: ResponsiveContainer(
           child: BlocConsumer<P2pMeetingsBloc, P2pMeetingsState>(
             listener: (context, state) {
@@ -248,52 +334,65 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
                 return status == 'pending' && !isLogged && !isAccepted && !isCancelled;
               }).length;
 
-              return Stack(
+              return Column(
                 children: [
-                  Column(
-                    children: [
-                      if (_mainTabIndex < 2)
-                        P2pSubTabChips(
-                          labels: _mainTabIndex == 0
-                              ? _compLabels
-                              : _schedLabels,
-                          icons: _mainTabIndex == 0 ? _compIcons : _schedIcons,
-                          selectedIndex: _mainTabIndex == 0
-                              ? _completedSubIndex
-                              : _scheduledSubIndex,
-                          badges: _mainTabIndex == 1
-                              ? {
-                                  if (activeScheduleCount > 0) 0: activeScheduleCount,
-                                  if (state.rescheduleRequests.isNotEmpty)
-                                    2: state.rescheduleRequests.length,
-                                }
-                              : null,
-                          onSelected: _onSubTabChanged,
-                        ),
-                      Expanded(child: _buildBody(state)),
-                    ],
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: P2pMeetingsBottomNav(
-                      activeTab: _mainTabIndex,
-                      scheduledCount: activeScheduleCount > 0 ? activeScheduleCount : null,
-                      onTabChanged: _onMainTabChanged,
+                  if (_mainTabIndex < 2)
+                    P2pSubTabChips(
+                      labels: _mainTabIndex == 0
+                          ? _compLabels
+                          : _schedLabels,
+                      icons: _mainTabIndex == 0 ? _compIcons : _schedIcons,
+                      selectedIndex: _mainTabIndex == 0
+                          ? _completedSubIndex
+                          : _scheduledSubIndex,
+                      badges: _mainTabIndex == 1
+                          ? {
+                              if (activeScheduleCount > 0) 0: activeScheduleCount,
+                              if (state.rescheduleRequests.isNotEmpty)
+                                2: state.rescheduleRequests.length,
+                            }
+                          : null,
+                      onSelected: _onSubTabChanged,
                     ),
-                  ),
-                  Positioned(
-                    right: 16,
-                    bottom: 76,
-                    child: AddP2pMeetingFab(onTap: _onFabPressed),
-                  ),
+                  Expanded(child: _buildBody(state)),
                 ],
               );
             },
           ),
         ),
       ),
+      bottomNavigationBar: Container(
+        color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
+        child: ResponsiveContainer(
+          alignment: Alignment.bottomCenter,
+          child: BlocBuilder<P2pMeetingsBloc, P2pMeetingsState>(
+            builder: (context, state) {
+              final activeScheduleCount = state.receivedRequests.where((r) {
+                final status = r.status.toLowerCase().trim();
+                final isLogged = r.isLogged == true || r.isCompleted || status == 'completed';
+                final isAccepted = status == 'accepted';
+                final isCancelled = status == 'cancelled' || status == 'rejected';
+                return status == 'pending' && !isLogged && !isAccepted && !isCancelled;
+              }).length;
+
+              return P2pMeetingsBottomNav(
+                activeTab: _mainTabIndex,
+                scheduledCount: activeScheduleCount > 0 ? activeScheduleCount : null,
+                onTabChanged: _onMainTabChanged,
+              );
+            },
+          ),
+        ),
+      ),
+      floatingActionButton: AddP2pMeetingFab(
+        label: _mainTabIndex == 1 ? 'Schedule P2P Meeting' : 'Log P2P Meeting',
+        icon: _mainTabIndex == 1
+            ? Icons.calendar_month_rounded
+            : Icons.add_rounded,
+        onTap: _onFabPressed,
+        onLongPress: _showP2pActionChooser,
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
