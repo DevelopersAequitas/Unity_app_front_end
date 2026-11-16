@@ -68,22 +68,6 @@ class HomeAskFlowsSection extends StatelessWidget {
                       ],
                     ),
                   ),
-                  // const SizedBox(width: 8),
-                  // Container(
-                  //   width: 28,
-                  //   height: 28,
-                  //   decoration: BoxDecoration(
-                  //     color: AppColor.primaryBlue.withValues(
-                  //       alpha: isDark ? 0.16 : 0.08,
-                  //     ),
-                  //     shape: BoxShape.circle,
-                  //   ),
-                  //   child: const Icon(
-                  //     Icons.arrow_forward_ios_rounded,
-                  //     size: 12,
-                  //     color: AppColor.primaryBlue,
-                  //   ),
-                  // ),
                 ],
               ),
             ),
@@ -160,102 +144,7 @@ class HomeAskFlowsSection extends StatelessWidget {
             ),
             const SizedBox(height: 10),
 
-            // ── Bottom Quick Links Row ──────────────────────────────────────
-            // Container(
-            //   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            //   decoration: BoxDecoration(
-            //     color: isDark
-            //         ? const Color(0xFF0F172A).withValues(alpha: 0.5)
-            //         : const Color(0xFFF8FAFC),
-            //     borderRadius: BorderRadius.circular(10),
-            //     border: Border.all(
-            //       color: isDark
-            //           ? const Color(0xFF334155)
-            //           : const Color(0xFFE2E8F0),
-            //       width: 0.8,
-            //     ),
-            //   ),
-            //   child: Row(
-            //     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            //     children: [
-            //       InkWell(
-            //         onTap: () =>
-            //             Navigator.of(context).pushNamed(AppRoutes.openAsks),
-            //         borderRadius: BorderRadius.circular(6),
-            //         child: Padding(
-            //           padding: const EdgeInsets.symmetric(
-            //             horizontal: 4,
-            //             vertical: 2,
-            //           ),
-            //           child: Row(
-            //             mainAxisSize: MainAxisSize.min,
-            //             children: [
-            //               Icon(
-            //                 Icons.public_rounded,
-            //                 size: 14,
-            //                 color: isDark
-            //                     ? const Color(0xFF38BDF8)
-            //                     : AppColor.primaryBlue,
-            //               ),
-            //               const SizedBox(width: 4),
-            //               Text(
-            //                 'Global Feed',
-            //                 style: TextStyle(
-            //                   fontSize: 11.5,
-            //                   fontWeight: FontWeight.w600,
-            //                   color: isDark
-            //                       ? const Color(0xFF38BDF8)
-            //                       : AppColor.primaryBlue,
-            //                 ),
-            //               ),
-            //             ],
-            //           ),
-            //         ),
-            //       ),
-            //       Container(
-            //         width: 1,
-            //         height: 14,
-            //         color: isDark
-            //             ? const Color(0xFF334155)
-            //             : const Color(0xFFCBD5E1),
-            //       ),
-            //       InkWell(
-            //         onTap: () =>
-            //             Navigator.of(context).pushNamed(AppRoutes.myAsks),
-            //         borderRadius: BorderRadius.circular(6),
-            //         child: Padding(
-            //           padding: const EdgeInsets.symmetric(
-            //             horizontal: 4,
-            //             vertical: 2,
-            //           ),
-            //           child: Row(
-            //             mainAxisSize: MainAxisSize.min,
-            //             children: [
-            //               Icon(
-            //                 Icons.history_rounded,
-            //                 size: 14,
-            //                 color: isDark
-            //                     ? const Color(0xFF34D399)
-            //                     : const Color(0xFF0E7A68),
-            //               ),
-            //               const SizedBox(width: 4),
-            //               Text(
-            //                 'My Requests',
-            //                 style: TextStyle(
-            //                   fontSize: 11.5,
-            //                   fontWeight: FontWeight.w600,
-            //                   color: isDark
-            //                       ? const Color(0xFF34D399)
-            //                       : const Color(0xFF0E7A68),
-            //                 ),
-            //               ),
-            //             ],
-            //           ),
-            //         ),
-            //       ),
-            //     ],
-            //   ),
-            // ),
+           
           ],
         ),
       ),
