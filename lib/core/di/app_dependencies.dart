@@ -412,7 +412,12 @@ import '../../features/speed_networking/domain/usecases/verify_speed_networking_
 import '../../features/speed_networking/domain/usecases/register_speed_networking_usecase.dart';
 import '../../features/speed_networking/domain/usecases/get_speed_networking_history_usecase.dart';
 import '../../features/speed_networking/domain/usecases/get_speed_networking_event_details_usecase.dart';
+import '../../features/speed_networking/domain/usecases/submit_speed_networking_match_action_usecase.dart';
+import '../../features/speed_networking/domain/usecases/get_speed_networking_blocked_peers_usecase.dart';
+import '../../features/speed_networking/domain/usecases/block_speed_networking_peer_usecase.dart';
+import '../../features/speed_networking/domain/usecases/unblock_speed_networking_peer_usecase.dart';
 import '../../features/speed_networking/presentation/bloc/speed_networking_bloc.dart';
+import '../../features/speed_networking/presentation/bloc/speed_networking_blocked_peers_bloc.dart';
 import '../../features/speed_networking/presentation/bloc/speed_networking_call_coordinator.dart';
 import '../../features/speed_networking/presentation/bloc/speed_networking_lobby_bloc.dart';
 import '../../features/brand_partner/data/datasources/brand_partner_remote_datasource.dart';
@@ -458,6 +463,12 @@ class AppDependencies {
         getEventDetailsUseCase: instance.getSpeedNetworkingEventDetailsUseCase,
       );
 
+  static SpeedNetworkingBlockedPeersBloc get speedNetworkingBlockedPeersBloc =>
+      SpeedNetworkingBlockedPeersBloc(
+        getBlockedPeersUseCase: instance.getSpeedNetworkingBlockedPeersUseCase,
+        unblockPeerUseCase: instance.unblockSpeedNetworkingPeerUseCase,
+      );
+
   static SpeedNetworkingBloc get speedNetworkingBloc => SpeedNetworkingBloc(
     joinUseCase: instance.joinSpeedNetworkingUseCase,
     heartbeatUseCase: instance.sendSpeedNetworkingHeartbeatUseCase,
@@ -465,7 +476,11 @@ class AppDependencies {
     leaveUseCase: instance.leaveSpeedNetworkingUseCase,
     verifyPaymentUseCase: instance.verifySpeedNetworkingPaymentUseCase,
     getSummaryUseCase: instance.getSpeedNetworkingSummaryUseCase,
-    blockPeerUseCase: instance.blockPeerUseCase,
+    submitMatchActionUseCase: instance.submitSpeedNetworkingMatchActionUseCase,
+    getBlockedPeersUseCase: instance.getSpeedNetworkingBlockedPeersUseCase,
+    blockSpeedNetworkingPeerUseCase: instance.blockSpeedNetworkingPeerUseCase,
+    unblockSpeedNetworkingPeerUseCase:
+        instance.unblockSpeedNetworkingPeerUseCase,
     coordinator: SpeedNetworkingCallCoordinator(instance.agoraRtcService),
   );
 
@@ -508,6 +523,12 @@ class AppDependencies {
   final GetSpeedNetworkingSummaryUseCase getSpeedNetworkingSummaryUseCase;
   final RegisterSpeedNetworkingUseCase registerSpeedNetworkingUseCase;
   final GetSpeedNetworkingHistoryUseCase getSpeedNetworkingHistoryUseCase;
+  final SubmitSpeedNetworkingMatchActionUseCase
+  submitSpeedNetworkingMatchActionUseCase;
+  final GetSpeedNetworkingBlockedPeersUseCase
+  getSpeedNetworkingBlockedPeersUseCase;
+  final BlockSpeedNetworkingPeerUseCase blockSpeedNetworkingPeerUseCase;
+  final UnblockSpeedNetworkingPeerUseCase unblockSpeedNetworkingPeerUseCase;
   final AgoraRtcService agoraRtcService;
   // Core
   final HiveCacheStore cacheStore;
@@ -1159,6 +1180,10 @@ class AppDependencies {
     required this.getSpeedNetworkingSummaryUseCase,
     required this.registerSpeedNetworkingUseCase,
     required this.getSpeedNetworkingHistoryUseCase,
+    required this.submitSpeedNetworkingMatchActionUseCase,
+    required this.getSpeedNetworkingBlockedPeersUseCase,
+    required this.blockSpeedNetworkingPeerUseCase,
+    required this.unblockSpeedNetworkingPeerUseCase,
     required this.agoraRtcService,
     required this.brandPartnerRemoteDataSource,
     required this.brandPartnerRepository,
@@ -2172,6 +2197,16 @@ class AppDependencies {
     final getSpeedNetworkingHistoryUseCase = GetSpeedNetworkingHistoryUseCase(
       speedNetworkingRepository,
     );
+    final submitSpeedNetworkingMatchActionUseCase =
+        SubmitSpeedNetworkingMatchActionUseCase(speedNetworkingRepository);
+    final getSpeedNetworkingBlockedPeersUseCase =
+        GetSpeedNetworkingBlockedPeersUseCase(speedNetworkingRepository);
+    final blockSpeedNetworkingPeerUseCase = BlockSpeedNetworkingPeerUseCase(
+      speedNetworkingRepository,
+    );
+    final unblockSpeedNetworkingPeerUseCase = UnblockSpeedNetworkingPeerUseCase(
+      speedNetworkingRepository,
+    );
     final agoraRtcService = AgoraRtcService();
 
     final brandPartnerRemoteDataSource = BrandPartnerRemoteDataSourceImpl(
@@ -2544,6 +2579,12 @@ class AppDependencies {
       getSpeedNetworkingSummaryUseCase: getSpeedNetworkingSummaryUseCase,
       registerSpeedNetworkingUseCase: registerSpeedNetworkingUseCase,
       getSpeedNetworkingHistoryUseCase: getSpeedNetworkingHistoryUseCase,
+      submitSpeedNetworkingMatchActionUseCase:
+          submitSpeedNetworkingMatchActionUseCase,
+      getSpeedNetworkingBlockedPeersUseCase:
+          getSpeedNetworkingBlockedPeersUseCase,
+      blockSpeedNetworkingPeerUseCase: blockSpeedNetworkingPeerUseCase,
+      unblockSpeedNetworkingPeerUseCase: unblockSpeedNetworkingPeerUseCase,
       agoraRtcService: agoraRtcService,
       brandPartnerRemoteDataSource: brandPartnerRemoteDataSource,
       brandPartnerRepository: brandPartnerRepository,

@@ -3,6 +3,7 @@ import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/cache/cache_store.dart';
 import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/constants/api_endpoints.dart';
+import '../../../../core/events/peers_event_bus.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/peer_profile_model.dart';
 import '../models/speed_networking_event_model.dart';
@@ -27,6 +28,22 @@ abstract class SpeedNetworkingRemoteDataSource {
     int? breakRemainingSeconds,
   });
   Future<SpeedNetworkingMatchModel> getNextMatch(String eventId);
+  Future<SpeedNetworkingMatchModel?> submitMatchAction({
+    required String eventId,
+    required String action,
+    required String peerId,
+    String? channelId,
+    String? matchId,
+    String? reason,
+  });
+  Future<List<PeerProfileModel>> getBlockedPeers();
+  Future<void> blockPeer({
+    required String peerId,
+    String? eventId,
+    String? reason,
+    PeerProfileModel? peerProfile,
+  });
+  Future<void> unblockPeer(String peerId);
   Future<void> leaveEvent(String eventId);
   Future<SpeedNetworkingSummaryModel> getSummary(String eventId);
   Future<List<Map<String, dynamic>>> getHistory({int page = 1, int perPage = 15});
@@ -38,6 +55,12 @@ class SpeedNetworkingRemoteDataSourceImpl
 
   static const String _knownEventsCacheKey = 'cached_sn_known_events_v1';
   static const String _historyCacheKey = 'cached_sn_history_v1';
+  static const String _blockedPeerIdsCacheKey =
+      'speed_networking_blocked_peer_ids_v1';
+  static const String _blockedPeersMetaCacheKey =
+      'speed_networking_blocked_peers_meta_v1';
+
+  Future<SpeedNetworkingEventModel?>? _inFlightActiveEventFuture;
 
   SpeedNetworkingRemoteDataSourceImpl(this.dioClient);
 
@@ -310,16 +333,43 @@ class SpeedNetworkingRemoteDataSourceImpl
     } catch (_) {}
   }
 
+  Future<Set<String>> _getBlockedPeerIds() async {
+    final ids = <String>{};
+    try {
+      final raw = await _cache.get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        _blockedPeerIdsCacheKey,
+      );
+      if (raw is List) {
+        for (final item in raw) {
+          final id = item?.toString().trim() ?? '';
+          if (id.isNotEmpty) ids.add(id);
+        }
+      }
+    } catch (_) {}
+    return ids;
+  }
+
   Future<void> _upsertSessionHistoryFromMatch(
     String eventId,
     SpeedNetworkingMatchModel match,
   ) async {
     if (eventId.isEmpty) return;
+    final blockedIds = await _getBlockedPeerIds();
     final peers = <String, PeerProfileModel>{};
     for (final p in match.interactedPeers) {
-      if (p.id.isNotEmpty) peers[p.id] = p;
+      if (p.id.isNotEmpty && !blockedIds.contains(p.id)) {
+        peers[p.id] = p;
+      }
     }
-    if (match.peer != null && match.peer!.id.isNotEmpty) {
+    final isConfirmedInCall =
+        match.bothAccepted ||
+        match.matchStatus == 'in_call' ||
+        match.matchStatus == 'connected';
+    if (isConfirmedInCall &&
+        match.peer != null &&
+        match.peer!.id.isNotEmpty &&
+        !blockedIds.contains(match.peer!.id)) {
       peers[match.peer!.id] = match.peer!;
     }
     if (peers.isEmpty && !match.completed && !match.hasMetAllPeers) {
@@ -499,7 +549,22 @@ class SpeedNetworkingRemoteDataSourceImpl
   }
 
   @override
-  Future<SpeedNetworkingEventModel?> getActiveEvent() async {
+  Future<SpeedNetworkingEventModel?> getActiveEvent() {
+    final inFlight = _inFlightActiveEventFuture;
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final future = _fetchActiveEvent();
+    _inFlightActiveEventFuture = future;
+    future.whenComplete(() {
+      if (identical(_inFlightActiveEventFuture, future)) {
+        _inFlightActiveEventFuture = null;
+      }
+    });
+    return future;
+  }
+
+  Future<SpeedNetworkingEventModel?> _fetchActiveEvent() async {
     final response = await dioClient.dio.get(
       ApiEndpoints.speedNetworkingActiveEvent,
       queryParameters: {
@@ -654,6 +719,7 @@ class SpeedNetworkingRemoteDataSourceImpl
 
       final match = SpeedNetworkingMatchModel.fromJson(rawData);
       await _upsertSessionHistoryFromMatch(eventId, match);
+      PeersEventBus.instance.emit(const SpeedNetworkingEventChangedBusEvent());
       return match;
     } on DioException catch (e) {
       if (e.response != null && e.response?.data is Map<String, dynamic>) {
@@ -694,6 +760,9 @@ class SpeedNetworkingRemoteDataSourceImpl
             data?['can_join'] == true;
         if (isSuccess && (isPaid || data == null)) {
           await _markEventRegisteredInCache(eventId, hasPaid: true);
+          PeersEventBus.instance.emit(
+            const SpeedNetworkingEventChangedBusEvent(),
+          );
           return true;
         }
       }
@@ -706,6 +775,9 @@ class SpeedNetworkingRemoteDataSourceImpl
         );
         if (evVerify.statusCode == 200 || evVerify.statusCode == 201) {
           await _markEventRegisteredInCache(eventId, hasPaid: true);
+          PeersEventBus.instance.emit(
+            const SpeedNetworkingEventChangedBusEvent(),
+          );
           return true;
         }
       } catch (_) {}
@@ -721,6 +793,9 @@ class SpeedNetworkingRemoteDataSourceImpl
           );
           if (regVerify.statusCode == 200 || regVerify.statusCode == 201) {
             await _markEventRegisteredInCache(eventId, hasPaid: true);
+            PeersEventBus.instance.emit(
+              const SpeedNetworkingEventChangedBusEvent(),
+            );
             return true;
           }
         }
@@ -843,6 +918,7 @@ class SpeedNetworkingRemoteDataSourceImpl
       occurrenceId: occurrenceId,
       registrationId: regId,
     );
+    PeersEventBus.instance.emit(const SpeedNetworkingEventChangedBusEvent());
     return result;
   }
 
@@ -1015,10 +1091,268 @@ class SpeedNetworkingRemoteDataSourceImpl
   }
 
   @override
+  Future<SpeedNetworkingMatchModel?> submitMatchAction({
+    required String eventId,
+    required String action,
+    required String peerId,
+    String? channelId,
+    String? matchId,
+    String? reason,
+  }) async {
+    try {
+      final body = <String, dynamic>{
+        'action': action,
+        'peer_id': peerId,
+        if (channelId != null && channelId.isNotEmpty) 'channel_id': channelId,
+        if (matchId != null && matchId.isNotEmpty) 'match_id': matchId,
+        if (reason != null && reason.isNotEmpty) 'reason': reason,
+      };
+      final response = await dioClient.dio.post(
+        ApiEndpoints.speedNetworkingMatchAction(eventId),
+        data: body,
+      );
+      if (response.data is Map<String, dynamic>) {
+        final json = response.data as Map<String, dynamic>;
+        final inner = json['data'] is Map<String, dynamic>
+            ? json['data'] as Map<String, dynamic>
+            : json;
+        final hasMatchData =
+            inner.containsKey('channel_id') ||
+            inner.containsKey('match_status') ||
+            inner.containsKey('both_accepted') ||
+            inner.containsKey('peer') ||
+            inner.containsKey('is_waiting') ||
+            inner.containsKey('completed') ||
+            inner.containsKey('has_met_all_peers');
+        if (hasMatchData) {
+          final match = SpeedNetworkingMatchModel.fromJson(json);
+          await _upsertSessionHistoryFromMatch(eventId, match);
+          return match;
+        }
+      }
+    } catch (_) {
+      // Backend endpoint may not be deployed yet; fallback continues cleanly.
+    }
+    return null;
+  }
+
+  @override
+  Future<List<PeerProfileModel>> getBlockedPeers() async {
+    final cachedIds = <String>[];
+    final cachedMeta = <String, Map<String, dynamic>>{};
+    try {
+      final rawIds = await _cache.get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        _blockedPeerIdsCacheKey,
+      );
+      if (rawIds is List) {
+        for (final item in rawIds) {
+          final s = item?.toString().trim() ?? '';
+          if (s.isNotEmpty && !cachedIds.contains(s)) cachedIds.add(s);
+        }
+      }
+      final rawMeta = await _cache.get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        _blockedPeersMetaCacheKey,
+      );
+      if (rawMeta is Map) {
+        for (final entry in rawMeta.entries) {
+          if (entry.value is Map) {
+            cachedMeta[entry.key.toString()] =
+                Map<String, dynamic>.from(entry.value as Map);
+          }
+        }
+      }
+    } catch (_) {}
+
+    try {
+      final response = await dioClient.dio.get(
+        ApiEndpoints.speedNetworkingBlockedPeers,
+      );
+      final raw = response.data;
+      List<dynamic>? apiList;
+      if (raw is List) {
+        apiList = raw;
+      } else if (raw is Map) {
+        final data = raw['data'];
+        if (data is List) {
+          apiList = data;
+        } else if (data is Map) {
+          final candidate =
+              data['blocked_peers'] ?? data['peers'] ?? data['items'];
+          if (candidate is List) apiList = candidate;
+        } else {
+          final candidate = raw['blocked_peers'] ?? raw['peers'] ?? raw['items'];
+          if (candidate is List) apiList = candidate;
+        }
+      }
+
+      if (apiList != null) {
+        final syncedIds = <String>[];
+        final syncedMeta = <String, Map<String, dynamic>>{};
+        final result = <PeerProfileModel>[];
+
+        for (final item in apiList.whereType<Map>()) {
+          final map = Map<String, dynamic>.from(item);
+          final nestedPeer = map['blocked_peer'] is Map
+              ? Map<String, dynamic>.from(map['blocked_peer'] as Map)
+              : (map['peer'] is Map
+                  ? Map<String, dynamic>.from(map['peer'] as Map)
+                  : map);
+          final model = PeerProfileModel.fromJson(nestedPeer);
+          if (model.id.isNotEmpty) {
+            syncedIds.add(model.id);
+            syncedMeta[model.id] = model.toJson()..['synced'] = true;
+            result.add(model);
+          }
+        }
+
+        // Preserve any locally blocked entries that failed to sync to backend yet
+        for (final localId in cachedIds) {
+          if (!syncedMeta.containsKey(localId) &&
+              cachedMeta[localId]?['synced'] == false) {
+            syncedIds.add(localId);
+            final localMap = cachedMeta[localId]!;
+            syncedMeta[localId] = localMap;
+            result.add(PeerProfileModel.fromJson(localMap));
+          }
+        }
+
+        await _cache.set(
+          AppCacheBoxes.appCacheBox,
+          _blockedPeerIdsCacheKey,
+          syncedIds,
+        );
+        await _cache.set(
+          AppCacheBoxes.appCacheBox,
+          _blockedPeersMetaCacheKey,
+          syncedMeta,
+        );
+        return result;
+      }
+    } catch (_) {
+      // Fallback to local Hive cache when offline or backend endpoint is not yet live.
+    }
+
+    return cachedIds.map((id) {
+      final meta = cachedMeta[id];
+      if (meta != null) {
+        return PeerProfileModel.fromJson(meta);
+      }
+      return PeerProfileModel.fromJson({'id': id, 'name': 'Peer'});
+    }).toList();
+  }
+
+  @override
+  Future<void> blockPeer({
+    required String peerId,
+    String? eventId,
+    String? reason,
+    PeerProfileModel? peerProfile,
+  }) async {
+    final cleanId = peerId.trim();
+    if (cleanId.isEmpty) return;
+
+    bool synced = false;
+    try {
+      await dioClient.dio.post(
+        ApiEndpoints.speedNetworkingBlockedPeers,
+        data: <String, dynamic>{
+          'peer_id': cleanId,
+          if (eventId != null && eventId.isNotEmpty) 'event_id': eventId,
+          if (reason != null && reason.isNotEmpty) 'reason': reason,
+        },
+      );
+      synced = true;
+    } catch (_) {
+      // Still persist locally so matching filters it immediately.
+    }
+
+    try {
+      final rawIds = await _cache.get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        _blockedPeerIdsCacheKey,
+      );
+      final ids = <String>[];
+      if (rawIds is List) {
+        for (final item in rawIds) {
+          final s = item?.toString().trim() ?? '';
+          if (s.isNotEmpty && !ids.contains(s)) ids.add(s);
+        }
+      }
+      if (!ids.contains(cleanId)) {
+        ids.add(cleanId);
+      }
+      await _cache.set(AppCacheBoxes.appCacheBox, _blockedPeerIdsCacheKey, ids);
+
+      final rawMeta = await _cache.get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        _blockedPeersMetaCacheKey,
+      );
+      final metaMap = rawMeta is Map
+          ? Map<String, dynamic>.from(rawMeta)
+          : <String, dynamic>{};
+      final profileJson = peerProfile != null
+          ? peerProfile.toJson()
+          : <String, dynamic>{'id': cleanId, 'name': 'Peer'};
+      profileJson['blocked_at'] = DateTime.now().toIso8601String();
+      profileJson['synced'] = synced;
+      metaMap[cleanId] = profileJson;
+      await _cache.set(
+        AppCacheBoxes.appCacheBox,
+        _blockedPeersMetaCacheKey,
+        metaMap,
+      );
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> unblockPeer(String peerId) async {
+    final cleanId = peerId.trim();
+    if (cleanId.isEmpty) return;
+
+    try {
+      final rawIds = await _cache.get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        _blockedPeerIdsCacheKey,
+      );
+      final ids = <String>[];
+      if (rawIds is List) {
+        for (final item in rawIds) {
+          final s = item?.toString().trim() ?? '';
+          if (s.isNotEmpty && s != cleanId) ids.add(s);
+        }
+      }
+      await _cache.set(AppCacheBoxes.appCacheBox, _blockedPeerIdsCacheKey, ids);
+
+      final rawMeta = await _cache.get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        _blockedPeersMetaCacheKey,
+      );
+      if (rawMeta is Map) {
+        final metaMap = Map<String, dynamic>.from(rawMeta);
+        metaMap.remove(cleanId);
+        await _cache.set(
+          AppCacheBoxes.appCacheBox,
+          _blockedPeersMetaCacheKey,
+          metaMap,
+        );
+      }
+    } catch (_) {}
+
+    try {
+      await dioClient.dio.delete(
+        ApiEndpoints.speedNetworkingUnblockPeer(cleanId),
+      );
+    } catch (_) {}
+  }
+
+  @override
   Future<void> leaveEvent(String eventId) async {
     await dioClient.dio.post(
       ApiEndpoints.speedNetworkingLeave(eventId),
     );
+    PeersEventBus.instance.emit(const SpeedNetworkingEventChangedBusEvent());
   }
 
   @override

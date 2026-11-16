@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/events/domain/entities/event_registration_entity.dart';
@@ -49,7 +48,6 @@ class EventDetailScreen extends StatefulWidget {
 class _EventDetailScreenState extends State<EventDetailScreen> {
   FlatOpenCategoryItem? _selectedCategory;
   List<FlatOpenCategoryItem> _circleCategories = [];
-  Timer? _realtimePollTimer;
   String? _openedPaymentOrderId;
   bool _feedbackSubmitted = false;
   int? _submittedFeedbackRating;
@@ -74,7 +72,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     }
 
     _loadUserFeedback(initialAutoOpen: widget.initialOpenFeedback);
-    _startRealtimePolling();
   }
 
   Future<void> _loadUserFeedback({bool initialAutoOpen = false}) async {
@@ -139,32 +136,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 
-  void _startRealtimePolling() {
-    _realtimePollTimer?.cancel();
-    _realtimePollTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!mounted) return;
-      final bloc = context.read<EventDetailBloc>();
-      final state = bloc.state;
-      if (state.isRegistering) return;
-
-      final currentOccId =
-          (state.event?.occurrenceId.trim().isNotEmpty ?? false) &&
-                  state.event!.occurrenceId.trim() != widget.event.eventId
-              ? state.event!.occurrenceId.trim()
-              : widget.event.occurrenceId;
-      bloc.add(
-        LoadEventDetailEvent(
-          eventId: state.event?.eventId ?? widget.event.eventId,
-          occurrenceId: currentOccId,
-          isRefresh: true,
-        ),
-      );
-    });
-  }
-
   @override
   void dispose() {
-    _realtimePollTimer?.cancel();
     RazorpayService.instance.clear();
     super.dispose();
   }

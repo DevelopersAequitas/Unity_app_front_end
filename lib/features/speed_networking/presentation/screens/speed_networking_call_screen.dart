@@ -12,10 +12,12 @@ import '../bloc/speed_networking_bloc.dart';
 import '../bloc/speed_networking_event.dart';
 import '../bloc/speed_networking_state.dart';
 import '../widgets/speed_networking_active_viewport.dart';
+import '../widgets/speed_networking_blocked_peers_sheet.dart';
 import '../widgets/speed_networking_call_loading_view.dart';
 import '../widgets/speed_networking_completed_view.dart';
 import '../widgets/speed_networking_break_view.dart';
 import '../widgets/speed_networking_leave_sheet.dart';
+import '../widgets/speed_networking_match_preview_view.dart';
 import '../widgets/speed_networking_payment_pending_view.dart';
 import '../widgets/speed_networking_restricted_view.dart';
 import '../widgets/speed_networking_round_finished_view.dart';
@@ -122,6 +124,10 @@ class _SpeedNetworkingCallView extends StatelessWidget {
               if (state is SpeedNetworkingPaymentRequired) {
                 _triggerPayment(context, state);
               }
+              if (state is SpeedNetworkingLoading &&
+                  state.message.contains('skipped')) {
+                AppSnackBar.showInfo(context, state.message);
+              }
             },
             builder: (context, state) {
               if (state is SpeedNetworkingLoading) {
@@ -145,6 +151,32 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                 return SpeedNetworkingWaitingView(
                   attendeesCount: state.activeAttendeesCount,
                   message: state.message,
+                  onOpenBlockedPeers: () => _openBlockedPeers(context),
+                  onLeave: () => _confirmLeave(context),
+                );
+              }
+              if (state is SpeedNetworkingMatchPreview) {
+                return SpeedNetworkingMatchPreviewView(
+                  peer: state.peer,
+                  secondsRemaining: state.secondsRemaining,
+                  isAcceptedByMe: state.isAcceptedByMe,
+                  peerAccepted: state.peerAccepted,
+                  onAccept: () => context.read<SpeedNetworkingBloc>().add(
+                    const AcceptMatchedPeer(),
+                  ),
+                  onDecline: () => context.read<SpeedNetworkingBloc>().add(
+                    const DeclineMatchedPeer(),
+                  ),
+                  onBlock: () {
+                    context.read<SpeedNetworkingBloc>().add(
+                      BlockAndSkipPeer(peer: state.peer),
+                    );
+                    AppSnackBar.showSuccess(
+                      context,
+                      '${state.peer.name} blocked for Speed Networking events.',
+                    );
+                  },
+                  onOpenBlockedPeers: () => _openBlockedPeers(context),
                   onLeave: () => _confirmLeave(context),
                 );
               }
@@ -265,6 +297,19 @@ class _SpeedNetworkingCallView extends StatelessWidget {
           context,
           resp.message ?? 'Payment cancelled or failed. Please try again.',
         );
+      },
+    );
+  }
+
+  void _openBlockedPeers(BuildContext context) {
+    SpeedNetworkingBlockedPeersSheet.show(
+      context,
+      onPeerUnblocked: (peerId) {
+        if (context.mounted) {
+          context.read<SpeedNetworkingBloc>().add(
+            UnblockPeerFromMatching(peerId),
+          );
+        }
       },
     );
   }

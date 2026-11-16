@@ -5,11 +5,19 @@ class SpeedNetworkingTimerManager {
   Timer? _callTimer;
   Timer? _callSyncTimer;
   Timer? _breakTimer;
+  Timer? _previewTimer;
 
-  void startHeartbeat(void Function() onTick, {int intervalSeconds = 2}) {
+  void startHeartbeat(
+    void Function() onTick, {
+    int intervalSeconds = 2,
+    bool fireImmediately = false,
+  }) {
     _heartbeatTimer?.cancel();
-    onTick();
-    _heartbeatTimer = Timer.periodic(Duration(seconds: intervalSeconds), (_) => onTick());
+    if (fireImmediately) {
+      onTick();
+    }
+    _heartbeatTimer =
+        Timer.periodic(Duration(seconds: intervalSeconds), (_) => onTick());
   }
 
   void startCallCountdown(void Function() onTick) {
@@ -19,7 +27,8 @@ class SpeedNetworkingTimerManager {
 
   void startCallSync(void Function() onTick) {
     _callSyncTimer?.cancel();
-    _callSyncTimer = Timer.periodic(const Duration(seconds: 3), (_) => onTick());
+    _callSyncTimer =
+        Timer.periodic(const Duration(seconds: 3), (_) => onTick());
   }
 
   void startBreakCountdown(void Function() onTick) {
@@ -32,6 +41,16 @@ class SpeedNetworkingTimerManager {
     _breakTimer = null;
   }
 
+  void startPreviewCountdown(void Function() onTick) {
+    _previewTimer?.cancel();
+    _previewTimer = Timer.periodic(const Duration(seconds: 1), (_) => onTick());
+  }
+
+  void stopPreviewCountdown() {
+    _previewTimer?.cancel();
+    _previewTimer = null;
+  }
+
   void stopAll() {
     _heartbeatTimer?.cancel();
     _heartbeatTimer = null;
@@ -41,6 +60,8 @@ class SpeedNetworkingTimerManager {
     _callSyncTimer = null;
     _breakTimer?.cancel();
     _breakTimer = null;
+    _previewTimer?.cancel();
+    _previewTimer = null;
   }
 }
 

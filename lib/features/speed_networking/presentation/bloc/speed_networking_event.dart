@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../domain/entities/peer_profile_entity.dart';
 
 abstract class SpeedNetworkingEvent extends Equatable {
   const SpeedNetworkingEvent();
@@ -123,4 +124,43 @@ class AcceptIncomingMatch extends SpeedNetworkingEvent {
 
 class DeclineIncomingMatch extends SpeedNetworkingEvent {
   const DeclineIncomingMatch();
+}
+
+/// Dispatched when the user taps Connect on the matched peer preview
+class AcceptMatchedPeer extends SpeedNetworkingEvent {
+  const AcceptMatchedPeer();
+}
+
+/// Dispatched when the user taps Skip on the matched peer preview
+class DeclineMatchedPeer extends SpeedNetworkingEvent {
+  const DeclineMatchedPeer();
+}
+
+/// Dispatched every second during the match preview countdown
+class MatchPreviewTimerTicked extends SpeedNetworkingEvent {
+  const MatchPreviewTimerTicked();
+}
+
+/// Dispatched when the user blocks a peer from Speed Networking matching
+class BlockAndSkipPeer extends SpeedNetworkingEvent {
+  final PeerProfileEntity peer;
+  final String reason;
+
+  const BlockAndSkipPeer({
+    required this.peer,
+    this.reason = 'Blocked during Speed Networking',
+  });
+
+  @override
+  List<Object?> get props => [peer, reason];
+}
+
+/// Dispatched when the user unblocks a peer from Speed Networking matching
+class UnblockPeerFromMatching extends SpeedNetworkingEvent {
+  final String peerId;
+
+  const UnblockPeerFromMatching(this.peerId);
+
+  @override
+  List<Object?> get props => [peerId];
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/di/app_dependencies.dart';
+import '../../../../core/events/peers_event_bus.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../speed_networking/domain/entities/speed_networking_event_entity.dart';
@@ -26,8 +27,9 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
   SpeedNetworkingEventEntity? _fetchedEvent;
   bool _hasChecked = false;
   bool _isChecking = false;
+  bool _lastIsLive = false;
   Timer? _clockTickTimer;
-  Timer? _apiPollTimer;
+  StreamSubscription<PeerBusEvent>? _busSubscription;
 
   bool get _isLive {
     final e = _fetchedEvent;
@@ -45,16 +47,21 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
     )..repeat(reverse: true);
     checkActiveEvent();
 
-    // Local 1-second clock evaluator: the exact second start_time arrives or end_time passes,
-    // immediately show or hide the banner without waiting for a page reload.
-    _clockTickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || _fetchedEvent == null) return;
-      setState(() {});
+    // Refresh when a Speed Networking registration, payment, join, or leave change occurs.
+    _busSubscription = PeersEventBus.instance.stream.listen((event) {
+      if (event is SpeedNetworkingEventChangedBusEvent && mounted) {
+        checkActiveEvent();
+      }
     });
 
-    // Silent background API poll every 3 seconds so newly created/started/ended events reflect automatically.
-    _apiPollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      checkActiveEvent();
+    // Local 1-second clock evaluator: rebuilds only when start_time or end_time crosses a live boundary.
+    _clockTickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || _fetchedEvent == null) return;
+      final liveNow = _isLive;
+      if (liveNow != _lastIsLive) {
+        _lastIsLive = liveNow;
+        setState(() {});
+      }
     });
   }
 
@@ -76,6 +83,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
       setState(() {
         _fetchedEvent = event;
         _hasChecked = true;
+        _lastIsLive = _isLive;
       });
     } catch (_) {
       if (!mounted) return;
@@ -93,7 +101,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _clockTickTimer?.cancel();
-    _apiPollTimer?.cancel();
+    _busSubscription?.cancel();
     _pulseController.dispose();
     super.dispose();
   }

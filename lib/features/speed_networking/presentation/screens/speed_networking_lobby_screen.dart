@@ -17,6 +17,7 @@ import '../../domain/entities/speed_networking_event_entity.dart';
 import '../bloc/speed_networking_lobby_bloc.dart';
 import '../bloc/speed_networking_lobby_event.dart';
 import '../bloc/speed_networking_lobby_state.dart';
+import '../widgets/speed_networking_blocked_peers_sheet.dart';
 import '../widgets/speed_networking_lobby_card.dart';
 import '../widgets/speed_networking_lobby_rules_card.dart';
 
@@ -96,6 +97,22 @@ class _SpeedNetworkingLobbyScreenState
             showNotifications: false,
             showProfile: false,
             actions: [
+              IconButton(
+                onPressed: () => SpeedNetworkingBlockedPeersSheet.show(context),
+                tooltip: 'Blocked Peers',
+                icon: Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: AppColor.error.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.block_outlined,
+                    size: 18,
+                    color: AppColor.error,
+                  ),
+                ),
+              ),
               IconButton(
                 onPressed: () => AppRouter.toSpeedNetworkingHistory(context),
                 tooltip: 'Past Collaboration History',

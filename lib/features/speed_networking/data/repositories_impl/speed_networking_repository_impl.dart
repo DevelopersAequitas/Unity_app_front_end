@@ -76,6 +76,73 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
   }
 
   @override
+  Future<SpeedNetworkingMatchEntity?> submitMatchAction({
+    required String eventId,
+    required String action,
+    required String peerId,
+    String? channelId,
+    String? matchId,
+    String? reason,
+  }) async {
+    final model = await remoteDataSource.submitMatchAction(
+      eventId: eventId,
+      action: action,
+      peerId: peerId,
+      channelId: channelId,
+      matchId: matchId,
+      reason: reason,
+    );
+    if (model == null) return null;
+    return _mapMatchModelToEntity(model);
+  }
+
+  @override
+  Future<List<PeerProfileEntity>> getBlockedPeers() async {
+    final models = await remoteDataSource.getBlockedPeers();
+    return models.map(_mapPeerProfileModelToEntity).toList();
+  }
+
+  @override
+  Future<void> blockPeer({
+    required String peerId,
+    String? eventId,
+    String? reason,
+    PeerProfileEntity? peerProfile,
+  }) {
+    final model = peerProfile != null
+        ? PeerProfileModel(
+            id: peerProfile.id,
+            name: peerProfile.name,
+            designation: peerProfile.designation,
+            company: peerProfile.company,
+            avatarUrl: peerProfile.avatarUrl,
+            city: peerProfile.city,
+            bio: peerProfile.bio,
+            industry: peerProfile.industry,
+            skills: peerProfile.skills,
+            connectionStatus: peerProfile.connectionStatus,
+            impactScore: peerProfile.impactScore,
+            creativeUrl: peerProfile.creativeUrl,
+            p2pMeetingId: peerProfile.p2pMeetingId,
+            p2pLogged: peerProfile.p2pLogged,
+            round: peerProfile.round,
+            interactionDurationSeconds: peerProfile.interactionDurationSeconds,
+          )
+        : null;
+    return remoteDataSource.blockPeer(
+      peerId: peerId,
+      eventId: eventId,
+      reason: reason,
+      peerProfile: model,
+    );
+  }
+
+  @override
+  Future<void> unblockPeer(String peerId) {
+    return remoteDataSource.unblockPeer(peerId);
+  }
+
+  @override
   Future<void> leaveEvent(String eventId) async {
     await remoteDataSource.leaveEvent(eventId);
   }
@@ -166,6 +233,12 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       circleRestricted: model.circleRestricted,
       registrationId: model.registrationId,
       razorpayPayload: model.razorpayPayload,
+      matchId: model.matchId,
+      matchStatus: model.matchStatus,
+      myDecision: model.myDecision,
+      peerDecision: model.peerDecision,
+      bothAccepted: model.bothAccepted,
+      previewDurationSeconds: model.previewDurationSeconds,
       interactedPeers: model.interactedPeers
           .map(_mapPeerProfileModelToEntity)
           .toList(),

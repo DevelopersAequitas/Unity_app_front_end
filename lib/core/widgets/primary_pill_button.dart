@@ -64,14 +64,14 @@ class _PrimaryPillButtonState extends State<PrimaryPillButton> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bool displayArrow =
         widget.showArrow ?? (widget.icon == null && widget.iconData == null);
-    final double radius =
-        widget.borderRadius?.topLeft.x ?? (widget.height / 2);
+    final double radius = widget.borderRadius?.topLeft.x ?? (widget.height / 2);
     final effectiveBorderRadius =
         widget.borderRadius ?? BorderRadius.circular(radius);
     final double defaultIconSize = widget.height < 45 ? 17.0 : 20.0;
     final double effectiveIconSize = widget.iconSize ?? defaultIconSize;
 
-    final Gradient effectiveGradient = widget.gradient ??
+    final Gradient effectiveGradient =
+        widget.gradient ??
         const LinearGradient(
           colors: [
             Color(0xFF1D4ED8),
@@ -91,15 +91,14 @@ class _PrimaryPillButtonState extends State<PrimaryPillButton> {
       ],
     );
 
-    final TextStyle defaultStyle = (widget.height < 45
-            ? AppTypography.titleSmall.copyWith(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              )
-            : AppTypography.titleMedium)
-        .copyWith(
-      color: Colors.white,
-    );
+    final TextStyle defaultStyle =
+        (widget.height < 45
+                ? AppTypography.titleSmall.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  )
+                : AppTypography.titleMedium)
+            .copyWith(color: Colors.white);
 
     final effectiveTextStyle = widget.textStyle ?? defaultStyle;
 
@@ -124,12 +123,12 @@ class _PrimaryPillButtonState extends State<PrimaryPillButton> {
             widget.icon!,
             const SizedBox(width: 6),
           ] else if (widget.iconData != null) ...[
-            Icon(
-              widget.iconData,
-              size: effectiveIconSize,
-              color: Colors.white,
-            ),
-            const SizedBox(width: 6),
+            // Icon(
+            //   widget.iconData,
+            //   size: effectiveIconSize,
+            //   color: Colors.white,
+            // ),
+            // const SizedBox(width: 6),
           ],
           Flexible(
             child: Text(
@@ -159,10 +158,7 @@ class _PrimaryPillButtonState extends State<PrimaryPillButton> {
                 ),
                 child: innerRow,
               )
-            : Opacity(
-                opacity: 0.5,
-                child: innerRow,
-              );
+            : Opacity(opacity: 0.5, child: innerRow);
       } else {
         buttonContent = innerRow;
       }
@@ -195,10 +191,9 @@ class _PrimaryPillButtonState extends State<PrimaryPillButton> {
             color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
             borderRadius: BorderRadius.circular(innerRadius),
           ),
-          padding: widget.padding ??
-              EdgeInsets.symmetric(
-                horizontal: widget.height < 45 ? 12 : 16,
-              ),
+          padding:
+              widget.padding ??
+              EdgeInsets.symmetric(horizontal: widget.height < 45 ? 12 : 16),
           alignment: Alignment.center,
           child: buttonContent,
         ),
@@ -235,10 +230,9 @@ class _PrimaryPillButtonState extends State<PrimaryPillButton> {
                 ]
               : null,
         ),
-        padding: widget.padding ??
-            EdgeInsets.symmetric(
-              horizontal: widget.height < 45 ? 12 : 16,
-            ),
+        padding:
+            widget.padding ??
+            EdgeInsets.symmetric(horizontal: widget.height < 45 ? 12 : 16),
         alignment: Alignment.center,
         child: buttonContent,
       );

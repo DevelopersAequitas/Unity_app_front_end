@@ -770,6 +770,12 @@ class ApiEndpoints {
       '/speed-networking/events/$eventId/leave';
   static String speedNetworkingSummary(String eventId) =>
       '/speed-networking/events/$eventId/summary';
+  static String speedNetworkingMatchAction(String eventId) =>
+      '/speed-networking/events/$eventId/match-action';
+  static const String speedNetworkingBlockedPeers =
+      '/speed-networking/blocked-peers';
+  static String speedNetworkingUnblockPeer(String peerId) =>
+      '/speed-networking/blocked-peers/$peerId';
   static String speedNetworkingCompleteP2p(String eventId) =>
       '/speed-networking/events/$eventId/complete-p2p';
   static const String speedNetworkingHistory = '/speed-networking/history';

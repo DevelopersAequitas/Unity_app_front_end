@@ -1,3 +1,4 @@
+import '../entities/peer_profile_entity.dart';
 import '../entities/speed_networking_event_entity.dart';
 import '../entities/speed_networking_heartbeat_entity.dart';
 import '../entities/speed_networking_match_entity.dart';
@@ -20,6 +21,22 @@ abstract class SpeedNetworkingRepository {
   });
   Future<Map<String, dynamic>> registerEvent(String eventId);
   Future<SpeedNetworkingMatchEntity> getNextMatch(String eventId);
+  Future<SpeedNetworkingMatchEntity?> submitMatchAction({
+    required String eventId,
+    required String action,
+    required String peerId,
+    String? channelId,
+    String? matchId,
+    String? reason,
+  });
+  Future<List<PeerProfileEntity>> getBlockedPeers();
+  Future<void> blockPeer({
+    required String peerId,
+    String? eventId,
+    String? reason,
+    PeerProfileEntity? peerProfile,
+  });
+  Future<void> unblockPeer(String peerId);
   Future<void> leaveEvent(String eventId);
   Future<SpeedNetworkingSummaryEntity> getSummary(String eventId);
   Future<List<Map<String, dynamic>>> getHistory({int page = 1, int perPage = 15});

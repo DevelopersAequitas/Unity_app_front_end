@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/app_dependencies.dart';
+import '../../../../core/events/peers_event_bus.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -36,32 +37,47 @@ class _EventsScreenState extends State<EventsScreen>
   bool _isLoadingSn = false;
   EventEntity? _speedNetworkingListEvent;
   Timer? _clockTickTimer;
-  Timer? _apiPollTimer;
+  StreamSubscription<PeerBusEvent>? _busSubscription;
+  String _lastLiveEndedSnapshot = '';
+
+  String _computeLiveEndedSnapshot() {
+    final events = context.read<EventsBloc>().state.filteredEvents;
+    final parts = <String>[
+      for (final e in events) '${e.eventId}:${e.isLive}:${e.isEnded}',
+      if (_speedNetworkingListEvent != null)
+        'sn:${_speedNetworkingListEvent!.eventId}:${_speedNetworkingListEvent!.isLive}:${_speedNetworkingListEvent!.isEnded}',
+    ];
+    return parts.join('|');
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final initialTab = widget.initialFilter?.trim().toLowerCase();
     final tab = (initialTab == 'past') ? 'past' : 'upcoming';
     context.read<EventsBloc>().add(ChangeEventFilterTabEvent(tab));
     context.read<EventsBloc>().add(const FetchAllEventsEvent());
     _loadSpeedNetworkingForList();
 
-    // Tick every 1 second so when any event's end time arrives, UI rebuilds and moves it to Past instantly
-    _clockTickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) {
-        setState(() {});
-      }
-    });
-
-    // Silent background poll every 4 seconds so newly created/started/ended events update without manual reload
-    _apiPollTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (mounted) {
+    // Refresh when a Speed Networking registration, payment, join, or leave change occurs.
+    _busSubscription = PeersEventBus.instance.stream.listen((event) {
+      if (event is SpeedNetworkingEventChangedBusEvent && mounted) {
         _loadSpeedNetworkingForList();
         _speedNetworkingKey.currentState?.checkActiveEvent();
         context.read<EventsBloc>().add(
           const FetchAllEventsEvent(isRefresh: true),
         );
+      }
+    });
+
+    // Tick every 1 second and rebuild only when an event crosses its live or ended time boundary.
+    _clockTickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final snapshot = _computeLiveEndedSnapshot();
+      if (snapshot != _lastLiveEndedSnapshot) {
+        _lastLiveEndedSnapshot = snapshot;
+        setState(() {});
       }
     });
   }
@@ -136,7 +152,7 @@ class _EventsScreenState extends State<EventsScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _clockTickTimer?.cancel();
-    _apiPollTimer?.cancel();
+    _busSubscription?.cancel();
     _searchController.dispose();
     super.dispose();
   }

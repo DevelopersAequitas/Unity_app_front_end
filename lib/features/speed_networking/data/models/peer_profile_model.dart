@@ -47,10 +47,20 @@ class PeerProfileModel {
         json['impacts_count'];
 
     return PeerProfileModel(
-      id: json['id']?.toString() ?? '',
-      name: json['name']?.toString() ??
-          json['display_name']?.toString() ??
-          'Peer',
+      id: (json['id'] ??
+              json['peer_id'] ??
+              json['user_id'] ??
+              json['_id'] ??
+              json['attendee_id'] ??
+              '')
+          .toString()
+          .trim(),
+      name: (json['name'] ??
+              json['display_name'] ??
+              json['full_name'] ??
+              'Peer')
+          .toString()
+          .trim(),
       designation: json['designation']?.toString() ?? '',
       company: json['company']?.toString() ??
           json['company_name']?.toString() ??

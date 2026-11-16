@@ -24,6 +24,12 @@ class SpeedNetworkingMatchModel {
   final String? registrationId;
   final Map<String, dynamic>? razorpayPayload;
   final List<PeerProfileModel> interactedPeers;
+  final String? matchId;
+  final String matchStatus;
+  final String myDecision;
+  final String peerDecision;
+  final bool bothAccepted;
+  final int previewDurationSeconds;
 
   SpeedNetworkingMatchModel({
     required this.eventId,
@@ -49,6 +55,12 @@ class SpeedNetworkingMatchModel {
     this.registrationId,
     this.razorpayPayload,
     this.interactedPeers = const [],
+    this.matchId,
+    this.matchStatus = 'preview',
+    this.myDecision = 'pending',
+    this.peerDecision = 'pending',
+    this.bothAccepted = false,
+    this.previewDurationSeconds = 15,
   });
 
   factory SpeedNetworkingMatchModel.fromJson(Map<String, dynamic> json) {
@@ -88,6 +100,28 @@ class SpeedNetworkingMatchModel {
         data['can_join'] == false;
 
     final canJoin = !isAccessRestricted && !requiresPayment;
+
+    final matchId = (data['match_id'] ?? json['match_id'])?.toString();
+    final matchStatus = (data['match_status'] ?? json['match_status'] ?? status)
+        .toString()
+        .toLowerCase();
+    final myDecision =
+        (data['my_decision'] ?? json['my_decision'] ?? 'pending')
+            .toString()
+            .toLowerCase();
+    final peerDecision =
+        (data['peer_decision'] ?? json['peer_decision'] ?? 'pending')
+            .toString()
+            .toLowerCase();
+    final bothAccepted = data['both_accepted'] == true ||
+        json['both_accepted'] == true ||
+        matchStatus == 'in_call' ||
+        matchStatus == 'connected' ||
+        (myDecision == 'accepted' && peerDecision == 'accepted');
+    final previewDurationSeconds =
+        _parseInt(data['preview_duration_seconds']) ??
+            _parseInt(json['preview_duration_seconds']) ??
+            15;
 
     Map<String, dynamic>? rzPayload;
     if (data['razorpay'] is Map<String, dynamic>) {
@@ -152,7 +186,11 @@ class SpeedNetworkingMatchModel {
           ?.toString(),
       isBreakRound: data['is_break_round'] == true ||
           json['is_break_round'] == true,
-      isWaiting: data['is_waiting'] == true || json['is_waiting'] == true,
+      isWaiting: data['is_waiting'] == true ||
+          json['is_waiting'] == true ||
+          status == 'waiting' ||
+          status == 'queued' ||
+          status == 'idle',
       hasMetAllPeers: data['has_met_all_peers'] == true ||
           json['has_met_all_peers'] == true,
       completed: data['completed'] == true || json['completed'] == true,
@@ -169,6 +207,12 @@ class SpeedNetworkingMatchModel {
       registrationId: (data['registration_id'] ?? json['registration_id'])
           ?.toString(),
       razorpayPayload: rzPayload,
+      matchId: matchId,
+      matchStatus: matchStatus,
+      myDecision: myDecision,
+      peerDecision: peerDecision,
+      bothAccepted: bothAccepted,
+      previewDurationSeconds: previewDurationSeconds,
       interactedPeers: () {
         final raw = data['interacted_peers'] ??
             data['peers_met'] ??
@@ -218,6 +262,12 @@ class SpeedNetworkingMatchModel {
       'circle_restricted': circleRestricted,
       'registration_id': registrationId,
       'razorpay': razorpayPayload,
+      'match_id': matchId,
+      'match_status': matchStatus,
+      'my_decision': myDecision,
+      'peer_decision': peerDecision,
+      'both_accepted': bothAccepted,
+      'preview_duration_seconds': previewDurationSeconds,
     };
   }
 }

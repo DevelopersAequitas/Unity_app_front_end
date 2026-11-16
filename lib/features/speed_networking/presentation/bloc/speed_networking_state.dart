@@ -63,6 +63,52 @@ class SpeedNetworkingAccessRestricted extends SpeedNetworkingState {
   List<Object?> get props => [eventId, message, isCircleRestricted];
 }
 
+class SpeedNetworkingMatchPreview extends SpeedNetworkingState {
+  final String eventId;
+  final SpeedNetworkingMatchEntity match;
+  final PeerProfileEntity peer;
+  final int secondsRemaining;
+  final bool isAcceptedByMe;
+  final bool peerAccepted;
+
+  const SpeedNetworkingMatchPreview({
+    required this.eventId,
+    required this.match,
+    required this.peer,
+    required this.secondsRemaining,
+    this.isAcceptedByMe = false,
+    this.peerAccepted = false,
+  });
+
+  SpeedNetworkingMatchPreview copyWith({
+    String? eventId,
+    SpeedNetworkingMatchEntity? match,
+    PeerProfileEntity? peer,
+    int? secondsRemaining,
+    bool? isAcceptedByMe,
+    bool? peerAccepted,
+  }) {
+    return SpeedNetworkingMatchPreview(
+      eventId: eventId ?? this.eventId,
+      match: match ?? this.match,
+      peer: peer ?? this.peer,
+      secondsRemaining: secondsRemaining ?? this.secondsRemaining,
+      isAcceptedByMe: isAcceptedByMe ?? this.isAcceptedByMe,
+      peerAccepted: peerAccepted ?? this.peerAccepted,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        eventId,
+        match,
+        peer,
+        secondsRemaining,
+        isAcceptedByMe,
+        peerAccepted,
+      ];
+}
+
 class SpeedNetworkingInCall extends SpeedNetworkingState {
   final String eventId;
   final SpeedNetworkingMatchEntity match;

@@ -8,12 +8,14 @@ class SpeedNetworkingWaitingView extends StatefulWidget {
   final int attendeesCount;
   final String message;
   final VoidCallback onLeave;
+  final VoidCallback? onOpenBlockedPeers;
 
   const SpeedNetworkingWaitingView({
     super.key,
     required this.attendeesCount,
     required this.message,
     required this.onLeave,
+    this.onOpenBlockedPeers,
   });
 
   @override
@@ -431,7 +433,27 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                   ),
                 ),
 
-                const SizedBox(height: 36),
+                const SizedBox(height: 32),
+
+                if (widget.onOpenBlockedPeers != null) ...[
+                  TextButton.icon(
+                    onPressed: widget.onOpenBlockedPeers,
+                    icon: const Icon(
+                      Icons.block_outlined,
+                      size: 18,
+                      color: AppColor.error,
+                    ),
+                    label: Text(
+                      'Blocked Peers',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: textSecondary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
 
                 // Leave Waiting Room Button (High Contrast, Solid Surface, No Blending)
                 Material(

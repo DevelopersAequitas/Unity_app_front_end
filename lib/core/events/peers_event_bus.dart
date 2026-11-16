@@ -64,6 +64,10 @@ class PeersSyncNeededEvent extends PeerBusEvent {
   const PeersSyncNeededEvent();
 }
 
+class SpeedNetworkingEventChangedBusEvent extends PeerBusEvent {
+  const SpeedNetworkingEventChangedBusEvent();
+}
+
 class PeersEventBus {
   PeersEventBus._();
   static final PeersEventBus instance = PeersEventBus._();
