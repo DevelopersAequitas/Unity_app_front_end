@@ -8,6 +8,7 @@ import '../../../profile/domain/entities/profile_entity.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/timeline_item_entity.dart';
 import '../utils/timeline_ask_helper.dart';
+import 'mention_text_view.dart';
 import 'post_options_bottom_sheet.dart';
 import 'timeline_author_row.dart';
 import 'timeline_interaction_bar.dart';
@@ -199,8 +200,10 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
-            title.isNotEmpty ? title : 'Collaboration Ask',
+          MentionTextView(
+            text: title.isNotEmpty ? title : 'Collaboration Ask',
+            mentions: widget.item.mentions,
+            maxLines: 4,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,

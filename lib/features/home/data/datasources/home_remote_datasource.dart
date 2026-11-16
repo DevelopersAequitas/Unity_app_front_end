@@ -292,6 +292,48 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
     );
   }
 
+  static DioMediaType? _resolveMediaType(String fileName) {
+    final lower = fileName.toLowerCase();
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
+      return DioMediaType('image', 'jpeg');
+    }
+    if (lower.endsWith('.png')) {
+      return DioMediaType('image', 'png');
+    }
+    if (lower.endsWith('.webp')) {
+      return DioMediaType('image', 'webp');
+    }
+    if (lower.endsWith('.mp4')) {
+      return DioMediaType('video', 'mp4');
+    }
+    if (lower.endsWith('.mov')) {
+      return DioMediaType('video', 'quicktime');
+    }
+    return null;
+  }
+
+  static ApiException _toApiException(DioException e, String fallbackMessage) {
+    final data = e.response?.data;
+    if (data is Map) {
+      final serverMessage = data['message'] ?? data['error'];
+      if (serverMessage != null && serverMessage.toString().trim().isNotEmpty) {
+        return ApiException(
+          message: serverMessage.toString().trim(),
+          statusCode: e.response?.statusCode,
+          data: data,
+        );
+      }
+    }
+    if (e.error is ApiException) {
+      return e.error as ApiException;
+    }
+    return ApiException(
+      message: e.message ?? fallbackMessage,
+      statusCode: e.response?.statusCode,
+      data: data,
+    );
+  }
+
   @override
   Future<String> uploadFile(File file, {void Function(double progress)? onProgress}) async {
     try {
@@ -300,6 +342,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         'file': await MultipartFile.fromFile(
           file.path,
           filename: fileName,
+          contentType: _resolveMediaType(fileName),
         ),
       });
 
@@ -331,6 +374,8 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         message: response.statusMessage ?? 'Failed to upload file',
         statusCode: response.statusCode,
       );
+    } on DioException catch (e) {
+      throw _toApiException(e, 'Failed to upload file');
     } catch (e) {
       if (e is ApiException) rethrow;
       throw ApiException(message: e.toString());
@@ -356,20 +401,24 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       payload['tagged_peer_ids'] = mentions.map((m) => m['id']).whereType<String>().toList();
     }
 
-    final response = await _dio.post(
-      ApiEndpoints.createPost,
-      data: payload,
-    );
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.createPost,
+        data: payload,
+      );
 
-    if (response.statusCode != null &&
-        response.statusCode! >= 200 &&
-        response.statusCode! < 300) {
-      return;
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300) {
+        return;
+      }
+      throw ApiException(
+        message: response.statusMessage ?? 'Failed to create post',
+        statusCode: response.statusCode,
+      );
+    } on DioException catch (e) {
+      throw _toApiException(e, 'Failed to create post');
     }
-    throw ApiException(
-      message: response.statusMessage ?? 'Failed to create post',
-      statusCode: response.statusCode,
-    );
   }
 
   @override

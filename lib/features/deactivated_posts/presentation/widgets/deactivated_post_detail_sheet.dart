@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
+import '../../../home/presentation/widgets/mention_text_view.dart';
 import '../../domain/entities/deactivated_post_entity.dart';
 
 class DeactivatedPostDetailSheet extends StatelessWidget {
@@ -327,17 +328,22 @@ class DeactivatedPostDetailSheet extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: borderColor),
                       ),
-                      child: Text(
-                        post.contentText.isNotEmpty
-                            ? post.contentText
-                            : '(No text caption was attached to this post)',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: post.contentText.isNotEmpty
-                              ? primaryTextColor
-                              : secondaryTextColor,
-                          height: 1.4,
-                        ),
-                      ),
+                      child: post.contentText.isNotEmpty
+                          ? MentionTextView(
+                              text: post.contentText,
+                              expandable: false,
+                              style: AppTypography.bodySmall.copyWith(
+                                color: primaryTextColor,
+                                height: 1.4,
+                              ),
+                            )
+                          : Text(
+                              '(No text caption was attached to this post)',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: secondaryTextColor,
+                                height: 1.4,
+                              ),
+                            ),
                     ),
 
                     // Media attachments

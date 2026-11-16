@@ -10,6 +10,7 @@ import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/post_comment_entity.dart';
 import '../../domain/usecases/add_post_comment_usecase.dart';
 import '../../domain/usecases/get_post_comments_usecase.dart';
+import 'mention_text_view.dart';
 
 String _formatTimeAgo(String raw) {
   if (raw.trim().isEmpty) return '';
@@ -508,8 +509,9 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
                     ),
                   ],
                   const SizedBox(height: 4),
-                  Text(
-                    comment.content,
+                  MentionTextView(
+                    text: comment.content,
+                    expandable: false,
                     style: const TextStyle(
                       fontSize: 12,
                       height: 1.4,

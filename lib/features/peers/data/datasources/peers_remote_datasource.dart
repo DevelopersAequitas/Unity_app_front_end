@@ -494,27 +494,43 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
   List<PeerModel> _extractPeerList(dynamic data) {
     if (data == null) return [];
     List? rawList;
-    if (data is Map<String, dynamic>) {
+
+    List? pickListFromMap(Map map) {
+      const keys = ['data', 'items', 'members', 'peers', 'users', 'results', 'list'];
+      for (final k in keys) {
+        final v = map[k];
+        if (v is List) return v;
+      }
+      return null;
+    }
+
+    if (data is Map) {
       final inner = data['data'];
       if (inner is List) {
         rawList = inner;
-      } else if (inner is Map<String, dynamic>) {
-        rawList =
-            (inner['data'] ?? inner['items'] ?? inner['members']) as List?;
-      } else if (data['items'] is List) {
-        rawList = data['items'] as List?;
+      } else if (inner is Map) {
+        rawList = pickListFromMap(inner);
       }
+      rawList ??= pickListFromMap(data);
     } else if (data is List) {
       rawList = data;
     }
 
-    if (rawList != null) {
-      return rawList
-          .whereType<Map<String, dynamic>>()
-          .map((e) => PeerModel.fromJson(e))
-          .toList();
+    if (rawList == null) return [];
+
+    final List<PeerModel> result = [];
+    for (final item in rawList) {
+      if (item is! Map) continue;
+      try {
+        final peer = PeerModel.fromJson(Map<String, dynamic>.from(item));
+        if (peer.id.trim().isNotEmpty) {
+          result.add(peer);
+        }
+      } catch (_) {
+        // Skip malformed peer record instead of crashing the entire page
+      }
     }
-    return [];
+    return result;
   }
 
   List<PeerRequestModel> _extractRequestList(

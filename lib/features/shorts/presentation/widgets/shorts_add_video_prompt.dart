@@ -15,8 +15,8 @@ class ShortsAddVideoPrompt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = hasMyVideo
-        ? 'Update your shorts from here'
-        : 'Upload your shorts from here';
+        ? 'Update your short from here'
+        : 'Upload your short from here';
 
     return Column(
       mainAxisSize: MainAxisSize.min,

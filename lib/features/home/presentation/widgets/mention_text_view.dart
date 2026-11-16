@@ -1,14 +1,18 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/constants/app_environment.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../domain/entities/timeline_mention_entity.dart';
 
 /// A rich text widget that renders timeline post descriptions with:
 /// 1. Mentioned peer names in UPPERCASE.
-/// 2. Brand gradient styling for peer mentions.
-/// 3. Clickable interaction to open the mentioned peer's profile.
-/// 4. Reliable "Show more" / "Show less" toggle for long text with clean ellipsis truncation.
+/// 2. Brand gradient / blue styling for peer mentions.
+/// 3. Clickable interaction to open mentioned peer profiles.
+/// 4. Clickable hyperlinks (`https://`, `http://`, `www.`, bare domains, and emails).
+/// 5. Reliable "Show more" / "Show less" toggle for long text with clean ellipsis truncation.
 class MentionTextView extends StatefulWidget {
   final String text;
   final List<TimelineMentionEntity> mentions;
@@ -18,6 +22,7 @@ class MentionTextView extends StatefulWidget {
   final String moreLabel;
   final String lessLabel;
   final void Function(String peerId)? onMentionTap;
+  final void Function(String url)? onLinkTap;
 
   const MentionTextView({
     super.key,
@@ -29,6 +34,7 @@ class MentionTextView extends StatefulWidget {
     this.moreLabel = 'Show more',
     this.lessLabel = 'Show less',
     this.onMentionTap,
+    this.onLinkTap,
   });
 
   @override
@@ -36,6 +42,19 @@ class MentionTextView extends StatefulWidget {
 }
 
 class _MentionTextViewState extends State<MentionTextView> {
+  static final RegExp _emailExactRegex = RegExp(
+    r'^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$',
+  );
+
+  static final RegExp _linkOrStructuredMentionRegex = RegExp(
+    r'(@\[[^\]]+\]\([^)]+\)|@\{[^:]+:[^}]+\}|@\[[^:]+:[^\]]+\])'
+    r'|((?<![a-zA-Z0-9._%+\-/])[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}\b)'
+    r'|((?:https?:\/\/|www\.)[^\s<>"]+)'
+    r'|((?<![@\w\/])(?:[a-zA-Z0-9](?:[a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)+(?:com|in|org|net|io|co|ai|me|app|dev|edu|gov|be|ly|tv|info|biz|us|uk|ca|au|de|fr|jp|sg|ae|xyz|tech|store|online|site|live|link|club|global|gle|gl|page|gg|to|vc|pro|asia|mobi|cloud|digital|agency|solutions|services|world|today|news|media|studio|design|group|ventures|capital|foundation|institute|academy|center|network|community|events|social|chat|video|watch|shop|market|pay|bank|finance|money|health|care|legal|law|tax|consulting|partners|associates|enterprises|industries|corp|ltd|inc)\b(?:[/?#][^\s<>"]*)?)',
+    caseSensitive: false,
+    multiLine: true,
+  );
+
   bool _isExpanded = false;
 
   @override
@@ -53,6 +72,99 @@ class _MentionTextViewState extends State<MentionTextView> {
     } else {
       Navigator.pushNamed(context, AppRoutes.peerProfile, arguments: peerId);
     }
+  }
+
+  bool _isInternalDeepLink(Uri uri) {
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme == AppEnvironment.appScheme.toLowerCase()) {
+      return true;
+    }
+    if (scheme != 'https' && scheme != 'http') {
+      return false;
+    }
+    final host = uri.host.toLowerCase();
+    final currentDomain = AppEnvironment.appDomain.toLowerCase();
+    final isKnownHost =
+        host == 'peersunity.com' ||
+        host == 'dev.peersunity.com' ||
+        host == currentDomain;
+    if (!isKnownHost) return false;
+
+    final path = uri.path.toLowerCase();
+    const internalPrefixes = [
+      '/share',
+      '/post',
+      '/peer',
+      '/profile',
+      '/member',
+      '/user',
+      '/ask',
+      '/event',
+      '/circle',
+      '/register',
+      '/invite',
+      '/join',
+      '/short',
+      '/intro',
+      '/store',
+    ];
+    return internalPrefixes.any((prefix) => path.startsWith(prefix));
+  }
+
+  Future<void> _handleLinkTap(String rawLink) async {
+    final trimmed = rawLink.trim();
+    if (trimmed.isEmpty) return;
+
+    if (widget.onLinkTap != null) {
+      widget.onLinkTap!(trimmed);
+      return;
+    }
+
+    final Uri? uri;
+    if (_emailExactRegex.hasMatch(trimmed)) {
+      uri = Uri(scheme: 'mailto', path: trimmed);
+    } else {
+      final hasScheme = RegExp(
+        r'^[a-zA-Z][a-zA-Z0-9+\-.]*://',
+      ).hasMatch(trimmed);
+      final normalized = hasScheme ? trimmed : 'https://$trimmed';
+      uri = Uri.tryParse(normalized);
+    }
+    if (uri == null) return;
+
+    if (_isInternalDeepLink(uri)) {
+      DeepLinkService.instance.didPushRouteInformation(
+        RouteInformation(uri: uri),
+      );
+      return;
+    }
+
+    bool launched = false;
+    try {
+      launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (!launched) {
+      try {
+        await launchUrl(uri, mode: LaunchMode.platformDefault);
+      } catch (_) {}
+    }
+  }
+
+  String _trimUrlTrailingPunctuation(String rawMatch) {
+    var result = rawMatch;
+    const trailingPunctuation = '.,!?;:\'"]}';
+    while (result.isNotEmpty) {
+      final lastChar = result[result.length - 1];
+      if (trailingPunctuation.contains(lastChar)) {
+        result = result.substring(0, result.length - 1);
+      } else if (lastChar == ')' &&
+          ')'.allMatches(result).length > '('.allMatches(result).length) {
+        result = result.substring(0, result.length - 1);
+      } else {
+        break;
+      }
+    }
+    return result;
   }
 
   @override
@@ -170,6 +282,88 @@ class _MentionTextViewState extends State<MentionTextView> {
   }
 
   List<InlineSpan> _buildSpans(String text, TextStyle baseStyle) {
+    final List<InlineSpan> spans = [];
+    final StringBuffer pendingText = StringBuffer();
+    int lastIndex = 0;
+
+    void flushPendingText() {
+      if (pendingText.isEmpty) return;
+      spans.addAll(_buildMentionSpans(pendingText.toString(), baseStyle));
+      pendingText.clear();
+    }
+
+    for (final match in _linkOrStructuredMentionRegex.allMatches(text)) {
+      if (match.start > lastIndex) {
+        pendingText.write(text.substring(lastIndex, match.start));
+      }
+
+      // Structured mentions (@[Name](id), @{id:Name}, @[id:Name]) pass through to mention parser.
+      if (match.group(1) != null) {
+        pendingText.write(match.group(1)!);
+        lastIndex = match.end;
+        continue;
+      }
+
+      final rawMatch = match.group(0) ?? '';
+      final isEmail = match.group(2) != null;
+      final cleanLink = isEmail ? rawMatch : _trimUrlTrailingPunctuation(rawMatch);
+
+      if (cleanLink.isEmpty) {
+        pendingText.write(rawMatch);
+        lastIndex = match.end;
+        continue;
+      }
+
+      // For bare domains without http(s)://, www., or '/', require lowercase domain/TLD
+      // so missing-space sentence typos like "India.In" are not linked.
+      if (!isEmail && match.group(4) != null) {
+        final lowerCandidate = cleanLink.toLowerCase();
+        final hasExplicitPrefix =
+            lowerCandidate.startsWith('http://') ||
+            lowerCandidate.startsWith('https://') ||
+            lowerCandidate.startsWith('www.');
+        if (!hasExplicitPrefix && !cleanLink.contains('/')) {
+          final hostBeforeSlash = cleanLink.split('/').first;
+          if (hostBeforeSlash != hostBeforeSlash.toLowerCase()) {
+            pendingText.write(rawMatch);
+            lastIndex = match.end;
+            continue;
+          }
+        }
+      }
+
+      flushPendingText();
+
+      spans.add(
+        TextSpan(
+          text: cleanLink,
+          style: baseStyle.copyWith(
+            color: AppColor.primaryBlue,
+            fontWeight: FontWeight.w500,
+            decoration: TextDecoration.underline,
+            decorationColor: AppColor.primaryBlue.withValues(alpha: 0.75),
+          ),
+          recognizer: TapGestureRecognizer()
+            ..onTap = () => _handleLinkTap(cleanLink),
+        ),
+      );
+
+      if (cleanLink.length < rawMatch.length) {
+        pendingText.write(rawMatch.substring(cleanLink.length));
+      }
+
+      lastIndex = match.end;
+    }
+
+    if (lastIndex < text.length) {
+      pendingText.write(text.substring(lastIndex));
+    }
+    flushPendingText();
+
+    return spans;
+  }
+
+  List<InlineSpan> _buildMentionSpans(String text, TextStyle baseStyle) {
     final List<InlineSpan> spans = [];
 
     // Sort mentions by name length descending so multi-word names take priority

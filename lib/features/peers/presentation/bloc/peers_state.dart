@@ -36,7 +36,7 @@ class PeersState extends Equatable {
     this.errorMessage,
   });
 
-  static bool _isNotConnected(PeerEntity p) {
+  static bool isNotConnected(PeerEntity p) {
     final status = p.connectionStatus.toLowerCase();
     return status != 'connected' &&
         status != 'approved' &&
@@ -48,9 +48,9 @@ class PeersState extends Equatable {
   List<PeerEntity> get peers {
     final q = searchQuery.trim().toLowerCase();
     if (q.isEmpty) {
-      return allPeers.where(_isNotConnected).toList();
+      return allPeers.where(isNotConnected).toList();
     }
-    return allPeers.where((p) => _matchesQuery(p, q)).toList();
+    return allPeers.where((p) => matchesQuery(p, q)).toList();
   }
 
   /// Returns bookmarked peers fetched from /bookmarked-peers or local bookmarks.
@@ -61,30 +61,38 @@ class PeersState extends Equatable {
         : allPeers.where((p) => p.isBookmarked).toList();
 
     if (q.isEmpty) return sourceList;
-    return sourceList.where((p) => _matchesQuery(p, q)).toList();
+    return sourceList.where((p) => matchesQuery(p, q)).toList();
   }
 
-  static bool _matchesQuery(PeerEntity p, String q) {
-    final name = p.displayName.toLowerCase();
-    final firstName = (p.firstName ?? '').toLowerCase();
-    final lastName = (p.lastName ?? '').toLowerCase();
-    final company = (p.companyName ?? '').toLowerCase();
-    final designation = (p.designation ?? '').toLowerCase();
-    final category = (p.category ?? '').toLowerCase();
+  static bool matchesQuery(PeerEntity p, String q) {
+    final query = q.trim().toLowerCase();
+    if (query.isEmpty) return true;
+
     final city = (p.city ?? '').toLowerCase();
+    final fields = [
+      p.displayName.toLowerCase(),
+      (p.firstName ?? '').toLowerCase(),
+      (p.lastName ?? '').toLowerCase(),
+      (p.companyName ?? '').toLowerCase(),
+      (p.designation ?? '').toLowerCase(),
+      (p.category ?? '').toLowerCase(),
+      city,
+    ];
 
-    final matchesDirect = name.contains(q) ||
-        firstName.contains(q) ||
-        lastName.contains(q) ||
-        company.contains(q) ||
-        designation.contains(q) ||
-        category.contains(q) ||
-        city.contains(q);
-
-    if (matchesDirect) return true;
+    if (fields.any((field) => field.contains(query))) return true;
 
     // Support reverse containment (e.g. q is "Ahmedabad, Gujarat" and city is "Ahmedabad")
-    if (city.isNotEmpty && q.contains(city)) return true;
+    if (city.isNotEmpty && query.contains(city)) return true;
+
+    // Support multi-word / comma-separated queries (e.g. "hyderabad, in" or "priyanka shah")
+    final tokens = query
+        .split(RegExp(r'[\s,]+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
+    if (tokens.length > 1) {
+      final combined = fields.where((f) => f.isNotEmpty).join(' ');
+      if (tokens.every(combined.contains)) return true;
+    }
 
     return false;
   }

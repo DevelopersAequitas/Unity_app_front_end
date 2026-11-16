@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
@@ -35,6 +36,7 @@ class MyPeersScreen extends StatefulWidget {
 class _MyPeersScreenState extends State<MyPeersScreen> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
   late int _activeTab;
   late final Set<int> _visitedTabs;
   bool _isSearching = false;
@@ -46,12 +48,19 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     _visitedTabs = {_activeTab};
     _scrollController.addListener(_onScroll);
     final bloc = context.read<PeersBloc>();
-    if (widget.initialSearchQuery != null && widget.initialSearchQuery!.isNotEmpty) {
+    if (widget.initialSearchQuery != null &&
+        widget.initialSearchQuery!.trim().isNotEmpty) {
       _isSearching = true;
       _searchController.text = widget.initialSearchQuery!;
       bloc.add(PeersSearchChanged(widget.initialSearchQuery!));
-    } else if (bloc.state.status == PeersStatus.initial) {
+    } else if (bloc.state.searchQuery.isNotEmpty) {
+      bloc.add(const PeersSearchChanged(''));
+    } else if (bloc.state.status == PeersStatus.initial ||
+        bloc.state.status == PeersStatus.failure ||
+        bloc.state.peers.isEmpty) {
       bloc.add(const PeersFetchRequested());
+    } else {
+      bloc.add(const PeersRefreshRequested());
     }
     if (_activeTab == 4) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -106,6 +115,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _searchController.dispose();
@@ -125,6 +135,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
   }
 
   void _onSearchClose() {
+    _searchDebounce?.cancel();
     setState(() {
       _isSearching = false;
       _searchController.clear();
@@ -166,7 +177,15 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           onSearchTap: () => setState(() => _isSearching = true),
           onSearchClose: _onSearchClose,
           onSearchChanged: (query) {
-            context.read<PeersBloc>().add(PeersSearchChanged(query));
+            _searchDebounce?.cancel();
+            if (query.trim().isEmpty) {
+              context.read<PeersBloc>().add(const PeersSearchChanged(''));
+              return;
+            }
+            _searchDebounce = Timer(const Duration(milliseconds: 250), () {
+              if (!mounted) return;
+              context.read<PeersBloc>().add(PeersSearchChanged(query));
+            });
           },
           onNotificationsTap: () {
             Navigator.of(context).pushNamed(AppRoutes.notifications);
@@ -211,9 +230,31 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     );
   }
 
+  void _checkAndFillViewport(PeersState state) {
+    if (_activeTab != 0 ||
+        state.status != PeersStatus.success ||
+        !state.hasMore ||
+        state.isLoadingMore) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _activeTab != 0 || !_scrollController.hasClients) return;
+      final peersBloc = context.read<PeersBloc>();
+      if (peersBloc.state.status != PeersStatus.success ||
+          !peersBloc.state.hasMore ||
+          peersBloc.state.isLoadingMore) {
+        return;
+      }
+      if (_scrollController.position.extentAfter < 300) {
+        peersBloc.add(const PeersLoadMoreRequested());
+      }
+    });
+  }
+
   Widget _buildAllPeersTab() {
     return BlocBuilder<PeersBloc, PeersState>(
       builder: (context, state) {
+        _checkAndFillViewport(state);
         return RefreshIndicator(
           color: AppColor.primaryBlue,
           onRefresh: () async {
@@ -240,7 +281,8 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                   // ),
                 ),
               ),
-              if (state.status == PeersStatus.loading && state.peers.isEmpty)
+              if ((state.status == PeersStatus.loading || state.isLoadingMore) &&
+                  state.peers.isEmpty)
                 const SliverToBoxAdapter(child: PeersSkeletonLoader())
               else if (state.status == PeersStatus.failure &&
                   state.peers.isEmpty)
@@ -259,15 +301,34 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                 SliverToBoxAdapter(child: _buildEmptyState(state.searchQuery))
               else
                 SliverList.builder(
-                  itemCount: state.peers.length + (state.isLoadingMore ? 1 : 0),
+                  itemCount: state.peers.length + (state.hasMore ? 1 : 0),
                   itemBuilder: (context, index) {
                     if (index == state.peers.length) {
-                      return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 16),
+                      if (state.isLoadingMore) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16),
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColor.primaryBlue,
+                            ),
+                          ),
+                        );
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Center(
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColor.primaryBlue,
+                          child: TextButton(
+                            onPressed: () => context
+                                .read<PeersBloc>()
+                                .add(const PeersLoadMoreRequested()),
+                            child: const Text(
+                              'Load more peers',
+                              style: TextStyle(
+                                color: AppColor.primaryBlue,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ),
                         ),
                       );

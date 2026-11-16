@@ -186,7 +186,7 @@ class EditProfileOverviewScreen extends StatelessWidget {
                   ProfileSectionTile(
                     icon: Icons.perm_media_outlined,
                     title: 'Media & Portfolio',
-                    subtitle: 'Shorts video, creative & portfolio',
+                    subtitle: 'Short video, creative & portfolio',
                     completionPercentage: c.mediaPercentage,
                     accentColor: const Color(0xFF8B5CF6),
                     onTap: () {

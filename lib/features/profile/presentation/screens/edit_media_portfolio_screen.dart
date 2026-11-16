@@ -155,7 +155,7 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
                 ),
                 const SizedBox(height: 12),
                 _buildVideoSection(
-                  title: 'Upload Your Shorts',
+                  title: 'Upload Your Short',
                   subtitle: 'Record or upload your short video (Max 60 seconds)',
                   videoUrl: currentProfile.profileVideoUrl,
                   onUpload: _pickAndUploadVideo,
@@ -423,7 +423,7 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
                     IntroVideoPlayerDialog.show(
                       context,
                       videoUrl: videoUrl,
-                      title: 'Profile Shorts',
+                      title: 'Profile Short',
                     );
                   }
                 : null,
@@ -453,7 +453,7 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                'Shorts Video Attached',
+                                'Short Video Attached',
                                 style: AppTypography.bodySmall.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w600,
@@ -477,7 +477,7 @@ class _EditMediaPortfolioScreenState extends State<EditMediaPortfolioScreen> {
                           const Icon(Icons.videocam_outlined, size: 24, color: AppColor.lightTextTertiary),
                           const SizedBox(height: 2),
                           Text(
-                            'No shorts video attached',
+                            'No short video attached',
                             style: AppTypography.bodySmall.copyWith(
                               fontSize: 11,
                               color: AppColor.lightTextTertiary,

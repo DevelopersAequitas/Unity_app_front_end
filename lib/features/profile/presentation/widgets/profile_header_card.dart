@@ -486,7 +486,7 @@ class ProfileHeaderCard extends StatelessWidget {
               ),
               const SizedBox(width: 3.5),
               Text(
-                'Shorts Video',
+                'Short Video',
                 style: AppTypography.labelSmall.copyWith(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w500,

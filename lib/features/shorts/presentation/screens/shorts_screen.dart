@@ -318,7 +318,7 @@ class _ShortsScreenState extends State<ShortsScreen>
                           ),
                           SizedBox(width: 4),
                           Text(
-                            'Upload Shorts',
+                            'Upload Short',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 11.5,

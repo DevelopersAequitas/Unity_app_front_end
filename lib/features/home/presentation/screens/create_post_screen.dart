@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
@@ -32,6 +35,162 @@ class CreatePostScreen extends StatefulWidget {
   final TimelineItemEntity? editPost;
 
   const CreatePostScreen({super.key, this.editPost});
+
+  static int _tempFileSequence = 0;
+
+  /// Bakes any EXIF orientation into the pixel buffer, applies [quarterTurns]
+  /// clockwise 90° rotation, caps the longest edge at 1920px, strips EXIF
+  /// metadata, and writes a compressed JPEG ready for upload.
+  @visibleForTesting
+  static Future<File> prepareImageForUpload(
+    File file,
+    int quarterTurns, {
+    Directory? outputDirectory,
+  }) async {
+    final turns = ((quarterTurns % 4) + 4) % 4;
+    final bytes = await file.readAsBytes();
+    Uint8List? jpgBytes;
+
+    try {
+      jpgBytes = await _renderOrientedJpegViaImagePackage(bytes, turns);
+    } catch (e) {
+      debugPrint('Image package orientation/rotation failed, using UI fallback: $e');
+    }
+
+    if (jpgBytes == null) {
+      try {
+        jpgBytes = await _renderOrientedJpegViaUi(bytes, turns);
+      } catch (e) {
+        debugPrint('UI image orientation/rotation fallback failed: $e');
+      }
+    }
+
+    if (jpgBytes == null) {
+      if (turns == 0) return file;
+      throw StateError('Failed to process rotated image for upload.');
+    }
+
+    final tempDir = outputDirectory ?? await getTemporaryDirectory();
+    final outFile = File(
+      '${tempDir.path}${Platform.pathSeparator}post_image_${DateTime.now().microsecondsSinceEpoch}_${_tempFileSequence++}.jpg',
+    );
+    await outFile.writeAsBytes(jpgBytes, flush: true);
+    return outFile;
+  }
+
+  static Future<Uint8List> _renderOrientedJpegViaUi(
+    Uint8List bytes,
+    int turns,
+  ) async {
+    ui.Codec? codec;
+    ui.Image? image;
+    ui.Picture? picture;
+    ui.Image? renderedImage;
+
+    try {
+      codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      image = frame.image;
+
+      if (image.width <= 0 || image.height <= 0) {
+        throw StateError('Invalid image dimensions: ${image.width}x${image.height}');
+      }
+
+      final isSwapped = turns == 1 || turns == 3;
+      final rotatedWidth = isSwapped ? image.height : image.width;
+      final rotatedHeight = isSwapped ? image.width : image.height;
+
+      const maxDimension = 1920;
+      final largestDim =
+          rotatedWidth > rotatedHeight ? rotatedWidth : rotatedHeight;
+      final double scale =
+          largestDim > maxDimension ? maxDimension / largestDim : 1.0;
+      final targetWidth = (rotatedWidth * scale).round().clamp(1, maxDimension);
+      final targetHeight =
+          (rotatedHeight * scale).round().clamp(1, maxDimension);
+
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+
+      canvas.translate(targetWidth / 2.0, targetHeight / 2.0);
+      if (turns != 0) {
+        canvas.rotate((turns * 90) * 3.141592653589793 / 180.0);
+      }
+      if (scale != 1.0) {
+        canvas.scale(scale, scale);
+      }
+      canvas.drawImage(
+        image,
+        Offset(-image.width / 2.0, -image.height / 2.0),
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+
+      picture = recorder.endRecording();
+      renderedImage = await picture.toImage(targetWidth, targetHeight);
+      final byteData =
+          await renderedImage.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (byteData == null) {
+        throw StateError('Failed to extract raw RGBA bytes from rendered image');
+      }
+
+      final rawRgba = byteData.buffer.asUint8List(
+        byteData.offsetInBytes,
+        byteData.lengthInBytes,
+      );
+
+      return await Isolate.run(() {
+        final imgImage = img.Image.fromBytes(
+          width: targetWidth,
+          height: targetHeight,
+          bytes: rawRgba.buffer,
+          bytesOffset: rawRgba.offsetInBytes,
+          numChannels: 4,
+          order: img.ChannelOrder.rgba,
+        );
+        return Uint8List.fromList(img.encodeJpg(imgImage, quality: 88));
+      });
+    } finally {
+      renderedImage?.dispose();
+      picture?.dispose();
+      image?.dispose();
+      codec?.dispose();
+    }
+  }
+
+  static Future<Uint8List?> _renderOrientedJpegViaImagePackage(
+    Uint8List bytes,
+    int turns,
+  ) {
+    return Isolate.run(() {
+      final decoded = img.decodeImage(bytes);
+      if (decoded == null) return null;
+
+      var processed = img.bakeOrientation(decoded);
+      if (turns != 0) {
+        processed = img.copyRotate(processed, angle: turns * 90);
+      }
+
+      const maxDimension = 1920;
+      if (processed.width > maxDimension || processed.height > maxDimension) {
+        if (processed.width >= processed.height) {
+          processed = img.copyResize(
+            processed,
+            width: maxDimension,
+            interpolation: img.Interpolation.average,
+          );
+        } else {
+          processed = img.copyResize(
+            processed,
+            height: maxDimension,
+            interpolation: img.Interpolation.average,
+          );
+        }
+      }
+
+      processed.exif.clear();
+      return Uint8List.fromList(img.encodeJpg(processed, quality: 88));
+    });
+  }
 
   @override
   State<CreatePostScreen> createState() => _CreatePostScreenState();
@@ -189,10 +348,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       );
       if (picked == null) return;
 
+      final pickedFile = File(picked.path);
+      await FileImage(pickedFile).evict();
+
       if (mounted) {
         _cleanupVideoController();
         setState(() {
-          _selectedMediaFile = File(picked.path);
+          _selectedMediaFile = pickedFile;
           _selectedMediaType = 'image';
           _imageRotationQuarterTurns = 0;
         });
@@ -209,39 +371,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     });
   }
 
-  Future<File> _rotateImageFile(File file, int quarterTurns) async {
-    final turns = quarterTurns % 4;
-    if (turns == 0) return file;
-    try {
-      final bytes = await file.readAsBytes();
-      final codec = await ui.instantiateImageCodec(bytes);
-      final frame = await codec.getNextFrame();
-      final image = frame.image;
+  void _rotateSelectedImageLeft() {
+    if (_selectedMediaFile == null || _selectedMediaType != 'image') return;
+    setState(() {
+      _imageRotationQuarterTurns = (_imageRotationQuarterTurns + 3) % 4;
+    });
+  }
 
-      final isSwapped = turns == 1 || turns == 3;
-      final newWidth = isSwapped ? image.height : image.width;
-      final newHeight = isSwapped ? image.width : image.height;
-
-      final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder);
-
-      canvas.translate(newWidth / 2.0, newHeight / 2.0);
-      canvas.rotate((turns * 90) * 3.141592653589793 / 180.0);
-      canvas.drawImage(image, Offset(-image.width / 2.0, -image.height / 2.0), Paint());
-
-      final picture = recorder.endRecording();
-      final rotatedImage = await picture.toImage(newWidth, newHeight);
-      final byteData = await rotatedImage.toByteData(format: ui.ImageByteFormat.png);
-
-      if (byteData == null) return file;
-      final tempDir = await getTemporaryDirectory();
-      final rotatedFile = File('${tempDir.path}/rotated_${DateTime.now().millisecondsSinceEpoch}.png');
-      await rotatedFile.writeAsBytes(byteData.buffer.asUint8List());
-      return rotatedFile;
-    } catch (e) {
-      debugPrint('Failed to rotate image file: $e');
-      return file;
-    }
+  Future<File> _prepareImageForUpload(File file, int quarterTurns) {
+    return CreatePostScreen.prepareImageForUpload(file, quarterTurns);
   }
 
   Future<void> _recordVideo() async {
@@ -398,9 +536,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
       if (hasMedia) {
         File fileToUpload = _selectedMediaFile!;
-        if (_selectedMediaType == 'image' && _imageRotationQuarterTurns != 0) {
+        if (_selectedMediaType == 'image') {
           if (mounted) setState(() => _statusText = 'Preparing image...');
-          fileToUpload = await _rotateImageFile(fileToUpload, _imageRotationQuarterTurns);
+          fileToUpload = await _prepareImageForUpload(
+            fileToUpload,
+            _imageRotationQuarterTurns,
+          );
         }
         final fileId = await createPostUseCase.uploadFile(
           fileToUpload,
@@ -720,6 +861,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           isDark: isDark,
                           rotationQuarterTurns: _imageRotationQuarterTurns,
                           onRotate: _rotateSelectedImage,
+                          onRotateLeft: _rotateSelectedImageLeft,
                           onRemove: _removeSelectedMedia,
                           onToggleVideoPlayback: () {
                             if (_videoPlayerController != null) {

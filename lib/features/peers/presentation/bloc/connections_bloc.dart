@@ -105,7 +105,7 @@ class ConnectionsBloc extends Bloc<ConnectionsEvent, ConnectionsState> {
         emit(state.copyWith(
           status: ConnectionsStatus.success,
           connections: cached,
-          hasMore: cached.length >= 20,
+          hasMore: true,
           page: 1,
         ));
       } else {
@@ -124,7 +124,7 @@ class ConnectionsBloc extends Bloc<ConnectionsEvent, ConnectionsState> {
       emit(state.copyWith(
         status: ConnectionsStatus.success,
         connections: connections,
-        hasMore: connections.length >= 20,
+        hasMore: connections.isNotEmpty,
         page: 1,
         errorMessage: null,
       ));
@@ -150,7 +150,7 @@ class ConnectionsBloc extends Bloc<ConnectionsEvent, ConnectionsState> {
       emit(state.copyWith(
         status: ConnectionsStatus.success,
         connections: connections,
-        hasMore: connections.length >= 20,
+        hasMore: connections.isNotEmpty,
         page: 1,
       ));
     } catch (_) {}
@@ -168,10 +168,14 @@ class ConnectionsBloc extends Bloc<ConnectionsEvent, ConnectionsState> {
         page: nextPage,
         search: state.searchQuery,
       );
+      final existingIds = state.connections.map((p) => p.id).toSet();
+      final uniqueNew = newConnections
+          .where((p) => p.id.trim().isNotEmpty && existingIds.add(p.id))
+          .toList();
       emit(state.copyWith(
-        connections: [...state.connections, ...newConnections],
+        connections: [...state.connections, ...uniqueNew],
         page: nextPage,
-        hasMore: newConnections.length >= 20,
+        hasMore: uniqueNew.isNotEmpty,
         isLoadingMore: false,
       ));
     } catch (_) {

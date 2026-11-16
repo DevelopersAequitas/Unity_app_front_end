@@ -117,8 +117,8 @@ class _IntroVideoPlayerDialogState extends State<IntroVideoPlayerDialog> {
         ? (widget.title!.toLowerCase().contains('short') ||
                 widget.title!.toLowerCase().contains('video')
             ? widget.title!
-            : "${widget.title}'s Shorts")
-        : 'Profile Shorts';
+            : "${widget.title}'s Short")
+        : 'Profile Short';
 
     final maxHeight = MediaQuery.of(context).size.height * 0.75;
 

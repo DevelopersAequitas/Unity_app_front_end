@@ -45,7 +45,7 @@ class JoinRequestTimeline extends StatelessWidget {
       cdSub = 'Under review by Circle Director';
     }
 
-    String idSub = 'Waiting for CD approval';
+    String idSub = 'Waiting for Circle Director approval';
     if (idApproved) {
       idSub = request?.idApprovedBy != null ? 'Approved by ${request!.idApprovedBy}' : 'Approved by Industry Director';
     } else if (idRejected) {

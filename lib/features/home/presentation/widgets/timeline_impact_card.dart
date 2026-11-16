@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../domain/entities/timeline_item_entity.dart';
+import 'mention_text_view.dart';
 import 'post_options_bottom_sheet.dart';
 import 'timeline_author_row.dart';
 import 'timeline_interaction_bar.dart';
@@ -99,8 +100,10 @@ class TimelineImpactCard extends StatelessWidget {
                 ),
                 if (impact?.action.isNotEmpty == true) ...[
                   const SizedBox(height: 6),
-                  Text(
-                    impact!.action,
+                  MentionTextView(
+                    text: impact!.action,
+                    mentions: item.mentions,
+                    maxLines: 4,
                     style: TextStyle(
                       color: primaryTextColor,
                       fontSize: 11.5,

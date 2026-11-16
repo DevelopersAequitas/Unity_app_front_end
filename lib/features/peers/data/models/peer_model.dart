@@ -37,17 +37,36 @@ class PeerModel {
     this.connectionStatus = 'none',
   });
 
+  static String? _extractNameOrString(dynamic val) {
+    if (val == null) return null;
+    if (val is Map) {
+      final candidate = val['name'] ??
+          val['category_name'] ??
+          val['title'] ??
+          val['sector_name'] ??
+          val['label'];
+      if (candidate == null) return null;
+      final str = candidate.toString().trim();
+      return (str.isEmpty || str.toLowerCase() == 'null') ? null : str;
+    }
+    if (val is String) {
+      final str = val.trim();
+      return (str.isEmpty || str.toLowerCase() == 'null') ? null : str;
+    }
+    return null;
+  }
+
   factory PeerModel.fromJson(Map<String, dynamic> json) {
-    final userMap = json['follower'] is Map
-        ? json['follower'] as Map<String, dynamic>
+    final Map<String, dynamic> userMap = json['follower'] is Map
+        ? Map<String, dynamic>.from(json['follower'] as Map)
         : (json['user'] is Map
-            ? json['user'] as Map<String, dynamic>
+            ? Map<String, dynamic>.from(json['user'] as Map)
             : (json['member'] is Map
-                ? json['member'] as Map<String, dynamic>
+                ? Map<String, dynamic>.from(json['member'] as Map)
                 : (json['peer'] is Map
-                    ? json['peer'] as Map<String, dynamic>
+                    ? Map<String, dynamic>.from(json['peer'] as Map)
                     : (json['following'] is Map
-                        ? json['following'] as Map<String, dynamic>
+                        ? Map<String, dynamic>.from(json['following'] as Map)
                         : json))));
 
     final fName = userMap['first_name']?.toString() ?? '';
@@ -75,50 +94,38 @@ class PeerModel {
         userMap['industry'] ??
         json['industry'];
 
-    if (rawCat is String && rawCat.trim().isNotEmpty && rawCat.trim().toLowerCase() != 'null') {
-      categoryStr = rawCat.trim();
-    } else if (rawCat is Map) {
-      categoryStr = rawCat['name']?.toString() ??
-          rawCat['category_name']?.toString() ??
-          rawCat['title']?.toString() ??
-          rawCat['sector_name']?.toString();
-    }
+    categoryStr = _extractNameOrString(rawCat);
 
     final cats = userMap['categories'] ?? json['categories'];
     if ((categoryStr == null || categoryStr.isEmpty) && cats is List && cats.isNotEmpty) {
       final first = cats.first;
       if (first is Map) {
-        categoryStr = first['level2_category']?['name']?.toString() ??
-            first['level1_category']?['name']?.toString() ??
-            first['category']?['name']?.toString() ??
-            first['name']?.toString() ??
-            first['category_name']?.toString() ??
-            first['title']?.toString();
-      } else if (first is String && first.trim().isNotEmpty && first.trim().toLowerCase() != 'null') {
-        categoryStr = first.trim();
+        categoryStr = _extractNameOrString(first['level2_category']) ??
+            _extractNameOrString(first['level1_category']) ??
+            _extractNameOrString(first['category']) ??
+            _extractNameOrString(first);
+      } else {
+        categoryStr = _extractNameOrString(first);
       }
     }
-    categoryStr ??= userMap['level4_category']?.toString() ??
-        userMap['level3_category']?.toString() ??
-        userMap['level2_category']?.toString() ??
-        userMap['level1_category']?.toString() ??
-        userMap['business_sub_category']?.toString() ??
-        userMap['business_category']?.toString() ??
-        userMap['main_business_category']?.toString() ??
-        userMap['other_category_name']?.toString() ??
-        userMap['category_name']?.toString() ??
-        userMap['business_type']?.toString() ??
-        userMap['sector']?.toString() ??
-        userMap['industry']?.toString() ??
-        json['business_sub_category']?.toString() ??
-        json['business_category']?.toString() ??
-        json['main_business_category']?.toString() ??
-        json['other_category_name']?.toString() ??
-        json['category_name']?.toString() ??
-        json['business_type']?.toString();
-    if (categoryStr != null && (categoryStr.trim().isEmpty || categoryStr.trim().toLowerCase() == 'null')) {
-      categoryStr = null;
-    }
+    categoryStr ??= _extractNameOrString(userMap['level4_category']) ??
+        _extractNameOrString(userMap['level3_category']) ??
+        _extractNameOrString(userMap['level2_category']) ??
+        _extractNameOrString(userMap['level1_category']) ??
+        _extractNameOrString(userMap['business_sub_category']) ??
+        _extractNameOrString(userMap['business_category']) ??
+        _extractNameOrString(userMap['main_business_category']) ??
+        _extractNameOrString(userMap['other_category_name']) ??
+        _extractNameOrString(userMap['category_name']) ??
+        _extractNameOrString(userMap['business_type']) ??
+        _extractNameOrString(userMap['sector']) ??
+        _extractNameOrString(userMap['industry']) ??
+        _extractNameOrString(json['business_sub_category']) ??
+        _extractNameOrString(json['business_category']) ??
+        _extractNameOrString(json['main_business_category']) ??
+        _extractNameOrString(json['other_category_name']) ??
+        _extractNameOrString(json['category_name']) ??
+        _extractNameOrString(json['business_type']);
 
     final rawCity = userMap['city'] ??
         userMap['city_name'] ??
@@ -253,13 +260,14 @@ class PeerModel {
           userMap['avatar']?.toString() ??
           json['profile_photo_url']?.toString() ??
           json['profile_image_url']?.toString(),
-      companyName: userMap['company_name']?.toString() ??
-          userMap['company']?.toString() ??
-          json['company_name']?.toString(),
+      companyName: _extractNameOrString(userMap['company_name']) ??
+          _extractNameOrString(userMap['company']) ??
+          _extractNameOrString(json['company_name']) ??
+          _extractNameOrString(json['company']),
       city: cityName,
-      designation: userMap['designation']?.toString() ??
-          userMap['position']?.toString() ??
-          json['designation']?.toString(),
+      designation: _extractNameOrString(userMap['designation']) ??
+          _extractNameOrString(userMap['position']) ??
+          _extractNameOrString(json['designation']),
       category: categoryStr,
       lifeImpactedCount: impact,
       isVerified: verified,

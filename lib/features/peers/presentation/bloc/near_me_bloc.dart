@@ -111,7 +111,7 @@ class NearMeBloc extends Bloc<NearMeEvent, NearMeState> {
           status: NearMeStatus.success,
           nearbyPeers: cached,
           page: 1,
-          hasMore: cached.length >= 20,
+          hasMore: true,
           isLoadingMore: false,
         ));
       } else {
@@ -170,7 +170,7 @@ class NearMeBloc extends Bloc<NearMeEvent, NearMeState> {
         status: NearMeStatus.success,
         nearbyPeers: peers,
         page: 1,
-        hasMore: peers.length >= 20,
+        hasMore: peers.isNotEmpty,
         userLatitude: lat,
         userLongitude: lng,
         errorMessage: null,
@@ -211,7 +211,7 @@ class NearMeBloc extends Bloc<NearMeEvent, NearMeState> {
       emit(state.copyWith(
         nearbyPeers: updatedList,
         page: nextPage,
-        hasMore: morePeers.length >= 20,
+        hasMore: newPeers.isNotEmpty,
         isLoadingMore: false,
       ));
     } catch (e) {
@@ -245,7 +245,7 @@ class NearMeBloc extends Bloc<NearMeEvent, NearMeState> {
         status: NearMeStatus.success,
         nearbyPeers: peers,
         page: 1,
-        hasMore: peers.length >= 20,
+        hasMore: peers.isNotEmpty,
       ));
     } catch (e) {
       emit(state.copyWith(

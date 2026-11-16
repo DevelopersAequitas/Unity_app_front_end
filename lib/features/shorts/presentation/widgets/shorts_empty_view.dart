@@ -55,7 +55,7 @@ class ShortsEmptyView extends StatelessWidget {
               ),
               icon: const Icon(Icons.add_rounded, size: 20),
               label: const Text(
-                'Upload Your Shorts',
+                'Upload Your Short',
                 style: TextStyle(fontWeight: FontWeight.w500),
               ),
             ),

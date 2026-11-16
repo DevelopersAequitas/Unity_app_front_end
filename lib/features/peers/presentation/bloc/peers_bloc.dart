@@ -20,6 +20,13 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
   final FollowUserUseCase? followUserUseCase;
   final UnfollowUserUseCase? unfollowUserUseCase;
   StreamSubscription<PeerBusEvent>? _busSubscription;
+  bool _isFetching = false;
+  bool _pendingRefetch = false;
+  final List<PeerEntity> _unfilteredPeersCache = [];
+  int _unfilteredPageLoaded = 0;
+  int _unfilteredPageLimit = 20;
+  bool _unfilteredHasMore = true;
+  bool _searchUsingUnfilteredFallback = false;
 
   PeersBloc({
     required this.getAllPeersUseCase,
@@ -168,14 +175,26 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     return sorted;
   }
 
-  /// Excludes system/org accounts that have no company, designation, or category.
+  /// Excludes broken/anonymous records while retaining any peer with meaningful profile data.
   bool _isRealPeer(PeerEntity p) {
+    if (p.id.trim().isEmpty) return false;
     final hasCompany =
         p.companyName != null && p.companyName!.trim().isNotEmpty;
     final hasDesignation =
         p.designation != null && p.designation!.trim().isNotEmpty;
     final hasCategory = p.category != null && p.category!.trim().isNotEmpty;
-    return hasCompany || hasDesignation || hasCategory;
+    final hasCity = p.city != null && p.city!.trim().isNotEmpty;
+    final hasPhoto =
+        p.profilePhotoUrl != null && p.profilePhotoUrl!.trim().isNotEmpty;
+    final cleanName = p.displayName.trim();
+    final hasRealName =
+        cleanName.isNotEmpty && cleanName.toLowerCase() != 'peer';
+    return hasCompany ||
+        hasDesignation ||
+        hasCategory ||
+        hasCity ||
+        hasPhoto ||
+        hasRealName;
   }
 
   void _onStatusUpdated(PeerStatusUpdated event, Emitter<PeersState> emit) {
@@ -201,142 +220,358 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     return super.close();
   }
 
+  void _mergeUnfilteredPeers(Iterable<PeerEntity> source) {
+    final indexById = <String, int>{
+      for (int i = 0; i < _unfilteredPeersCache.length; i++)
+        _unfilteredPeersCache[i].id: i,
+    };
+    for (final p in source) {
+      if (!_isRealPeer(p)) continue;
+      final existingIdx = indexById[p.id];
+      if (existingIdx != null) {
+        _unfilteredPeersCache[existingIdx] = p;
+      } else {
+        indexById[p.id] = _unfilteredPeersCache.length;
+        _unfilteredPeersCache.add(p);
+      }
+    }
+  }
+
+  int _countNewRawIds(List<PeerEntity> items, Set<String> seenIds) {
+    int count = 0;
+    for (final p in items) {
+      if (p.id.trim().isNotEmpty && seenIds.add(p.id)) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  Future<void> _fetchFirstPages(Emitter<PeersState> emit) async {
+    if (_isFetching) {
+      _pendingRefetch = true;
+      return;
+    }
+    _isFetching = true;
+    try {
+      while (true) {
+        _pendingRefetch = false;
+        final activeQuery = state.searchQuery.trim();
+        final List<PeerEntity> accumulated = [];
+        final seenAccumulatedIds = <String>{};
+
+        void appendValid(Iterable<PeerEntity> source) {
+          for (final p in source) {
+            if (_isRealPeer(p) && seenAccumulatedIds.add(p.id)) {
+              accumulated.add(p);
+            }
+          }
+        }
+
+        int currentPage = 1;
+        bool moreAvailable = false;
+
+        if (activeQuery.isEmpty) {
+          _searchUsingUnfilteredFallback = false;
+          final rawPage1 = await getAllPeersUseCase(
+            page: 1,
+            limit: 20,
+            search: '',
+          );
+          if (_pendingRefetch || state.searchQuery.trim() != activeQuery) {
+            continue;
+          }
+
+          final seenRawIds = <String>{};
+          _countNewRawIds(rawPage1, seenRawIds);
+          appendValid(rawPage1);
+          moreAvailable = rawPage1.isNotEmpty;
+
+          // Auto-fill across consecutive pages when Page 1 has too few unconnected peers
+          while (moreAvailable &&
+              accumulated.where(PeersState.isNotConnected).length < 12 &&
+              currentPage < 5) {
+            currentPage++;
+            final nextRaw = await getAllPeersUseCase(
+              page: currentPage,
+              limit: 20,
+              search: '',
+            );
+            if (_pendingRefetch || state.searchQuery.trim() != activeQuery) {
+              break;
+            }
+            if (nextRaw.isEmpty || _countNewRawIds(nextRaw, seenRawIds) == 0) {
+              moreAvailable = false;
+              break;
+            }
+            appendValid(nextRaw);
+          }
+
+          if (_pendingRefetch || state.searchQuery.trim() != activeQuery) {
+            continue;
+          }
+
+          _mergeUnfilteredPeers(accumulated);
+          _unfilteredPageLoaded = currentPage;
+          _unfilteredPageLimit = 20;
+          _unfilteredHasMore = moreAvailable;
+        } else {
+          appendValid(_unfilteredPeersCache);
+          appendValid(state.allPeers);
+
+          final rawPage1 = await getAllPeersUseCase(
+            page: 1,
+            limit: 50,
+            search: activeQuery,
+          );
+          if (_pendingRefetch || state.searchQuery.trim() != activeQuery) {
+            continue;
+          }
+
+          appendValid(rawPage1);
+          final lowerQuery = activeQuery.toLowerCase();
+          final backendMatchCount = rawPage1
+              .where((p) => _isRealPeer(p) && PeersState.matchesQuery(p, lowerQuery))
+              .length;
+          int matchCount = accumulated
+              .where((p) => PeersState.matchesQuery(p, lowerQuery))
+              .length;
+
+          if (matchCount < 5) {
+            // Backend search often searches member name only; scan unfiltered pages for city/company/category.
+            _searchUsingUnfilteredFallback = true;
+            final seenScanRawIds = <String>{};
+            int scanPage = 0;
+            bool scanHasMore = true;
+
+            while (scanPage < 5 && matchCount < 10) {
+              scanPage++;
+              final nextRaw = await getAllPeersUseCase(
+                page: scanPage,
+                limit: 100,
+                search: '',
+              );
+              if (_pendingRefetch || state.searchQuery.trim() != activeQuery) {
+                break;
+              }
+              if (nextRaw.isEmpty ||
+                  _countNewRawIds(nextRaw, seenScanRawIds) == 0) {
+                scanHasMore = false;
+                break;
+              }
+              _mergeUnfilteredPeers(nextRaw);
+              appendValid(nextRaw);
+              matchCount = accumulated
+                  .where((p) => PeersState.matchesQuery(p, lowerQuery))
+                  .length;
+            }
+
+            if (_pendingRefetch || state.searchQuery.trim() != activeQuery) {
+              continue;
+            }
+
+            _unfilteredPageLoaded = scanPage;
+            _unfilteredPageLimit = 100;
+            _unfilteredHasMore = scanHasMore;
+            currentPage = scanPage;
+            moreAvailable = _unfilteredHasMore;
+          } else if (backendMatchCount == 0 && _unfilteredPeersCache.isNotEmpty) {
+            // Matches came from previously cached unfiltered directory pages.
+            _searchUsingUnfilteredFallback = true;
+            currentPage = _unfilteredPageLoaded > 0 ? _unfilteredPageLoaded : 1;
+            moreAvailable = _unfilteredHasMore;
+          } else {
+            _searchUsingUnfilteredFallback = false;
+            currentPage = 1;
+            moreAvailable = rawPage1.length >= 20;
+          }
+        }
+
+        if (_pendingRefetch || state.searchQuery.trim() != activeQuery) {
+          continue;
+        }
+
+        final sortedPeers = _applySort(accumulated, state.selectedSort);
+        if (!emit.isDone) {
+          emit(
+            state.copyWith(
+              status: PeersStatus.success,
+              allPeers: sortedPeers,
+              hasMore: moreAvailable,
+              page: currentPage,
+              isLoadingMore: false,
+              errorMessage: null,
+            ),
+          );
+        }
+        if (!_pendingRefetch && state.searchQuery.trim() == activeQuery) {
+          break;
+        }
+      }
+    } catch (e) {
+      if (!emit.isDone) {
+        if (state.allPeers.isEmpty) {
+          emit(
+            state.copyWith(
+              status: PeersStatus.failure,
+              isLoadingMore: false,
+              errorMessage: e.toString(),
+            ),
+          );
+        } else {
+          emit(
+            state.copyWith(
+              status: PeersStatus.success,
+              isLoadingMore: false,
+            ),
+          );
+        }
+      }
+    } finally {
+      _isFetching = false;
+    }
+  }
+
   Future<void> _onFetch(
     PeersFetchRequested event,
     Emitter<PeersState> emit,
   ) async {
     // 1. Instant Cache-first load if empty
-    if (state.allPeers.isEmpty) {
+    if (state.allPeers.isEmpty && state.searchQuery.trim().isEmpty) {
       final cached = await getAllPeersUseCase.getCached();
-      if (cached.isNotEmpty) {
-        final valid = cached.where((p) => _isRealPeer(p)).toList();
+      if (cached.isNotEmpty && state.searchQuery.trim().isEmpty) {
+        final valid = cached.where(_isRealPeer).toList();
+        _mergeUnfilteredPeers(valid);
         final sorted = _applySort(valid, state.selectedSort);
         emit(
           state.copyWith(
             status: PeersStatus.success,
             allPeers: sorted,
             page: 1,
-            hasMore: cached.length >= 20,
+            hasMore: true,
           ),
         );
-      } else {
+      } else if (state.allPeers.isEmpty) {
         emit(state.copyWith(status: PeersStatus.loading, page: 1));
       }
+    } else if (state.allPeers.isEmpty) {
+      emit(state.copyWith(status: PeersStatus.loading, page: 1));
     }
 
-    // 2. Background fresh remote fetch
-    try {
-      final peers = await getAllPeersUseCase(
-        page: 1,
-        search: state.searchQuery,
-      );
-      final validPeers = peers.where((p) => _isRealPeer(p)).toList();
-
-      List<PeerEntity> resolvedPeers;
-      if (validPeers.isNotEmpty) {
-        if (state.searchQuery.isNotEmpty && state.allPeers.isNotEmpty) {
-          final existingIds = state.allPeers.map((p) => p.id).toSet();
-          resolvedPeers = [
-            ...state.allPeers,
-            ...validPeers.where((p) => !existingIds.contains(p.id)),
-          ];
-        } else {
-          resolvedPeers = validPeers;
-        }
-      } else if (state.searchQuery.isNotEmpty) {
-        // Backend search endpoint often only searches name, returning empty for city/company searches.
-        // Fetch full peers list if local allPeers is empty so client-side filter can find matching peers.
-        if (state.allPeers.isEmpty) {
-          final allRemote = await getAllPeersUseCase(page: 1);
-          resolvedPeers = allRemote.where((p) => _isRealPeer(p)).toList();
-        } else {
-          // Keep existing peers in memory so client-side filtering displays matches!
-          resolvedPeers = state.allPeers;
-        }
-      } else {
-        resolvedPeers = [];
-      }
-
-      final sortedPeers = _applySort(resolvedPeers, state.selectedSort);
-      emit(
-        state.copyWith(
-          status: PeersStatus.success,
-          allPeers: sortedPeers,
-          hasMore: validPeers.length >= 20,
-          page: 1,
-          errorMessage: null,
-        ),
-      );
-    } catch (e) {
-      if (state.allPeers.isEmpty) {
-        emit(
-          state.copyWith(
-            status: PeersStatus.failure,
-            errorMessage: e.toString(),
-          ),
-        );
-      }
-    }
+    // 2. Background fresh remote fetch with auto-fill pagination
+    await _fetchFirstPages(emit);
   }
 
   Future<void> _onRefresh(
     PeersRefreshRequested event,
     Emitter<PeersState> emit,
   ) async {
-    try {
-      final peers = await getAllPeersUseCase(
-        page: 1,
-        search: state.searchQuery,
-      );
-      var validPeers2 = peers.where((p) => _isRealPeer(p)).toList();
-      if (validPeers2.isEmpty && state.searchQuery.isNotEmpty) {
-        final allRemote = await getAllPeersUseCase(page: 1);
-        validPeers2 = allRemote.where((p) => _isRealPeer(p)).toList();
-      }
-      final sortedPeers = _applySort(validPeers2, state.selectedSort);
-      emit(
-        state.copyWith(
-          status: PeersStatus.success,
-          allPeers: sortedPeers,
-          hasMore: validPeers2.length >= 20,
-          page: 1,
-        ),
-      );
-    } catch (_) {}
+    await _fetchFirstPages(emit);
   }
 
   Future<void> _onLoadMore(
     PeersLoadMoreRequested event,
     Emitter<PeersState> emit,
   ) async {
-    if (state.isLoadingMore || !state.hasMore) return;
+    if (state.isLoadingMore || !state.hasMore || _isFetching) return;
+    _isFetching = true;
     emit(state.copyWith(isLoadingMore: true));
+
+    final activeQuery = state.searchQuery.trim();
+    final lowerQuery = activeQuery.toLowerCase();
+    final useUnfilteredFallback =
+        activeQuery.isNotEmpty && _searchUsingUnfilteredFallback;
+    final fetchSearch = useUnfilteredFallback ? '' : activeQuery;
+    final fetchLimit = useUnfilteredFallback ? _unfilteredPageLimit : 20;
+
+    final existingIds = state.allPeers.map((p) => p.id).toSet();
+    final seenRawIds = <String>{...existingIds};
+    final List<PeerEntity> newlyAddedAll = [];
+    int visibleAddedCount = 0;
+    int currentPage = state.page;
+    int lastSuccessfulPage = state.page;
+    bool moreAvailable = true;
+
     try {
-      final nextPage = state.page + 1;
-      final newPeers = await getAllPeersUseCase(
-        page: nextPage,
-        search: state.searchQuery,
-      );
-      if (newPeers.isEmpty) {
-        emit(state.copyWith(hasMore: false, isLoadingMore: false));
-        return;
+      for (int step = 0; step < 4; step++) {
+        currentPage++;
+        final newPeers = await getAllPeersUseCase(
+          page: currentPage,
+          limit: fetchLimit,
+          search: fetchSearch,
+        );
+        if (_pendingRefetch || state.searchQuery.trim() != activeQuery) {
+          _pendingRefetch = true;
+          break;
+        }
+        lastSuccessfulPage = currentPage;
+
+        if (newPeers.isEmpty || _countNewRawIds(newPeers, seenRawIds) == 0) {
+          moreAvailable = false;
+          break;
+        }
+
+        if (fetchSearch.isEmpty) {
+          _mergeUnfilteredPeers(newPeers);
+        }
+
+        final validNewPeers = newPeers.where(_isRealPeer).toList();
+        for (final p in validNewPeers) {
+          if (existingIds.add(p.id)) {
+            newlyAddedAll.add(p);
+            final isVisible = lowerQuery.isEmpty
+                ? PeersState.isNotConnected(p)
+                : PeersState.matchesQuery(p, lowerQuery);
+            if (isVisible) {
+              visibleAddedCount++;
+            }
+          }
+        }
+
+        if (visibleAddedCount >= 6) {
+          break;
+        }
       }
-      final validNewPeers = newPeers.where((p) => _isRealPeer(p)).toList();
-      final existingIds = state.allPeers.map((p) => p.id).toSet();
-      final uniqueNewPeers = validNewPeers
-          .where((p) => !existingIds.contains(p.id))
-          .toList();
-      final combined = [...state.allPeers, ...uniqueNewPeers];
-      emit(
-        state.copyWith(
-          allPeers: _applySort(combined, state.selectedSort),
-          page: nextPage,
-          hasMore: newPeers.length >= 20,
-          isLoadingMore: false,
-        ),
-      );
+
+      if (fetchSearch.isEmpty && !_pendingRefetch) {
+        _unfilteredPageLoaded = lastSuccessfulPage;
+        _unfilteredPageLimit = fetchLimit;
+        _unfilteredHasMore = moreAvailable;
+      }
+
+      if (!emit.isDone) {
+        if (_pendingRefetch || state.searchQuery.trim() != activeQuery) {
+          emit(state.copyWith(isLoadingMore: false));
+        } else {
+          final combined = [...state.allPeers, ...newlyAddedAll];
+          emit(
+            state.copyWith(
+              allPeers: _applySort(combined, state.selectedSort),
+              page: lastSuccessfulPage,
+              hasMore: moreAvailable,
+              isLoadingMore: false,
+            ),
+          );
+        }
+      }
     } catch (_) {
-      emit(state.copyWith(isLoadingMore: false));
+      final combined = [...state.allPeers, ...newlyAddedAll];
+      if (!emit.isDone) {
+        emit(
+          state.copyWith(
+            allPeers: newlyAddedAll.isNotEmpty
+                ? _applySort(combined, state.selectedSort)
+                : state.allPeers,
+            page: lastSuccessfulPage,
+            isLoadingMore: false,
+          ),
+        );
+      }
+    } finally {
+      _isFetching = false;
+      if (_pendingRefetch && !isClosed) {
+        add(const PeersFetchRequested());
+      }
     }
   }
 
@@ -344,8 +579,14 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     PeersSearchChanged event,
     Emitter<PeersState> emit,
   ) async {
-    emit(state.copyWith(searchQuery: event.query, page: 1));
-    add(const PeersFetchRequested());
+    emit(
+      state.copyWith(
+        searchQuery: event.query,
+        status: PeersStatus.loading,
+        page: 1,
+      ),
+    );
+    await _fetchFirstPages(emit);
   }
 
   Future<void> _onSortChanged(

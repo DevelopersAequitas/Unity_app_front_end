@@ -34,10 +34,11 @@ class CirclesBottomBar extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       child: SafeArea(
         top: false,
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
               child: _BottomTabItem(
@@ -51,7 +52,7 @@ class CirclesBottomBar extends StatelessWidget {
             ),
             Expanded(
               child: _BottomTabItem(
-                label: 'Build a Circle',
+                label: 'Build Circle',
                 icon: Icons.add_circle_outline_rounded,
                 activeIcon: Icons.add_circle_rounded,
                 isSelected: activeTab == 4,
@@ -60,7 +61,7 @@ class CirclesBottomBar extends StatelessWidget {
             ),
             Expanded(
               child: _BottomTabItem(
-                label: 'Join a Circle',
+                label: 'Join Circle',
                 icon: Icons.explore_outlined,
                 activeIcon: Icons.explore_rounded,
                 isSelected: activeTab == 1,
@@ -117,11 +118,26 @@ class _BottomTabItem extends StatelessWidget {
         ? AppColor.primaryBlue
         : (isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary);
 
+    final labelWidget = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        label,
+        maxLines: 1,
+        softWrap: false,
+        textAlign: TextAlign.center,
+        style: AppTypography.labelSmall.copyWith(
+          color: isSelected ? Colors.white : color,
+          fontSize: 10.5,
+          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+        ),
+      ),
+    );
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -184,23 +200,9 @@ class _BottomTabItem extends StatelessWidget {
                     shaderCallback: (bounds) =>
                         AppColor.brandGradient.createShader(bounds),
                     blendMode: BlendMode.srcIn,
-                    child: Text(
-                      label,
-                      style: AppTypography.labelSmall.copyWith(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    child: labelWidget,
                   )
-                : Text(
-                    label,
-                    style: AppTypography.labelSmall.copyWith(
-                      color: color,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
+                : labelWidget,
           ],
         ),
       ),

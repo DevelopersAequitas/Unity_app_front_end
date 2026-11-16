@@ -14,6 +14,7 @@ class CreatePostMediaPreview extends StatelessWidget {
   final VoidCallback onRemove;
   final VoidCallback? onToggleVideoPlayback;
   final VoidCallback? onRotate;
+  final VoidCallback? onRotateLeft;
   final int rotationQuarterTurns;
 
   const CreatePostMediaPreview({
@@ -27,6 +28,7 @@ class CreatePostMediaPreview extends StatelessWidget {
     required this.onRemove,
     this.onToggleVideoPlayback,
     this.onRotate,
+    this.onRotateLeft,
     this.rotationQuarterTurns = 0,
   });
 
@@ -57,6 +59,7 @@ class CreatePostMediaPreview extends StatelessWidget {
                   quarterTurns: rotationQuarterTurns,
                   child: Image.file(
                     file,
+                    key: ValueKey(file.path),
                     width: double.infinity,
                     height: double.infinity,
                     fit: BoxFit.contain,
@@ -182,8 +185,9 @@ class CreatePostMediaPreview extends StatelessWidget {
               ),
             ),
 
-            // Bottom Rotate Button
-            if (mediaType == 'image' && onRotate != null)
+            // Bottom Rotate Buttons
+            if (mediaType == 'image' &&
+                (onRotate != null || onRotateLeft != null))
               Positioned(
                 bottom: 12,
                 child: Container(
@@ -199,34 +203,112 @@ class CreatePostMediaPreview extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: InkWell(
-                    onTap: isSubmitting ? null : onRotate,
-                    borderRadius: BorderRadius.circular(24),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.rotate_right_rounded,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                          SizedBox(width: 6),
-                          Text(
-                            'Rotate',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (onRotateLeft != null) ...[
+                        Tooltip(
+                          message: 'Rotate Left',
+                          child: InkWell(
+                            onTap: isSubmitting ? null : onRotateLeft,
+                            borderRadius: BorderRadius.circular(24),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 7,
+                              ),
+                              child: Icon(
+                                Icons.rotate_left_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
+                        if (onRotate != null)
+                          Container(
+                            width: 1,
+                            height: 18,
+                            color: Colors.white24,
+                          ),
+                      ],
+                      if (onRotate != null)
+                        Tooltip(
+                          message: 'Rotate Right',
+                          child: InkWell(
+                            onTap: isSubmitting ? null : onRotate,
+                            borderRadius: BorderRadius.circular(24),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 7,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.rotate_right_rounded,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Text(
+                                    'Rotate',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  if ((rotationQuarterTurns % 4) != 0) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColor.primaryBlue,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Text(
+                                        '${(rotationQuarterTurns % 4) * 90}°',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                      else if ((rotationQuarterTurns % 4) != 0)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColor.primaryBlue,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '${(rotationQuarterTurns % 4) * 90}°',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),

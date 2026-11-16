@@ -7,7 +7,6 @@ import 'package:unity_app/core/router/app_router.dart';
 import 'package:unity_app/features/home/presentation/utils/home_tour_helper.dart';
 import '../../../peers/presentation/bloc/peers_bloc.dart';
 import '../../../peers/presentation/bloc/peers_event.dart';
-import '../../../peers/presentation/bloc/peers_state.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_event.dart';
 import '../../../profile/presentation/bloc/profile_state.dart';
@@ -498,10 +497,6 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     if (index == 1) {
-      final peersBloc = context.read<PeersBloc>();
-      if (peersBloc.state.status == PeersStatus.initial) {
-        peersBloc.add(const PeersFetchRequested());
-      }
       Navigator.pushNamed(context, AppRoutes.peers);
       return;
     }
@@ -539,10 +534,6 @@ class _HomeScreenState extends State<HomeScreen> {
     int? circlesSubTab,
   }) {
     if (tabIndex == 1) {
-      final peersBloc = context.read<PeersBloc>();
-      if (peersBloc.state.status == PeersStatus.initial) {
-        peersBloc.add(const PeersFetchRequested());
-      }
       Navigator.pushNamed(
         context,
         AppRoutes.peers,
@@ -920,7 +911,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                             SizedBox(width: 4),
                             Text(
-                              'Upload Shorts',
+                              'Upload Short',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 11.5,

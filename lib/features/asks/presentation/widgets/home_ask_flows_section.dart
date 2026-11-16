@@ -3,7 +3,6 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../screens/peers_asks_hub_screen.dart';
-import 'ask_flow_selection_overlay.dart';
 
 class HomeAskFlowsSection extends StatelessWidget {
   const HomeAskFlowsSection({super.key});
@@ -41,36 +40,23 @@ class HomeAskFlowsSection extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             // ── Top Header Bar ──────────────────────────────────────────────
-            Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () =>
-                        Navigator.of(context).pushNamed(AppRoutes.openAsks),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                children: [
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'What do you need right now?',
-                              style: AppTypography.titleMedium.copyWith(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: titleColor,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(
-                              Icons.arrow_forward_ios_rounded,
-                              size: 11,
-                              color: AppColor.primaryBlue,
-                            ),
-                          ],
+                        Text(
+                          'What do you need right now?',
+                          style: AppTypography.titleMedium.copyWith(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: titleColor,
+                            letterSpacing: -0.2,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -83,52 +69,24 @@ class HomeAskFlowsSection extends StatelessWidget {
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => AskFlowSelectionOverlay.show(context),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: AppColor.brandGradient,
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColor.primaryBlue.withValues(alpha: 0.25),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.add_rounded,
-                            size: 14,
-                            color: Colors.white,
-                          ),
-                          SizedBox(width: 3),
-                          Text(
-                            'Post Ask',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+                  // const SizedBox(width: 8),
+                  // Container(
+                  //   width: 28,
+                  //   height: 28,
+                  //   decoration: BoxDecoration(
+                  //     color: AppColor.primaryBlue.withValues(
+                  //       alpha: isDark ? 0.16 : 0.08,
+                  //     ),
+                  //     shape: BoxShape.circle,
+                  //   ),
+                  //   child: const Icon(
+                  //     Icons.arrow_forward_ios_rounded,
+                  //     size: 12,
+                  //     color: AppColor.primaryBlue,
+                  //   ),
+                  // ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
 
