@@ -465,6 +465,7 @@ class AppDependencies {
     leaveUseCase: instance.leaveSpeedNetworkingUseCase,
     verifyPaymentUseCase: instance.verifySpeedNetworkingPaymentUseCase,
     getSummaryUseCase: instance.getSpeedNetworkingSummaryUseCase,
+    blockPeerUseCase: instance.blockPeerUseCase,
     coordinator: SpeedNetworkingCallCoordinator(instance.agoraRtcService),
   );
 

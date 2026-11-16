@@ -118,7 +118,7 @@ class _SpeedNetworkingCompletedViewState
 
     final meetsCount = widget.interactedPeers.isNotEmpty
         ? widget.interactedPeers.length
-        : (widget.roundsCompleted > 0 ? widget.roundsCompleted : 1);
+        : (widget.roundsCompleted > 0 ? widget.roundsCompleted : 0);
     final totalCoins = meetsCount * 3000;
     final totalImpact = meetsCount * 5;
     final formattedCoins = totalCoins.toString().replaceAllMapped(

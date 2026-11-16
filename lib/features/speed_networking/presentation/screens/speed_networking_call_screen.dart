@@ -16,6 +16,7 @@ import '../widgets/speed_networking_call_loading_view.dart';
 import '../widgets/speed_networking_completed_view.dart';
 import '../widgets/speed_networking_break_view.dart';
 import '../widgets/speed_networking_leave_sheet.dart';
+import '../widgets/speed_networking_match_preview_view.dart';
 import '../widgets/speed_networking_payment_pending_view.dart';
 import '../widgets/speed_networking_restricted_view.dart';
 import '../widgets/speed_networking_round_finished_view.dart';
@@ -148,6 +149,32 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   onLeave: () => _confirmLeave(context),
                 );
               }
+              if (state is SpeedNetworkingMatchPreview) {
+                return SpeedNetworkingMatchPreviewView(
+                  peer: state.peer,
+                  secondsRemaining: state.secondsRemaining,
+                  isAcceptedByMe: state.isAcceptedByMe,
+                  onAccept: () => context.read<SpeedNetworkingBloc>().add(
+                    const AcceptMatchedPeer(),
+                  ),
+                  onDecline: () => context.read<SpeedNetworkingBloc>().add(
+                    const DeclineMatchedPeer(),
+                  ),
+                  onBlock: () {
+                    context.read<SpeedNetworkingBloc>().add(
+                      BlockAndSkipPeer(
+                        peerId: state.peer.id,
+                        peerName: state.peer.name,
+                      ),
+                    );
+                    AppSnackBar.showSuccess(
+                      context,
+                      '${state.peer.name} has been blocked.',
+                    );
+                  },
+                  onLeave: () => _confirmLeave(context),
+                );
+              }
               if (state is SpeedNetworkingInCall) {
                 return SpeedNetworkingActiveViewport(
                   state: state,
@@ -243,7 +270,7 @@ class _SpeedNetworkingCallView extends StatelessWidget {
       name: p['name']?.toString() ?? 'Peers Global Unity',
       description:
           p['description']?.toString() ??
-      'Speed Collaboration Event Fee - $eventTitle',
+          'Speed Collaboration Event Fee - $eventTitle',
       orderId: orderId,
       prefillName: prefill?['name']?.toString() ?? profile?.displayName,
       prefillEmail: prefill?['email']?.toString() ?? profile?.email,

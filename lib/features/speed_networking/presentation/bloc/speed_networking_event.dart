@@ -124,3 +124,34 @@ class AcceptIncomingMatch extends SpeedNetworkingEvent {
 class DeclineIncomingMatch extends SpeedNetworkingEvent {
   const DeclineIncomingMatch();
 }
+
+/// Dispatched when the user approves connecting to the previewed peer
+class AcceptMatchedPeer extends SpeedNetworkingEvent {
+  const AcceptMatchedPeer();
+}
+
+/// Dispatched when the user skips or declines connecting to the previewed peer
+class DeclineMatchedPeer extends SpeedNetworkingEvent {
+  const DeclineMatchedPeer();
+}
+
+/// Dispatched when the 15-second decision countdown ticks for match preview
+class MatchPreviewTimerTicked extends SpeedNetworkingEvent {
+  const MatchPreviewTimerTicked();
+}
+
+/// Dispatched when the user blocks a peer during match preview or live call
+class BlockAndSkipPeer extends SpeedNetworkingEvent {
+  final String peerId;
+  final String peerName;
+  final String reason;
+
+  const BlockAndSkipPeer({
+    required this.peerId,
+    this.peerName = 'Peer',
+    this.reason = 'Blocked during Speed Networking',
+  });
+
+  @override
+  List<Object?> get props => [peerId, peerName, reason];
+}
