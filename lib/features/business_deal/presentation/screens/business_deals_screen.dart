@@ -166,22 +166,16 @@ class _BusinessDealsViewState extends State<_BusinessDealsView> {
           ),
         ),
       ),
-      bottomNavigationBar: Container(
-        color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
-        child: ResponsiveContainer(
-          alignment: Alignment.bottomCenter,
-          child: BlocBuilder<BusinessDealsBloc, BusinessDealsState>(
-            buildWhen: (prev, curr) => prev.activeTab != curr.activeTab,
-            builder: (context, state) {
-              return BusinessDealsBottomNav(
-                activeTab: state.activeTab,
-                onTabChanged: (tab) => context
-                    .read<BusinessDealsBloc>()
-                    .add(BusinessDealsTabChanged(tab)),
-              );
-            },
-          ),
-        ),
+      bottomNavigationBar: BlocBuilder<BusinessDealsBloc, BusinessDealsState>(
+        buildWhen: (prev, curr) => prev.activeTab != curr.activeTab,
+        builder: (context, state) {
+          return BusinessDealsBottomNav(
+            activeTab: state.activeTab,
+            onTabChanged: (tab) => context
+                .read<BusinessDealsBloc>()
+                .add(BusinessDealsTabChanged(tab)),
+          );
+        },
       ),
       floatingActionButton: AddBusinessDealFab(onTap: _openAddBusinessDeal),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,

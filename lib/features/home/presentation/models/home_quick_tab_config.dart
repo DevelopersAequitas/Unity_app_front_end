@@ -75,7 +75,6 @@ class HomeQuickTabConfig {
           color: Color(0xFF7C3AED),
           imageAsset: 'assets/images/p2p_meeting_3d.png',
           route: AppRoutes.p2pMeetings,
-          arguments: 2,
         ),
         HomeQuickTabItem(
           id: 'add_impact',
@@ -149,7 +148,6 @@ class HomeQuickTabConfig {
           color: Color(0xFF10B981),
           imageAsset: 'assets/images/highest_givers_3d.png',
           route: AppRoutes.referrals,
-          arguments: 'leaderboard',
         ),
         HomeQuickTabItem(
           id: 'top_contributors',
@@ -312,7 +310,6 @@ class HomeQuickTabConfig {
           color: Color(0xFF7C3AED),
           imageAsset: 'assets/images/p2p_meeting_3d.png',
           route: AppRoutes.p2pMeetings,
-          arguments: 2,
         ),
         HomeQuickTabItem(
           id: 'circulars',
