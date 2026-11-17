@@ -448,24 +448,53 @@ class DeepLinkService with WidgetsBindingObserver {
       }
     }
 
-    final circleCandidate = uri.queryParameters['name'] ??
-        uri.queryParameters['circle_name'] ??
+    final explicitCircleParam = uri.queryParameters['circle_name'] ??
         uri.queryParameters['circleName'] ??
-        uri.queryParameters['circle'] ??
+        uri.queryParameters['circle'];
+
+    final circleCandidate = explicitCircleParam ??
+        uri.queryParameters['name'] ??
         uri.queryParameters['category'] ??
         cleanId;
 
-    final matchedCircle = matchDirectCircleName(circleCandidate) ??
-        matchDirectCircleName(type) ??
-        matchDirectCircleName(cleanType);
+    const circleRouteTypes = {
+      'circle',
+      'circles',
+      'circles_screen',
+      'my_circles',
+      'circle_screen',
+      'circle_details',
+      'join_circle',
+      'joincircle',
+      'discover_my_circle',
+      'discover_circle',
+      'explore_circle',
+      'explore_circles',
+      'explore_circle_screen',
+      'explore_all_circles',
+      'explore_all_circles_screen',
+      'browse_all_circles',
+      'browse_circles',
+      'find_circle',
+      'find_circles',
+      'find_your_circle',
+      'find_your_circles',
+      'explore_circles_chapters',
+      'explore_circles_and_chapters',
+    };
 
-    if (matchedCircle != null) {
-      debugPrint('[DeepLinkService] 🎯 Direct circle deep link detected: $matchedCircle');
-      safePush(AppRoutes.circles, arguments: {
-        'initialTabIndex': 1,
-        'highlightCircleName': matchedCircle,
-      });
-      return;
+    if (explicitCircleParam != null || circleRouteTypes.contains(cleanType)) {
+      final matchedCircle = matchDirectCircleName(circleCandidate);
+      if (matchedCircle != null) {
+        debugPrint(
+          '[DeepLinkService] 🎯 Direct circle deep link detected: $matchedCircle',
+        );
+        safePush(AppRoutes.circles, arguments: {
+          'initialTabIndex': 1,
+          'highlightCircleName': matchedCircle,
+        });
+        return;
+      }
     }
 
     switch (cleanType) {
@@ -520,16 +549,46 @@ class DeepLinkService with WidgetsBindingObserver {
         safePush(AppRoutes.storeWishlist);
         break;
 
+      case 'login':
+      case 'verify_otp':
+      case 'verify_and_enter':
+        if (isAuthenticated) {
+          safePush(AppRoutes.home);
+        } else {
+          safePush(AppRoutes.login);
+        }
+        break;
+
       case 'home':
       case 'unity':
       case 'app_unity':
       case 'feed':
+      case 'enter_unity':
+      case 'open_unity':
+      case 'explore_mission':
+      case 'mission':
         safePush(AppRoutes.home);
         break;
 
       case 'post':
       case 'posts':
         safePush(AppRoutes.home, arguments: cleanId);
+        break;
+
+      case 'create_post':
+      case 'share_my_win':
+      case 'share_win':
+      case 'post_win':
+        safePush(AppRoutes.createPost);
+        break;
+
+      case 'business_win':
+      case 'celebrate':
+        if (cleanId != null && cleanId.isNotEmpty) {
+          safePush(AppRoutes.home, arguments: cleanId);
+        } else {
+          safePush(AppRoutes.businessDeals);
+        }
         break;
 
       case 'intro':
@@ -553,6 +612,8 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'peers_screen':
       case 'my_peers':
       case 'my_peer':
+      case 'discover_peers':
+      case 'explore_peers':
         safePush(AppRoutes.peers);
         break;
 
@@ -619,6 +680,11 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'member':
       case 'user':
       case 'user_profile':
+      case 'view_peer':
+      case 'meet_this_peer':
+      case 'peer_spotlight':
+      case 'send_wishes':
+      case 'birthday':
         if (cleanId != null && cleanId.isNotEmpty) {
           final currentProfile = navContext.read<ProfileBloc>().state.profile;
           final currentUserId =
@@ -678,13 +744,58 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'requests':
       case 'peer_requests':
       case 'connection_requests':
+      case 'view_connection':
+      case 'new_connection':
         safePush(AppRoutes.peerRequests);
+        break;
+
+      case 'chat':
+      case 'chats':
+      case 'direct_chat':
+      case 'start_conversation':
+      case 'connect':
+      case 'connect_with_peers':
+      case 'connect_with_a_peer':
+      case 'connect_with_peer':
+      case 'connection_accepted':
+        final chatIdParam =
+            uri.queryParameters['chat_id'] ??
+            uri.queryParameters['chatId'] ??
+            uri.queryParameters['conversation_id'];
+        final peerIdParam =
+            uri.queryParameters['peer_id'] ??
+            uri.queryParameters['peerId'] ??
+            uri.queryParameters['user_id'] ??
+            uri.queryParameters['userId'];
+        if ((chatIdParam != null && chatIdParam.trim().isNotEmpty) ||
+            (peerIdParam != null && peerIdParam.trim().isNotEmpty)) {
+          safePush(
+            AppRoutes.directChat,
+            arguments: {
+              if (chatIdParam != null && chatIdParam.trim().isNotEmpty)
+                'chat_id': chatIdParam.trim(),
+              if (peerIdParam != null && peerIdParam.trim().isNotEmpty)
+                'peer_id': peerIdParam.trim(),
+            },
+          );
+        } else if (cleanId != null && cleanId.isNotEmpty) {
+          safePush(
+            AppRoutes.directChat,
+            arguments: cleanId.startsWith('chat_')
+                ? {'chat_id': cleanId}
+                : {'peer_id': cleanId},
+          );
+        } else {
+          safePush(AppRoutes.chatList);
+        }
         break;
 
       // 3. Profile & Profile Editing
       case 'edit_profile':
       case 'edit_profile_overview':
       case 'complete_profile':
+      case 'complete_my_profile':
+      case 'update_profile':
         safePush(AppRoutes.editProfileOverview);
         break;
 
@@ -703,6 +814,7 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'edit_interests_goals':
       case 'how_i_can_help':
       case 'interests_goals':
+      case 'update_how_i_can_help':
         safePush(AppRoutes.editInterestsGoals);
         break;
 
@@ -715,7 +827,9 @@ class DeepLinkService with WidgetsBindingObserver {
         break;
 
       case 'welcome_creative':
-        safePush(AppRoutes.profile);
+      case 'share_my_creative':
+      case 'share_creative':
+        safePush(AppRoutes.welcomeCreative);
         break;
 
       // 4. Circles
@@ -724,6 +838,15 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'my_circles':
       case 'circle':
       case 'circle_screen':
+      case 'explore_my_circle':
+      case 'enter_my_circle':
+      case 'connect_with_circle':
+      case 'join_my_circle':
+      case 'circle_meeting':
+      case 'join_circle_meeting':
+      case 'celebrate_circle':
+      case 'circle_anniversary':
+      case 'circle_moment':
         safePush(AppRoutes.circles, arguments: {'initialTabIndex': 0});
         break;
 
@@ -746,6 +869,8 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'find_your_circles':
       case 'explore_circles_chapters':
       case 'explore_circles_and_chapters':
+      case 'discover_my_circle':
+      case 'discover_circle':
         safePush(AppRoutes.circles, arguments: {'initialTabIndex': 1});
         break;
 
@@ -776,6 +901,12 @@ class DeepLinkService with WidgetsBindingObserver {
       // 5. Stories & Certifications
       case 'vyapaar_jagat_story':
       case 'share_story':
+      case 'share_my_story':
+      case 'read_story':
+      case 'peer_story':
+      case 'explore_media':
+      case 'media_opportunity':
+      case 'media':
       case 'story':
         safePush(AppRoutes.vyapaarJagatStory);
         break;
@@ -795,6 +926,8 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'certificates':
       case 'certifications':
       case 'certification_approved':
+      case 'view_my_certificate':
+      case 'my_certificate':
         final certType = (uri.queryParameters['certification_type'] ??
                 uri.queryParameters['cert_type'] ??
                 uri.queryParameters['type'] ??
@@ -817,6 +950,7 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'post_requirement':
       case 'add_ask':
       case 'ask_peers':
+      case 'ask_your_peers':
         safePush(AppRoutes.postAsk);
         break;
 
@@ -830,7 +964,11 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'open_requirements':
       case 'give_first':
       case 'help_peer':
+      case 'help_a_peer':
+      case 'help_this_peer':
       case 'peer_needs_help':
+      case 'make_an_impact':
+      case 'make_impact':
         safePush(AppRoutes.openAsks, arguments: {
           'initialTab': (tab == 'my' || tab == '1') ? 1 : 0,
           if (cleanId != null && cleanId.isNotEmpty) 'highlightAskId': cleanId,
@@ -848,6 +986,7 @@ class DeepLinkService with WidgetsBindingObserver {
       // 7. Collaborations / Sales / Opportunities
       case 'collaborations':
       case 'collaboration':
+      case 'explore_collaboration':
       case 'explore_opportunities':
       case 'open_collaboration':
       case 'sales':
@@ -870,6 +1009,8 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'event_detail':
       case 'event_qr':
       case 'event_pass':
+      case 'join_event':
+      case 'view_event':
         if (cleanId != null && cleanId.isNotEmpty) {
           final occId = uri.queryParameters['occurrence_id']?.trim() ??
               uri.queryParameters['occurrenceId']?.trim() ??
@@ -934,11 +1075,14 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'gallery':
       case 'event_gallery':
       case 'meet_in_person':
+      case 'view_events':
         safePush(AppRoutes.events);
         break;
 
       case 'event_videos':
       case 'videos':
+      case 'watch_circle':
+      case 'watch_the_circle':
         safePush(AppRoutes.eventVideos);
         break;
 
@@ -947,12 +1091,17 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'learn':
       case 'learning':
       case 'training':
+      case 'explore_learning':
+      case 'start_learning':
         safePush(AppRoutes.tutorials);
         break;
 
       case 'circulars':
       case 'resources':
       case 'documents':
+      case 'find_resources':
+      case 'explore_resource':
+      case 'share_resource':
         safePush(AppRoutes.circulars);
         break;
 
@@ -963,6 +1112,8 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'life_impact_score_screen':
       case 'impact':
       case 'my_impact':
+      case 'view_my_impact':
+      case 'impact_milestone':
       case 'impact_score':
       case 'live_impact':
       case 'live_impacted':
@@ -1050,6 +1201,11 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'milestone':
       case 'coin_milestones':
       case 'coin_milestone':
+      case 'recognition':
+      case 'my_recognition':
+      case 'view_my_achievement':
+      case 'achievement':
+      case 'achievements':
         final rawBadgeTab = (tab ??
                 uri.queryParameters['section'] ??
                 uri.queryParameters['category'] ??
@@ -1061,6 +1217,7 @@ class DeepLinkService with WidgetsBindingObserver {
             .replaceAll('-', '_')
             .trim();
         final isPeersIntroducedTab = rawBadgeTab == '1' ||
+            rawBadgeTab.contains('growth') ||
             rawBadgeTab.contains('peer') ||
             rawBadgeTab.contains('intro') ||
             rawBadgeTab.contains('member');
@@ -1088,6 +1245,8 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'impact_system':
       case 'lsr':
       case 'lsr_goal':
+      case 'set_my_lsr_goal':
+      case 'explore_lsr':
         safePush(AppRoutes.impactGuidelines);
         break;
 
@@ -1107,6 +1266,7 @@ class DeepLinkService with WidgetsBindingObserver {
       // 12. Referrals
       case 'referrals':
       case 'referral':
+      case 'view_referral':
         safePush(AppRoutes.referrals);
         break;
 
@@ -1155,12 +1315,18 @@ class DeepLinkService with WidgetsBindingObserver {
         break;
 
       case 'gratitude_script':
+      case 'recognise_a_peer':
+      case 'recognize_a_peer':
+      case 'recognise_peer':
+      case 'recognize_peer':
         safePush(AppRoutes.gratitudeScript);
         break;
 
       case 'last_month_activity':
       case 'my_journey':
       case 'impact_recap':
+      case 'view_my_journey':
+      case 'peer_anniversary':
         safePush(AppRoutes.lastMonthActivity);
         break;
 
@@ -1379,8 +1545,21 @@ class DeepLinkService with WidgetsBindingObserver {
         break;
 
       default:
-        debugPrint('[DeepLinkService] Unhandled deep link type: $type');
-        safePush(AppRoutes.home);
+        final fallbackMatchedCircle = matchDirectCircleName(circleCandidate) ??
+            matchDirectCircleName(type) ??
+            matchDirectCircleName(cleanType);
+        if (fallbackMatchedCircle != null) {
+          debugPrint(
+            '[DeepLinkService] 🎯 Fallback circle deep link detected: $fallbackMatchedCircle',
+          );
+          safePush(AppRoutes.circles, arguments: {
+            'initialTabIndex': 1,
+            'highlightCircleName': fallbackMatchedCircle,
+          });
+        } else {
+          debugPrint('[DeepLinkService] Unhandled deep link type: $type');
+          safePush(AppRoutes.home);
+        }
         break;
     }
   }

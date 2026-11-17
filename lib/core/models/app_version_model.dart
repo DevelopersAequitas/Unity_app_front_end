@@ -192,9 +192,8 @@ AppUpdateState evaluateAppUpdate({
       config.updateType.toLowerCase() == 'force' ||
       config.updateType.toLowerCase() == 'mandatory';
 
-  // 1. Force update if below min_version OR (below latest_version AND isForce)
-  // Or if force=1 is explicitly commanded by backend and a different version is published
-  if (isBelowMin || (isBelowLatest && isForce) || (isForce && targetLatest.isNotEmpty && targetLatest != currentVersion)) {
+  // 1. Force update only if installed version is below min_version OR (below latest_version AND isForce)
+  if (isBelowMin || (isBelowLatest && isForce)) {
     return AppUpdateState.forceUpdate;
   }
 

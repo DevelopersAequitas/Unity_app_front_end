@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../app/app_config.dart';
 import '../router/app_router.dart';
 import '../theme/app_color.dart';
 import '../theme/app_typography.dart';
@@ -255,37 +254,14 @@ class _LogoTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logoPath = AppConfig.isInitialized
-        ? AppConfig.current.logoPath
-        : 'assets/logo/peers_global_logo.png';
-
-    const String firstWord = 'Peers';
-    const String secondWord = 'Global';
-    const Color firstColor = AppColor.primaryPink;
-    const Color secondColor = AppColor.primaryBlue;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Image.asset(logoPath, width: 28, height: 28, fit: BoxFit.contain),
-        const SizedBox(width: 8),
-        Flexible(
-          child: RichText(
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            text: TextSpan(
-              style: AppTypography.titleMedium.copyWith(fontSize: 18),
-              children: [
-                TextSpan(text: firstWord, style: TextStyle(color: firstColor)),
-                TextSpan(
-                  text: secondWord,
-                  style: TextStyle(color: secondColor),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Image.asset(
+        'assets/logo/logo-full.png',
+        height: 34,
+        fit: BoxFit.contain,
+        alignment: Alignment.centerLeft,
+      ),
     );
   }
 }

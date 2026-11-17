@@ -81,7 +81,9 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
           SnackBar(
             backgroundColor: AppColor.error,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
             content: Text(
               'Could not open store automatically. Please visit:\n$fallbackUrl',
               style: const TextStyle(fontSize: 12.5, color: Colors.white),
@@ -105,8 +107,12 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final bgColor = isDark ? AppColor.darkSurface : Colors.white;
-    final textColor = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final subtitleColor = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final subtitleColor = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return PopScope(
       canPop: !isStrictForce,
@@ -137,8 +143,11 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: (isForceDisplay ? const Color(0xFFEF4444) : AppColor.primaryBlue)
-                              .withValues(alpha: 0.35),
+                          color:
+                              (isForceDisplay
+                                      ? const Color(0xFFEF4444)
+                                      : AppColor.primaryBlue)
+                                  .withValues(alpha: 0.35),
                           blurRadius: 18,
                           offset: const Offset(0, 8),
                         ),
@@ -156,7 +165,9 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
 
                   // Title
                   Text(
-                    isForceDisplay ? 'Mandatory Update Required' : 'New Update Available',
+                    isForceDisplay
+                        ? 'Mandatory Update Required'
+                        : 'New Update Available',
                     textAlign: TextAlign.center,
                     style: AppTypography.titleMedium.copyWith(
                       fontWeight: FontWeight.w700,
@@ -168,10 +179,16 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
 
                   // Version Pill
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
-                      color: (isForceDisplay ? const Color(0xFFEF4444) : AppColor.primaryBlue)
-                          .withValues(alpha: 0.1),
+                      color:
+                          (isForceDisplay
+                                  ? const Color(0xFFEF4444)
+                                  : AppColor.primaryBlue)
+                              .withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -179,24 +196,26 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: isForceDisplay ? const Color(0xFFEF4444) : AppColor.primaryBlue,
+                        color: isForceDisplay
+                            ? const Color(0xFFEF4444)
+                            : AppColor.primaryBlue,
                       ),
                     ),
                   ),
                   const SizedBox(height: 14),
 
                   // Description Message
-                  Text(
-                    isForceDisplay
-                        ? 'A critical update is required to continue using Peers Global Unity securely. Please update your application to continue.'
-                        : 'A new version of Peers Global Unity is available with improved performance, networking tools, and bug fixes.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 1.45,
-                      color: subtitleColor,
-                    ),
-                  ),
+                  // Text(
+                  //   isForceDisplay
+                  //       ? 'A critical update is required to continue using Peers Global Unity securely. Please update your application to continue.'
+                  //       : 'A new version of Peers Global Unity is available with improved performance, networking tools, and bug fixes.',
+                  //   textAlign: TextAlign.center,
+                  //   style: TextStyle(
+                  //     fontSize: 14,
+                  //     height: 1.45,
+                  //     color: subtitleColor,
+                  //   ),
+                  // ),
 
                   // Release Notes Box (if available)
                   if (releaseNotes.isNotEmpty) ...[
@@ -211,7 +230,9 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                             : AppColor.lightSurfaceSubtle,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+                          color: isDark
+                              ? AppColor.darkBorder
+                              : AppColor.lightBorder,
                           width: 0.8,
                         ),
                       ),
@@ -268,7 +289,9 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               side: BorderSide(
-                                color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+                                color: isDark
+                                    ? AppColor.darkBorder
+                                    : AppColor.lightBorder,
                               ),
                             ),
                             onPressed: () {
@@ -316,7 +339,9 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                                 const SizedBox(width: 8),
                               ] else ...[
                                 Icon(
-                                  !kIsWeb && Platform.isIOS ? Icons.apple : Icons.shop_rounded,
+                                  !kIsWeb && Platform.isIOS
+                                      ? Icons.apple
+                                      : Icons.shop_rounded,
                                   size: 18,
                                 ),
                                 const SizedBox(width: 6),

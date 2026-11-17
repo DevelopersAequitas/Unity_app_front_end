@@ -38,17 +38,26 @@ class AppConfig {
   ThemeData get activeTheme => themeData ?? AppTheme.lightTheme;
   ThemeData get activeDarkTheme => darkThemeData ?? AppTheme.darkTheme;
 
+  static const AppConfig defaultProdConfig = AppConfig(
+    flavor: AppFlavor.prod,
+    appName: 'Peers Global Unity',
+    androidPackageName: 'com.peers.peersunity',
+    iosBundleId: 'com.brapps.pgu',
+    logoPath: 'assets/logo/peers_global_logo.png',
+    appScheme: 'peersunity',
+    appDomain: 'peersunity.com',
+    devBaseUrl: 'https://dev.peersunity.com/api/v1',
+    prodBaseUrl: 'https://peersunity.com/api/v1',
+    appStoreUrl:
+        'https://apps.apple.com/in/app/peers-global-unity/id6739198477',
+    appStoreId: '6739198477',
+  );
+
   static AppConfig? _current;
 
-  /// Returns the current active configuration.
-  static AppConfig get current {
-    if (_current == null) {
-      throw StateError(
-        'AppConfig has not been initialized. Ensure an entry point calls AppConfig.set() before running the app.',
-      );
-    }
-    return _current!;
-  }
+  /// Returns the current active configuration, safely defaulting to
+  /// [defaultProdConfig] if not yet initialized.
+  static AppConfig get current => _current ?? defaultProdConfig;
 
   /// Sets the active configuration.
   static void set(AppConfig config) {

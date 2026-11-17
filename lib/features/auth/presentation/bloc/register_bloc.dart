@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/auth/domain/entities/register_params.dart';
+import '../../../../core/constants/app_environment.dart';
 import '../../../../core/utils/app_error_handler.dart';
 import '../../domain/usecases/clear_registration_draft_usecase.dart';
 import '../../domain/usecases/get_main_categories_usecase.dart';
@@ -345,7 +346,15 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     );
 
     try {
+      AppEnvironment.adjustEnvironmentForIdentifier(
+        updated.email,
+        phone: updated.phone,
+      );
       final result = await registerUseCase(updated);
+      AppEnvironment.adjustEnvironmentForIdentifier(
+        result.user.email.isNotEmpty ? result.user.email : updated.email,
+        phone: result.user.phone ?? updated.phone,
+      );
       await clearRegistrationDraftUseCase?.call();
       emit(
         state.copyWith(
@@ -444,7 +453,15 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     );
 
     try {
+      AppEnvironment.adjustEnvironmentForIdentifier(
+        updated.email,
+        phone: updated.phone,
+      );
       final result = await registerUseCase(updated);
+      AppEnvironment.adjustEnvironmentForIdentifier(
+        result.user.email.isNotEmpty ? result.user.email : updated.email,
+        phone: result.user.phone ?? updated.phone,
+      );
       await clearRegistrationDraftUseCase?.call();
       emit(
         state.copyWith(

@@ -145,6 +145,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
               otp: cleanOtp,
               deviceName: event.deviceName,
             );
+      AppEnvironment.adjustEnvironmentForIdentifier(
+        result.user.email.isNotEmpty ? result.user.email : event.identifier,
+        phone: result.user.phone ?? event.identifier,
+      );
       UserPresenceService.instance.markOnlineAndStart();
       LocationSyncService.instance.syncLocationIfPermitted();
       AppUpdateService.instance.syncMobileVersion();
@@ -183,6 +187,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         password: cleanPassword,
         deviceName: event.deviceName,
       );
+      AppEnvironment.adjustEnvironmentForIdentifier(
+        result.user.email.isNotEmpty ? result.user.email : cleanEmail,
+        phone: result.user.phone,
+      );
       UserPresenceService.instance.markOnlineAndStart();
       LocationSyncService.instance.syncLocationIfPermitted();
       AppUpdateService.instance.syncMobileVersion();
@@ -209,6 +217,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   void _onResetState(AuthResetState event, Emitter<AuthState> emit) {
+    if (state is! AuthAuthenticated && state is! AuthVerifySuccess) {
+      AppEnvironment.resetToDefault();
+    }
     emit(const AuthInitial());
   }
 }
