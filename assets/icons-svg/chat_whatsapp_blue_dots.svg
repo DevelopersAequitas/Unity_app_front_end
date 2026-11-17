@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="blueGradient" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <!-- WhatsApp Speech Bubble Outer Badge -->
+  <path d="M16 2C8.27 2 2 8.27 2 16C2 18.68 2.76 21.18 4.07 23.31L2.5 29.5L8.94 27.81C11.03 29.21 13.43 30 16 30C23.73 30 30 23.73 30 16C30 8.27 23.73 2 16 2Z" fill="url(#blueGradient)"/>
+  <!-- Prominent Centered White Chat Bubble -->
+  <path d="M10 8.5H22C23.93 8.5 25.5 10.07 25.5 12V17C25.5 18.93 23.93 20.5 22 20.5H13.2L8.5 24.5L9.6 20.5H9.5C7.57 20.5 6 18.93 6 17V12C6 10.07 7.57 8.5 9.5 8.5H10Z" fill="white"/>
+  <!-- 3 Prominent Message Dots -->
+  <circle cx="11.2" cy="14.5" r="1.65" fill="#1D4ED8"/>
+  <circle cx="15.75" cy="14.5" r="1.65" fill="#1D4ED8"/>
+  <circle cx="20.3" cy="14.5" r="1.65" fill="#1D4ED8"/>
+</svg>

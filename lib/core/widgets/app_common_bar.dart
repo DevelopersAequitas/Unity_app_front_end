@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/app_config.dart';
 import '../router/app_router.dart';
 import '../theme/app_color.dart';
@@ -78,17 +79,26 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   @override
-  Size get preferredSize => Size.fromHeight(
-        kToolbarHeight + (bottom?.preferredSize.height ?? 0.0),
-      );
+  Size get preferredSize =>
+      Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0.0));
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isForcedDark = backgroundColor == Colors.black;
-    final bgColor = backgroundColor ?? (isDark ? AppColor.darkBackground : AppColor.lightBackground);
-    final iconColor = foregroundColor ?? (isForcedDark ? Colors.white : (isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary));
-    final primaryTextColor = foregroundColor ?? (isForcedDark ? Colors.white : (isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary));
+    final bgColor =
+        backgroundColor ??
+        (isDark ? AppColor.darkBackground : AppColor.lightBackground);
+    final iconColor =
+        foregroundColor ??
+        (isForcedDark
+            ? Colors.white
+            : (isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary));
+    final primaryTextColor =
+        foregroundColor ??
+        (isForcedDark
+            ? Colors.white
+            : (isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary));
 
     if (isSearching) {
       return AppBar(
@@ -100,14 +110,20 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
         automaticallyImplyLeading: false,
         systemOverlayStyle: SystemUiOverlayStyle(
           // statusBarColor intentionally omitted: deprecated with edge-to-edge (Android 15+).
-          statusBarIconBrightness: (isForcedDark || isDark) ? Brightness.light : Brightness.dark,
-          statusBarBrightness: (isForcedDark || isDark) ? Brightness.dark : Brightness.light,
+          statusBarIconBrightness: (isForcedDark || isDark)
+              ? Brightness.light
+              : Brightness.dark,
+          statusBarBrightness: (isForcedDark || isDark)
+              ? Brightness.dark
+              : Brightness.light,
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Container(
             height: 1,
-            color: isForcedDark ? Colors.white10 : (isDark ? AppColor.darkBorder : AppColor.lightBorder),
+            color: isForcedDark
+                ? Colors.white10
+                : (isDark ? AppColor.darkBorder : AppColor.lightBorder),
           ),
         ),
         leading: IconButton(
@@ -129,12 +145,17 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
           decoration: InputDecoration(
             hintText: searchHint ?? 'Search...',
             hintStyle: TextStyle(
-              color: isDark ? AppColor.darkTextDisabled : AppColor.lightTextDisabled,
+              color: isDark
+                  ? AppColor.darkTextDisabled
+                  : AppColor.lightTextDisabled,
               fontSize: 14,
             ),
             border: InputBorder.none,
             isDense: true,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 4,
+              vertical: 8,
+            ),
           ),
         ),
         actions: [
@@ -162,8 +183,12 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
       titleSpacing: 0,
       systemOverlayStyle: SystemUiOverlayStyle(
         // statusBarColor intentionally omitted: deprecated with edge-to-edge (Android 15+).
-        statusBarIconBrightness: (isForcedDark || isDark) ? Brightness.light : Brightness.dark,
-        statusBarBrightness: (isForcedDark || isDark) ? Brightness.dark : Brightness.light,
+        statusBarIconBrightness: (isForcedDark || isDark)
+            ? Brightness.light
+            : Brightness.dark,
+        statusBarBrightness: (isForcedDark || isDark)
+            ? Brightness.dark
+            : Brightness.light,
       ),
       bottom: PreferredSize(
         preferredSize: Size.fromHeight((bottom?.preferredSize.height ?? 0) + 1),
@@ -173,7 +198,9 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
             ?bottom,
             Container(
               height: 1,
-              color: isForcedDark ? Colors.white10 : (isDark ? AppColor.darkBorder : AppColor.lightBorder),
+              color: isForcedDark
+                  ? Colors.white10
+                  : (isDark ? AppColor.darkBorder : AppColor.lightBorder),
             ),
           ],
         ),
@@ -190,7 +217,11 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
                 behavior: HitTestBehavior.opaque,
                 child: Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: Icon(Icons.chevron_left_rounded, size: 26, color: iconColor),
+                  child: Icon(
+                    Icons.chevron_left_rounded,
+                    size: 26,
+                    color: iconColor,
+                  ),
                 ),
               ),
             ],
@@ -211,34 +242,48 @@ class AppCommonBar extends StatelessWidget implements PreferredSizeWidget {
             ...?actions,
             if (showQr)
               _IconBtn(
-                icon: Icons.qr_code_scanner_rounded,
+                svgAsset: 'assets/icons-svg/scanner_blue_badge.svg',
                 color: iconColor,
-                onTap: onQrTap ??
+                onTap:
+                    onQrTap ??
                     () => Navigator.of(context).pushNamed(AppRoutes.qrCode),
               ),
             if (showSearch)
-              _IconBtn(icon: Icons.search_rounded, color: iconColor, onTap: onSearchTap),
-            if (showChat)
-              _ChatBtn(iconColor: iconColor, onTap: onChatTap),
+              _IconBtn(
+                svgAsset: 'assets/icons-svg/search_blue_badge.svg',
+                color: iconColor,
+                onTap: onSearchTap,
+              ),
+            if (showChat) _ChatBtn(iconColor: iconColor, onTap: onChatTap),
             if (showNotifications)
               _NotificationBtn(iconColor: iconColor, onTap: onNotificationsTap),
             if (showProfile)
               BlocBuilder<AuthBloc, AuthState>(
                 buildWhen: (prev, curr) => prev.user != curr.user,
-                builder: (context, authState) => BlocBuilder<ProfileBloc, ProfileState>(
-                  buildWhen: (prev, curr) =>
-                      prev.profile?.profilePhotoUrl != curr.profile?.profilePhotoUrl ||
-                      prev.profile?.firstName != curr.profile?.firstName ||
-                      prev.profile?.lastName != curr.profile?.lastName,
-                  builder: (context, profileState) => _ProfileAvatar(
-                    photoUrl: profileState.profile?.profilePhotoUrl ?? authState.user?.avatarUrl,
-                    firstName: profileState.profile?.firstName ?? authState.user?.firstName,
-                    lastName: profileState.profile?.lastName ?? authState.user?.lastName,
-                    displayName: profileState.profile?.displayName ?? authState.user?.effectiveDisplayName,
-                    isDark: isDark,
-                    onTap: onProfileTap,
-                  ),
-                ),
+                builder: (context, authState) =>
+                    BlocBuilder<ProfileBloc, ProfileState>(
+                      buildWhen: (prev, curr) =>
+                          prev.profile?.profilePhotoUrl !=
+                              curr.profile?.profilePhotoUrl ||
+                          prev.profile?.firstName != curr.profile?.firstName ||
+                          prev.profile?.lastName != curr.profile?.lastName,
+                      builder: (context, profileState) => _ProfileAvatar(
+                        photoUrl:
+                            profileState.profile?.profilePhotoUrl ??
+                            authState.user?.avatarUrl,
+                        firstName:
+                            profileState.profile?.firstName ??
+                            authState.user?.firstName,
+                        lastName:
+                            profileState.profile?.lastName ??
+                            authState.user?.lastName,
+                        displayName:
+                            profileState.profile?.displayName ??
+                            authState.user?.effectiveDisplayName,
+                        isDark: isDark,
+                        onTap: onProfileTap,
+                      ),
+                    ),
               ),
           ],
         ),
@@ -276,7 +321,10 @@ class _LogoTitle extends StatelessWidget {
             text: TextSpan(
               style: AppTypography.titleMedium.copyWith(fontSize: 18),
               children: [
-                TextSpan(text: firstWord, style: TextStyle(color: firstColor)),
+                TextSpan(
+                  text: firstWord,
+                  style: TextStyle(color: firstColor),
+                ),
                 TextSpan(
                   text: secondWord,
                   style: TextStyle(color: secondColor),
@@ -291,10 +339,11 @@ class _LogoTitle extends StatelessWidget {
 }
 
 class _IconBtn extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
+  final String? svgAsset;
   final Color color;
   final VoidCallback? onTap;
-  const _IconBtn({required this.icon, required this.color, this.onTap});
+  const _IconBtn({this.icon, this.svgAsset, required this.color, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -304,7 +353,11 @@ class _IconBtn extends StatelessWidget {
       child: SizedBox(
         width: 40,
         height: kToolbarHeight,
-        child: Icon(icon, size: 22, color: color),
+        child: Center(
+          child: svgAsset != null
+              ? SvgPicture.asset(svgAsset!, width: 28, height: 28)
+              : Icon(icon, size: 22, color: color),
+        ),
       ),
     );
   }
@@ -325,7 +378,8 @@ class _ChatBtn extends StatelessWidget {
           label: unreadCount > 0 ? '$unreadCount unread messages' : 'Chats',
           button: true,
           child: InkWell(
-            onTap: onTap ??
+            onTap:
+                onTap ??
                 () => Navigator.of(context).pushNamed(AppRoutes.chatList),
             borderRadius: BorderRadius.circular(24),
             child: SizedBox(
@@ -335,19 +389,27 @@ class _ChatBtn extends StatelessWidget {
                 alignment: Alignment.center,
                 clipBehavior: Clip.none,
                 children: [
-                  Icon(Icons.chat_bubble_outline_rounded,
-                      size: 21, color: iconColor),
+                  SvgPicture.asset(
+                    'assets/icons-svg/chat_whatsapp_blue_dots.svg',
+                    width: 28,
+                    height: 28,
+                  ),
                   if (unreadCount > 0)
                     Positioned(
-                      top: 10,
-                      right: 4,
+                      top: 6,
+                      right: 0,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 4, vertical: 1),
-                        constraints:
-                            const BoxConstraints(minWidth: 16, minHeight: 16),
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 16,
+                          minHeight: 16,
+                        ),
                         decoration: BoxDecoration(
-                          color: AppColor.primaryBlue,
+                          color: AppColor.primaryPink,
+                          border: Border.all(color: Colors.white, width: 1.5),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Center(
@@ -356,7 +418,7 @@ class _ChatBtn extends StatelessWidget {
                             style: AppTypography.labelSmall.copyWith(
                               color: Colors.white,
                               fontSize: 9,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w600,
                               height: 1.1,
                             ),
                           ),
@@ -385,10 +447,14 @@ class _NotificationBtn extends StatelessWidget {
       builder: (context, unreadCount) {
         final badgeText = unreadCount > 99 ? '99+' : '$unreadCount';
         return Semantics(
-          label: unreadCount > 0 ? '$unreadCount unread notifications' : 'Notifications',
+          label: unreadCount > 0
+              ? '$unreadCount unread notifications'
+              : 'Notifications',
           button: true,
           child: InkWell(
-            onTap: onTap ?? () => Navigator.of(context).pushNamed(AppRoutes.notifications),
+            onTap:
+                onTap ??
+                () => Navigator.of(context).pushNamed(AppRoutes.notifications),
             borderRadius: BorderRadius.circular(24),
             child: SizedBox(
               width: 40,
@@ -397,16 +463,27 @@ class _NotificationBtn extends StatelessWidget {
                 alignment: Alignment.center,
                 clipBehavior: Clip.none,
                 children: [
-                  Icon(Icons.notifications_none_rounded, size: 22, color: iconColor),
+                  SvgPicture.asset(
+                    'assets/icons-svg/notification_blue_badge.svg',
+                    width: 28,
+                    height: 28,
+                  ),
                   if (unreadCount > 0)
                     Positioned(
-                      top: 10,
-                      right: 4,
+                      top: 6,
+                      right: 0,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 16,
+                          minHeight: 16,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColor.primaryPink,
+                          border: Border.all(color: Colors.white, width: 1.5),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Center(
@@ -415,7 +492,7 @@ class _NotificationBtn extends StatelessWidget {
                             style: AppTypography.labelSmall.copyWith(
                               color: Colors.white,
                               fontSize: 9,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w600,
                               height: 1.1,
                             ),
                           ),
@@ -451,8 +528,12 @@ class _ProfileAvatar extends StatelessWidget {
 
   /// Returns first + last initials e.g. "CM" for "Chirag Mali"
   String get _initials {
-    final first = (firstName?.trim().isNotEmpty == true) ? firstName![0].toUpperCase() : null;
-    final last = (lastName?.trim().isNotEmpty == true) ? lastName![0].toUpperCase() : null;
+    final first = (firstName?.trim().isNotEmpty == true)
+        ? firstName![0].toUpperCase()
+        : null;
+    final last = (lastName?.trim().isNotEmpty == true)
+        ? lastName![0].toUpperCase()
+        : null;
     if (first != null && last != null) return '$first$last';
     if (first != null) return first;
     // fallback: first char of displayName
