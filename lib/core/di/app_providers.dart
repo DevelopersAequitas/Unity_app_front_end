@@ -976,6 +976,8 @@ class AppProviders extends StatelessWidget {
               setTypingStatusUseCase: dependencies.setTypingStatusUseCase,
               deleteDirectMessageUseCase:
                   dependencies.deleteDirectMessageUseCase,
+              toggleMessageReactionUseCase:
+                  dependencies.toggleMessageReactionUseCase,
             ),
           ),
           BlocProvider<CircleChatBloc>(

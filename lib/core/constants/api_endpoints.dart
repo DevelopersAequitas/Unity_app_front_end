@@ -739,6 +739,8 @@ class ApiEndpoints {
       '/messages/$messageId/delete-for-me';
   static String deleteMessageForEveryone(String messageId) =>
       '/messages/$messageId/delete-for-everyone';
+  static String toggleMessageReaction(String messageId) =>
+      '/messages/$messageId/reactions';
 
   // Circle Group Chat
   static String circleChatMessages(String circleId) =>

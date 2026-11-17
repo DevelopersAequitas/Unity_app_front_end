@@ -7,7 +7,9 @@ import '../../../domain/usecases/get_or_create_direct_chat_usecase.dart';
 import '../../../domain/usecases/mark_direct_chat_read_usecase.dart';
 import '../../../domain/usecases/send_direct_message_usecase.dart';
 import '../../../domain/usecases/set_typing_status_usecase.dart';
+import '../../../domain/usecases/toggle_message_reaction_usecase.dart';
 import '../../../domain/entities/chat_message_entity.dart';
+import '../../../domain/entities/chat_message_reaction_entity.dart';
 import 'direct_chat_event.dart';
 import 'direct_chat_state.dart';
 
@@ -19,6 +21,7 @@ class DirectChatBloc extends Bloc<DirectChatEvent, DirectChatState> {
   final MarkDirectChatReadUseCase markDirectChatReadUseCase;
   final SetTypingStatusUseCase setTypingStatusUseCase;
   final DeleteDirectMessageUseCase deleteDirectMessageUseCase;
+  final ToggleMessageReactionUseCase? toggleMessageReactionUseCase;
 
   Timer? _syncTimer;
 
@@ -30,6 +33,7 @@ class DirectChatBloc extends Bloc<DirectChatEvent, DirectChatState> {
     required this.markDirectChatReadUseCase,
     required this.setTypingStatusUseCase,
     required this.deleteDirectMessageUseCase,
+    this.toggleMessageReactionUseCase,
   }) : super(const DirectChatState()) {
     on<InitDirectChatEvent>(_onInitDirectChat);
     on<LoadDirectMessagesEvent>(_onLoadDirectMessages);
@@ -37,6 +41,7 @@ class DirectChatBloc extends Bloc<DirectChatEvent, DirectChatState> {
     on<MarkDirectReadEvent>(_onMarkDirectRead);
     on<SetTypingIndicatorEvent>(_onSetTypingIndicator);
     on<DeleteDirectMessageItemEvent>(_onDeleteDirectMessage);
+    on<ToggleMessageReactionEvent>(_onToggleMessageReaction);
     on<SyncDirectMessagesEvent>(_onSyncDirectMessages);
     on<ResetDirectChatEvent>(_onResetDirectChat);
   }
@@ -353,6 +358,66 @@ class DirectChatBloc extends Bloc<DirectChatEvent, DirectChatState> {
       }
     } catch (e) {
       emit(state.copyWith(errorMessage: e.toString()));
+    }
+  }
+
+  Future<void> _onToggleMessageReaction(
+    ToggleMessageReactionEvent event,
+    Emitter<DirectChatState> emit,
+  ) async {
+    final messageIndex =
+        state.messages.indexWhere((m) => m.id == event.messageId);
+    if (messageIndex == -1) return;
+
+    final targetMessage = state.messages[messageIndex];
+    final currentReactions =
+        List<ChatMessageReactionEntity>.from(targetMessage.reactions);
+
+    // WhatsApp toggle behavior: one reaction per user per message
+    final existingReactionIndex =
+        currentReactions.indexWhere((r) => r.isMine);
+
+    if (existingReactionIndex != -1) {
+      final existing = currentReactions[existingReactionIndex];
+      if (existing.emoji == event.emoji) {
+        // Tapping the same emoji removes it (toggle off)
+        currentReactions.removeAt(existingReactionIndex);
+      } else {
+        // Tapping a different emoji replaces it with the new one
+        currentReactions[existingReactionIndex] = existing.copyWith(
+          emoji: event.emoji,
+          createdAt: DateTime.now(),
+        );
+      }
+    } else {
+      // First reaction from this user
+      currentReactions.add(
+        ChatMessageReactionEntity(
+          emoji: event.emoji,
+          userId: 'me',
+          isMine: true,
+          createdAt: DateTime.now(),
+        ),
+      );
+    }
+
+    final updatedMessage = targetMessage.copyWith(reactions: currentReactions);
+    final updatedMessages = List<ChatMessageEntity>.from(state.messages);
+    updatedMessages[messageIndex] = updatedMessage;
+
+    // 1. Optimistic UI update (instant feedback, no lag)
+    emit(state.copyWith(messages: updatedMessages));
+
+    // 2. Network sync if use case is provided
+    if (toggleMessageReactionUseCase != null) {
+      try {
+        await toggleMessageReactionUseCase!(
+          event.messageId,
+          emoji: event.emoji,
+        );
+      } catch (_) {
+        // Keeps local optimistic reaction smoothly
+      }
     }
   }
 

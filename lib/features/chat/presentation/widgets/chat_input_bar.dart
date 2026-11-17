@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import '../../../../core/theme/app_color.dart';
@@ -62,6 +64,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
   Future<void> _startRecording() async {
     try {
       if (!await _audioRecorder.hasPermission()) return;
+      HapticFeedback.mediumImpact();
 
       final dir = await getTemporaryDirectory();
       final filePath =
@@ -93,6 +96,11 @@ class _ChatInputBarState extends State<ChatInputBar> {
   }
 
   Future<void> _stopRecording({required bool send}) async {
+    if (send) {
+      HapticFeedback.lightImpact();
+    } else {
+      HapticFeedback.selectionClick();
+    }
     _timer?.cancel();
     String? path;
     try {
@@ -131,6 +139,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
   }
 
   Future<void> _openAttachmentPicker() async {
+    HapticFeedback.selectionClick();
     final result = await ChatAttachmentPickerSheet.show(context);
     if (result != null && mounted) {
       if (result['action'] == 'voice_record') {
@@ -283,7 +292,14 @@ class _ChatInputBarState extends State<ChatInputBar> {
               customBorder: const CircleBorder(),
               onTap: widget.isSending
                   ? null
-                  : (_hasText ? widget.onSend : _startRecording),
+                  : () {
+                      if (_hasText) {
+                        HapticFeedback.lightImpact();
+                        widget.onSend();
+                      } else {
+                        _startRecording();
+                      }
+                    },
               child: Center(
                 child: widget.isSending
                     ? const SizedBox(

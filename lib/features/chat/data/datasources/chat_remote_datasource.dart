@@ -30,6 +30,10 @@ abstract class ChatRemoteDataSource {
     String messageId, {
     required bool forEveryone,
   });
+  Future<bool> toggleMessageReaction(
+    String messageId, {
+    required String emoji,
+  });
 
   // Circle Chat
   Future<List<ChatMessageModel>> getCircleMessages(
@@ -370,6 +374,22 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
         : ApiEndpoints.deleteMessageForMe(messageId);
     final response = await dioClient.dio.post(endpoint);
     return response.statusCode == 200 || response.statusCode == 204;
+  }
+
+  @override
+  Future<bool> toggleMessageReaction(
+    String messageId, {
+    required String emoji,
+  }) async {
+    try {
+      final response = await dioClient.dio.post(
+        ApiEndpoints.toggleMessageReaction(messageId),
+        data: {'emoji': emoji},
+      );
+      return response.statusCode == 200 || response.statusCode == 201;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override

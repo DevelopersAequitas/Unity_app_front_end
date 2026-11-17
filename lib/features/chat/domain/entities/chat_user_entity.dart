@@ -14,6 +14,10 @@ class ChatUserEntity extends Equatable {
   final bool isPro;
   final bool isTyping;
   final String? category;
+  final String? designation;
+  final String? city;
+  final String? address;
+  final int? lifeImpactedCount;
 
   const ChatUserEntity({
     required this.id,
@@ -29,6 +33,10 @@ class ChatUserEntity extends Equatable {
     this.isPro = false,
     this.isTyping = false,
     this.category,
+    this.designation,
+    this.city,
+    this.address,
+    this.lifeImpactedCount,
   });
 
   String get initials {
@@ -63,5 +71,9 @@ class ChatUserEntity extends Equatable {
         isPro,
         isTyping,
         category,
+        designation,
+        city,
+        address,
+        lifeImpactedCount,
       ];
 }

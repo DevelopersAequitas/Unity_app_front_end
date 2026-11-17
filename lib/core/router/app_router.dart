@@ -1184,6 +1184,35 @@ class AppRouter {
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
           initialPeer = map['peer'] as PeerEntity?;
+          if (initialPeer == null) {
+            final pid = (map['peerId'] ??
+                    map['peer_id'] ??
+                    map['to_user_id'] ??
+                    map['toUserId'] ??
+                    '')
+                .toString();
+            final pname = (map['peerName'] ??
+                    map['peer_name'] ??
+                    map['to_user_name'] ??
+                    map['displayName'] ??
+                    '')
+                .toString();
+            if (pid.isNotEmpty || pname.isNotEmpty) {
+              initialPeer = PeerEntity(
+                id: pid,
+                displayName: pname.isNotEmpty ? pname : 'Peer',
+                companyName: (map['companyName'] ??
+                        map['company_name'] ??
+                        map['to_user_company'])
+                    ?.toString(),
+                profilePhotoUrl: (map['peerAvatar'] ??
+                        map['avatar_url'] ??
+                        map['profilePhotoUrl'])
+                    ?.toString(),
+                city: (map['city'] ?? map['location'])?.toString(),
+              );
+            }
+          }
           initialDate = map['date'] as DateTime?;
           initialPlace = map['place'] as String?;
           initialMeetingRequestId =

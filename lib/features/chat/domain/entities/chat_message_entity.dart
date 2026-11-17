@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'chat_attachment_entity.dart';
+import 'chat_message_reaction_entity.dart';
 import 'chat_user_entity.dart';
 
 class ChatMessageEntity extends Equatable {
@@ -18,6 +19,7 @@ class ChatMessageEntity extends Equatable {
   final bool isRead;
   final bool isReadByMe;
   final int readCount;
+  final List<ChatMessageReactionEntity> reactions;
   final DateTime createdAt;
   final DateTime? updatedAt;
 
@@ -37,9 +39,29 @@ class ChatMessageEntity extends Equatable {
     this.isRead = false,
     this.isReadByMe = false,
     this.readCount = 0,
+    this.reactions = const [],
     required this.createdAt,
     this.updatedAt,
   });
+
+  /// Group reactions by emoji (e.g. {'❤️': [r1, r2], '👍': [r3]})
+  Map<String, List<ChatMessageReactionEntity>> get groupedReactions {
+    final map = <String, List<ChatMessageReactionEntity>>{};
+    for (final r in reactions) {
+      if (r.emoji.isNotEmpty) {
+        map.putIfAbsent(r.emoji, () => []).add(r);
+      }
+    }
+    return map;
+  }
+
+  /// Returns the emoji the current user reacted with on this message, if any
+  String? get myReactionEmoji {
+    for (final r in reactions) {
+      if (r.isMine) return r.emoji;
+    }
+    return null;
+  }
 
   ChatMessageEntity copyWith({
     String? id,
@@ -57,6 +79,7 @@ class ChatMessageEntity extends Equatable {
     bool? isRead,
     bool? isReadByMe,
     int? readCount,
+    List<ChatMessageReactionEntity>? reactions,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -76,6 +99,7 @@ class ChatMessageEntity extends Equatable {
       isRead: isRead ?? this.isRead,
       isReadByMe: isReadByMe ?? this.isReadByMe,
       readCount: readCount ?? this.readCount,
+      reactions: reactions ?? this.reactions,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -98,6 +122,7 @@ class ChatMessageEntity extends Equatable {
         isRead,
         isReadByMe,
         readCount,
+        reactions,
         createdAt,
         updatedAt,
       ];

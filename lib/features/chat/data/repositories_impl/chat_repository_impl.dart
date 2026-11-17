@@ -110,6 +110,17 @@ class ChatRepositoryImpl implements ChatRepository {
   }
 
   @override
+  Future<bool> toggleMessageReaction(
+    String messageId, {
+    required String emoji,
+  }) {
+    return remoteDataSource.toggleMessageReaction(
+      messageId,
+      emoji: emoji,
+    );
+  }
+
+  @override
   Future<List<ChatMessageEntity>> getCircleMessages(
     String circleId, {
     int page = 1,

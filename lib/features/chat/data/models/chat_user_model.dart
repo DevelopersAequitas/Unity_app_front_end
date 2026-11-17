@@ -15,6 +15,10 @@ class ChatUserModel extends ChatUserEntity {
     super.isPro = false,
     super.isTyping = false,
     super.category,
+    super.designation,
+    super.city,
+    super.address,
+    super.lifeImpactedCount,
   });
 
   factory ChatUserModel.fromJson(Map<String, dynamic> json) {
@@ -40,6 +44,16 @@ class ChatUserModel extends ChatUserEntity {
     final category = json['category']?.toString() ??
         json['business_category']?.toString() ??
         json['company_name']?.toString();
+    final designation = json['designation']?.toString() ??
+        json['title']?.toString() ??
+        json['role']?.toString();
+    final city = json['city']?.toString() ??
+        json['location']?.toString() ??
+        json['formatted_location']?.toString();
+    final address = json['address']?.toString() ??
+        json['full_address']?.toString();
+    final lifeImpactedCount = int.tryParse(
+        (json['life_impacted_count'] ?? json['impact_score'] ?? '').toString());
 
     return ChatUserModel(
       id: id,
@@ -56,6 +70,10 @@ class ChatUserModel extends ChatUserEntity {
       isPro: isPro,
       isTyping: isTyping,
       category: category,
+      designation: designation,
+      city: city,
+      address: address,
+      lifeImpactedCount: lifeImpactedCount,
     );
   }
 

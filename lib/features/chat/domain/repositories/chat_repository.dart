@@ -25,6 +25,10 @@ abstract class ChatRepository {
     String messageId, {
     required bool forEveryone,
   });
+  Future<bool> toggleMessageReaction(
+    String messageId, {
+    required String emoji,
+  });
 
   // Circle Group Chat
   Future<List<ChatMessageEntity>> getCircleMessages(

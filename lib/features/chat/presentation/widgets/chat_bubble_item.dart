@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
@@ -12,6 +13,7 @@ import 'quoted_message_bubble.dart';
 class ChatBubbleItem extends StatelessWidget {
   final ChatMessageEntity message;
   final VoidCallback? onLongPress;
+  final ValueChanged<String>? onReactionTap;
   final bool showSenderName;
   final bool isLeadership;
 
@@ -19,6 +21,7 @@ class ChatBubbleItem extends StatelessWidget {
     super.key,
     required this.message,
     this.onLongPress,
+    this.onReactionTap,
     this.showSenderName = false,
     this.isLeadership = false,
   });
@@ -27,6 +30,7 @@ class ChatBubbleItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final isMine = message.isMine;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hasReactions = message.reactions.isNotEmpty;
 
     final bubbleBg = isMine
         ? (isDark ? const Color(0xFF1E3A8A) : const Color(0xFFE0E7FF))
@@ -41,30 +45,39 @@ class ChatBubbleItem extends StatelessWidget {
       child: GestureDetector(
         onLongPress: onLongPress,
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.of(context).size.width * 0.78,
+          margin: EdgeInsets.only(
+            left: 12,
+            right: 12,
+            top: 3,
+            bottom: hasReactions ? 10 : 3,
           ),
-          decoration: BoxDecoration(
-            color: bubbleBg,
-            borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(14),
-              topRight: const Radius.circular(14),
-              bottomLeft: Radius.circular(isMine ? 14 : 2),
-              bottomRight: Radius.circular(isMine ? 2 : 14),
-            ),
-            border: Border.all(
-              color: isMine
-                  ? Colors.transparent
-                  : (isDark ? AppColor.darkBorder : AppColor.lightBorder),
-            ),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Column(
-            crossAxisAlignment:
-                isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+          child: Stack(
+            clipBehavior: Clip.none,
             children: [
+              Container(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.of(context).size.width * 0.78,
+                ),
+                decoration: BoxDecoration(
+                  color: bubbleBg,
+                  borderRadius: BorderRadius.only(
+                    topLeft: const Radius.circular(14),
+                    topRight: const Radius.circular(14),
+                    bottomLeft: Radius.circular(isMine ? 14 : 2),
+                    bottomRight: Radius.circular(isMine ? 2 : 14),
+                  ),
+                  border: Border.all(
+                    color: isMine
+                        ? Colors.transparent
+                        : (isDark ? AppColor.darkBorder : AppColor.lightBorder),
+                  ),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Column(
+                  crossAxisAlignment:
+                      isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
               if (!isMine && showSenderName && message.sender != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
@@ -254,6 +267,80 @@ class ChatBubbleItem extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        if (hasReactions)
+          Positioned(
+            bottom: -8,
+            right: isMine ? 6 : null,
+            left: isMine ? null : 6,
+            child: _buildReactionsBadge(context, isDark, isMine),
+          ),
+      ],
+    ),
+  ),
+),
+);
+}
+
+  Widget _buildReactionsBadge(BuildContext context, bool isDark, bool isMine) {
+    final grouped = message.groupedReactions;
+    if (grouped.isEmpty) return const SizedBox.shrink();
+
+    final hasMyReaction = message.myReactionEmoji != null;
+    final totalCount = message.reactions.length;
+
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        if (onReactionTap != null) {
+          onReactionTap!(message.myReactionEmoji ?? grouped.keys.first);
+        } else if (onLongPress != null) {
+          onLongPress!();
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: hasMyReaction
+                ? AppColor.primaryBlue.withValues(alpha: 0.6)
+                : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+            width: hasMyReaction ? 1.2 : 1.0,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.08),
+              blurRadius: 4,
+              offset: const Offset(0, 1.5),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ...grouped.keys.take(3).map((emoji) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 1),
+                  child: Text(
+                    emoji,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                )),
+            if (totalCount > 1) ...[
+              const SizedBox(width: 3),
+              Text(
+                '$totalCount',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: hasMyReaction
+                      ? AppColor.primaryBlue
+                      : (isDark ? Colors.white70 : const Color(0xFF475569)),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

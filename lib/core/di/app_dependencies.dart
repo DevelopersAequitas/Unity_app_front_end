@@ -351,6 +351,7 @@ import '../../features/chat/domain/usecases/send_direct_message_usecase.dart';
 import '../../features/chat/domain/usecases/mark_direct_chat_read_usecase.dart';
 import '../../features/chat/domain/usecases/set_typing_status_usecase.dart';
 import '../../features/chat/domain/usecases/delete_direct_message_usecase.dart';
+import '../../features/chat/domain/usecases/toggle_message_reaction_usecase.dart';
 import '../../features/chat/domain/usecases/get_circle_messages_usecase.dart';
 import '../../features/chat/domain/usecases/send_circle_message_usecase.dart';
 import '../../features/chat/domain/usecases/mark_circle_messages_read_usecase.dart';
@@ -860,6 +861,7 @@ class AppDependencies {
   final MarkDirectChatReadUseCase markDirectChatReadUseCase;
   final SetTypingStatusUseCase setTypingStatusUseCase;
   final DeleteDirectMessageUseCase deleteDirectMessageUseCase;
+  final ToggleMessageReactionUseCase toggleMessageReactionUseCase;
   final GetCircleMessagesUseCase getCircleMessagesUseCase;
   final SendCircleMessageUseCase sendCircleMessageUseCase;
   final MarkCircleMessagesReadUseCase markCircleMessagesReadUseCase;
@@ -1130,6 +1132,7 @@ class AppDependencies {
     required this.markDirectChatReadUseCase,
     required this.setTypingStatusUseCase,
     required this.deleteDirectMessageUseCase,
+    required this.toggleMessageReactionUseCase,
     required this.getCircleMessagesUseCase,
     required this.sendCircleMessageUseCase,
     required this.markCircleMessagesReadUseCase,
@@ -1762,6 +1765,9 @@ class AppDependencies {
     final setTypingStatusUseCase = SetTypingStatusUseCase(chatRepository);
     final deleteDirectMessageUseCase = DeleteDirectMessageUseCase(
       chatRepository,
+    );
+    final toggleMessageReactionUseCase = ToggleMessageReactionUseCase(
+      repository: chatRepository,
     );
     final getCircleMessagesUseCase = GetCircleMessagesUseCase(chatRepository);
     final sendCircleMessageUseCase = SendCircleMessageUseCase(chatRepository);
@@ -2530,6 +2536,7 @@ class AppDependencies {
       markDirectChatReadUseCase: markDirectChatReadUseCase,
       setTypingStatusUseCase: setTypingStatusUseCase,
       deleteDirectMessageUseCase: deleteDirectMessageUseCase,
+      toggleMessageReactionUseCase: toggleMessageReactionUseCase,
       getCircleMessagesUseCase: getCircleMessagesUseCase,
       sendCircleMessageUseCase: sendCircleMessageUseCase,
       markCircleMessagesReadUseCase: markCircleMessagesReadUseCase,
