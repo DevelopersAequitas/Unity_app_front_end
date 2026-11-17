@@ -361,28 +361,26 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
           ),
         ),
       ),
-      bottomNavigationBar: Container(
-        color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
-        child: ResponsiveContainer(
-          alignment: Alignment.bottomCenter,
-          child: BlocBuilder<P2pMeetingsBloc, P2pMeetingsState>(
-            builder: (context, state) {
-              final activeScheduleCount = state.receivedRequests.where((r) {
-                final status = r.status.toLowerCase().trim();
-                final isLogged = r.isLogged == true || r.isCompleted || status == 'completed';
-                final isAccepted = status == 'accepted';
-                final isCancelled = status == 'cancelled' || status == 'rejected';
-                return status == 'pending' && !isLogged && !isAccepted && !isCancelled;
-              }).length;
+      bottomNavigationBar: BlocBuilder<P2pMeetingsBloc, P2pMeetingsState>(
+        builder: (context, state) {
+          final activeScheduleCount = state.receivedRequests.where((r) {
+            final status = r.status.toLowerCase().trim();
+            final isLogged =
+                r.isLogged == true || r.isCompleted || status == 'completed';
+            final isAccepted = status == 'accepted';
+            final isCancelled = status == 'cancelled' || status == 'rejected';
+            return status == 'pending' &&
+                !isLogged &&
+                !isAccepted &&
+                !isCancelled;
+          }).length;
 
-              return P2pMeetingsBottomNav(
-                activeTab: _mainTabIndex,
-                scheduledCount: activeScheduleCount > 0 ? activeScheduleCount : null,
-                onTabChanged: _onMainTabChanged,
-              );
-            },
-          ),
-        ),
+          return P2pMeetingsBottomNav(
+            activeTab: _mainTabIndex,
+            scheduledCount: activeScheduleCount > 0 ? activeScheduleCount : null,
+            onTabChanged: _onMainTabChanged,
+          );
+        },
       ),
       floatingActionButton: AddP2pMeetingFab(
         label: _mainTabIndex == 1 ? 'Schedule P2P Meeting' : 'Log P2P Meeting',

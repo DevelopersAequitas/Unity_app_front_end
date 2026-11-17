@@ -1,16 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:unity_app/features/business_deal/presentation/bloc/business_deals_event.dart';
 import 'package:unity_app/features/leaderboard/presentation/bloc/leaderboard_event.dart';
-import 'package:unity_app/features/referrals/presentation/bloc/referrals_event.dart';
-import 'package:unity_app/features/testimonials/presentation/bloc/testimonials_event.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
-import '../../../business_deal/presentation/screens/business_deals_screen.dart';
 
 import '../../../leaderboard/presentation/screens/leaderboard_screen.dart';
-import '../../../p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
-import '../../../referrals/presentation/screens/referrals_screen.dart';
-import '../../../testimonials/presentation/screens/testimonials_screen.dart';
 import '../../../menu/presentation/screens/circulars_screen.dart';
 import '../../../menu/presentation/screens/event_gallery_screen.dart';
 import '../../../menu/presentation/screens/tutorials_screen.dart';
@@ -111,45 +104,19 @@ class HighlightsNavigationHandler {
         break;
       case 'business_deals_leaderboard':
       case 'business_deal_leaderboard':
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const BusinessDealsScreen(
-              initialTab: BusinessDealTab.leaderboard,
-            ),
-          ),
-        );
+        Navigator.pushNamed(context, AppRoutes.businessDeals);
         break;
       case 'p2p_meetings_leaderboard':
       case 'p2p_meeting_leaderboard':
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const P2pMeetingsScreen(initialTabIndex: 0),
-          ),
-        );
+        Navigator.pushNamed(context, AppRoutes.p2pMeetings);
         break;
       case 'testimonials_leaderboard':
       case 'testimonial_leaderboard':
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const TestimonialsScreen(
-              initialTab: TestimonialTab.leaderboard,
-            ),
-          ),
-        );
+        Navigator.pushNamed(context, AppRoutes.testimonials);
         break;
       case 'referrals_leaderboard':
       case 'referral_leaderboard':
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const ReferralsScreen(
-              initialTab: ReferralTab.leaderboard,
-            ),
-          ),
-        );
+        Navigator.pushNamed(context, AppRoutes.referrals);
         break;
       case 'impact_leaderboard':
       case 'life_impact_leaderboard':
@@ -185,7 +152,7 @@ class HighlightsNavigationHandler {
       case 'p2p_meetings':
       case 'p2p':
       case 'meeting_schedule':
-        Navigator.pushNamed(context, AppRoutes.p2pMeetings, arguments: 2);
+        Navigator.pushNamed(context, AppRoutes.p2pMeetings);
         break;
       case 'testimonial':
       case 'testimonials':
@@ -432,11 +399,7 @@ class HighlightsNavigationHandler {
         Navigator.pushNamed(context, AppRoutes.speedNetworkingLobby);
         break;
       case 'highest_givers':
-        Navigator.pushNamed(
-          context,
-          AppRoutes.referrals,
-          arguments: 'leaderboard',
-        );
+        Navigator.pushNamed(context, AppRoutes.referrals);
         break;
       case 'top_contributors':
         Navigator.pushNamed(context, AppRoutes.leaderboard);

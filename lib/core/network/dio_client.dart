@@ -13,12 +13,33 @@ class DioClient {
   late final Dio dio;
   final CacheStore? cacheStore;
 
+  static String _resolveSafeBaseUrl() {
+    try {
+      final url = AppEnvironment.baseUrl.trim();
+      final uri = Uri.tryParse(url);
+      final isValid =
+          uri != null &&
+          (uri.scheme == 'https' || uri.scheme == 'http') &&
+          uri.host.isNotEmpty;
+      if (!isValid) {
+        return AppEnvironment.defaultProdBaseUrl;
+      }
+      if (!AppEnvironment.isDevEnvironmentActive &&
+          url.contains(AppEnvironment.defaultDevDomain)) {
+        return AppEnvironment.prodBaseUrl;
+      }
+      return url;
+    } catch (_) {
+      return AppEnvironment.defaultProdBaseUrl;
+    }
+  }
+
   DioClient({this.cacheStore, Dio? customDio}) {
     dio =
         customDio ??
         Dio(
           BaseOptions(
-            baseUrl: AppEnvironment.baseUrl,
+            baseUrl: _resolveSafeBaseUrl(),
             connectTimeout: const Duration(seconds: 30),
             receiveTimeout: const Duration(seconds: 30),
             sendTimeout: const Duration(seconds: 30),
@@ -46,18 +67,37 @@ class DioClient {
       _RetryInterceptor(dio: dio),
       QueuedInterceptorsWrapper(
         onRequest: (options, handler) async {
-          options.baseUrl = AppEnvironment.baseUrl;
           try {
             final store = cacheStore ?? HiveCacheStore();
-            final token = await store.get<String>(
+            final rawToken = await store.get<dynamic>(
               AppCacheBoxes.authBox,
               AppCacheKeys.authToken,
             );
-            if (token != null && token.isNotEmpty) {
+            final token = rawToken?.toString().trim() ?? '';
+            if (token.isNotEmpty) {
+              final userMap = await store.get<dynamic>(
+                AppCacheBoxes.authBox,
+                AppCacheKeys.authUser,
+              );
+              if (userMap is Map) {
+                AppEnvironment.adjustEnvironmentForIdentifier(
+                  userMap['email']?.toString(),
+                  phone: userMap['phone']?.toString(),
+                );
+              } else {
+                AppEnvironment.resetToDefault();
+              }
               options.headers['Authorization'] = 'Bearer $token';
               MediaUrlUtils.setAuthToken(token);
             }
-          } catch (_) {}
+          } catch (_) {
+            AppEnvironment.resetToDefault();
+          }
+          try {
+            options.baseUrl = _resolveSafeBaseUrl();
+          } catch (_) {
+            options.baseUrl = AppEnvironment.defaultProdBaseUrl;
+          }
           return handler.next(options);
         },
         onError: (DioException error, handler) {

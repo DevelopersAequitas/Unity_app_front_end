@@ -3,14 +3,31 @@ import 'app_environment.dart';
 class ApiEndpoints {
   ApiEndpoints._();
 
-  static String get baseUrl => AppEnvironment.baseUrl;
+  static String get baseUrl {
+    try {
+      final url = AppEnvironment.baseUrl.trim();
+      final uri = Uri.tryParse(url);
+      if (uri != null &&
+          (uri.scheme == 'https' || uri.scheme == 'http') &&
+          uri.host.isNotEmpty) {
+        return url;
+      }
+    } catch (_) {}
+    return AppEnvironment.defaultProdBaseUrl;
+  }
+
   static const String googleMapsApiKey =
       'AIzaSyA8U8rrNjyb8mESEltLkwXysxUXn6gVPQ4';
 
   // Ads
   static String get ads {
-    final base = AppEnvironment.baseUrl.split('/api')[0];
-    return '$base/api/ads';
+    try {
+      final base = baseUrl.split('/api')[0];
+      if (base.isNotEmpty && base.startsWith('http')) {
+        return '$base/api/ads';
+      }
+    } catch (_) {}
+    return 'https://peersunity.com/api/ads';
   }
 
   // System & App Version
@@ -422,8 +439,13 @@ class ApiEndpoints {
   // Docs Reference: ASK_SYSTEM_API_DOCUMENTATION.md (26 Endpoints)
   // ===========================================================================
   static String get _askApiBase {
-    final base = AppEnvironment.baseUrl.split('/api')[0];
-    return '$base/api';
+    try {
+      final base = baseUrl.split('/api')[0];
+      if (base.isNotEmpty && base.startsWith('http')) {
+        return '$base/api';
+      }
+    } catch (_) {}
+    return 'https://peersunity.com/api';
   }
 
   // ---------------------------------------------------------------------------

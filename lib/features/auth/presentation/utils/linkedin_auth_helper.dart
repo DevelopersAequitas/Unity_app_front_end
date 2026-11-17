@@ -24,10 +24,15 @@ class LinkedInAuthHelper {
   static String get defaultRedirectUri {
     try {
       final uri = Uri.parse(AppEnvironment.baseUrl);
-      return '${uri.scheme}://${uri.authority}/api/v1/auth/linkedin/callback';
-    } catch (_) {
-      return 'https://peersunity.com/api/v1/auth/linkedin/callback';
-    }
+      if (uri.scheme.isNotEmpty && uri.authority.isNotEmpty) {
+        if (!AppEnvironment.isDevEnvironmentActive &&
+            uri.authority.contains(AppEnvironment.defaultDevDomain)) {
+          return 'https://${AppEnvironment.defaultProdDomain}/api/v1/auth/linkedin/callback';
+        }
+        return '${uri.scheme}://${uri.authority}/api/v1/auth/linkedin/callback';
+      }
+    } catch (_) {}
+    return 'https://peersunity.com/api/v1/auth/linkedin/callback';
   }
 
   static Future<void> start({
@@ -186,6 +191,10 @@ class LinkedInAuthHelper {
         code: cleanCode,
         redirectUri: defaultRedirectUri,
       );
+      AppEnvironment.adjustEnvironmentForIdentifier(
+        profile.email,
+        phone: profile.phone,
+      );
 
       final navContext = DeepLinkService.instance.navigatorKey.currentContext ?? context;
       if (context.mounted) {
@@ -204,6 +213,10 @@ class LinkedInAuthHelper {
           final user = authResponse.user;
           final token = authResponse.token;
           if (user != null && token != null && token.isNotEmpty) {
+            AppEnvironment.adjustEnvironmentForIdentifier(
+              user.email.isNotEmpty ? user.email : profile.email,
+              phone: user.phone ?? profile.phone,
+            );
             final localDataSource = AuthLocalDataSourceImpl(cacheStore: HiveCacheStore());
             await localDataSource.saveAuthData(
               user: user,

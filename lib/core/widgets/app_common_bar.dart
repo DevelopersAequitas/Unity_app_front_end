@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+<<<<<<< HEAD
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../app/app_config.dart';
+=======
+>>>>>>> 97bd5f58ed5fc238d259aad489995c8cf455cfd0
 import '../router/app_router.dart';
 import '../theme/app_color.dart';
 import '../theme/app_typography.dart';
@@ -300,6 +303,7 @@ class _LogoTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< HEAD
     final logoPath = AppConfig.isInitialized
         ? AppConfig.current.logoPath
         : 'assets/logo/peers_global_logo.png';
@@ -334,6 +338,16 @@ class _LogoTitle extends StatelessWidget {
           ),
         ),
       ],
+=======
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Image.asset(
+        'assets/logo/logo-full.png',
+        height: 34,
+        fit: BoxFit.contain,
+        alignment: Alignment.centerLeft,
+      ),
+>>>>>>> 97bd5f58ed5fc238d259aad489995c8cf455cfd0
     );
   }
 }

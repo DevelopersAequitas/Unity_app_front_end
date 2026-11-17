@@ -1,6 +1,7 @@
 import 'package:hive_flutter/hive_flutter.dart';
 import '../cache/app_cache_keys.dart';
 import '../constants/api_endpoints.dart';
+import '../constants/app_environment.dart';
 
 /// Central utility to resolve relative media paths from backend to full HTTPS URLs
 class MediaUrlUtils {
@@ -9,10 +10,15 @@ class MediaUrlUtils {
   static String get baseDomain {
     try {
       final uri = Uri.parse(ApiEndpoints.baseUrl);
-      return '${uri.scheme}://${uri.authority}';
-    } catch (_) {
-      return 'https://peersunity.com';
-    }
+      if (uri.scheme.isNotEmpty && uri.authority.isNotEmpty) {
+        if (!AppEnvironment.isDevEnvironmentActive &&
+            uri.authority.contains(AppEnvironment.defaultDevDomain)) {
+          return 'https://${AppEnvironment.defaultProdDomain}';
+        }
+        return '${uri.scheme}://${uri.authority}';
+      }
+    } catch (_) {}
+    return 'https://peersunity.com';
   }
 
   static String? _inMemoryToken;

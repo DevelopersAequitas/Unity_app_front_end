@@ -161,20 +161,16 @@ class _TestimonialsViewState extends State<_TestimonialsView> {
           ),
         ),
       ),
-      bottomNavigationBar: Container(
-        color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
-        child: ResponsiveContainer(
-          alignment: Alignment.bottomCenter,
-          child: BlocBuilder<TestimonialsBloc, TestimonialsState>(
-            buildWhen: (prev, curr) => prev.activeTab != curr.activeTab,
-            builder: (context, state) {
-              return TestimonialsBottomNav(
-                activeTab: state.activeTab,
-                onTabChanged: (tab) => context.read<TestimonialsBloc>().add(TestimonialsTabChanged(tab)),
-              );
-            },
-          ),
-        ),
+      bottomNavigationBar: BlocBuilder<TestimonialsBloc, TestimonialsState>(
+        buildWhen: (prev, curr) => prev.activeTab != curr.activeTab,
+        builder: (context, state) {
+          return TestimonialsBottomNav(
+            activeTab: state.activeTab,
+            onTabChanged: (tab) => context
+                .read<TestimonialsBloc>()
+                .add(TestimonialsTabChanged(tab)),
+          );
+        },
       ),
       floatingActionButton: AddTestimonialFab(onTap: _openAddTestimonial),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,

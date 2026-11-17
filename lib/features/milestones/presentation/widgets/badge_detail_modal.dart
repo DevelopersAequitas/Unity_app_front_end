@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../../../core/constants/app_environment.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/invite_share_helper.dart';
@@ -15,8 +14,17 @@ class BadgeDetailModal {
     final text1 = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
     final text2 = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
 
-    final shareMsg = 'Honored to achieve the "${badge.title}" Badge on ${AppEnvironment.appName}!\n\n'
-        '"Peers are Partners in Business and Friends in Life."\n\n${InviteShareHelper.getInviteFooter()}';
+    final referralLink = InviteShareHelper.getReferralUrl(
+      InviteShareHelper.getCurrentReferralCode(),
+    );
+    final shareMsg =
+        'I am happy to share that I have been recognised as a ${badge.title} by Peers Global.\n\n'
+        'This milestone represents my contribution towards building the World\'s First Community of Collaboration.\n'
+        'Every connection can create an opportunity. Every contribution can create impact.\n\n'
+        '"One new Peer. More lives impacted. One step closer to 1 Million."\n\n'
+        'Want to be part of the journey?\n'
+        'Join Peers Global through my invitation:\n'
+        '$referralLink';
 
     showModalBottomSheet(
       context: context,

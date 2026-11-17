@@ -1235,25 +1235,30 @@ class AppDependencies {
     // Check for deferred install referrer / deep link attribution (Play Store / iOS pasteboard)
     DeferredReferralService.instance.checkAndApplyDeferredReferral();
 
-    // Restore active environment from cached user on startup BEFORE initializing DioClient & services
+    // Restore active environment from cached user on startup BEFORE initializing DioClient & services.
+    // Always default to Production first so any cache glitch reverts safely to prod.
+    AppEnvironment.resetToDefault();
     try {
-      final userMap = await cacheStore.get<Map<dynamic, dynamic>>(
+      final rawToken = await cacheStore.get<dynamic>(
+        AppCacheBoxes.authBox,
+        AppCacheKeys.authToken,
+      );
+      final tokenStr = rawToken?.toString().trim() ?? '';
+      final userMap = await cacheStore.get<dynamic>(
         AppCacheBoxes.authBox,
         AppCacheKeys.authUser,
       );
 
-      final lastEmail = await cacheStore.get<String>(
-        AppCacheBoxes.authBox,
-        AppCacheKeys.lastActiveEmail,
-      );
-
-      final email = userMap?['email']?.toString() ?? lastEmail;
-      final phone = userMap?['phone']?.toString();
-      if ((email != null && email.trim().isNotEmpty) ||
-          (phone != null && phone.trim().isNotEmpty)) {
+      if (tokenStr.isNotEmpty && userMap is Map) {
+        final email = userMap['email']?.toString();
+        final phone = userMap['phone']?.toString();
         AppEnvironment.adjustEnvironmentForIdentifier(email, phone: phone);
+      } else {
+        AppEnvironment.resetToDefault();
       }
-    } catch (_) {}
+    } catch (_) {
+      AppEnvironment.resetToDefault();
+    }
 
     // Network Client
     final dioClient = DioClient(cacheStore: cacheStore);

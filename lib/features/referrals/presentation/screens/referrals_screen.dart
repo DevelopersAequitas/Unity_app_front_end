@@ -225,20 +225,15 @@ class _ReferralsViewState extends State<_ReferralsView> {
           ),
         ),
       ),
-      bottomNavigationBar: Container(
-        color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
-        child: ResponsiveContainer(
-          alignment: Alignment.bottomCenter,
-          child: BlocBuilder<ReferralsBloc, ReferralsState>(
-            buildWhen: (prev, curr) => prev.activeTab != curr.activeTab,
-            builder: (context, state) {
-              return ReferralsBottomNav(
-                activeTab: state.activeTab,
-                onTabChanged: (tab) => context.read<ReferralsBloc>().add(ReferralsTabChanged(tab)),
-              );
-            },
-          ),
-        ),
+      bottomNavigationBar: BlocBuilder<ReferralsBloc, ReferralsState>(
+        buildWhen: (prev, curr) => prev.activeTab != curr.activeTab,
+        builder: (context, state) {
+          return ReferralsBottomNav(
+            activeTab: state.activeTab,
+            onTabChanged: (tab) =>
+                context.read<ReferralsBloc>().add(ReferralsTabChanged(tab)),
+          );
+        },
       ),
       floatingActionButton: AddReferralFab(onTap: _openAddReferral),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
