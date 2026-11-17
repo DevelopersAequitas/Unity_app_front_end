@@ -95,7 +95,7 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Text(
-                      'Are you sure you want to leave the active session? You will be disconnected and removed from the matching pool.',
+                      'Are you sure you want to leave this Speed Collaboration? You will be disconnected and removed from the matching pool.',
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w400,
@@ -130,7 +130,7 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                               padding: EdgeInsets.zero,
                             ),
                             child: Text(
-                              'Stay in Session',
+                              'Stay',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
@@ -167,7 +167,7 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                                 ),
                                 SizedBox(width: 6),
                                 Text(
-                                  'Leave Session',
+                                  'Leave',
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,

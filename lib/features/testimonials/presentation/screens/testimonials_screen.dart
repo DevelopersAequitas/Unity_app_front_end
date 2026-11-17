@@ -182,7 +182,9 @@ class _TestimonialsViewState extends State<_TestimonialsView> {
     final status = state.currentStatus;
     final list = state.currentList;
 
-    if (status == TestimonialsStatus.loading && list.isEmpty) {
+    if ((status == TestimonialsStatus.initial ||
+            status == TestimonialsStatus.loading) &&
+        list.isEmpty) {
       return const TestimonialSkeletonList();
     }
     if (status == TestimonialsStatus.failure && list.isEmpty) {
@@ -206,7 +208,7 @@ class _TestimonialsViewState extends State<_TestimonialsView> {
       testimonials: list.cast(),
       tabType: activeTab == TestimonialTab.received ? 'received' : 'given',
       scrollController: _scrollController,
-      isLoadingMore: context.select<TestimonialsBloc, bool>((b) => b.state.isLoadingMore),
+      isLoadingMore: state.isLoadingMore,
       onRefresh: () async {
         final isRec = activeTab == TestimonialTab.received;
         context.read<TestimonialsBloc>().add(isRec

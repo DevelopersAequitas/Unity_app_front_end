@@ -95,7 +95,7 @@ class SpeedNetworkingBreakView extends StatelessWidget {
                       const SizedBox(height: 24),
 
                       Text(
-                        'On a Breather ☕',
+                        'On a Short Break',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
@@ -117,7 +117,7 @@ class SpeedNetworkingBreakView extends StatelessWidget {
 
                       // Ready Early Button
                       PrimaryPillButton(
-                        label: '⚡ Ready Early? Find Next Peer',
+                        label: 'Ready Early? Find Next Peer',
                         iconData: Icons.bolt_rounded,
                         height: 50,
                         onPressed: onResumeEarly,
@@ -128,7 +128,7 @@ class SpeedNetworkingBreakView extends StatelessWidget {
                       TextButton.icon(
                         onPressed: onLeave,
                         icon: const Icon(Icons.logout_rounded, size: 16),
-                        label: const Text('Leave Session'),
+                        label: const Text('Leave Speed Collaboration'),
                         style: TextButton.styleFrom(
                           foregroundColor: textSecondary,
                         ),

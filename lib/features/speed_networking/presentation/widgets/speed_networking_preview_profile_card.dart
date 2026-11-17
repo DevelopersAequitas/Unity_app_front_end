@@ -1,277 +1,458 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_avatar.dart';
 import '../../domain/entities/peer_profile_entity.dart';
 
 class SpeedNetworkingPreviewProfileCard extends StatelessWidget {
   final PeerProfileEntity peer;
+  final bool peerAccepted;
 
-  const SpeedNetworkingPreviewProfileCard({super.key, required this.peer});
+  const SpeedNetworkingPreviewProfileCard({
+    super.key,
+    required this.peer,
+    this.peerAccepted = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = isDark ? AppColor.darkSurface : AppColor.white;
+    final surfaceColor = isDark ? AppColor.darkSurface : AppColor.lightSurface;
+    final subtleSurface = isDark
+        ? AppColor.darkSurfaceSubtle
+        : AppColor.lightSurfaceSubtle;
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
+    final textMuted = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextMuted;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: surfaceColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor),
-      ),
-      child: Column(
-        children: [
-          AppAvatar(
-            imageUrl: peer.avatarUrl,
-            name: peer.name,
-            size: 80,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(
+          color: borderColor.withValues(alpha: isDark ? 0.9 : 0.5),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+            spreadRadius: 2,
           ),
-          const SizedBox(height: 16),
-          Text(
-            peer.name,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w500,
-              color: textPrimary,
-            ),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.14 : 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
-          if (peer.designation.isNotEmpty || peer.company.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              [
-                if (peer.designation.isNotEmpty) peer.designation,
-                if (peer.company.isNotEmpty) peer.company,
-              ].join(' • '),
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w400,
-                color: textSecondary,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-          if (peer.city.isNotEmpty || peer.industry.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                if (peer.city.isNotEmpty)
-                  _MetaChip(
-                    icon: Icons.location_on_outlined,
-                    label: peer.city,
-                    textColor: textPrimary,
-                    borderColor: borderColor,
-                    bgColor: isDark
-                        ? AppColor.darkSurfaceSubtle
-                        : AppColor.lightSurfaceSubtle,
-                  ),
-                if (peer.industry.isNotEmpty)
-                  _MetaChip(
-                    label: peer.industry,
-                    textColor: AppColor.primaryBlue,
-                    borderColor: AppColor.primaryBlue.withValues(alpha: 0.3),
-                    bgColor: AppColor.primaryBlue.withValues(alpha: 0.1),
-                  ),
-              ],
-            ),
-          ],
-          if (peer.bio.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            _ExpandableBio(
-              bio: peer.bio,
-              isDark: isDark,
-              textSecondary: textSecondary,
-            ),
-          ],
-          if (peer.skills.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: peer.skills.take(4).map((skill) {
-                return Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColor.primaryBlue.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    skill,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: AppColor.primaryBlue,
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompactHeight = constraints.maxHeight < 340;
+            final showExtraDetails = constraints.maxHeight >= 380;
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _buildPhoto(isDark),
+                      Positioned(
+                        top: 14,
+                        left: 14,
+                        child: _TopBadgePill(
+                          icon: peerAccepted
+                              ? Icons.check_circle_rounded
+                              : Icons.bolt_rounded,
+                          label: peerAccepted ? 'PEER READY' : 'MATCH FOUND',
+                          accentColor: peerAccepted
+                              ? AppColor.success
+                              : AppColor.primaryBlue,
+                          isDark: isDark,
+                        ),
+                      ),
+                      if (peer.round > 0)
+                        Positioned(
+                          top: 14,
+                          right: 14,
+                          child: _TopBadgePill(
+                            icon: Icons.videocam_rounded,
+                            label: 'ROUND ${peer.round}',
+                            accentColor: textPrimary,
+                            isDark: isDark,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Container(
+                  color: surfaceColor,
+                  padding: EdgeInsets.fromLTRB(
+                    18,
+                    isCompactHeight ? 10 : 14,
+                    18,
+                    isCompactHeight ? 12 : 16,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              peer.name.toUpperCase(),
+                              style: AppTypography.titleLarge.copyWith(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                color: textPrimary,
+                                letterSpacing: 0.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.person_rounded,
+                                size: 17,
+                                color: AppColor.primaryBlue,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${peer.impactScore}',
+                                style: AppTypography.bodyLarge.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  color: textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.location_on_outlined,
+                            size: 13,
+                            color: textSecondary,
+                          ),
+                          const SizedBox(width: 3),
+                          Flexible(
+                            child: Text(
+                              peer.city.isNotEmpty ? peer.city : 'India',
+                              style: AppTypography.bodyMedium.copyWith(
+                                color: textSecondary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (peer.industry.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColor.primaryBlue.withValues(
+                                    alpha: 0.08,
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: AppColor.primaryBlue.withValues(
+                                      alpha: 0.2,
+                                    ),
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Text(
+                                  peer.industry,
+                                  style: AppTypography.labelSmall.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColor.primaryBlue,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      SizedBox(height: isCompactHeight ? 8 : 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: subtleSurface,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? AppColor.darkSurface
+                                    : AppColor.white,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.04),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ],
+                              ),
+                              child: Center(
+                                child: Icon(
+                                  Icons.apartment_rounded,
+                                  color: textSecondary,
+                                  size: 22,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    (peer.company.isNotEmpty
+                                            ? peer.company
+                                            : 'INDEPENDENT')
+                                        .toUpperCase(),
+                                    style: AppTypography.labelLarge.copyWith(
+                                      fontWeight: FontWeight.w500,
+                                      color: textPrimary,
+                                      letterSpacing: 0.3,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  if (peer.designation.isNotEmpty ||
+                                      peer.industry.isNotEmpty) ...[
+                                    const SizedBox(height: 2),
+                                    RichText(
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      text: TextSpan(
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: textSecondary,
+                                        ),
+                                        children: [
+                                          if (peer.designation.isNotEmpty)
+                                            TextSpan(
+                                              text: peer.designation
+                                                  .toUpperCase(),
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w500,
+                                                color: textMuted,
+                                              ),
+                                            ),
+                                          if (peer.designation.isNotEmpty &&
+                                              peer.industry.isNotEmpty)
+                                            const TextSpan(text: ' • '),
+                                          if (peer.industry.isNotEmpty)
+                                            TextSpan(
+                                              text: peer.industry,
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w500,
+                                                color: textMuted,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (showExtraDetails && peer.bio.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          peer.bio,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: textSecondary,
+                            height: 1.4,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                      if (showExtraDetails && peer.skills.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: peer.skills.take(3).map((skill) {
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColor.primaryBlue.withValues(
+                                  alpha: 0.1,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                skill,
+                                style: AppTypography.labelSmall.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColor.primaryBlue,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPhoto(bool isDark) {
+    final url = peer.avatarUrl.trim();
+    if (url.isNotEmpty) {
+      return CachedNetworkImage(
+        imageUrl: url,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        memCacheWidth: 800,
+        placeholder: (context, _) => Container(
+          color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+          child: const Center(
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: AppColor.primaryBlue,
+            ),
+          ),
+        ),
+        errorWidget: (context, _, _) => _buildFallbackPhoto(),
+      );
+    }
+    return _buildFallbackPhoto();
+  }
+
+  Widget _buildFallbackPhoto() {
+    final gradient = AppAvatar.getGradientForName(peer.name);
+    return Container(
+      width: double.infinity,
+      height: double.infinity,
+      decoration: BoxDecoration(gradient: gradient),
+      child: Center(
+        child: Container(
+          width: 96,
+          height: 96,
+          decoration: BoxDecoration(
+            color: AppColor.white.withValues(alpha: 0.2),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColor.white.withValues(alpha: 0.6),
+              width: 2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.15),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Center(
+            child: Text(
+              peer.name.isNotEmpty ? peer.name[0].toUpperCase() : 'P',
+              style: const TextStyle(
+                fontSize: 42,
+                fontWeight: FontWeight.w500,
+                color: AppColor.white,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _MetaChip extends StatelessWidget {
-  final IconData? icon;
+class _TopBadgePill extends StatelessWidget {
+  final IconData icon;
   final String label;
-  final Color textColor;
-  final Color borderColor;
-  final Color bgColor;
+  final Color accentColor;
+  final bool isDark;
 
-  const _MetaChip({
-    this.icon,
+  const _TopBadgePill({
+    required this.icon,
     required this.label,
-    required this.textColor,
-    required this.borderColor,
-    required this.bgColor,
+    required this.accentColor,
+    required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor),
+        color: isDark ? AppColor.darkSurface : AppColor.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 14, color: AppColor.primaryBlue),
-            const SizedBox(width: 4),
-          ],
+          Icon(icon, size: 14, color: accentColor),
+          const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: textColor,
+            style: AppTypography.labelSmall.copyWith(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: accentColor,
+              letterSpacing: 0.4,
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ExpandableBio extends StatefulWidget {
-  final String bio;
-  final bool isDark;
-  final Color textSecondary;
-
-  const _ExpandableBio({
-    required this.bio,
-    required this.isDark,
-    required this.textSecondary,
-  });
-
-  @override
-  State<_ExpandableBio> createState() => _ExpandableBioState();
-}
-
-class _ExpandableBioState extends State<_ExpandableBio> {
-  bool _isExpanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final isLongBio = widget.bio.length > 105;
-
-    return InkWell(
-      onTap: isLongBio
-          ? () {
-              HapticFeedback.selectionClick();
-              setState(() => _isExpanded = !_isExpanded);
-            }
-          : null,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: widget.isDark
-              ? AppColor.darkSurfaceSubtle
-              : AppColor.lightSurfaceMuted,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: widget.isDark
-                ? AppColor.darkBorder
-                : AppColor.lightBorder.withValues(alpha: 0.6),
-            width: 1,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.format_quote_rounded,
-                  size: 18,
-                  color: AppColor.primaryBlue.withValues(alpha: 0.7),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: AnimatedSize(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeInOut,
-                    alignment: Alignment.topCenter,
-                    child: Text(
-                      widget.bio,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w400,
-                        color: widget.textSecondary,
-                        height: 1.45,
-                      ),
-                      maxLines: _isExpanded ? null : 3,
-                      overflow: _isExpanded
-                          ? TextOverflow.visible
-                          : TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (isLongBio) ...[
-              const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  _isExpanded ? 'Show less' : 'Read more',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColor.primaryBlue,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }

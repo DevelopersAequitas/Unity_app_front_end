@@ -37,6 +37,26 @@ class MyApp extends StatelessWidget {
         darkTheme: appDarkTheme,
         themeMode: ThemeMode.light,
         initialRoute: AppRoutes.splash,
+        onGenerateInitialRoutes: (String initialRoute) {
+          final lower = initialRoute.toLowerCase();
+          if (lower.startsWith('http://') ||
+              lower.startsWith('https://') ||
+              lower.startsWith('peersunity://')) {
+            final parsedUri = Uri.tryParse(initialRoute);
+            if (parsedUri != null) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                DeepLinkService.instance.didPushRouteInformation(
+                  RouteInformation(uri: parsedUri),
+                );
+              });
+            }
+          }
+          return [
+            AppRouter.onGenerateRoute(
+              const RouteSettings(name: AppRoutes.splash),
+            ),
+          ];
+        },
         onGenerateRoute: AppRouter.onGenerateRoute,
         navigatorObservers: [AppRouter.routeObserver],
         builder: (context, child) => RepaintBoundary(

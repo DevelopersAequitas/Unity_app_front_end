@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lottie/lottie.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/app_update_service.dart';
+import '../../../../core/services/deep_link_service.dart';
+import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_update_dialog.dart';
 import '../../../../core/widgets/responsive_container.dart';
@@ -95,8 +97,11 @@ class _SplashScreenState extends State<SplashScreen>
       return;
     }
 
-    // 2. Optional Update -> Show dismissible prompt with "Later" option
-    if (update != null && update.isOptionalUpdate) {
+    // 2. Optional Update -> Show dismissible prompt with "Later" option (skip during deep-link / push entry)
+    final suppressStartupPopups =
+        DeepLinkService.instance.shouldSuppressStartupPopups ||
+        PushNotificationService.instance.hasPendingNotification;
+    if (update != null && update.isOptionalUpdate && !suppressStartupPopups) {
       _navigationTimer?.cancel();
       _isNavigated = true;
       AppUpdateDialog.show(

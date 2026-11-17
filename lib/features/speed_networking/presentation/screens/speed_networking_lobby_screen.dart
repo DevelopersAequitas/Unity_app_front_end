@@ -7,6 +7,7 @@ import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/razorpay_service.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
@@ -17,9 +18,9 @@ import '../../domain/entities/speed_networking_event_entity.dart';
 import '../bloc/speed_networking_lobby_bloc.dart';
 import '../bloc/speed_networking_lobby_event.dart';
 import '../bloc/speed_networking_lobby_state.dart';
-import '../widgets/speed_networking_blocked_peers_sheet.dart';
 import '../widgets/speed_networking_lobby_card.dart';
 import '../widgets/speed_networking_lobby_rules_card.dart';
+import '../widgets/speed_networking_top_action_bar.dart';
 
 class SpeedNetworkingLobbyScreen extends StatefulWidget {
   final String? eventId;
@@ -88,7 +89,7 @@ class _SpeedNetworkingLobbyScreenState
       child: AppGradientBackground(
         child: Scaffold(
           backgroundColor: Colors.transparent,
-          appBar: AppCommonBar(
+          appBar: const AppCommonBar(
             title: 'Speed Collaboration',
             showBack: true,
             showSearch: false,
@@ -96,40 +97,6 @@ class _SpeedNetworkingLobbyScreenState
             showChat: false,
             showNotifications: false,
             showProfile: false,
-            actions: [
-              IconButton(
-                onPressed: () => SpeedNetworkingBlockedPeersSheet.show(context),
-                tooltip: 'Blocked Peers',
-                icon: Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: AppColor.error.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.block_outlined,
-                    size: 18,
-                    color: AppColor.error,
-                  ),
-                ),
-              ),
-              IconButton(
-                onPressed: () => AppRouter.toSpeedNetworkingHistory(context),
-                tooltip: 'Past Collaboration History',
-                icon: Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: AppColor.primaryBlue.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.history_rounded,
-                    size: 18,
-                    color: AppColor.primaryBlue,
-                  ),
-                ),
-              ),
-            ],
           ),
           body: SafeArea(
             child: BlocBuilder<SpeedNetworkingLobbyBloc,
@@ -155,7 +122,7 @@ class _SpeedNetworkingLobbyScreenState
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Loading speed collaboration session...',
+                          'Loading Speed Collaboration details...',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w400,
@@ -168,6 +135,9 @@ class _SpeedNetworkingLobbyScreenState
                 }
 
                 if (state is SpeedNetworkingLobbyError) {
+                  if (widget.initialEvent != null) {
+                    return _buildContent(widget.initialEvent!);
+                  }
                   return AppErrorView(
                     message: state.message,
                     onRetry: _fetchLobbyEvent,
@@ -175,13 +145,12 @@ class _SpeedNetworkingLobbyScreenState
                 }
 
                 if (state is SpeedNetworkingLobbyLoaded) {
-                  final event = state.event;
-                  if (event == null || event.isEndedByTimeOrStatus) {
+                  final event = state.event ?? widget.initialEvent;
+                  if (event == null) {
                     return _buildEmptyView(
                       context,
-                      message: event != null
-                          ? 'This speed collaboration session has ended. Stay tuned for upcoming sessions!'
-                          : 'No active speed collaboration session at the moment. Stay tuned for upcoming rounds!',
+                      message:
+                          'No Speed Collaboration details found at the moment.',
                     );
                   }
                   return _buildContent(event);
@@ -223,7 +192,7 @@ class _SpeedNetworkingLobbyScreenState
             ),
             const SizedBox(height: 16),
             Text(
-              'No Live Session Right Now',
+              'No Live Speed Collaboration Right Now',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -243,9 +212,7 @@ class _SpeedNetworkingLobbyScreenState
             ),
             const SizedBox(height: 20),
             OutlinedButton.icon(
-              onPressed: () {
-                _lobbyBloc.add(const FetchActiveSpeedNetworkingEvent());
-              },
+              onPressed: _fetchLobbyEvent,
               icon: const Icon(Icons.refresh_rounded, size: 18),
               label: const Text('Refresh'),
               style: OutlinedButton.styleFrom(
@@ -280,9 +247,6 @@ class _SpeedNetworkingLobbyScreenState
     final isUpcoming = !isEnded && !event.isStartedByTime;
     final isRegistered =
         event.isPaidEvent ? (event.isRegistered && event.userHasPaid) : event.isRegistered;
-    final formattedPrice = event.ticketPrice % 1 == 0
-        ? event.ticketPrice.toInt().toString()
-        : event.ticketPrice.toStringAsFixed(2);
     bool isButtonEnabled = !isEnded && event.actionButtonEnabled;
     String helperText = event.actionButtonHelperText ?? '';
 
@@ -292,6 +256,7 @@ class _SpeedNetworkingLobbyScreenState
       buttonLabel = 'Event Ended';
       buttonIcon = Icons.event_busy_rounded;
       isButtonEnabled = false;
+      helperText = 'This Speed Collaboration has ended.';
     } else if (_isVerifyingPayment) {
       buttonLabel = 'Verifying Payment...';
       buttonIcon = Icons.hourglass_top_rounded;
@@ -310,40 +275,39 @@ class _SpeedNetworkingLobbyScreenState
         buttonIcon = Icons.how_to_reg_rounded;
         isButtonEnabled = true;
         helperText =
-            'Pre-register now to secure your spot. Attendees count scales automatically!';
+            'Pre-register now to secure your spot for this Speed Collaboration.';
       } else if (isRegistered) {
         buttonLabel = scheduledTime != null
-            ? '✓ Registered (${_formatShortTime(scheduledTime)})'
-            : '✓ Registered';
+            ? 'Registered (${_formatShortTime(scheduledTime)})'
+            : 'Registered';
         buttonIcon = Icons.check_circle_outline_rounded;
         isButtonEnabled = false;
         helperText =
-            'You are registered for this session. Direct join will unlock automatically once live!';
+            'You are registered for this Speed Collaboration. Direct join unlocks when live.';
       } else {
         buttonLabel = scheduledTime != null
             ? 'Register (${_formatShortTime(scheduledTime)})'
             : 'Register';
         buttonIcon = Icons.how_to_reg_rounded;
         helperText =
-            'Pre-register now to receive notification and join directly when the session goes live.';
+            'Pre-register now to receive a notification and join when Speed Collaboration goes live.';
       }
     } else {
       // Event is LIVE
+      buttonLabel = 'Join Speed Collaboration';
       if (isPaymentNeeded) {
-        buttonLabel = 'Join Live Session Now';
         buttonIcon = Icons.payment_rounded;
         isButtonEnabled = true;
         helperText =
-            'Session is live! Tap to enter immediately.';
+            'Speed Collaboration is live. Complete payment to join immediately.';
       } else if (isRegistered) {
-        buttonLabel = '⚡ Join Live Session Now';
         buttonIcon = Icons.bolt_rounded;
         helperText =
-            'Session is live now! Tap to directly enter the matchmaking pool.';
+            'Speed Collaboration is live now. Tap to enter the matchmaking pool.';
       } else {
-        buttonLabel = '⚡ Join Live Session';
         buttonIcon = Icons.bolt_rounded;
-        helperText = 'Session is live! Tap to start meeting peers right away.';
+        helperText =
+            'Speed Collaboration is live. Tap to start meeting peers right away.';
       }
     }
 
@@ -353,13 +317,17 @@ class _SpeedNetworkingLobbyScreenState
 
     return Column(
       children: [
+        const SpeedNetworkingTopActionBar(
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+        ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             children: [
               SpeedNetworkingLobbyCard(event: event),
               const SizedBox(height: 16),
-              const SpeedNetworkingLobbyRulesCard(),
+              SpeedNetworkingLobbyRulesCard(event: event),
+              const SizedBox(height: 8),
             ],
           ),
         ),
@@ -380,9 +348,7 @@ class _SpeedNetworkingLobbyScreenState
                 const SizedBox(height: 8),
                 Text(
                   helperText,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
+                  style: AppTypography.bodySmall.copyWith(
                     color: textSecondary,
                     height: 1.3,
                   ),
@@ -484,7 +450,7 @@ class _SpeedNetworkingLobbyScreenState
 
         AppSnackBar.showSuccess(
           context,
-          'Successfully registered for this session!',
+          'Successfully registered for Speed Collaboration!',
         );
         if (event.id.isNotEmpty) {
           _lobbyBloc.add(FetchSpeedNetworkingEventDetails(event.id));
@@ -619,12 +585,12 @@ class _SpeedNetworkingLobbyScreenState
         if (isUpcoming) {
           AppSnackBar.showSuccess(
             context,
-            'Payment verified! You are registered for this session.',
+            'Payment verified! You are registered for Speed Collaboration.',
           );
         } else {
           AppSnackBar.showSuccess(
             context,
-            'Payment verified successfully. Entering session...',
+            'Payment verified successfully. Entering Speed Collaboration...',
           );
           AppRouter.toSpeedNetworkingCall(
             context,
@@ -657,7 +623,7 @@ class _SpeedNetworkingLobbyScreenState
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
         ),
         content: Text(
-          'This speed collaboration session is exclusive to active members of $circle. Please join the circle to participate.',
+          'This Speed Collaboration is exclusive to active members of $circle. Please join the circle to participate.',
           style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w400,

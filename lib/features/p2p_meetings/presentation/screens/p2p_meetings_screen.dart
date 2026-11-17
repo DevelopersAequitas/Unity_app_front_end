@@ -399,7 +399,8 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
     if (_mainTabIndex == 0) {
       return P2pCompletedListView(
         isLoading:
-            state.status == P2pMeetingsStatus.loading &&
+            (state.status == P2pMeetingsStatus.initial ||
+                state.status == P2pMeetingsStatus.loading) &&
             state.filteredCompletedMeetings.isEmpty,
         errorMessage: state.errorMessage,
         items: state.filteredCompletedMeetings,
@@ -411,7 +412,8 @@ class _P2pMeetingsViewState extends State<_P2pMeetingsView> {
     }
     return P2pScheduledListView(
       isLoading:
-          state.status == P2pMeetingsStatus.loading &&
+          (state.status == P2pMeetingsStatus.initial ||
+              state.status == P2pMeetingsStatus.loading) &&
           state.filteredScheduledRequests.isEmpty,
       errorMessage: state.errorMessage,
       requests: state.filteredScheduledRequests,

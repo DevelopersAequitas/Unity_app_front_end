@@ -226,7 +226,7 @@ class _SpeedNetworkingHistoryScreenState
 
     final message = summary['message']?.toString() ??
         item['message']?.toString() ??
-        'Past speed collaboration session summary and connections made.';
+        'Past Speed Collaboration summary and connections made.';
 
     if (!mounted) return;
     Navigator.of(context).push(
@@ -309,7 +309,7 @@ class _SpeedNetworkingHistoryScreenState
               ),
               const SizedBox(height: 20),
               Text(
-                'No Past Sessions Yet',
+                'No Past Collaborations Yet',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
@@ -318,7 +318,7 @@ class _SpeedNetworkingHistoryScreenState
               ),
               const SizedBox(height: 8),
               Text(
-                'Completed speed collaboration sessions and the peers you met will appear here.',
+                'Completed Speed Collaborations and the peers you met will appear here.',
                 style: TextStyle(
                   fontSize: 14,
                   color: textSecondary,
@@ -361,7 +361,7 @@ class _SpeedNetworkingHistoryScreenState
           Row(
             children: [
               Text(
-                'Past Sessions',
+                'Past Collaborations',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -467,7 +467,7 @@ class _SpeedNetworkingHistoryScreenState
                       ),
                     ),
                     Text(
-                      'All-time summary from past sessions',
+                      'All-time summary from past collaborations',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -489,7 +489,7 @@ class _SpeedNetworkingHistoryScreenState
                   ),
                 ),
                 child: Text(
-                  '$sessionCount ${sessionCount == 1 ? "Session" : "Sessions"}',
+                  '$sessionCount ${sessionCount == 1 ? "Event" : "Events"}',
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -624,7 +624,7 @@ class _SpeedNetworkingHistoryScreenState
     final title = (item['title'] ??
             item['event_title'] ??
             eventMap?['title'] ??
-            'Speed Collaboration Session')
+            'Speed Collaboration')
         .toString();
     String extractDateStr(Map<String, dynamic> source) {
       for (final key in [

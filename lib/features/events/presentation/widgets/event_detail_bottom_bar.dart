@@ -172,13 +172,12 @@ class EventDetailBottomBar extends StatelessWidget {
                   action.label.toLowerCase().contains('join')))) {
         btnText = action.label.isNotEmpty
             ? action.label
-            : '⚡ Join Speed Collaboration';
+            : 'Join Speed Collaboration';
         onTap =
             onJoinSpeedNetworking ??
-            () => AppRouter.toSpeedNetworkingCall(
+            () => AppRouter.toSpeedNetworkingEventDetails(
               context,
               eventId: event.eventId,
-              eventTitle: event.title,
             );
         icon = Icons.bolt_rounded;
         gradient = const LinearGradient(

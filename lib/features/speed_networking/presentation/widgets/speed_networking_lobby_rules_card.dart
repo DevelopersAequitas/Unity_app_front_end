@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../domain/entities/speed_networking_event_entity.dart';
 
 class SpeedNetworkingLobbyRulesCard extends StatelessWidget {
-  const SpeedNetworkingLobbyRulesCard({super.key});
+  final SpeedNetworkingEventEntity? event;
+
+  const SpeedNetworkingLobbyRulesCard({super.key, this.event});
 
   @override
   Widget build(BuildContext context) {
@@ -12,6 +16,37 @@ class SpeedNetworkingLobbyRulesCard extends StatelessWidget {
     final textPrimary = isDark
         ? AppColor.darkTextPrimary
         : AppColor.lightTextPrimary;
+
+    final roundMinutes = event != null && event!.roundDurationSeconds > 0
+        ? (event!.roundDurationSeconds / 60).ceil()
+        : 3;
+
+    final steps = [
+      (
+        icon: Icons.login_rounded,
+        title: 'Join the Live Pool',
+        desc:
+            'Join once the event is live to start matching with active peers.',
+      ),
+      (
+        icon: Icons.person_search_rounded,
+        title: 'Match Preview & Continue',
+        desc:
+            'Review each matched peer profile card; tap Continue or wait for the timer to connect.',
+      ),
+      (
+        icon: Icons.videocam_outlined,
+        title: '1-on-1 Timed Video Rounds',
+        desc:
+            'Engage in focused $roundMinutes-minute video conversations without repeating anyone you met.',
+      ),
+      (
+        icon: Icons.history_rounded,
+        title: 'History & Follow-Up',
+        desc:
+            'View all peers you met in History and schedule P2P follow-ups anytime.',
+      ),
+    ];
 
     return Container(
       decoration: BoxDecoration(
@@ -25,39 +60,34 @@ class SpeedNetworkingLobbyRulesCard extends StatelessWidget {
         children: [
           Text(
             'How Speed Collaboration Works',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
+            style: AppTypography.titleMedium.copyWith(
+              fontWeight: FontWeight.w600,
               color: textPrimary,
             ),
           ),
-          const SizedBox(height: 12),
-          _buildRuleRow(
-            Icons.person_pin_outlined,
-            '1-on-1 Pairing',
-            'Connect privately with one fellow peer at a time.',
-            isDark,
-          ),
-          const SizedBox(height: 12),
-          _buildRuleRow(
-            Icons.swap_horiz_rounded,
-            'Non-Repeating Matches',
-            'Every round pairs you with a new, unseen participant.',
-            isDark,
-          ),
-          const SizedBox(height: 12),
-          _buildRuleRow(
-            Icons.av_timer_rounded,
-            'Automated Round Transitions',
-            'Calls rotate smoothly or on demand when you are ready.',
-            isDark,
-          ),
+          const SizedBox(height: 14),
+          for (int i = 0; i < steps.length; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
+            _buildRuleRow(
+              stepNumber: i + 1,
+              icon: steps[i].icon,
+              title: steps[i].title,
+              desc: steps[i].desc,
+              isDark: isDark,
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildRuleRow(IconData icon, String title, String desc, bool isDark) {
+  Widget _buildRuleRow({
+    required int stepNumber,
+    required IconData icon,
+    required String title,
+    required String desc,
+    required bool isDark,
+  }) {
     final textPrimary = isDark
         ? AppColor.darkTextPrimary
         : AppColor.lightTextPrimary;
@@ -69,12 +99,13 @@ class SpeedNetworkingLobbyRulesCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          padding: const EdgeInsets.all(8),
+          width: 34,
+          height: 34,
           decoration: BoxDecoration(
             color: AppColor.primaryBlue.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, size: 20, color: AppColor.primaryBlue),
+          child: Icon(icon, size: 18, color: AppColor.primaryBlue),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -82,19 +113,16 @@ class SpeedNetworkingLobbyRulesCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                title,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
+                '$stepNumber. $title',
+                style: AppTypography.labelLarge.copyWith(
+                  fontWeight: FontWeight.w600,
                   color: textPrimary,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 desc,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
+                style: AppTypography.bodySmall.copyWith(
                   color: textSecondary,
                   height: 1.4,
                 ),

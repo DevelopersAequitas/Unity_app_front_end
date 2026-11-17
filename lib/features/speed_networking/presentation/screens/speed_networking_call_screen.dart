@@ -301,8 +301,8 @@ class _SpeedNetworkingCallView extends StatelessWidget {
     );
   }
 
-  void _openBlockedPeers(BuildContext context) {
-    SpeedNetworkingBlockedPeersSheet.show(
+  Future<void> _openBlockedPeers(BuildContext context) async {
+    await SpeedNetworkingBlockedPeersSheet.show(
       context,
       onPeerUnblocked: (peerId) {
         if (context.mounted) {
@@ -312,6 +312,9 @@ class _SpeedNetworkingCallView extends StatelessWidget {
         }
       },
     );
+    if (context.mounted) {
+      context.read<SpeedNetworkingBloc>().add(const SyncBlockedPeers());
+    }
   }
 
   void _confirmLeave(BuildContext context) {

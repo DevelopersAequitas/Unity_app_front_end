@@ -62,7 +62,7 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                   Text(
-                    'Round Complete! 🎉',
+                    'Round Complete!',
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
@@ -166,7 +166,7 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
 
                   // Option 1: Find Next Peer
                   PrimaryPillButton(
-                    label: '⚡ Find Next Peer Now',
+                    label: 'Find Next Peer',
                     iconData: Icons.bolt_rounded,
                     height: 52,
                     onPressed: onFindNextMatch,
@@ -223,7 +223,7 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
                               child: OutlinedButton.icon(
                                 onPressed: () => onTakeBreak(5),
                                 icon: const Icon(Icons.timer_outlined, size: 16),
-                                label: const Text('☕ 5 Min Break'),
+                                label: const Text('5 Min Break'),
                                 style: OutlinedButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(vertical: 12),
                                   side: BorderSide(color: borderColor),
@@ -238,7 +238,7 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
                               child: OutlinedButton.icon(
                                 onPressed: () => onTakeBreak(10),
                                 icon: const Icon(Icons.timer_outlined, size: 16),
-                                label: const Text('☕ 10 Min Break'),
+                                label: const Text('10 Min Break'),
                                 style: OutlinedButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(vertical: 12),
                                   side: BorderSide(color: borderColor),
@@ -255,11 +255,11 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
 
-                  // Option 3: Leave Session
+                  // Option 3: Leave Speed Collaboration
                   TextButton.icon(
                     onPressed: onLeave,
                     icon: const Icon(Icons.logout_rounded, size: 18),
-                    label: const Text('Leave Session & View Summary'),
+                    label: const Text('Leave & View Summary'),
                     style: TextButton.styleFrom(
                       foregroundColor: textSecondary,
                       textStyle: const TextStyle(

@@ -249,7 +249,9 @@ class _PaywallViewState extends State<_PaywallView>
         builder: (context, state) {
           final plans = state.plans;
           final isLoading =
-              state.status == MembershipStatus.loading && plans.isEmpty;
+              (state.status == MembershipStatus.initial ||
+                  state.status == MembershipStatus.loading) &&
+              plans.isEmpty;
           final isCreatingOrder =
               state.status == MembershipStatus.creatingOrder;
           final isCheckoutLoading =

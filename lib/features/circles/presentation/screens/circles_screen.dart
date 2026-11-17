@@ -50,9 +50,7 @@ class _CirclesScreenState extends State<CirclesScreen> {
             widget.highlightCircleName!.isNotEmpty)
         ? 1
         : widget.initialTabIndex;
-    if (targetTab != 0) {
-      bloc.add(CirclesTabChanged(targetTab));
-    }
+    bloc.add(CirclesTabChanged(targetTab));
     if (bloc.state.status == CirclesStatus.initial) {
       bloc.add(const CirclesFetchRequested());
     }

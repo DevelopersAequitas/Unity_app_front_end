@@ -35,18 +35,25 @@ class SpeedNetworkingLobbyBloc
     Emitter<SpeedNetworkingLobbyState> emit,
   ) async {
     emit(const SpeedNetworkingLobbyLoading());
+    final requestedId = event.eventId.trim();
     try {
-      final detail = await getEventDetailsUseCase(event.eventId);
+      final detail = await getEventDetailsUseCase(requestedId);
       if (detail != null) {
         emit(SpeedNetworkingLobbyLoaded(detail));
-      } else {
-        final activeEvent = await getActiveEventUseCase();
+        return;
+      }
+      final activeEvent = await getActiveEventUseCase();
+      if (activeEvent != null &&
+          (requestedId.isEmpty || activeEvent.id == requestedId)) {
         emit(SpeedNetworkingLobbyLoaded(activeEvent));
+      } else {
+        emit(const SpeedNetworkingLobbyLoaded(null));
       }
     } catch (e) {
       try {
         final activeEvent = await getActiveEventUseCase();
-        if (activeEvent != null) {
+        if (activeEvent != null &&
+            (requestedId.isEmpty || activeEvent.id == requestedId)) {
           emit(SpeedNetworkingLobbyLoaded(activeEvent));
           return;
         }

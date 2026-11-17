@@ -73,6 +73,8 @@ class DeepLinkService with WidgetsBindingObserver {
 
   Uri? _pendingDeepLink;
   bool _isAppReadyForNavigation = false;
+  bool _hasHandledOrQueuedDeepLinkInSession = false;
+  final ValueNotifier<bool> deepLinkActiveNotifier = ValueNotifier<bool>(false);
 
   String? _queuedEventId;
   String? _queuedOccurrenceId;
@@ -83,6 +85,41 @@ class DeepLinkService with WidgetsBindingObserver {
   String? get queuedOccurrenceId => _queuedOccurrenceId;
 
   bool get hasPendingDeepLink => _pendingDeepLink != null;
+
+  bool get shouldSuppressStartupPopups =>
+      _hasHandledOrQueuedDeepLinkInSession ||
+      _pendingDeepLink != null ||
+      (_queuedEventId != null && _queuedEventId!.trim().isNotEmpty);
+
+  bool _isValidDeepLinkUri(Uri uri) {
+    if (uri.scheme.isNotEmpty ||
+        uri.host.isNotEmpty ||
+        uri.queryParameters.isNotEmpty) {
+      return true;
+    }
+    final path = uri.path.trim();
+    return path.isNotEmpty && path != '/';
+  }
+
+  void _markDeepLinkActive() {
+    _hasHandledOrQueuedDeepLinkInSession = true;
+    if (!deepLinkActiveNotifier.value) {
+      deepLinkActiveNotifier.value = true;
+    }
+  }
+
+  @visibleForTesting
+  void resetDeepLinkSessionForTesting() {
+    _hasHandledOrQueuedDeepLinkInSession = false;
+    _isAppReadyForNavigation = false;
+    _pendingDeepLink = null;
+    _queuedEventId = null;
+    _queuedOccurrenceId = null;
+    _queuedReferralCode = null;
+    _lastHandledUri = null;
+    _lastHandledTime = null;
+    deepLinkActiveNotifier.value = false;
+  }
 
   Future<bool> hasPendingQueuedEvent() async {
     return _queuedEventId != null && _queuedEventId!.trim().isNotEmpty;
@@ -105,6 +142,7 @@ class DeepLinkService with WidgetsBindingObserver {
   }) {
     if (eventId != null && eventId.trim().isNotEmpty) {
       _queuedEventId = eventId.trim();
+      _markDeepLinkActive();
     }
     if (occurrenceId != null && occurrenceId.trim().isNotEmpty) {
       _queuedOccurrenceId = occurrenceId.trim();
@@ -212,8 +250,9 @@ class DeepLinkService with WidgetsBindingObserver {
     try {
       if (!_hasConsumedInitialLink) {
         final initialUri = await _appLinks.getInitialLink();
-        if (initialUri != null) {
+        if (initialUri != null && _isValidDeepLinkUri(initialUri)) {
           _hasConsumedInitialLink = true;
+          _markDeepLinkActive();
           debugPrint('[DeepLinkService] Initial URI received: $initialUri');
           if (_isAppReadyForNavigation) {
             _handleUriWithRetry(initialUri);
@@ -229,6 +268,8 @@ class DeepLinkService with WidgetsBindingObserver {
     // 2. Handle links while app is running in background/foreground
     _linkSubscription = _appLinks.uriLinkStream.listen(
       (uri) {
+        if (!_isValidDeepLinkUri(uri)) return;
+        _markDeepLinkActive();
         debugPrint('[DeepLinkService] Stream URI received: $uri');
         if (_isAppReadyForNavigation) {
           _handleUriWithRetry(uri);
@@ -246,7 +287,10 @@ class DeepLinkService with WidgetsBindingObserver {
   Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
     final uri = routeInformation.uri;
     debugPrint('[DeepLinkService] 🧭 didPushRouteInformation intercepted: $uri');
-    _handleIncomingPlatformUri(uri);
+    if (_isValidDeepLinkUri(uri)) {
+      _markDeepLinkActive();
+      _handleIncomingPlatformUri(uri);
+    }
     return true; // Crucial: tells WidgetsApp that the route is consumed so it won't push raw URI to Navigator!
   }
 
@@ -255,12 +299,17 @@ class DeepLinkService with WidgetsBindingObserver {
     debugPrint('[DeepLinkService] 🧭 didPushRoute intercepted: $route');
     try {
       final uri = Uri.parse(route);
-      _handleIncomingPlatformUri(uri);
+      if (_isValidDeepLinkUri(uri)) {
+        _markDeepLinkActive();
+        _handleIncomingPlatformUri(uri);
+      }
     } catch (_) {}
     return true;
   }
 
   void _handleIncomingPlatformUri(Uri uri) {
+    if (!_isValidDeepLinkUri(uri)) return;
+    _markDeepLinkActive();
     if (_isAppReadyForNavigation) {
       _handleUriWithRetry(uri);
     } else {
@@ -269,16 +318,8 @@ class DeepLinkService with WidgetsBindingObserver {
   }
 
   void _handleUriWithRetry(Uri uri, {int retryCount = 0}) {
-    // Avoid double-processing the exact same URI fired within 1.5s (e.g. from app_links and didPushRouteInformation)
-    final now = DateTime.now();
-    if (_lastHandledUri == uri &&
-        _lastHandledTime != null &&
-        now.difference(_lastHandledTime!).inMilliseconds < 1500) {
-      debugPrint('[DeepLinkService] ⏭️ Skipping duplicate URI callback within 1.5s: $uri');
-      return;
-    }
-    _lastHandledUri = uri;
-    _lastHandledTime = now;
+    if (!_isValidDeepLinkUri(uri)) return;
+    _markDeepLinkActive();
 
     if (!_isAppReadyForNavigation) {
       _pendingDeepLink = uri;
@@ -294,6 +335,18 @@ class DeepLinkService with WidgetsBindingObserver {
       }
       return;
     }
+
+    // Avoid double-processing the exact same URI fired within 1.5s (e.g. from app_links and didPushRouteInformation)
+    final now = DateTime.now();
+    if (retryCount == 0 &&
+        _lastHandledUri == uri &&
+        _lastHandledTime != null &&
+        now.difference(_lastHandledTime!).inMilliseconds < 1500) {
+      debugPrint('[DeepLinkService] ⏭️ Skipping duplicate URI callback within 1.5s: $uri');
+      return;
+    }
+    _lastHandledUri = uri;
+    _lastHandledTime = now;
 
     _handleUri(uri, context);
   }
@@ -567,7 +620,13 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'open_unity':
       case 'explore_mission':
       case 'mission':
-        safePush(AppRoutes.home);
+        final homeNav = navigatorKey.currentState ??
+            (navContext.mounted ? Navigator.of(navContext) : null);
+        if (homeNav != null && homeNav.canPop()) {
+          homeNav.popUntil((route) => route.isFirst);
+        } else {
+          safePush(AppRoutes.home);
+        }
         break;
 
       case 'post':
@@ -612,9 +671,19 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'peers_screen':
       case 'my_peers':
       case 'my_peer':
+        safePush(
+          AppRoutes.peers,
+          arguments: {'initialTabIndex': int.tryParse(tab ?? '') ?? 1},
+        );
+        break;
+
       case 'discover_peers':
       case 'explore_peers':
-        safePush(AppRoutes.peers);
+      case 'all_peers':
+        safePush(
+          AppRoutes.peers,
+          arguments: {'initialTabIndex': int.tryParse(tab ?? '') ?? 0},
+        );
         break;
 
       case 'become_a_peer':
@@ -632,10 +701,24 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'peer_search_by_district':
       case 'peer_districts':
       case 'districts':
-        final districtQuery = uri.queryParameters['district'] ??
-            uri.queryParameters['query'] ??
-            uri.queryParameters['search'] ??
-            cleanId;
+        ProfileEntity? profileForDistrict;
+        try {
+          profileForDistrict = navContext.read<ProfileBloc>().state.profile;
+        } catch (_) {}
+        final rawDistrict = (uri.queryParameters['district'] ??
+                uri.queryParameters['city'] ??
+                uri.queryParameters['query'] ??
+                uri.queryParameters['search'] ??
+                cleanId)
+            ?.trim();
+        final fallbackDistrict =
+            (profileForDistrict?.city?.name.trim().isNotEmpty == true)
+                ? profileForDistrict!.city!.name.trim()
+                : profileForDistrict?.businessCity?.trim();
+        final districtQuery =
+            (rawDistrict != null && rawDistrict.isNotEmpty)
+                ? rawDistrict
+                : fallbackDistrict;
         safePush(AppRoutes.peers, arguments: {
           'initialTabIndex': 0,
           if (districtQuery != null && districtQuery.isNotEmpty)
@@ -648,10 +731,36 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'peer_search_by_state':
       case 'peer_states':
       case 'states':
-        final stateQuery = uri.queryParameters['state'] ??
-            uri.queryParameters['query'] ??
-            uri.queryParameters['search'] ??
-            cleanId;
+        ProfileEntity? profileForState;
+        try {
+          profileForState = navContext.read<ProfileBloc>().state.profile;
+        } catch (_) {}
+        final rawState = (uri.queryParameters['state'] ??
+                uri.queryParameters['query'] ??
+                uri.queryParameters['search'] ??
+                cleanId)
+            ?.trim();
+        String? extractFormattedState(String? formatted) {
+          if (formatted == null || !formatted.contains(',')) return null;
+          final parts = formatted
+              .split(',')
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
+          return parts.length >= 2 ? parts[1] : null;
+        }
+
+        final fallbackState =
+            (profileForState?.state?.trim().isNotEmpty == true)
+                ? profileForState!.state!.trim()
+                : ((profileForState?.businessState?.trim().isNotEmpty == true)
+                    ? profileForState!.businessState!.trim()
+                    : extractFormattedState(
+                        profileForState?.city?.formattedLocation,
+                      ));
+        final stateQuery = (rawState != null && rawState.isNotEmpty)
+            ? rawState
+            : fallbackState;
         safePush(AppRoutes.peers, arguments: {
           'initialTabIndex': 0,
           if (stateQuery != null && stateQuery.isNotEmpty)
@@ -969,8 +1078,16 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'peer_needs_help':
       case 'make_an_impact':
       case 'make_impact':
+        final normalizedAskTab = tab?.toLowerCase().trim();
+        final askInitialTab =
+            (normalizedAskTab == 'my' || normalizedAskTab == '0')
+                ? 0
+                : ((normalizedAskTab == '2' ||
+                        normalizedAskTab == 'leaderboard')
+                    ? 2
+                    : 1);
         safePush(AppRoutes.openAsks, arguments: {
-          'initialTab': (tab == 'my' || tab == '1') ? 1 : 0,
+          'initialTab': askInitialTab,
           if (cleanId != null && cleanId.isNotEmpty) 'highlightAskId': cleanId,
         });
         break;
@@ -991,7 +1108,15 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'open_collaboration':
       case 'sales':
       case 'opportunities':
-        safePush(AppRoutes.collaborations, arguments: 0);
+        final normalizedCollabTab = tab?.toLowerCase().trim();
+        final collabTab =
+            (normalizedCollabTab == 'my' || normalizedCollabTab == '0')
+                ? 0
+                : ((normalizedCollabTab == '2' ||
+                        normalizedCollabTab == 'leaderboard')
+                    ? 2
+                    : 1);
+        safePush(AppRoutes.collaborations, arguments: collabTab);
         break;
 
       case 'apply_collaboration':
@@ -1368,9 +1493,14 @@ class DeepLinkService with WidgetsBindingObserver {
       case 'start_a_circle_screen':
       case 'start_circle':
       case 'start_circle_screen':
-      case 'apply_to_found_a_circle':
       case 'begin_your_circle':
       case 'found_a_circle':
+      case 'build_circle':
+      case 'build_a_circle':
+        safePush(AppRoutes.circles, arguments: {'initialTabIndex': 4});
+        break;
+
+      case 'apply_to_found_a_circle':
       case 'circle_founder':
         safePush(AppRoutes.leadershipRole, arguments: {'role': 'CF'});
         break;
@@ -1558,7 +1688,13 @@ class DeepLinkService with WidgetsBindingObserver {
           });
         } else {
           debugPrint('[DeepLinkService] Unhandled deep link type: $type');
-          safePush(AppRoutes.home);
+          final fallbackNav = navigatorKey.currentState ??
+              (navContext.mounted ? Navigator.of(navContext) : null);
+          if (fallbackNav != null && fallbackNav.canPop()) {
+            fallbackNav.popUntil((route) => route.isFirst);
+          } else {
+            safePush(AppRoutes.home);
+          }
         }
         break;
     }

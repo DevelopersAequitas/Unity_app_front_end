@@ -96,6 +96,25 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isTourNavigating = false;
   bool _isTourScrollingTransition = false;
 
+  bool get _shouldSuppressStartupFlows =>
+      _hasQueuedOrDeepLinkEvent ||
+      DeepLinkService.instance.shouldSuppressStartupPopups ||
+      PushNotificationService.instance.hasPendingNotification ||
+      (widget.highlightPostId != null &&
+          widget.highlightPostId!.trim().isNotEmpty);
+
+  void _onDeepLinkActivated() {
+    if (!mounted || !DeepLinkService.instance.shouldSuppressStartupPopups) {
+      return;
+    }
+    _hasQueuedOrDeepLinkEvent = true;
+    _floatingBadgeTimer?.cancel();
+    _autoOpenBadgeTimer?.cancel();
+    if (_showReferralBadge) {
+      setState(() => _showReferralBadge = false);
+    }
+  }
+
   static const _tabTitles = [
     'Home',
     'Peers',
@@ -108,6 +127,12 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _activeHighlightPostId = widget.highlightPostId;
+    if (DeepLinkService.instance.shouldSuppressStartupPopups) {
+      _hasQueuedOrDeepLinkEvent = true;
+    }
+    DeepLinkService.instance.deepLinkActiveNotifier.addListener(
+      _onDeepLinkActivated,
+    );
     _scrollController.addListener(_onScroll);
 
     // Guard: Do not fetch protected data if user is not authenticated
@@ -237,43 +262,48 @@ class _HomeScreenState extends State<HomeScreen> {
     final hasPendingEvent = await DeepLinkService.instance
         .hasPendingQueuedEvent();
     if (!mounted) return;
-    if (hasPendingEvent || DeepLinkService.instance.hasPendingDeepLink) {
+    if (hasPendingEvent ||
+        DeepLinkService.instance.hasPendingDeepLink ||
+        DeepLinkService.instance.shouldSuppressStartupPopups) {
       _hasQueuedOrDeepLinkEvent = true;
     }
+    final suppressBeforeReady = _shouldSuppressStartupFlows;
     PushNotificationService.instance.onAppReadyForNavigation();
     DeepLinkService.instance.onAppReadyForNavigation();
     DeepLinkService.instance.checkAndDispatchPendingEvent(context);
 
-    if (_hasQueuedOrDeepLinkEvent ||
-        PushNotificationService.instance.hasPendingNotification ||
-        DeepLinkService.instance.hasPendingDeepLink) {
+    if (suppressBeforeReady || _shouldSuppressStartupFlows) {
       return;
     }
 
     // 2. Ask Flows overlay (if eligible, show and wait for user to dismiss)
     if (!AskFlowSelectionOverlay.hasShownInSession) {
-      AskFlowSelectionOverlay.hasShownInSession = true;
       await Future.delayed(const Duration(milliseconds: 500));
-      if (!mounted) return;
-      if (ModalRoute.of(context)?.isCurrent == true) {
-        await AskFlowSelectionOverlay.show(context);
+      if (!mounted ||
+          _shouldSuppressStartupFlows ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
       }
+      AskFlowSelectionOverlay.hasShownInSession = true;
+      await AskFlowSelectionOverlay.show(context);
     }
 
-    if (!mounted) return;
+    if (!mounted || _shouldSuppressStartupFlows) return;
 
     // 3. Event popup: show if available and AWAIT until user closes it!
     await Future.delayed(const Duration(milliseconds: 400));
-    if (!mounted) return;
-    if (ModalRoute.of(context)?.isCurrent == true) {
-      await EventPopupService.instance.showEventPopupIfAvailable(context);
+    if (!mounted ||
+        _shouldSuppressStartupFlows ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
     }
+    await EventPopupService.instance.showEventPopupIfAvailable(context);
 
-    if (!mounted) return;
+    if (!mounted || _shouldSuppressStartupFlows) return;
 
     // 4. All popups have finished & closed! Settle dismiss animations
     await Future.delayed(const Duration(milliseconds: 400));
-    if (!mounted) return;
+    if (!mounted || _shouldSuppressStartupFlows) return;
 
     // 5. Now that all popups have shown and closed, start the Feature Tour!
     _checkAndStartTour();
@@ -289,17 +319,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
       final hasPendingEvent = await DeepLinkService.instance
           .hasPendingQueuedEvent();
-      final isDeepLinking =
-          DeepLinkService.instance.hasPendingDeepLink ||
-          hasPendingEvent ||
-          _hasQueuedOrDeepLinkEvent;
+      final isDeepLinking = _shouldSuppressStartupFlows || hasPendingEvent;
 
       if (config.showFloatingBadge && !isDeepLinking) {
         _floatingBadgeTimer?.cancel();
         _floatingBadgeTimer = Timer(
           Duration(seconds: config.floatingBadgeDelaySeconds),
           () {
-            if (mounted) {
+            if (mounted && !_shouldSuppressStartupFlows) {
               setState(() => _showReferralBadge = true);
             }
           },
@@ -313,7 +340,9 @@ class _HomeScreenState extends State<HomeScreen> {
         _autoOpenBadgeTimer = Timer(
           Duration(seconds: config.autoOpenDelaySeconds),
           () {
-            if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+            if (mounted &&
+                !_shouldSuppressStartupFlows &&
+                ModalRoute.of(context)?.isCurrent == true) {
               _openReferralBadgeScreen(config);
             }
           },
@@ -327,7 +356,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openReferralBadgeScreen(ReferralCampaignConfig config) {
     if (!mounted ||
         ModalRoute.of(context)?.isCurrent != true ||
-        _hasQueuedOrDeepLinkEvent) {
+        _shouldSuppressStartupFlows) {
       return;
     }
     final profile = context.read<ProfileBloc>().state.profile;
@@ -411,6 +440,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    DeepLinkService.instance.deepLinkActiveNotifier.removeListener(
+      _onDeepLinkActivated,
+    );
     if (HomeTourHelper.defaultOnNextTap == _handleTourNext) {
       HomeTourHelper.defaultOnNextTap = null;
     }
@@ -588,8 +620,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _checkAndStartTour({int attempt = 0}) {
+    if (_shouldSuppressStartupFlows) return;
     Future.delayed(const Duration(milliseconds: 300), () async {
-      if (!mounted) return;
+      if (!mounted || _shouldSuppressStartupFlows) return;
 
       // If an overlay/dialog (Ask Flows / Event popup) is currently on top, retry until it's dismissed
       final isCurrent = ModalRoute.of(context)?.isCurrent ?? true;
@@ -600,15 +633,10 @@ class _HomeScreenState extends State<HomeScreen> {
         return;
       }
 
-      if (_hasQueuedOrDeepLinkEvent ||
-          PushNotificationService.instance.hasPendingNotification ||
-          DeepLinkService.instance.hasPendingDeepLink) {
-        return;
-      }
-
       // Dynamic Admin Panel toggle check: if admin disabled it, DO NOT show!
       final isEnabledByAdmin =
           (await HomeTourHelper.fetchTourConfig()).hasAnyStepEnabled;
+      if (!mounted || _shouldSuppressStartupFlows) return;
       if (!isEnabledByAdmin) {
         debugPrint(
           '[HomeTour] Tour is disabled in the Admin Panel toggle. Skipping showcase.',
@@ -617,6 +645,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       final hasSeen = await HomeTourHelper.hasSeenTourAsync();
+      if (!mounted || _shouldSuppressStartupFlows) return;
       debugPrint('[HomeTour] Checking tour status: hasSeen=$hasSeen');
       if (!hasSeen) {
         try {
@@ -641,13 +670,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               }
               await Future.delayed(const Duration(milliseconds: 80));
+              if (!mounted || _shouldSuppressStartupFlows) return;
             }
+            if (_shouldSuppressStartupFlows) return;
             ShowcaseView.get().startShowCase(activeKeys);
             await HomeTourHelper.markTourSeen();
           }
         } catch (e) {
           debugPrint('[HomeTour] Error starting home tour: $e');
-          if (attempt < 10) {
+          if (attempt < 10 && !_shouldSuppressStartupFlows) {
             _checkAndStartTour(attempt: attempt + 1);
           }
         }

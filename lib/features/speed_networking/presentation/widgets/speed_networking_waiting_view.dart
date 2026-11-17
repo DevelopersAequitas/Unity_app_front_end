@@ -303,7 +303,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                   child: Text(
                     widget.message.isNotEmpty
                         ? widget.message
-                        : 'Looking for an available peer in this session...',
+                        : 'Looking for an available peer to collaborate with...',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,
@@ -314,126 +314,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                   ),
                 ),
 
-                const SizedBox(height: 20),
-
-                // Active Attendees Counter Pill with clean contrast
-                if (widget.attendeesCount > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isDark ? AppColor.darkSurface : AppColor.white,
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(
-                        color: isDark
-                            ? AppColor.darkBorder
-                            : AppColor.lightBorder,
-                        width: 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: isDark ? 0.2 : 0.04,
-                          ),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.groups_rounded,
-                          color: AppColor.primaryPink,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${widget.attendeesCount} peers active in session',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                const SizedBox(height: 26),
-
-                // Micro Tip Card
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColor.darkSurface : AppColor.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isDark
-                          ? AppColor.darkBorder
-                          : AppColor.lightBorder,
-                      width: 1,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: isDark ? 0.15 : 0.03,
-                        ),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: AppColor.primaryPink.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.tips_and_updates_rounded,
-                          color: AppColor.primaryPink,
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Quick Tip for Founders',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Give a 30-second elevator pitch, discuss synergies, and exchange details before time runs out!',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w400,
-                                color: textSecondary,
-                                height: 1.35,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 32),
+                const SizedBox(height: 36),
 
                 if (widget.onOpenBlockedPeers != null) ...[
                   TextButton.icon(
@@ -462,8 +343,9 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                     onTap: widget.onLeave,
                     borderRadius: BorderRadius.circular(28),
                     child: Container(
-                      width: 230,
+                      constraints: const BoxConstraints(minWidth: 230),
                       height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
                       decoration: BoxDecoration(
                         color: isDark ? AppColor.darkSurface : AppColor.white,
                         borderRadius: BorderRadius.circular(28),
@@ -484,6 +366,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                         ],
                       ),
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Container(
@@ -504,13 +387,17 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                             ),
                           ),
                           const SizedBox(width: 10),
-                          Text(
-                            'Leave Waiting Room',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: textPrimary,
-                              letterSpacing: 0.2,
+                          Flexible(
+                            child: Text(
+                              'Leave Waiting Room',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: textPrimary,
+                                letterSpacing: 0.2,
+                              ),
                             ),
                           ),
                         ],

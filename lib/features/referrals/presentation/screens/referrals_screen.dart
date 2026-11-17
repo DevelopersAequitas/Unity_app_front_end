@@ -245,7 +245,9 @@ class _ReferralsViewState extends State<_ReferralsView> {
     final status = state.currentStatus;
     final list = state.currentList;
 
-    if (status == ReferralsStatus.loading && list.isEmpty) {
+    if ((status == ReferralsStatus.initial ||
+            status == ReferralsStatus.loading) &&
+        list.isEmpty) {
       return const ReferralSkeletonList();
     }
     if (status == ReferralsStatus.failure && list.isEmpty) {
@@ -270,7 +272,7 @@ class _ReferralsViewState extends State<_ReferralsView> {
       referrals: list,
       tabType: activeTab == ReferralTab.received ? 'received' : 'given',
       scrollController: _scrollController,
-      isLoadingMore: context.select<ReferralsBloc, bool>((b) => b.state.isLoadingMore),
+      isLoadingMore: state.isLoadingMore,
       onRefresh: () async {
         final isRec = activeTab == ReferralTab.received;
         context.read<ReferralsBloc>().add(isRec
