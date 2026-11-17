@@ -39,9 +39,10 @@ class _SpeedNetworkingHistoryScreenState
     try {
       final items = await AppDependencies.instance
           .getSpeedNetworkingHistoryUseCase(page: 1, perPage: 25);
+      final validItems = items.where((item) => _extractMeetsCount(item) > 0).toList();
       if (!mounted) return;
       setState(() {
-        _historyEvents = items;
+        _historyEvents = validItems;
         _isLoading = false;
       });
     } catch (e) {
@@ -76,7 +77,7 @@ class _SpeedNetworkingHistoryScreenState
         item['interacted_peers'] ??
         item['peers_met'] ??
         item['peers'];
-    if (rawPeers is List && rawPeers.isNotEmpty) {
+    if (rawPeers is List) {
       return rawPeers.length;
     }
 
@@ -100,9 +101,7 @@ class _SpeedNetworkingHistoryScreenState
 
     if (count > 0) return count;
 
-    // For any completed speed networking session in history, default to at least 1 meet
-    // matching SpeedNetworkingCompletedView logic
-    return 1;
+    return 0;
   }
 
   int _extractCoins(Map<String, dynamic> item, int meetsCount) {
@@ -119,16 +118,7 @@ class _SpeedNetworkingHistoryScreenState
   }
 
   int _extractImpact(Map<String, dynamic> item, int meetsCount) {
-    final summary = item['summary'] is Map ? item['summary'] as Map : null;
-    final calculatedImpact = meetsCount * 5;
-    final rawImpact = _parseInt(
-      summary?['life_impact_earned'] ??
-          summary?['life_impact']?['earned'] ??
-          summary?['life_impact'] ??
-          item['life_impact_earned'] ??
-          item['life_impact'],
-    );
-    return rawImpact > 0 ? math.max(rawImpact, calculatedImpact) : calculatedImpact;
+    return meetsCount;
   }
 
   String _formatDate(String iso) {
@@ -164,10 +154,34 @@ class _SpeedNetworkingHistoryScreenState
         item['peers'];
 
     final List<PeerProfileEntity> peers = [];
+    const skippedStatuses = {
+      'skip',
+      'skipped',
+      'declined',
+      'rejected',
+      'blocked',
+      'cancelled',
+      'preview',
+      'waiting',
+      'timeout',
+      'expired',
+    };
     if (rawPeers is List) {
       for (final p in rawPeers) {
         if (p is Map) {
           final pMap = Map<String, dynamic>.from(p);
+          final statusVals = [
+            pMap['status'],
+            pMap['match_status'],
+            pMap['action'],
+            pMap['my_decision'],
+            pMap['peer_decision'],
+          ].map((v) => (v ?? '').toString().toLowerCase().trim());
+          if (statusVals.any(skippedStatuses.contains) ||
+              pMap['both_accepted'] == false ||
+              pMap['connected'] == false) {
+            continue;
+          }
           final rawImpact = pMap['life_impacted_count'] ??
               pMap['total_life_impact'] ??
               pMap['impact_score'] ??
@@ -197,6 +211,13 @@ class _SpeedNetworkingHistoryScreenState
             interactionDurationSeconds: (pMap['interaction_duration_seconds'] is num)
                 ? (pMap['interaction_duration_seconds'] as num).toInt()
                 : 0,
+            meetingNotes:
+                (pMap['meeting_notes'] ?? pMap['notes'] ?? pMap['remarks'])
+                    ?.toString(),
+            isFollowing: pMap['is_following'] == true ||
+                pMap['is_following'] == 1 ||
+                pMap['is_following'] == '1' ||
+                pMap['following'] == true,
           ));
         }
       }
@@ -209,6 +230,11 @@ class _SpeedNetworkingHistoryScreenState
             eventMap?['event_id'])
         ?.toString() ??
         '';
+    final eventTitle = (item['title'] ??
+            item['event_title'] ??
+            eventMap?['title'] ??
+            'Speed Collaboration')
+        .toString();
     if (peers.isEmpty && eventId.isNotEmpty) {
       try {
         final summaryEntity =
@@ -220,27 +246,28 @@ class _SpeedNetworkingHistoryScreenState
     }
 
     final meetsCount = _extractMeetsCount(item);
-    final roundsCompleted = peers.isNotEmpty
-        ? peers.length
-        : (meetsCount > 0 ? meetsCount : 1);
+    final roundsCompleted = peers.isNotEmpty ? peers.length : meetsCount;
 
     final message = summary['message']?.toString() ??
         item['message']?.toString() ??
         'Past Speed Collaboration summary and connections made.';
 
     if (!mounted) return;
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => Scaffold(
-          body: SpeedNetworkingCompletedView(
-            message: message,
-            roundsCompleted: roundsCompleted,
-            interactedPeers: peers,
-            onExit: () => Navigator.of(context).pop(),
-          ),
+        builder: (_) => SpeedNetworkingCompletedView(
+          eventId: eventId,
+          eventTitle: eventTitle,
+          message: message,
+          roundsCompleted: roundsCompleted,
+          interactedPeers: peers,
+          onExit: () => Navigator.of(context).pop(),
         ),
       ),
     );
+    if (mounted) {
+      _fetchHistory();
+    }
   }
 
   @override
@@ -433,25 +460,18 @@ class _SpeedNetworkingHistoryScreenState
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  gradient: AppColor.brandGradient,
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColor.primaryPink.withValues(alpha: 0.3),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  color: AppColor.primaryBlue.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Center(
                   child: Icon(
-                    Icons.auto_awesome_rounded,
+                    Icons.history_outlined,
                     size: 18,
-                    color: Colors.white,
+                    color: AppColor.primaryBlue,
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -462,7 +482,7 @@ class _SpeedNetworkingHistoryScreenState
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: textPrimary,
                       ),
                     ),
@@ -492,7 +512,7 @@ class _SpeedNetworkingHistoryScreenState
                   '$sessionCount ${sessionCount == 1 ? "Event" : "Events"}',
                   style: const TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: AppColor.primaryBlue,
                   ),
                 ),
@@ -548,7 +568,7 @@ class _SpeedNetworkingHistoryScreenState
                     imageAsset: 'assets/images/coin.png',
                     value: '+${_formatNumber(totalCoins)}',
                     label: 'Coins Earned',
-                    color: const Color(0xFFEAB308),
+                    color: AppColor.warning,
                     isDark: isDark,
                   ),
                 ),
@@ -593,7 +613,7 @@ class _SpeedNetworkingHistoryScreenState
               value,
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: textPrimary,
               ),
             ),
@@ -604,7 +624,7 @@ class _SpeedNetworkingHistoryScreenState
           label,
           style: TextStyle(
             fontSize: 11,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w400,
             color: textSecondary,
           ),
         ),
@@ -694,7 +714,7 @@ class _SpeedNetworkingHistoryScreenState
                       'COMPLETED',
                       style: TextStyle(
                         fontSize: 10,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: AppColor.success,
                         letterSpacing: 0.5,
                       ),
@@ -716,7 +736,7 @@ class _SpeedNetworkingHistoryScreenState
                 title,
                 style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: textPrimary,
                 ),
               ),
@@ -746,7 +766,7 @@ class _SpeedNetworkingHistoryScreenState
                           icon: Icons.monetization_on_rounded,
                           imageAsset: 'assets/images/coin.png',
                           label: '+$formattedCoins Coins',
-                          color: const Color(0xFFEAB308),
+                          color: AppColor.warning,
                           isDark: isDark,
                         ),
                       ],
@@ -797,7 +817,7 @@ class _SpeedNetworkingHistoryScreenState
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: color,
             ),
           ),

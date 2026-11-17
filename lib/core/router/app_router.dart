@@ -1155,8 +1155,17 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.addReferral:
+        PeerEntity? initialPeer;
+        if (settings.arguments is PeerEntity) {
+          initialPeer = settings.arguments as PeerEntity;
+        } else if (settings.arguments is Map) {
+          final map = settings.arguments as Map;
+          if (map['peer'] is PeerEntity) {
+            initialPeer = map['peer'] as PeerEntity;
+          }
+        }
         return MaterialPageRoute(
-          builder: (_) => const AddReferralScreen(),
+          builder: (_) => AddReferralScreen(initialPeer: initialPeer),
           settings: settings,
         );
       case AppRoutes.inviteContacts:

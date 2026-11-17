@@ -74,7 +74,7 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
                   Text(
                     totalRounds > 0
                         ? 'You completed Round $currentRound of $totalRounds'
-                        : 'Great pitch! Ready to meet your next peer or take a break?',
+                        : 'Great pitch! Ready to meet your next peer?',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,
@@ -181,6 +181,7 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
                   ),
                   const SizedBox(height: 22),
 
+                  /* Commented out break flow for now
                   // Option 2: Take a Break
                   Container(
                     width: double.infinity,
@@ -254,6 +255,7 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
+                  */
 
                   // Option 3: Leave Speed Collaboration
                   TextButton.icon(

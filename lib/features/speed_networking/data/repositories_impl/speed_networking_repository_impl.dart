@@ -127,6 +127,8 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
             p2pLogged: peerProfile.p2pLogged,
             round: peerProfile.round,
             interactionDurationSeconds: peerProfile.interactionDurationSeconds,
+            meetingNotes: peerProfile.meetingNotes,
+            isFollowing: peerProfile.isFollowing,
           )
         : null;
     return remoteDataSource.blockPeer(
@@ -166,6 +168,21 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
   @override
   Future<List<Map<String, dynamic>>> getHistory({int page = 1, int perPage = 15}) {
     return remoteDataSource.getHistory(page: page, perPage: perPage);
+  }
+
+  @override
+  Future<void> saveMeetingNotes({
+    required String eventId,
+    required String peerId,
+    required String notes,
+    String? p2pMeetingId,
+  }) {
+    return remoteDataSource.saveMeetingNotes(
+      eventId: eventId,
+      peerId: peerId,
+      notes: notes,
+      p2pMeetingId: p2pMeetingId,
+    );
   }
 
   SpeedNetworkingEventEntity _mapEventModelToEntity(
@@ -263,6 +280,8 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       p2pLogged: model.p2pLogged,
       round: model.round,
       interactionDurationSeconds: model.interactionDurationSeconds,
+      meetingNotes: model.meetingNotes,
+      isFollowing: model.isFollowing,
     );
   }
 

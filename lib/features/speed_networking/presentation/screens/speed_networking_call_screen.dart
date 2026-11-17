@@ -15,7 +15,7 @@ import '../widgets/speed_networking_active_viewport.dart';
 import '../widgets/speed_networking_blocked_peers_sheet.dart';
 import '../widgets/speed_networking_call_loading_view.dart';
 import '../widgets/speed_networking_completed_view.dart';
-import '../widgets/speed_networking_break_view.dart';
+// import '../widgets/speed_networking_break_view.dart';
 import '../widgets/speed_networking_leave_sheet.dart';
 import '../widgets/speed_networking_match_preview_view.dart';
 import '../widgets/speed_networking_payment_pending_view.dart';
@@ -213,6 +213,7 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   onLeave: () => _confirmLeave(context),
                 );
               }
+              /* Commented out break flow for now
               if (state is SpeedNetworkingOnBreak) {
                 return SpeedNetworkingBreakView(
                   secondsRemaining: state.secondsRemaining,
@@ -230,8 +231,19 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   onLeave: () => _confirmLeave(context),
                 );
               }
+              */
+              if (state is SpeedNetworkingOnBreak) {
+                return SpeedNetworkingWaitingView(
+                  attendeesCount: 0,
+                  message: 'Waiting for next available peer...',
+                  onOpenBlockedPeers: () => _openBlockedPeers(context),
+                  onLeave: () => _confirmLeave(context),
+                );
+              }
               if (state is SpeedNetworkingCompleted) {
                 return SpeedNetworkingCompletedView(
+                  eventId: state.eventId.isNotEmpty ? state.eventId : eventId,
+                  eventTitle: eventTitle,
                   message: state.message,
                   roundsCompleted: state.roundsCompleted,
                   interactedPeers: state.interactedPeers,

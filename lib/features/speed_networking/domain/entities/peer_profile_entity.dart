@@ -18,6 +18,8 @@ class PeerProfileEntity extends Equatable {
   final bool p2pLogged;
   final int round;
   final int interactionDurationSeconds;
+  final String? meetingNotes;
+  final bool isFollowing;
 
   const PeerProfileEntity({
     required this.id,
@@ -36,6 +38,8 @@ class PeerProfileEntity extends Equatable {
     this.p2pLogged = false,
     this.round = 1,
     this.interactionDurationSeconds = 0,
+    this.meetingNotes,
+    this.isFollowing = false,
   });
 
   PeerProfileEntity copyWith({
@@ -55,6 +59,8 @@ class PeerProfileEntity extends Equatable {
     bool? p2pLogged,
     int? round,
     int? interactionDurationSeconds,
+    String? meetingNotes,
+    bool? isFollowing,
   }) {
     return PeerProfileEntity(
       id: id ?? this.id,
@@ -74,6 +80,8 @@ class PeerProfileEntity extends Equatable {
       round: round ?? this.round,
       interactionDurationSeconds:
           interactionDurationSeconds ?? this.interactionDurationSeconds,
+      meetingNotes: meetingNotes ?? this.meetingNotes,
+      isFollowing: isFollowing ?? this.isFollowing,
     );
   }
 
@@ -95,5 +103,7 @@ class PeerProfileEntity extends Equatable {
         p2pLogged,
         round,
         interactionDurationSeconds,
+        meetingNotes,
+        isFollowing,
       ];
 }

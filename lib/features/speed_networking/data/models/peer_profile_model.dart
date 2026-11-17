@@ -16,6 +16,8 @@ class PeerProfileModel {
   final bool p2pLogged;
   final int round;
   final int interactionDurationSeconds;
+  final String? meetingNotes;
+  final bool isFollowing;
 
   PeerProfileModel({
     required this.id,
@@ -34,6 +36,8 @@ class PeerProfileModel {
     this.p2pLogged = false,
     this.round = 1,
     this.interactionDurationSeconds = 0,
+    this.meetingNotes,
+    this.isFollowing = false,
   });
 
   factory PeerProfileModel.fromJson(Map<String, dynamic> json) {
@@ -89,6 +93,13 @@ class PeerProfileModel {
       round: _parseInt(json['round']) ?? 1,
       interactionDurationSeconds:
           _parseInt(json['interaction_duration_seconds']) ?? 0,
+      meetingNotes: (json['meeting_notes'] ?? json['notes'] ?? json['remarks'])
+          ?.toString(),
+      isFollowing: json['is_following'] == true ||
+          json['is_following'] == 1 ||
+          json['is_following'] == '1' ||
+          json['following'] == true ||
+          json['following'] == 1,
     );
   }
 
@@ -116,6 +127,8 @@ class PeerProfileModel {
       'p2p_logged': p2pLogged,
       'round': round,
       'interaction_duration_seconds': interactionDurationSeconds,
+      'meeting_notes': meetingNotes,
+      'is_following': isFollowing,
     };
   }
 }
