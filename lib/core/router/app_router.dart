@@ -3,6 +3,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../cache/app_cache_keys.dart';
 import '../di/app_dependencies.dart';
 import '../services/deep_link_service.dart';
+import '../services/user_activity_service.dart';
 import 'package:unity_app/features/asks/domain/entities/ask_item_entity.dart';
 import 'package:unity_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:unity_app/features/home/presentation/screens/brand_partner_details_screen.dart';
@@ -349,6 +350,31 @@ class AppRouter {
   static final RouteObserver<ModalRoute<void>> routeObserver =
       RouteObserver<ModalRoute<void>>();
 
+  static String _resolveModule(String route) {
+    final lower = route.toLowerCase();
+    if (lower.contains('auth') ||
+        lower.contains('login') ||
+        lower.contains('otp') ||
+        lower.contains('welcome') ||
+        lower.contains('register')) {
+      return 'auth';
+    }
+    if (lower.contains('circle')) return 'circles';
+    if (lower.contains('speed-networking') ||
+        lower.contains('speed_collaboration')) {
+      return 'speed_collaboration';
+    }
+    if (lower.contains('chat')) return 'chat';
+    if (lower.contains('profile')) return 'profile';
+    if (lower.contains('setting')) return 'settings';
+    if (lower.contains('p2p') || lower.contains('meeting')) return 'p2p_meetings';
+    if (lower.contains('store')) return 'store';
+    if (lower.contains('event')) return 'events';
+    if (lower.contains('deal')) return 'business_deals';
+    if (lower.contains('ask')) return 'asks';
+    return 'navigation';
+  }
+
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final name = settings.name ?? '';
 
@@ -394,6 +420,17 @@ class AppRouter {
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
         settings: settings,
+      );
+    }
+
+    // Automatically log screen views for audit & analytics
+    if (name.isNotEmpty &&
+        !name.contains('callback') &&
+        !name.startsWith('/api/') &&
+        !name.startsWith('http')) {
+      UserActivityService.instance.logScreenView(
+        screenName: name,
+        module: _resolveModule(name),
       );
     }
 

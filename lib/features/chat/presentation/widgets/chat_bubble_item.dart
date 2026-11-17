@@ -49,7 +49,7 @@ class ChatBubbleItem extends StatelessWidget {
             left: 12,
             right: 12,
             top: 3,
-            bottom: hasReactions ? 10 : 3,
+            bottom: hasReactions ? 14 : 3,
           ),
           child: Stack(
             clipBehavior: Clip.none,
@@ -57,6 +57,7 @@ class ChatBubbleItem extends StatelessWidget {
               Container(
                 constraints: BoxConstraints(
                   maxWidth: MediaQuery.of(context).size.width * 0.78,
+                  minWidth: hasReactions ? 72 : 0,
                 ),
                 decoration: BoxDecoration(
                   color: bubbleBg,
@@ -72,215 +73,232 @@ class ChatBubbleItem extends StatelessWidget {
                         : (isDark ? AppColor.darkBorder : AppColor.lightBorder),
                   ),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: EdgeInsets.only(
+                  left: 12,
+                  right: 12,
+                  top: 8,
+                  bottom: hasReactions ? 10 : 8,
+                ),
                 child: Column(
-                  crossAxisAlignment:
-                      isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                  crossAxisAlignment: isMine
+                      ? CrossAxisAlignment.end
+                      : CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-              if (!isMine && showSenderName && message.sender != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    message.sender!.displayName,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: isLeadership
-                          ? AppColor.warning
-                          : AppColor.primaryBlue,
-                    ),
-                  ),
-                ),
-              if (message.replyToMessage != null)
-                QuotedMessageBubble(
-                  replyMessage: message.replyToMessage!,
-                  isMine: isMine,
-                ),
-              if (message.attachments.isNotEmpty)
-                ...message.attachments.map((att) {
-                  if (att.isImage) {
-                    return GestureDetector(
-                      onTap: () => ChatAttachmentViewer.show(
-                        context,
-                        attachment: att,
-                        title: message.sender?.displayName ?? 'Image View',
+                    if (!isMine && showSenderName && message.sender != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          message.sender!.displayName,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: isLeadership
+                                ? AppColor.warning
+                                : AppColor.primaryBlue,
+                          ),
+                        ),
                       ),
-                       child: Container(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        constraints: const BoxConstraints(maxHeight: 220),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: att.url.startsWith('http')
-                              ? CachedNetworkImage(
-                                  imageUrl: att.url,
-                                  fit: BoxFit.cover,
-                                  placeholder: (context, url) => Container(
-                                    height: 140,
-                                    color: Colors.black12,
-                                    child: const Center(
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: AppColor.primaryBlue,
+                    if (message.replyToMessage != null)
+                      QuotedMessageBubble(
+                        replyMessage: message.replyToMessage!,
+                        isMine: isMine,
+                      ),
+                    if (message.attachments.isNotEmpty)
+                      ...message.attachments.map((att) {
+                        if (att.isImage) {
+                          return GestureDetector(
+                            onTap: () => ChatAttachmentViewer.show(
+                              context,
+                              attachment: att,
+                              title:
+                                  message.sender?.displayName ?? 'Image View',
+                            ),
+                            child: Container(
+                              margin: const EdgeInsets.only(bottom: 6),
+                              constraints: const BoxConstraints(maxHeight: 220),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: att.url.startsWith('http')
+                                    ? CachedNetworkImage(
+                                        imageUrl: att.url,
+                                        fit: BoxFit.cover,
+                                        placeholder: (context, url) =>
+                                            Container(
+                                              height: 140,
+                                              color: Colors.black12,
+                                              child: const Center(
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      color:
+                                                          AppColor.primaryBlue,
+                                                    ),
+                                              ),
+                                            ),
+                                        errorWidget:
+                                            (context, error, stackTrace) =>
+                                                const Icon(
+                                                  Icons.broken_image_rounded,
+                                                  size: 40,
+                                                ),
+                                      )
+                                    : Image.file(
+                                        File(att.url),
+                                        fit: BoxFit.cover,
+                                        errorBuilder:
+                                            (context, error, stackTrace) =>
+                                                const Icon(
+                                                  Icons.broken_image_rounded,
+                                                  size: 40,
+                                                ),
                                       ),
+                              ),
+                            ),
+                          );
+                        }
+                        if (att.isAudio) {
+                          return ChatAudioPlayer(
+                            audioUrl: att.url,
+                            isMine: isMine,
+                          );
+                        }
+                        if (att.isVideo) {
+                          return GestureDetector(
+                            onTap: () => ChatAttachmentViewer.show(
+                              context,
+                              attachment: att,
+                              title:
+                                  message.sender?.displayName ?? 'Video View',
+                            ),
+                            child: Container(
+                              margin: const EdgeInsets.only(bottom: 6),
+                              height: 120,
+                              decoration: BoxDecoration(
+                                color: Colors.black87,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.play_circle_fill_rounded,
+                                  color: Colors.white,
+                                  size: 44,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                        return GestureDetector(
+                          onTap: () => ChatAttachmentViewer.show(
+                            context,
+                            attachment: att,
+                            title: message.sender?.displayName ?? 'Attachment',
+                          ),
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 6),
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: isMine
+                                  ? Colors.black.withValues(alpha: 0.08)
+                                  : (isDark
+                                        ? Colors.white.withValues(alpha: 0.06)
+                                        : const Color(0xFFF1F5F9)),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.insert_drive_file_rounded,
+                                  size: 18,
+                                  color: AppColor.primaryBlue,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    att.fileName ?? 'Attachment File',
+                                    style: AppTypography.bodySmall.copyWith(
+                                      fontWeight: FontWeight.w500,
                                     ),
-                                  ),
-                                  errorWidget: (context, error, stackTrace) =>
-                                      const Icon(
-                                    Icons.broken_image_rounded,
-                                    size: 40,
-                                  ),
-                                )
-                              : Image.file(
-                                  File(att.url),
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(
-                                    Icons.broken_image_rounded,
-                                    size: 40,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                        ),
-                      ),
-                    );
-                  }
-                  if (att.isAudio) {
-                    return ChatAudioPlayer(
-                      audioUrl: att.url,
-                      isMine: isMine,
-                    );
-                  }
-                  if (att.isVideo) {
-                    return GestureDetector(
-                      onTap: () => ChatAttachmentViewer.show(
-                        context,
-                        attachment: att,
-                        title: message.sender?.displayName ?? 'Video View',
-                      ),
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        height: 120,
-                        decoration: BoxDecoration(
-                          color: Colors.black87,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            Icons.play_circle_fill_rounded,
-                            color: Colors.white,
-                            size: 44,
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-                  return GestureDetector(
-                    onTap: () => ChatAttachmentViewer.show(
-                      context,
-                      attachment: att,
-                      title: message.sender?.displayName ?? 'Attachment',
-                    ),
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 6),
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: isMine
-                            ? Colors.black.withValues(alpha: 0.08)
-                            : (isDark
-                                ? Colors.white.withValues(alpha: 0.06)
-                                : const Color(0xFFF1F5F9)),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.insert_drive_file_rounded,
-                              size: 18, color: AppColor.primaryBlue),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              att.fileName ?? 'Attachment File',
-                              style: AppTypography.bodySmall.copyWith(
-                                fontWeight: FontWeight.w500,
-                              ),
-                              overflow: TextOverflow.ellipsis,
+                                const SizedBox(width: 6),
+                                const Icon(Icons.download_rounded, size: 16),
+                              ],
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          const Icon(Icons.download_rounded, size: 16),
-                        ],
+                        );
+                      }),
+                    // Show text content only when it's a real caption — not the
+                    // auto-generated placeholder ("Photo", "Video", "Voice note", etc.)
+                    // that is set when sending media with no caption.
+                    if (message.content.isNotEmpty &&
+                        _shouldShowCaption(message))
+                      Padding(
+                        padding: message.attachments.isNotEmpty
+                            ? const EdgeInsets.only(top: 2)
+                            : EdgeInsets.zero,
+                        child: Text(
+                          message.content,
+                          style: AppTypography.bodyLarge.copyWith(
+                            color: textColor,
+                            height: 1.35,
+                          ),
+                        ),
                       ),
+                    const SizedBox(height: 3),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          AppDateFormatter.formatChatTime(message.createdAt),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: isMine
+                                ? (isDark
+                                      ? Colors.white.withValues(alpha: 0.7)
+                                      : AppColor.lightTextSecondary)
+                                : (isDark
+                                      ? AppColor.darkTextSecondary
+                                      : AppColor.lightTextSecondary),
+                          ),
+                        ),
+                        if (isMine) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            (message.isRead || message.readCount > 0)
+                                ? Icons.done_all_rounded
+                                : Icons.done_rounded,
+                            size: 14,
+                            color: (message.isRead || message.readCount > 0)
+                                ? (isDark
+                                      ? const Color(0xFF38BDF8)
+                                      : const Color(0xFF0284C7))
+                                : (isDark
+                                      ? Colors.white.withValues(alpha: 0.6)
+                                      : AppColor.lightTextTertiary),
+                          ),
+                        ],
+                      ],
                     ),
-                  );
-                }),
-              // Show text content only when it's a real caption — not the
-              // auto-generated placeholder ("Photo", "Video", "Voice note", etc.)
-              // that is set when sending media with no caption.
-              if (message.content.isNotEmpty && _shouldShowCaption(message))
-                Padding(
-                  padding: message.attachments.isNotEmpty
-                      ? const EdgeInsets.only(top: 2)
-                      : EdgeInsets.zero,
-                  child: Text(
-                    message.content,
-                    style: AppTypography.bodyLarge.copyWith(
-                      color: textColor,
-                      height: 1.35,
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 3),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Text(
-                    AppDateFormatter.formatChatTime(message.createdAt),
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: isMine
-                          ? (isDark
-                              ? Colors.white.withValues(alpha: 0.7)
-                              : AppColor.lightTextSecondary)
-                          : (isDark
-                              ? AppColor.darkTextSecondary
-                              : AppColor.lightTextSecondary),
-                    ),
-                  ),
-                  if (isMine) ...[
-                    const SizedBox(width: 4),
-                    Icon(
-                      (message.isRead || message.readCount > 0)
-                          ? Icons.done_all_rounded
-                          : Icons.done_rounded,
-                      size: 14,
-                      color: (message.isRead || message.readCount > 0)
-                          ? (isDark
-                              ? const Color(0xFF38BDF8)
-                              : const Color(0xFF0284C7))
-                          : (isDark
-                              ? Colors.white.withValues(alpha: 0.6)
-                              : AppColor.lightTextTertiary),
-                    ),
+                    if (hasReactions) const SizedBox(height: 6),
                   ],
-                ],
+                ),
               ),
+              if (hasReactions)
+                Positioned(
+                  bottom: -10,
+                  left: 8,
+                  child: _buildReactionsBadge(context, isDark, isMine),
+                ),
             ],
           ),
         ),
-        if (hasReactions)
-          Positioned(
-            bottom: -8,
-            right: isMine ? 6 : null,
-            left: isMine ? null : 6,
-            child: _buildReactionsBadge(context, isDark, isMine),
-          ),
-      ],
-    ),
-  ),
-),
-);
-}
+      ),
+    );
+  }
 
   Widget _buildReactionsBadge(BuildContext context, bool isDark, bool isMine) {
     final grouped = message.groupedReactions;
@@ -320,13 +338,14 @@ class ChatBubbleItem extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ...grouped.keys.take(3).map((emoji) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 1),
-                  child: Text(
-                    emoji,
-                    style: const TextStyle(fontSize: 12),
+            ...grouped.keys
+                .take(3)
+                .map(
+                  (emoji) => Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 1),
+                    child: Text(emoji, style: const TextStyle(fontSize: 12)),
                   ),
-                )),
+                ),
             if (totalCount > 1) ...[
               const SizedBox(width: 3),
               Text(
@@ -349,12 +368,7 @@ class ChatBubbleItem extends StatelessWidget {
   /// Returns false when the content is just an auto-generated placeholder
   /// label sent alongside a media attachment ("Photo", "Video", "Voice note",
   /// "Attachment"). Returns true for real user-typed captions.
-  static const _mediaCaptions = {
-    'photo',
-    'video',
-    'voice note',
-    'attachment',
-  };
+  static const _mediaCaptions = {'photo', 'video', 'voice note', 'attachment'};
 
   bool _shouldShowCaption(ChatMessageEntity msg) {
     if (msg.attachments.isEmpty) return true;

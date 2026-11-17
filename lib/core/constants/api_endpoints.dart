@@ -803,4 +803,7 @@ class ApiEndpoints {
   static String speedNetworkingCompleteP2p(String eventId) =>
       '/speed-networking/events/$eventId/complete-p2p';
   static const String speedNetworkingHistory = '/speed-networking/history';
+
+  // User Activity & Audit Logs
+  static const String userActivityLogs = '/user-activity-logs';
 }

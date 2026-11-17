@@ -5,6 +5,7 @@ import '../../../../core/services/app_update_service.dart';
 import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/services/location_sync_service.dart';
 import '../../../../core/services/push_notification_service.dart';
+import '../../../../core/services/user_activity_service.dart';
 import '../../../../core/services/user_presence_service.dart';
 import '../../../../core/utils/app_error_handler.dart';
 import '../../domain/usecases/get_cached_auth_usecase.dart';
@@ -153,9 +154,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       LocationSyncService.instance.syncLocationIfPermitted();
       AppUpdateService.instance.syncMobileVersion();
       PushNotificationService.instance.updateFcmTokenOnRestartOrLogin();
+      UserActivityService.instance.logLogin(
+        authMethod: event.channel == 'whatsapp' ? 'whatsapp_otp' : 'email_otp',
+        userId: result.user.id,
+      );
       emit(AuthVerifySuccess(user: result.user, token: result.token));
     } catch (e, stackTrace) {
       final msg = AppErrorHandler.toUserFriendlyMessage(e, stackTrace);
+      UserActivityService.instance.log(
+        activityType: 'failed_login',
+        action: 'auth.login.failed',
+        description: msg,
+        module: 'auth',
+        status: 'failed',
+      );
       emit(AuthError(msg));
     }
   }
@@ -195,9 +207,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       LocationSyncService.instance.syncLocationIfPermitted();
       AppUpdateService.instance.syncMobileVersion();
       PushNotificationService.instance.updateFcmTokenOnRestartOrLogin();
+      UserActivityService.instance.logLogin(
+        authMethod: event.channel == 'whatsapp' ? 'whatsapp_otp' : 'email_otp',
+        userId: result.user.id,
+      );
       emit(AuthVerifySuccess(user: result.user, token: result.token));
     } catch (e, stackTrace) {
       final msg = AppErrorHandler.toUserFriendlyMessage(e, stackTrace);
+      UserActivityService.instance.log(
+        activityType: 'failed_login',
+        action: 'auth.login.failed',
+        description: msg,
+        module: 'auth',
+        status: 'failed',
+      );
       emit(AuthError(msg));
     }
   }
@@ -210,6 +233,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       await logoutUseCase();
     } catch (_) {}
+    UserActivityService.instance.logLogout();
     AppEnvironment.resetToDefault();
     UserPresenceService.instance.markOfflineAndStop();
     DeepLinkService.instance.clearPendingQueuedEvent();

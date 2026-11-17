@@ -400,6 +400,7 @@ import '../../features/store/data/datasources/store_wishlist_local_datasource.da
 import '../../features/store/data/datasources/store_wishlist_remote_datasource.dart';
 import '../../features/store/data/repositories_impl/store_wishlist_repository_impl.dart';
 import '../services/agora_rtc_service.dart';
+import '../services/user_activity_service.dart';
 import '../../features/speed_networking/data/datasources/speed_networking_remote_datasource.dart';
 import '../../features/speed_networking/data/repositories_impl/speed_networking_repository_impl.dart';
 import '../../features/speed_networking/domain/repositories/speed_networking_repository.dart';
@@ -1954,6 +1955,10 @@ class AppDependencies {
       authLocalDataSource: authLocalDataSource,
     );
     AppUpdateService.instance.init(
+      dioClient: dioClient,
+      cacheStore: cacheStore,
+    );
+    UserActivityService.instance.init(
       dioClient: dioClient,
       cacheStore: cacheStore,
     );
