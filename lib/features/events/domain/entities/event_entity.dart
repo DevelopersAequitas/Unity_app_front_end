@@ -112,9 +112,13 @@ class EventEntity extends Equatable {
     final type = eventType.toLowerCase();
     final cat = eventCategory.toLowerCase();
     final t = title.toLowerCase();
+    final m = mode.toLowerCase();
     return type.contains('speed') ||
         cat.contains('speed') ||
-    t.contains('speed networking') || t.contains('speed collaboration');
+        m.contains('speed') ||
+        t.contains('speed networking') ||
+        t.contains('speed collaboration') ||
+        actionButton?.isSpeedNetworking == true;
   }
 
   bool get isLive {

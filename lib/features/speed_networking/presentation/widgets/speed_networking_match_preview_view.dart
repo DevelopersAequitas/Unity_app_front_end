@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/primary_pill_button.dart';
 import '../../domain/entities/peer_profile_entity.dart';
 import 'speed_networking_block_confirm_dialog.dart';
@@ -46,83 +48,88 @@ class SpeedNetworkingMatchPreviewView extends StatelessWidget {
       backgroundColor: isDark
           ? AppColor.darkBackground
           : AppColor.lightScaffoldBg,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      body: AppGradientBackground(
+        child: SafeArea(
+          child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 460),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _PreviewHeaderRow(
-                    secondsRemaining: secondsRemaining,
-                    isUrgent: isUrgent,
-                    peerAccepted: peerAccepted,
-                    isAcceptedByMe: isAcceptedByMe,
-                    peerName: peer.name,
-                    borderColor: borderColor,
-                    textPrimary: textPrimary,
-                    textSecondary: textSecondary,
-                    isDark: isDark,
-                    onOpenBlockedPeers: onOpenBlockedPeers,
-                    onLeave: onLeave,
-                  ),
-                  const SizedBox(height: 16),
-                  SpeedNetworkingPreviewProfileCard(peer: peer),
-                  const SizedBox(height: 24),
-                  if (!isAcceptedByMe) ...[
-                    _GlowingConnectButton(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Column(
+                  children: [
+                    _PreviewHeaderRow(
                       secondsRemaining: secondsRemaining,
-                      onPressed: onAccept,
-                    ),
-                    const SizedBox(height: 12),
-                  ] else ...[
-                    _WaitingStatusBanner(
-                      peerName: peer.name,
-                      secondsRemaining: secondsRemaining,
+                      isUrgent: isUrgent,
+                      peerAccepted: peerAccepted,
+                      isAcceptedByMe: isAcceptedByMe,
+                      borderColor: borderColor,
+                      textPrimary: textPrimary,
                       textSecondary: textSecondary,
                       isDark: isDark,
+                      onOpenBlockedPeers: onOpenBlockedPeers,
+                      onLeave: onLeave,
                     ),
                     const SizedBox(height: 12),
-                  ],
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _ActionOutlineButton(
-                          icon: Icons.skip_next_outlined,
-                          label: 'Skip',
-                          foreground: textPrimary,
-                          borderColor: borderColor,
-                          backgroundColor: isDark
-                              ? AppColor.darkSurface
-                              : AppColor.white,
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            onDecline();
-                          },
-                        ),
+                    Expanded(
+                      child: SpeedNetworkingPreviewProfileCard(
+                        peer: peer,
+                        peerAccepted: peerAccepted,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _ActionOutlineButton(
-                          icon: Icons.block_outlined,
-                          label: 'Block',
-                          foreground: AppColor.error,
-                          borderColor: AppColor.error.withValues(alpha: 0.4),
-                          backgroundColor: AppColor.error.withValues(
-                            alpha: 0.08,
-                          ),
-                          onTap: () => SpeedNetworkingBlockConfirmDialog.show(
-                            context,
-                            peerName: peer.name,
-                            onConfirm: onBlock,
-                          ),
-                        ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (!isAcceptedByMe) ...[
+                      _GlowingContinueButton(
+                        secondsRemaining: secondsRemaining,
+                        onPressed: onAccept,
                       ),
+                      const SizedBox(height: 12),
+                    ] else ...[
+                      _WaitingStatusBanner(
+                        peerName: peer.name,
+                        secondsRemaining: secondsRemaining,
+                        textSecondary: textSecondary,
+                        isDark: isDark,
+                      ),
+                      const SizedBox(height: 12),
                     ],
-                  ),
-                ],
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ActionOutlineButton(
+                            icon: Icons.skip_next_outlined,
+                            label: 'Skip',
+                            foreground: textPrimary,
+                            borderColor: borderColor,
+                            backgroundColor: isDark
+                                ? AppColor.darkSurface
+                                : AppColor.white,
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              onDecline();
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ActionOutlineButton(
+                            icon: Icons.block_outlined,
+                            label: 'Block',
+                            foreground: AppColor.error,
+                            borderColor: AppColor.error.withValues(alpha: 0.4),
+                            backgroundColor: AppColor.error.withValues(
+                              alpha: 0.08,
+                            ),
+                            onTap: () => SpeedNetworkingBlockConfirmDialog.show(
+                              context,
+                              peerName: peer.name,
+                              onConfirm: onBlock,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -137,7 +144,6 @@ class _PreviewHeaderRow extends StatelessWidget {
   final bool isUrgent;
   final bool peerAccepted;
   final bool isAcceptedByMe;
-  final String peerName;
   final Color borderColor;
   final Color textPrimary;
   final Color textSecondary;
@@ -150,7 +156,6 @@ class _PreviewHeaderRow extends StatelessWidget {
     required this.isUrgent,
     required this.peerAccepted,
     required this.isAcceptedByMe,
-    required this.peerName,
     required this.borderColor,
     required this.textPrimary,
     required this.textSecondary,
@@ -163,151 +168,115 @@ class _PreviewHeaderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isReady = peerAccepted && !isAcceptedByMe;
     final badgeColor = isReady ? AppColor.success : AppColor.primaryBlue;
-    final badgeText = isReady ? 'PEER READY' : 'MATCH FOUND';
-    final surfaceColor = isDark ? const Color(0xFF1B2030) : AppColor.white;
+    final badgeText = isReady ? 'Peer Ready' : 'Match Found';
+    final surfaceColor = isDark ? AppColor.darkSurface : AppColor.white;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // ── Premium Match Badge ──
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              color: badgeColor.withValues(alpha: isDark ? 0.16 : 0.08),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: badgeColor.withValues(alpha: 0.35),
-                width: 1.1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: badgeColor.withValues(alpha: isDark ? 0.2 : 0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: badgeColor,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: badgeColor.withValues(alpha: 0.6),
-                        blurRadius: 4,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 7),
-                Icon(
-                  isReady ? Icons.check_circle_rounded : Icons.bolt_rounded,
-                  size: 15,
-                  color: badgeColor,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  badgeText,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: badgeColor,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-              ],
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: badgeColor.withValues(alpha: isDark ? 0.16 : 0.08),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: badgeColor.withValues(alpha: 0.35),
+              width: 1.1,
             ),
           ),
-
-          // ── Right Header Controls: Timer + Blocked + Close ──
-          Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Timer Pill
               Container(
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                width: 7,
+                height: 7,
                 decoration: BoxDecoration(
-                  color: isUrgent
-                      ? AppColor.error.withValues(alpha: isDark ? 0.18 : 0.09)
-                      : surfaceColor,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: isUrgent
-                        ? AppColor.error.withValues(alpha: 0.5)
-                        : borderColor,
-                    width: 1.1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isUrgent
-                          ? AppColor.error.withValues(alpha: 0.22)
-                          : Colors.black.withValues(
-                              alpha: isDark ? 0.25 : 0.04,
-                            ),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isUrgent
-                          ? Icons.timer_rounded
-                          : Icons.hourglass_top_rounded,
-                      size: 15,
-                      color: isUrgent ? AppColor.error : AppColor.primaryBlue,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      '${secondsRemaining}s',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: isUrgent ? AppColor.error : textPrimary,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                  ],
+                  color: badgeColor,
+                  shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 8),
-
-              // Blocked Peers Action Button
-              _HeaderActionButton(
-                icon: Icons.block_outlined,
-                tooltip: 'Blocked Peers',
-                color: AppColor.error,
-                backgroundColor: surfaceColor,
-                borderColor: borderColor,
-                isDark: isDark,
-                onTap: onOpenBlockedPeers,
+              const SizedBox(width: 7),
+              Icon(
+                isReady ? Icons.check_circle_rounded : Icons.bolt_rounded,
+                size: 15,
+                color: badgeColor,
               ),
-              const SizedBox(width: 8),
-
-              // Close / Leave Button
-              _HeaderActionButton(
-                icon: Icons.close_rounded,
-                tooltip: 'Leave Session',
-                color: textSecondary,
-                backgroundColor: surfaceColor,
-                borderColor: borderColor,
-                isDark: isDark,
-                onTap: onLeave,
+              const SizedBox(width: 5),
+              Text(
+                badgeText,
+                style: AppTypography.labelLarge.copyWith(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: badgeColor,
+                ),
               ),
             ],
           ),
-        ],
-      ),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: isUrgent
+                    ? AppColor.error.withValues(alpha: isDark ? 0.18 : 0.09)
+                    : surfaceColor,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: isUrgent
+                      ? AppColor.error.withValues(alpha: 0.5)
+                      : borderColor,
+                  width: 1.1,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isUrgent
+                        ? Icons.timer_rounded
+                        : Icons.hourglass_top_rounded,
+                    size: 15,
+                    color: isUrgent ? AppColor.error : AppColor.primaryBlue,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    '${secondsRemaining}s',
+                    style: AppTypography.labelLarge.copyWith(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: isUrgent ? AppColor.error : textPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            _HeaderActionButton(
+              icon: Icons.block_outlined,
+              tooltip: 'Blocked Peers',
+              color: AppColor.error,
+              backgroundColor: surfaceColor,
+              borderColor: borderColor,
+              isDark: isDark,
+              onTap: onOpenBlockedPeers,
+            ),
+            const SizedBox(width: 8),
+            _HeaderActionButton(
+              icon: Icons.close_rounded,
+              tooltip: 'Leave Speed Collaboration',
+              color: textSecondary,
+              backgroundColor: surfaceColor,
+              borderColor: borderColor,
+              isDark: isDark,
+              onTap: onLeave,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -366,20 +335,20 @@ class _HeaderActionButton extends StatelessWidget {
   }
 }
 
-class _GlowingConnectButton extends StatefulWidget {
+class _GlowingContinueButton extends StatefulWidget {
   final int secondsRemaining;
   final VoidCallback onPressed;
 
-  const _GlowingConnectButton({
+  const _GlowingContinueButton({
     required this.secondsRemaining,
     required this.onPressed,
   });
 
   @override
-  State<_GlowingConnectButton> createState() => _GlowingConnectButtonState();
+  State<_GlowingContinueButton> createState() => _GlowingContinueButtonState();
 }
 
-class _GlowingConnectButtonState extends State<_GlowingConnectButton>
+class _GlowingContinueButtonState extends State<_GlowingContinueButton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animController;
   late final Animation<double> _glowAnimation;
@@ -438,7 +407,7 @@ class _GlowingConnectButtonState extends State<_GlowingConnectButton>
               ],
             ),
             child: PrimaryPillButton(
-              label: 'Connect (${widget.secondsRemaining}s)',
+              label: 'Continue (${widget.secondsRemaining}s)',
               iconData: Icons.videocam_rounded,
               height: 50,
               onPressed: () {
@@ -491,9 +460,9 @@ class _WaitingStatusBanner extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Connect Request Sent',
-                  style: TextStyle(
+                Text(
+                  'Ready to Continue',
+                  style: AppTypography.labelLarge.copyWith(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w500,
                     color: AppColor.success,
@@ -501,10 +470,8 @@ class _WaitingStatusBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Waiting for $peerName to connect... (${secondsRemaining}s)',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
+                  'Waiting for $peerName to continue... (${secondsRemaining}s)',
+                  style: AppTypography.bodySmall.copyWith(
                     color: textSecondary,
                   ),
                 ),
@@ -556,7 +523,7 @@ class _ActionOutlineButton extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   label,
-                  style: TextStyle(
+                  style: AppTypography.labelLarge.copyWith(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
                     color: foreground,

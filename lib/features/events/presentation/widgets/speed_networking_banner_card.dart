@@ -323,7 +323,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                       Text(
                         event.title.isNotEmpty
                             ? event.title
-                            : 'Speed Collaboration ⚡',
+                            : 'Speed Collaboration',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -541,7 +541,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Meet Verified Peers in 3-Min Rounds ⚡',
+                        'Meet Verified Peers in 3-Min Rounds',
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,

@@ -164,3 +164,8 @@ class UnblockPeerFromMatching extends SpeedNetworkingEvent {
   @override
   List<Object?> get props => [peerId];
 }
+
+/// Refreshes the active blocked-peer list inside SpeedNetworkingBloc
+class SyncBlockedPeers extends SpeedNetworkingEvent {
+  const SyncBlockedPeers();
+}

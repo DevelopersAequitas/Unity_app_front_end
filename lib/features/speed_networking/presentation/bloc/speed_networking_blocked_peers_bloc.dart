@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/peer_profile_entity.dart';
+import '../../domain/usecases/block_speed_networking_peer_usecase.dart';
 import '../../domain/usecases/get_speed_networking_blocked_peers_usecase.dart';
 import '../../domain/usecases/unblock_speed_networking_peer_usecase.dart';
 
@@ -23,6 +24,13 @@ class UnblockSinglePeer extends SpeedNetworkingBlockedPeersEvent {
 
 class UnblockAllPeers extends SpeedNetworkingBlockedPeersEvent {
   const UnblockAllPeers();
+}
+
+class BlockSelectedPeers extends SpeedNetworkingBlockedPeersEvent {
+  final List<PeerProfileEntity> peers;
+  const BlockSelectedPeers(this.peers);
+  @override
+  List<Object?> get props => [peers];
 }
 
 abstract class SpeedNetworkingBlockedPeersState extends Equatable {
@@ -53,14 +61,17 @@ class SpeedNetworkingBlockedPeersBloc
     extends Bloc<SpeedNetworkingBlockedPeersEvent, SpeedNetworkingBlockedPeersState> {
   final GetSpeedNetworkingBlockedPeersUseCase getBlockedPeersUseCase;
   final UnblockSpeedNetworkingPeerUseCase unblockPeerUseCase;
+  final BlockSpeedNetworkingPeerUseCase? blockPeerUseCase;
 
   SpeedNetworkingBlockedPeersBloc({
     required this.getBlockedPeersUseCase,
     required this.unblockPeerUseCase,
+    this.blockPeerUseCase,
   }) : super(const BlockedPeersLoading()) {
     on<LoadBlockedPeers>(_onLoad);
     on<UnblockSinglePeer>(_onUnblockSingle);
     on<UnblockAllPeers>(_onUnblockAll);
+    on<BlockSelectedPeers>(_onBlockSelected);
   }
 
   Future<void> _onLoad(
@@ -101,6 +112,39 @@ class SpeedNetworkingBlockedPeersBloc
         await unblockPeerUseCase(peer.id);
       }
       emit(const BlockedPeersLoaded([]));
+    }
+  }
+
+  Future<void> _onBlockSelected(
+    BlockSelectedPeers event,
+    Emitter<SpeedNetworkingBlockedPeersState> emit,
+  ) async {
+    if (event.peers.isEmpty) return;
+    final current = state;
+    for (final peer in event.peers) {
+      if (peer.id.isEmpty) continue;
+      try {
+        await blockPeerUseCase?.call(
+          peerId: peer.id,
+          reason: 'Blocked for Speed Collaboration events',
+          peerProfile: peer,
+        );
+      } catch (_) {}
+    }
+
+    try {
+      final refreshed = await getBlockedPeersUseCase();
+      emit(BlockedPeersLoaded(refreshed));
+    } catch (_) {
+      final existing = current is BlockedPeersLoaded
+          ? current.peers
+          : const <PeerProfileEntity>[];
+      final existingIds = existing.map((p) => p.id).toSet();
+      final merged = <PeerProfileEntity>[
+        ...event.peers.where((p) => p.id.isNotEmpty && !existingIds.contains(p.id)),
+        ...existing,
+      ];
+      emit(BlockedPeersLoaded(merged));
     }
   }
 }

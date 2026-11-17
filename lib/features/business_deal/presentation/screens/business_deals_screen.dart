@@ -187,7 +187,9 @@ class _BusinessDealsViewState extends State<_BusinessDealsView> {
     final status = state.currentStatus;
     final list = state.currentList;
 
-    if (status == BusinessDealsStatus.loading && list.isEmpty) {
+    if ((status == BusinessDealsStatus.initial ||
+            status == BusinessDealsStatus.loading) &&
+        list.isEmpty) {
       return const BusinessDealSkeletonList();
     }
 
@@ -214,7 +216,7 @@ class _BusinessDealsViewState extends State<_BusinessDealsView> {
       deals: list,
       tabType: activeTab == BusinessDealTab.received ? 'received' : 'given',
       scrollController: _scrollController,
-      isLoadingMore: context.select<BusinessDealsBloc, bool>((b) => b.state.isLoadingMore),
+      isLoadingMore: state.isLoadingMore,
       onRefresh: () async {
         final isRec = activeTab == BusinessDealTab.received;
         context.read<BusinessDealsBloc>().add(isRec

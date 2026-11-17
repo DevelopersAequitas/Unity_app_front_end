@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/services/deep_link_service.dart';
+import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../models/ad_model.dart';
 import '../models/event_popup_model.dart';
@@ -128,6 +130,11 @@ class EventPopupService {
     bool force = false,
   }) async {
     if (_hasShownThisSession && !force) return;
+    if (!force &&
+        (DeepLinkService.instance.shouldSuppressStartupPopups ||
+            PushNotificationService.instance.hasPendingNotification)) {
+      return;
+    }
 
     try {
       final box = await _getPrefsBox();
@@ -152,6 +159,12 @@ class EventPopupService {
         );
 
         if (!context.mounted) return;
+        if (!force &&
+            (DeepLinkService.instance.shouldSuppressStartupPopups ||
+                PushNotificationService.instance.hasPendingNotification ||
+                ModalRoute.of(context)?.isCurrent != true)) {
+          return;
+        }
 
         await showModalBottomSheet<void>(
           context: context,
@@ -204,6 +217,12 @@ class EventPopupService {
         );
 
         if (!context.mounted) return;
+        if (!force &&
+            (DeepLinkService.instance.shouldSuppressStartupPopups ||
+                PushNotificationService.instance.hasPendingNotification ||
+                ModalRoute.of(context)?.isCurrent != true)) {
+          return;
+        }
 
         await showModalBottomSheet<void>(
           context: context,

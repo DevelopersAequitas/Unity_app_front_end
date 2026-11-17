@@ -209,7 +209,7 @@ class _SpeedNetworkingCompletedViewState
                         shaderCallback: (bounds) =>
                             AppColor.brandGradient.createShader(bounds),
                         child: const Text(
-                          'PEERS GLOBAL • SESSION COMPLETED',
+                          'PEERS GLOBAL • COLLABORATION COMPLETED',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
@@ -392,7 +392,7 @@ class _SpeedNetworkingCompletedViewState
 
                 // Title
                 Text(
-                  'Session Completed!',
+                  'Speed Collaboration Completed!',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w500,
@@ -410,7 +410,7 @@ class _SpeedNetworkingCompletedViewState
                   child: Text(
                     widget.message.isNotEmpty
                         ? widget.message
-                        : 'All speed collaboration rounds have concluded. Great conversations and connections made!',
+                        : 'All Speed Collaboration rounds have concluded. Great conversations and connections made!',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,
@@ -1290,7 +1290,7 @@ class _SpeedNetworkingCompletedViewState
                   } else {
                     AppSnackBar.showInfo(
                       context,
-                      'In a live session, this opens a direct chat with ${peer.name}.',
+                      'This opens a direct chat with ${peer.name}.',
                     );
                   }
                 },
@@ -1466,7 +1466,7 @@ class _SpeedNetworkingCompletedViewState
     } else {
       AppSnackBar.showInfo(
         context,
-        'This is a demo preview card. In a live session, this opens the peer\'s full profile.',
+        'This opens the peer\'s full profile.',
       );
     }
   }

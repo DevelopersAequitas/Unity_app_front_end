@@ -49,7 +49,7 @@ class SpeedNetworkingPaymentPendingView extends StatelessWidget {
             Text(
               message.isNotEmpty
                   ? message
-                  : 'Please complete the entry fee to join this speed collaboration session.',
+                  : 'Please complete the entry fee to join this Speed Collaboration.',
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
@@ -60,7 +60,7 @@ class SpeedNetworkingPaymentPendingView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             PrimaryPillButton(
-              label: 'Pay & Enter Session',
+              label: 'Pay & Join',
               iconData: Icons.lock_open_rounded,
               height: 48,
               onPressed: onRetryPayment,

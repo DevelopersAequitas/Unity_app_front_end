@@ -37,7 +37,7 @@ class SpeedNetworkingRestrictedView extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              isCircleRestricted ? 'Circle Exclusive Session' : 'Access Restricted',
+              isCircleRestricted ? 'Circle Exclusive Event' : 'Access Restricted',
               style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w500,

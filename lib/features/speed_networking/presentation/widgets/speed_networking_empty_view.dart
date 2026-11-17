@@ -95,7 +95,7 @@ class SpeedNetworkingEmptyView extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 320),
               child: Text(
                 message ??
-                'There are no active speed collaboration sessions live right now. Stay tuned for upcoming scheduled sessions!',
+                'There are no active Speed Collaborations live right now. Stay tuned for upcoming scheduled events!',
                 style: AppTypography.bodyMedium.copyWith(
                   color: textSecondary,
                   height: 1.5,
@@ -121,7 +121,7 @@ class SpeedNetworkingEmptyView extends StatelessWidget {
                   onHistory ??
                   () => AppRouter.toSpeedNetworkingHistory(context),
               icon: const Icon(Icons.history_rounded, size: 18),
-              label: const Text('Past Sessions History'),
+              label: const Text('Past Collaborations History'),
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,

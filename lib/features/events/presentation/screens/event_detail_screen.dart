@@ -18,6 +18,7 @@ import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_event.dart';
 import '../../domain/entities/event_entity.dart';
 import '../../domain/repositories/events_repository.dart';
+import '../../../speed_networking/presentation/utils/speed_networking_event_mapper.dart';
 import '../bloc/event_detail_bloc.dart';
 import '../bloc/event_detail_event.dart';
 import '../bloc/event_detail_state.dart';
@@ -483,18 +484,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   void _navigateToSpeedNetworking(EventEntity event) {
-    if (event.isLive) {
-      AppRouter.toSpeedNetworkingCall(
-        context,
-        eventId: event.eventId,
-        eventTitle: event.title.isNotEmpty ? event.title : 'Speed Collaboration',
-      );
-    } else {
-      AppRouter.toSpeedNetworkingLobby(
-        context,
-        eventId: event.eventId,
-      );
-    }
+    AppRouter.toSpeedNetworkingEventDetails(
+      context,
+      eventId: event.eventId.isNotEmpty ? event.eventId : event.occurrenceId,
+      initialEvent: speedNetworkingEventFromEventEntity(event),
+    );
   }
 
   Future<void> _handleAttend(EventEntity event) async {

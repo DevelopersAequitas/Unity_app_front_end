@@ -8,6 +8,9 @@ class PeerModel {
   final String? profilePhotoUrl;
   final String? companyName;
   final String? city;
+  final String? state;
+  final String? stateCode;
+  final String? countryCode;
   final String? designation;
   final String? category;
   final int? lifeImpactedCount;
@@ -26,6 +29,9 @@ class PeerModel {
     this.profilePhotoUrl,
     this.companyName,
     this.city,
+    this.state,
+    this.stateCode,
+    this.countryCode,
     this.designation,
     this.category,
     this.lifeImpactedCount,
@@ -169,6 +175,98 @@ class PeerModel {
       cityName = null;
     }
 
+    String? extractStateName(dynamic val) {
+      final direct = _extractNameOrString(val);
+      if (direct != null && int.tryParse(direct) == null) return direct;
+      if (val is Map) {
+        return _extractNameOrString(val['state_name']) ??
+            _extractNameOrString(val['state']);
+      }
+      return null;
+    }
+
+    String? cleanToken(dynamic val) {
+      if (val == null) return null;
+      final str = val.toString().trim();
+      if (str.isEmpty || str.toLowerCase() == 'null' || int.tryParse(str) != null) {
+        return null;
+      }
+      return str;
+    }
+
+    String? stateName = (rawCity is Map
+            ? (extractStateName(rawCity['state']) ??
+                extractStateName(rawCity['state_name']))
+            : null) ??
+        extractStateName(userMap['state']) ??
+        extractStateName(userMap['state_name']) ??
+        extractStateName(userMap['business_state']) ??
+        extractStateName(json['state']) ??
+        extractStateName(json['state_name']) ??
+        extractStateName(json['business_state']);
+
+    String? stateCode = (rawCity is Map
+            ? (cleanToken(rawCity['state_code']) ??
+                cleanToken(rawCity['stateCode']))
+            : null) ??
+        cleanToken(userMap['state_code']) ??
+        cleanToken(userMap['stateCode']) ??
+        cleanToken(userMap['business_state_code']) ??
+        cleanToken(json['state_code']) ??
+        cleanToken(json['stateCode']) ??
+        cleanToken(json['business_state_code']) ??
+        (userMap['state'] is Map
+            ? cleanToken((userMap['state'] as Map)['state_code'] ??
+                (userMap['state'] as Map)['code'])
+            : null);
+
+    String? countryCode = (rawCity is Map
+            ? (cleanToken(rawCity['country_code']) ??
+                cleanToken(rawCity['countryCode']))
+            : null) ??
+        cleanToken(userMap['country_code']) ??
+        cleanToken(userMap['countryCode']) ??
+        cleanToken(json['country_code']) ??
+        cleanToken(json['countryCode']);
+
+    final rawFormattedLocation = cleanToken(
+      (rawCity is Map
+              ? (rawCity['formatted_location'] ?? rawCity['display_name'])
+              : null) ??
+          userMap['formatted_location'] ??
+          userMap['location'] ??
+          json['formatted_location'] ??
+          json['location'] ??
+          cityName,
+    );
+
+    if (rawFormattedLocation != null && rawFormattedLocation.contains(',')) {
+      final parts = rawFormattedLocation
+          .split(',')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      if (parts.length >= 3) {
+        final mid = parts[1];
+        if (mid.length <= 3) {
+          stateCode ??= mid;
+        } else {
+          stateName ??= mid;
+        }
+        final tail = parts[2];
+        if (tail.length <= 3) {
+          countryCode ??= tail;
+        }
+      } else if (parts.length == 2) {
+        final second = parts[1];
+        if (second.length == 2) {
+          stateCode ??= second;
+        } else if (second.length > 3) {
+          stateName ??= second;
+        }
+      }
+    }
+
     final rawImpact = userMap['life_impacted_count'] ??
         userMap['total_life_impact'] ??
         json['life_impacted_count'];
@@ -265,6 +363,9 @@ class PeerModel {
           _extractNameOrString(json['company_name']) ??
           _extractNameOrString(json['company']),
       city: cityName,
+      state: stateName,
+      stateCode: stateCode,
+      countryCode: countryCode,
       designation: _extractNameOrString(userMap['designation']) ??
           _extractNameOrString(userMap['position']) ??
           _extractNameOrString(json['designation']),
@@ -287,6 +388,9 @@ class PeerModel {
     String? profilePhotoUrl,
     String? companyName,
     String? city,
+    String? state,
+    String? stateCode,
+    String? countryCode,
     String? designation,
     String? category,
     int? lifeImpactedCount,
@@ -305,6 +409,9 @@ class PeerModel {
       profilePhotoUrl: profilePhotoUrl ?? this.profilePhotoUrl,
       companyName: companyName ?? this.companyName,
       city: city ?? this.city,
+      state: state ?? this.state,
+      stateCode: stateCode ?? this.stateCode,
+      countryCode: countryCode ?? this.countryCode,
       designation: designation ?? this.designation,
       category: category ?? this.category,
       lifeImpactedCount: lifeImpactedCount ?? this.lifeImpactedCount,
@@ -326,6 +433,9 @@ class PeerModel {
       'profile_photo_url': profilePhotoUrl,
       'company_name': companyName,
       'city': city,
+      'state': state,
+      'state_code': stateCode,
+      'country_code': countryCode,
       'designation': designation,
       'category': category,
       'life_impacted_count': lifeImpactedCount,
@@ -347,6 +457,9 @@ class PeerModel {
       profilePhotoUrl: profilePhotoUrl,
       companyName: companyName,
       city: city,
+      state: state,
+      stateCode: stateCode,
+      countryCode: countryCode,
       designation: designation,
       category: category,
       lifeImpactedCount: lifeImpactedCount,

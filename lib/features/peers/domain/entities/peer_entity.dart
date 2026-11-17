@@ -8,6 +8,9 @@ class PeerEntity extends Equatable {
   final String? profilePhotoUrl;
   final String? companyName;
   final String? city;
+  final String? state;
+  final String? stateCode;
+  final String? countryCode;
   final String? designation;
   final String? category;
   final int? lifeImpactedCount;
@@ -26,6 +29,9 @@ class PeerEntity extends Equatable {
     this.profilePhotoUrl,
     this.companyName,
     this.city,
+    this.state,
+    this.stateCode,
+    this.countryCode,
     this.designation,
     this.category,
     this.lifeImpactedCount,
@@ -55,6 +61,9 @@ class PeerEntity extends Equatable {
     String? profilePhotoUrl,
     String? companyName,
     String? city,
+    String? state,
+    String? stateCode,
+    String? countryCode,
     String? designation,
     String? category,
     int? lifeImpactedCount,
@@ -73,6 +82,9 @@ class PeerEntity extends Equatable {
       profilePhotoUrl: profilePhotoUrl ?? this.profilePhotoUrl,
       companyName: companyName ?? this.companyName,
       city: city ?? this.city,
+      state: state ?? this.state,
+      stateCode: stateCode ?? this.stateCode,
+      countryCode: countryCode ?? this.countryCode,
       designation: designation ?? this.designation,
       category: category ?? this.category,
       lifeImpactedCount: lifeImpactedCount ?? this.lifeImpactedCount,
@@ -94,6 +106,9 @@ class PeerEntity extends Equatable {
         profilePhotoUrl,
         companyName,
         city,
+        state,
+        stateCode,
+        countryCode,
         designation,
         category,
         lifeImpactedCount,

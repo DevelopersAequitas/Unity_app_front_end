@@ -9,9 +9,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_error_view.dart';
-import '../../../../core/widgets/app_snack_bar.dart';
 import '../../domain/entities/event_entity.dart';
-import '../../domain/entities/user_registration_info.dart';
+import '../../../speed_networking/presentation/utils/speed_networking_event_mapper.dart';
 import '../bloc/events_bloc.dart';
 import '../bloc/events_event.dart';
 import '../bloc/events_state.dart';
@@ -108,36 +107,7 @@ class _EventsScreenState extends State<EventsScreen>
         return;
       }
 
-      final startDt = sn.startDateTime;
-      final endDt = sn.endDateTime;
-      final isSnEnded = sn.isEndedByTimeOrStatus;
-
-      final updated = EventEntity(
-        eventId: sn.id,
-        occurrenceId: sn.id,
-        title: sn.title.isNotEmpty ? sn.title : 'Speed Collaboration ⚡',
-        description: sn.description,
-        eventType: 'speed_networking',
-        eventCategory: 'speed_networking',
-        mode: 'online',
-        startAt: startDt,
-        endAt: endDt,
-        status: isSnEnded ? 'ended' : sn.status,
-        groupStatus: isSnEnded ? 'past' : 'today',
-        registeredCount: sn.participantsCount,
-        imageUrl: sn.bannerUrl.isNotEmpty ? sn.bannerUrl : null,
-        isPaid: sn.isPaidEvent,
-        ticketPrice: sn.amount,
-        currency: sn.currency,
-        userRegistration: sn.isRegistered
-            ? UserRegistrationInfo(
-                isRegistered: true,
-                registrationId: sn.registrationId,
-                status: 'confirmed',
-                paymentStatus: sn.userHasPaid ? 'paid' : sn.paymentStatus,
-              )
-            : null,
-      );
+      final updated = eventEntityFromSpeedNetworkingEvent(sn);
 
       setState(() {
         _speedNetworkingListEvent = updated;
@@ -158,24 +128,11 @@ class _EventsScreenState extends State<EventsScreen>
   }
 
   Future<void> _onEventTap(EventEntity e) async {
-    final snEvent = _speedNetworkingListEvent;
-    final isSnEnded =
-        e.isEnded ||
-        (snEvent != null &&
-            (snEvent.eventId == e.eventId ||
-                (e.occurrenceId.isNotEmpty &&
-                    snEvent.occurrenceId == e.occurrenceId)) &&
-            snEvent.isEnded);
-
     if (e.isSpeedNetworking) {
-      if (isSnEnded) {
-        AppSnackBar.showInfo(context, 'This virtual event has ended.');
-        return;
-      }
-      await Navigator.pushNamed(
+      await AppRouter.toSpeedNetworkingEventDetails(
         context,
-        AppRoutes.speedNetworkingLobby,
-        arguments: e.eventId.isNotEmpty ? e.eventId : e.occurrenceId,
+        eventId: e.eventId.isNotEmpty ? e.eventId : e.occurrenceId,
+        initialEvent: speedNetworkingEventFromEventEntity(e),
       );
     } else {
       await Navigator.pushNamed(context, AppRoutes.eventDetail, arguments: e);
@@ -260,67 +217,13 @@ class _EventsScreenState extends State<EventsScreen>
           builder: (context, state) {
             final snEvent = _speedNetworkingListEvent;
 
-            // Only enrich the exact matching event if active speed networking matches this specific event
-            final enrichedBase = state.filteredEvents.map((e) {
-              if (snEvent != null &&
-                  (e.eventId == snEvent.eventId ||
-                      (e.occurrenceId.isNotEmpty &&
-                          e.occurrenceId == snEvent.occurrenceId))) {
-                return e.copyWith(
-                  startAt: e.startAt ?? snEvent.startAt,
-                  endAt: e.endAt ?? snEvent.endAt,
-                  status: snEvent.isEnded ? 'ended' : e.status,
-                  groupStatus: snEvent.isEnded ? 'past' : e.groupStatus,
-                  userRegistration:
-                      snEvent.userRegistration ?? e.userRegistration,
-                );
-              }
-              return e;
-            }).toList();
-
-            // Both Today and Upcoming events appear in Upcoming tab; Past events only in Past tab
-            final List<EventEntity> filtered = List<EventEntity>.from(enrichedBase);
-
-            if (snEvent != null) {
-              final alreadyInList = filtered.any(
-                (e) =>
-                    e.eventId == snEvent.eventId ||
-                    (e.occurrenceId.isNotEmpty &&
-                        e.occurrenceId == snEvent.occurrenceId),
-              );
-              final q = state.searchQuery.trim().toLowerCase();
-              final matchesSearch =
-                  q.isEmpty ||
-                  snEvent.title.toLowerCase().contains(q) ||
-                  'virtual event'.contains(q);
-
-              if (!alreadyInList && matchesSearch) {
-                if (state.activeFilter == 'past' && snEvent.isEnded) {
-                  filtered.insert(0, snEvent);
-                } else if (state.activeFilter != 'past' && !snEvent.isEnded) {
-                  filtered.insert(0, snEvent);
-                }
-              }
-            }
-
-            // Always prioritize and sort LIVE events to the top
-            if (state.activeFilter != 'past') {
-              filtered.sort((a, b) {
-                if (a.isLive && !b.isLive) return -1;
-                if (!a.isLive && b.isLive) return 1;
-                if (a.startAt != null && b.startAt != null) {
-                  return a.startAt!.compareTo(b.startAt!);
-                }
-                return 0;
-              });
-            } else {
-              filtered.sort((a, b) {
-                if (a.startAt != null && b.startAt != null) {
-                  return b.startAt!.compareTo(a.startAt!);
-                }
-                return 0;
-              });
-            }
+            final filtered = mergeAndSortEventsList(
+              baseEvents: state.filteredEvents,
+              speedNetworkingEvent: snEvent,
+              activeFilter: state.activeFilter,
+              searchQuery: state.searchQuery,
+              onlySpeedNetworking: false,
+            );
 
             EventEntity? featured =
                 filtered.where((e) => e.isLive && !e.isEnded).firstOrNull ??

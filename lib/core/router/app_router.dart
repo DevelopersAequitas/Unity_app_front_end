@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../cache/app_cache_keys.dart';
 import '../di/app_dependencies.dart';
+import '../services/deep_link_service.dart';
 import 'package:unity_app/features/asks/domain/entities/ask_item_entity.dart';
 import 'package:unity_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:unity_app/features/home/presentation/screens/brand_partner_details_screen.dart';
@@ -170,6 +171,7 @@ import '../../features/store/presentation/screens/my_orders_screen.dart';
 import '../../features/store/presentation/screens/order_detail_screen.dart';
 import '../../features/store/presentation/screens/wishlist_screen.dart';
 import '../../features/speed_networking/presentation/screens/speed_networking_call_screen.dart';
+import '../../features/speed_networking/presentation/screens/speed_networking_events_screen.dart';
 import '../../features/speed_networking/presentation/screens/speed_networking_history_screen.dart';
 import '../../features/speed_networking/presentation/screens/speed_networking_lobby_screen.dart';
 import '../../features/speed_networking/domain/entities/speed_networking_event_entity.dart';
@@ -334,6 +336,7 @@ class AppRoutes {
   static const String submitTicket = '/submit-ticket';
   static const String ticketHistory = '/ticket-history';
   static const String speedNetworkingLobby = '/speed-networking';
+  static const String speedNetworkingEventDetails = '/speed-networking/details';
   static const String speedNetworkingCall = '/speed-networking-call';
   static const String speedNetworkingHistory = '/speed-networking-history';
   static const String aiChatbot = '/ai-chatbot';
@@ -358,11 +361,38 @@ class AppRouter {
         name.startsWith('https://') ||
         name.startsWith('http://') ||
         name.startsWith('peersunity://')) {
+      final isOAuthOrApi = name.contains('/auth/linkedin/callback') ||
+          (name.contains('linkedin') && name.contains('code=')) ||
+          name.startsWith('/api/');
+      final parsedUri = !isOAuthOrApi &&
+              (name.startsWith('https://') ||
+                  name.startsWith('http://') ||
+                  name.startsWith('peersunity://'))
+          ? Uri.tryParse(name)
+          : null;
       debugPrint(
         '[AppRouter] 🛑 Intercepted non-screen OAuth/external callback route: $name',
       );
-      return MaterialPageRoute<void>(
-        builder: (_) => const SizedBox.shrink(),
+      return PageRouteBuilder<void>(
+        opaque: false,
+        pageBuilder: (context, _, _) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final navigator = Navigator.of(context);
+            if (navigator.canPop()) {
+              navigator.pop();
+            } else {
+              navigator.pushReplacementNamed(AppRoutes.splash);
+            }
+            if (parsedUri != null) {
+              DeepLinkService.instance.didPushRouteInformation(
+                RouteInformation(uri: parsedUri),
+              );
+            }
+          });
+          return const SizedBox.shrink();
+        },
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
         settings: settings,
       );
     }
@@ -1752,7 +1782,8 @@ class AppRouter {
       case AppRoutes.myAsks:
       case AppRoutes.openAsks:
       case AppRoutes.openRequirements:
-        int initialTab = (settings.name == AppRoutes.peersFeed) ? 1 : 0;
+        final defaultTab = (settings.name == AppRoutes.myAsks) ? 0 : 1;
+        int initialTab = defaultTab;
         String? highlightAskId;
         String? flowCode;
         String? flowTitle;
@@ -1761,9 +1792,7 @@ class AppRouter {
         } else if (settings.arguments is Map) {
           final map = settings.arguments as Map;
           initialTab =
-              (map['initialTab'] ??
-                      map['initialTabIndex'] ??
-                      ((settings.name == AppRoutes.peersFeed) ? 1 : 0))
+              (map['initialTab'] ?? map['initialTabIndex'] ?? defaultTab)
                   as int;
           highlightAskId = (map['highlightAskId'] ?? map['askId'] ?? map['id'])
               ?.toString();
@@ -2669,21 +2698,27 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.speedNetworkingLobby:
-        String? eventId;
-        SpeedNetworkingEventEntity? initialEvent;
-        if (settings.arguments is String) {
-          eventId = settings.arguments as String;
-        } else if (settings.arguments is Map) {
-          final map = settings.arguments as Map;
-          eventId = map['eventId']?.toString() ?? map['id']?.toString();
-          if (map['event'] is SpeedNetworkingEventEntity) {
-            initialEvent = map['event'] as SpeedNetworkingEventEntity;
-          }
+        final parsed = _parseSpeedNetworkingArgs(settings.arguments);
+        if (parsed.hasTarget) {
+          return MaterialPageRoute(
+            builder: (_) => SpeedNetworkingLobbyScreen(
+              eventId: parsed.eventId,
+              initialEvent: parsed.initialEvent,
+            ),
+            settings: settings,
+          );
         }
         return MaterialPageRoute(
+          builder: (_) =>
+              SpeedNetworkingEventsScreen(initialFilter: parsed.initialFilter),
+          settings: settings,
+        );
+      case AppRoutes.speedNetworkingEventDetails:
+        final parsed = _parseSpeedNetworkingArgs(settings.arguments);
+        return MaterialPageRoute(
           builder: (_) => SpeedNetworkingLobbyScreen(
-            eventId: eventId,
-            initialEvent: initialEvent,
+            eventId: parsed.eventId,
+            initialEvent: parsed.initialEvent,
           ),
           settings: settings,
         );
@@ -2730,8 +2765,11 @@ class AppRouter {
           return PageRouteBuilder(
             pageBuilder: (context, _, _) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (Navigator.of(context).canPop()) {
-                  Navigator.of(context).pop();
+                final navigator = Navigator.of(context);
+                if (navigator.canPop()) {
+                  navigator.pop();
+                } else {
+                  navigator.pushReplacementNamed(AppRoutes.splash);
                 }
               });
               return const SizedBox.shrink();
@@ -2764,6 +2802,48 @@ class AppRouter {
     }
   }
 
+  static ({
+    String? eventId,
+    SpeedNetworkingEventEntity? initialEvent,
+    String? initialFilter,
+    bool hasTarget,
+  }) _parseSpeedNetworkingArgs(Object? arguments) {
+    String? eventId;
+    SpeedNetworkingEventEntity? initialEvent;
+    String? initialFilter;
+    if (arguments is SpeedNetworkingEventEntity) {
+      initialEvent = arguments;
+      eventId = arguments.id;
+    } else if (arguments is String) {
+      final raw = arguments.trim();
+      if (raw == 'past' || raw == 'upcoming') {
+        initialFilter = raw;
+      } else if (raw.isNotEmpty) {
+        eventId = raw;
+      }
+    } else if (arguments is Map) {
+      final rawId = (arguments['eventId'] ?? arguments['id'])?.toString().trim();
+      if (rawId != null && rawId.isNotEmpty) {
+        eventId = rawId;
+      }
+      if (arguments['event'] is SpeedNetworkingEventEntity) {
+        initialEvent = arguments['event'] as SpeedNetworkingEventEntity;
+      }
+      initialFilter =
+          (arguments['filter'] ?? arguments['initialFilter'] ?? arguments['tab'])
+              ?.toString()
+              .trim();
+    }
+    final hasTarget =
+        (eventId != null && eventId.isNotEmpty) || initialEvent != null;
+    return (
+      eventId: eventId,
+      initialEvent: initialEvent,
+      initialFilter: initialFilter,
+      hasTarget: hasTarget,
+    );
+  }
+
   static Future<dynamic> toSpeedNetworkingLobby(
     BuildContext context, {
     String? eventId,
@@ -2772,6 +2852,20 @@ class AppRouter {
     return Navigator.pushNamed(
       context,
       AppRoutes.speedNetworkingLobby,
+      arguments: eventId != null || initialEvent != null
+          ? {'eventId': eventId, 'event': initialEvent}
+          : null,
+    );
+  }
+
+  static Future<dynamic> toSpeedNetworkingEventDetails(
+    BuildContext context, {
+    String? eventId,
+    SpeedNetworkingEventEntity? initialEvent,
+  }) {
+    return Navigator.pushNamed(
+      context,
+      AppRoutes.speedNetworkingEventDetails,
       arguments: eventId != null || initialEvent != null
           ? {'eventId': eventId, 'event': initialEvent}
           : null,

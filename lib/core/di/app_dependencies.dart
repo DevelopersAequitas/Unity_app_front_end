@@ -467,6 +467,7 @@ class AppDependencies {
       SpeedNetworkingBlockedPeersBloc(
         getBlockedPeersUseCase: instance.getSpeedNetworkingBlockedPeersUseCase,
         unblockPeerUseCase: instance.unblockSpeedNetworkingPeerUseCase,
+        blockPeerUseCase: instance.blockSpeedNetworkingPeerUseCase,
       );
 
   static SpeedNetworkingBloc get speedNetworkingBloc => SpeedNetworkingBloc(
@@ -481,6 +482,7 @@ class AppDependencies {
     blockSpeedNetworkingPeerUseCase: instance.blockSpeedNetworkingPeerUseCase,
     unblockSpeedNetworkingPeerUseCase:
         instance.unblockSpeedNetworkingPeerUseCase,
+    getEventDetailsUseCase: instance.getSpeedNetworkingEventDetailsUseCase,
     coordinator: SpeedNetworkingCallCoordinator(instance.agoraRtcService),
   );
 
