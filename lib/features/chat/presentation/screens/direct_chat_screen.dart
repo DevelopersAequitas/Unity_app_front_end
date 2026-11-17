@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/push_notification_service.dart';
@@ -17,6 +18,7 @@ import '../widgets/chat_date_header.dart';
 import '../widgets/chat_empty_view.dart';
 import '../widgets/chat_input_bar.dart';
 import '../widgets/chat_shimmer_loading.dart';
+import '../widgets/peer_profile_preview_sheet.dart';
 
 class DirectChatScreen extends StatefulWidget {
   final String? chatId;
@@ -118,6 +120,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
   void _handleSend() {
     final text = _inputController.text.trim();
     if (text.isEmpty) return;
+    HapticFeedback.lightImpact();
     _typingDebounce?.cancel();
     if (_isCurrentlyTyping) {
       _isCurrentlyTyping = false;
@@ -149,10 +152,22 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
             titleSpacing: 0,
             title: InkWell(
               onTap: (peerId != null && peerId.isNotEmpty)
-                  ? () => Navigator.pushNamed(
+                  ? () => PeerProfilePreviewSheet.show(
                         context,
-                        AppRoutes.peerProfile,
-                        arguments: peerId,
+                        peerId: peerId,
+                        displayName: titleName,
+                        photoUrl: photoUrl,
+                        title: otherUser?.title,
+                        designation: otherUser?.designation,
+                        companyName: otherUser?.companyName,
+                        leaderRole: otherUser?.leaderRole,
+                        category: otherUser?.category,
+                        address: otherUser?.address,
+                        city: otherUser?.city,
+                        lifeImpactedCount: otherUser?.lifeImpactedCount,
+                        isOnline: otherUser?.isOnline ?? false,
+                        isVerified: otherUser?.isVerified ?? false,
+                        isPro: otherUser?.isPro ?? false,
                       )
                   : null,
               borderRadius: BorderRadius.circular(8),
@@ -285,6 +300,14 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                                   ChatBubbleItem(
                                     message: msg,
                                     onLongPress: () => _showMessageActions(msg),
+                                    onReactionTap: (emoji) {
+                                      context.read<DirectChatBloc>().add(
+                                            ToggleMessageReactionEvent(
+                                              messageId: msg.id,
+                                              emoji: emoji,
+                                            ),
+                                          );
+                                    },
                                   ),
                                 ],
                               );
@@ -314,11 +337,21 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
       a.year == b.year && a.month == b.month && a.day == b.day;
 
   void _showMessageActions(ChatMessageEntity msg) {
+    HapticFeedback.mediumImpact();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (_) => ChatActionBottomSheet(
         message: msg,
+        onReact: (emoji) {
+          context.read<DirectChatBloc>().add(
+                ToggleMessageReactionEvent(
+                  messageId: msg.id,
+                  emoji: emoji,
+                ),
+              );
+        },
         onReply: () {
           _inputController.text = '@${msg.sender?.displayName ?? 'Peer'} ';
         },

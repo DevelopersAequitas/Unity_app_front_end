@@ -1,8 +1,10 @@
 import '../../../../core/utils/app_date_formatter.dart';
 import '../../domain/entities/chat_attachment_entity.dart';
 import '../../domain/entities/chat_message_entity.dart';
+import '../../domain/entities/chat_message_reaction_entity.dart';
 import '../../domain/entities/chat_user_entity.dart';
 import 'chat_attachment_model.dart';
+import 'chat_message_reaction_model.dart';
 import 'chat_user_model.dart';
 
 class ChatMessageModel extends ChatMessageEntity {
@@ -22,6 +24,7 @@ class ChatMessageModel extends ChatMessageEntity {
     super.isRead = false,
     super.isReadByMe = false,
     super.readCount = 0,
+    super.reactions = const [],
     required super.createdAt,
     super.updatedAt,
   });
@@ -147,6 +150,21 @@ class ChatMessageModel extends ChatMessageEntity {
                 currentUserId.isNotEmpty &&
                 senderId == currentUserId));
 
+    // Reactions resolution
+    List<ChatMessageReactionModel> reactions = [];
+    if (json['reactions'] is List) {
+      for (final item in (json['reactions'] as List)) {
+        if (item is Map<String, dynamic>) {
+          reactions.add(
+            ChatMessageReactionModel.fromJson(
+              item,
+              currentUserId: currentUserId,
+            ),
+          );
+        }
+      }
+    }
+
     // Timestamps
     final createdAt = AppDateFormatter.parseUtc(json['created_at']) ?? DateTime.now();
     final updatedAt = AppDateFormatter.parseUtc(json['updated_at']);
@@ -167,6 +185,7 @@ class ChatMessageModel extends ChatMessageEntity {
       isRead: isRead,
       isReadByMe: isReadByMe,
       readCount: readCount,
+      reactions: reactions,
       createdAt: createdAt,
       updatedAt: updatedAt,
     );
@@ -189,6 +208,7 @@ class ChatMessageModel extends ChatMessageEntity {
     bool? isRead,
     bool? isReadByMe,
     int? readCount,
+    List<ChatMessageReactionEntity>? reactions,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -235,6 +255,18 @@ class ChatMessageModel extends ChatMessageEntity {
       isRead: isRead ?? this.isRead,
       isReadByMe: isReadByMe ?? this.isReadByMe,
       readCount: readCount ?? this.readCount,
+      reactions: reactions != null
+          ? reactions.map((r) {
+              if (r is ChatMessageReactionModel) return r;
+              return ChatMessageReactionModel(
+                emoji: r.emoji,
+                userId: r.userId,
+                userName: r.userName,
+                isMine: r.isMine,
+                createdAt: r.createdAt,
+              );
+            }).toList()
+          : this.reactions,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -258,6 +290,16 @@ class ChatMessageModel extends ChatMessageEntity {
       'is_read': isRead,
       'is_read_by_me': isReadByMe,
       'read_count': readCount,
+      'reactions': reactions.map((r) {
+        if (r is ChatMessageReactionModel) return r.toJson();
+        return {
+          'emoji': r.emoji,
+          'user_id': r.userId,
+          if (r.userName != null) 'user_name': r.userName,
+          'is_mine': r.isMine,
+          if (r.createdAt != null) 'created_at': r.createdAt!.toIso8601String(),
+        };
+      }).toList(),
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt?.toIso8601String(),
     };

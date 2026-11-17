@@ -4,10 +4,12 @@ import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../domain/entities/chat_message_entity.dart';
+import 'chat_reaction_bar.dart';
 
 class ChatActionBottomSheet extends StatelessWidget {
   final ChatMessageEntity message;
   final VoidCallback onReply;
+  final ValueChanged<String>? onReact;
   final VoidCallback? onViewReads;
   final VoidCallback onDeleteForMe;
   final VoidCallback? onDeleteForEveryone;
@@ -16,6 +18,7 @@ class ChatActionBottomSheet extends StatelessWidget {
     super.key,
     required this.message,
     required this.onReply,
+    this.onReact,
     this.onViewReads,
     required this.onDeleteForMe,
     this.onDeleteForEveryone,
@@ -27,39 +30,62 @@ class ChatActionBottomSheet extends StatelessWidget {
 
     return Material(
       color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
+          padding: const EdgeInsets.symmetric(vertical: 14),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(
-                color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
-                borderRadius: BorderRadius.circular(2),
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 8),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
 
-            if (message.content.isNotEmpty)
+              // WhatsApp-style Floating Reaction Bar
+              if (onReact != null) ...[
+                ChatReactionBar(
+                  currentReaction: message.myReactionEmoji,
+                  onSelectEmoji: (emoji) {
+                    Navigator.pop(context);
+                    onReact!(emoji);
+                  },
+                ),
+                const SizedBox(height: 6),
+              ],
+
               _ActionTile(
-                icon: Icons.copy_rounded,
-                title: 'Copy Text',
+                icon: Icons.reply_rounded,
+                title: 'Reply',
                 onTap: () {
-                  Clipboard.setData(ClipboardData(text: message.content));
+                  HapticFeedback.lightImpact();
                   Navigator.pop(context);
-                  AppSnackBar.showSuccess(context, 'Copied to clipboard');
+                  onReply();
                 },
               ),
+              if (message.content.isNotEmpty)
+                _ActionTile(
+                  icon: Icons.copy_rounded,
+                  title: 'Copy Text',
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Clipboard.setData(ClipboardData(text: message.content));
+                    Navigator.pop(context);
+                    AppSnackBar.showSuccess(context, 'Copied to clipboard');
+                  },
+                ),
             if (onViewReads != null)
               _ActionTile(
                 icon: Icons.done_all_rounded,
                 title: 'Read by (${message.readCount})',
                 onTap: () {
+                  HapticFeedback.selectionClick();
                   Navigator.pop(context);
                   onViewReads!();
                 },
@@ -68,6 +94,7 @@ class ChatActionBottomSheet extends StatelessWidget {
               icon: Icons.delete_outline_rounded,
               title: 'Delete for me',
               onTap: () {
+                HapticFeedback.mediumImpact();
                 Navigator.pop(context);
                 onDeleteForMe();
               },
@@ -79,6 +106,7 @@ class ChatActionBottomSheet extends StatelessWidget {
                 textColor: AppColor.primaryPink,
                 iconColor: AppColor.primaryPink,
                 onTap: () {
+                  HapticFeedback.mediumImpact();
                   Navigator.pop(context);
                   onDeleteForEveryone!();
                 },

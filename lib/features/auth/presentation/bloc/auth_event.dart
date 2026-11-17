@@ -15,10 +15,7 @@ class AuthRequestOtpSubmitted extends AuthEvent {
   final String identifier;
   final String channel;
 
-  const AuthRequestOtpSubmitted(
-    this.identifier, {
-    this.channel = 'email',
-  });
+  const AuthRequestOtpSubmitted(this.identifier, {this.channel = 'email'});
 
   String get email => identifier;
 
@@ -58,6 +55,8 @@ class AuthLoginWithPasswordSubmitted extends AuthEvent {
 
   @override
   List<Object?> get props => [email, password, deviceName];
+
+  get channel => null;
 }
 
 class AuthLogoutRequested extends AuthEvent {

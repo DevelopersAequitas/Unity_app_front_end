@@ -739,6 +739,8 @@ class ApiEndpoints {
       '/messages/$messageId/delete-for-me';
   static String deleteMessageForEveryone(String messageId) =>
       '/messages/$messageId/delete-for-everyone';
+  static String toggleMessageReaction(String messageId) =>
+      '/messages/$messageId/reactions';
 
   // Circle Group Chat
   static String circleChatMessages(String circleId) =>
@@ -801,4 +803,7 @@ class ApiEndpoints {
   static String speedNetworkingCompleteP2p(String eventId) =>
       '/speed-networking/events/$eventId/complete-p2p';
   static const String speedNetworkingHistory = '/speed-networking/history';
+
+  // User Activity & Audit Logs
+  static const String userActivityLogs = '/user-activity-logs';
 }

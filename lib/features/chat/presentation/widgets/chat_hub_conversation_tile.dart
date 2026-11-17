@@ -41,11 +41,22 @@ class ChatHubConversationTile extends StatelessWidget {
     final lastMsg = conversation.lastMessage;
     final unread = conversation.unreadCount;
 
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      decoration: BoxDecoration(
+        color: unread > 0
+            ? (isDark
+                ? const Color(0xFF1E293B).withValues(alpha: 0.6)
+                : const Color(0xFFF0F6FF))
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
           children: [
             AppAvatar(
               imageUrl: photoUrl,
@@ -192,6 +203,7 @@ class ChatHubConversationTile extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

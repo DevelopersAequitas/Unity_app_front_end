@@ -351,6 +351,7 @@ import '../../features/chat/domain/usecases/send_direct_message_usecase.dart';
 import '../../features/chat/domain/usecases/mark_direct_chat_read_usecase.dart';
 import '../../features/chat/domain/usecases/set_typing_status_usecase.dart';
 import '../../features/chat/domain/usecases/delete_direct_message_usecase.dart';
+import '../../features/chat/domain/usecases/toggle_message_reaction_usecase.dart';
 import '../../features/chat/domain/usecases/get_circle_messages_usecase.dart';
 import '../../features/chat/domain/usecases/send_circle_message_usecase.dart';
 import '../../features/chat/domain/usecases/mark_circle_messages_read_usecase.dart';
@@ -399,6 +400,7 @@ import '../../features/store/data/datasources/store_wishlist_local_datasource.da
 import '../../features/store/data/datasources/store_wishlist_remote_datasource.dart';
 import '../../features/store/data/repositories_impl/store_wishlist_repository_impl.dart';
 import '../services/agora_rtc_service.dart';
+import '../services/user_activity_service.dart';
 import '../../features/speed_networking/data/datasources/speed_networking_remote_datasource.dart';
 import '../../features/speed_networking/data/repositories_impl/speed_networking_repository_impl.dart';
 import '../../features/speed_networking/domain/repositories/speed_networking_repository.dart';
@@ -865,6 +867,7 @@ class AppDependencies {
   final MarkDirectChatReadUseCase markDirectChatReadUseCase;
   final SetTypingStatusUseCase setTypingStatusUseCase;
   final DeleteDirectMessageUseCase deleteDirectMessageUseCase;
+  final ToggleMessageReactionUseCase toggleMessageReactionUseCase;
   final GetCircleMessagesUseCase getCircleMessagesUseCase;
   final SendCircleMessageUseCase sendCircleMessageUseCase;
   final MarkCircleMessagesReadUseCase markCircleMessagesReadUseCase;
@@ -1135,6 +1138,7 @@ class AppDependencies {
     required this.markDirectChatReadUseCase,
     required this.setTypingStatusUseCase,
     required this.deleteDirectMessageUseCase,
+    required this.toggleMessageReactionUseCase,
     required this.getCircleMessagesUseCase,
     required this.sendCircleMessageUseCase,
     required this.markCircleMessagesReadUseCase,
@@ -1769,6 +1773,9 @@ class AppDependencies {
     final deleteDirectMessageUseCase = DeleteDirectMessageUseCase(
       chatRepository,
     );
+    final toggleMessageReactionUseCase = ToggleMessageReactionUseCase(
+      repository: chatRepository,
+    );
     final getCircleMessagesUseCase = GetCircleMessagesUseCase(chatRepository);
     final sendCircleMessageUseCase = SendCircleMessageUseCase(chatRepository);
     final markCircleMessagesReadUseCase = MarkCircleMessagesReadUseCase(
@@ -1952,6 +1959,10 @@ class AppDependencies {
       authLocalDataSource: authLocalDataSource,
     );
     AppUpdateService.instance.init(
+      dioClient: dioClient,
+      cacheStore: cacheStore,
+    );
+    UserActivityService.instance.init(
       dioClient: dioClient,
       cacheStore: cacheStore,
     );
@@ -2538,6 +2549,7 @@ class AppDependencies {
       markDirectChatReadUseCase: markDirectChatReadUseCase,
       setTypingStatusUseCase: setTypingStatusUseCase,
       deleteDirectMessageUseCase: deleteDirectMessageUseCase,
+      toggleMessageReactionUseCase: toggleMessageReactionUseCase,
       getCircleMessagesUseCase: getCircleMessagesUseCase,
       sendCircleMessageUseCase: sendCircleMessageUseCase,
       markCircleMessagesReadUseCase: markCircleMessagesReadUseCase,

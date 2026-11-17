@@ -72,6 +72,19 @@ class DeleteDirectMessageItemEvent extends DirectChatEvent {
   List<Object?> get props => [messageId, forEveryone];
 }
 
+class ToggleMessageReactionEvent extends DirectChatEvent {
+  final String messageId;
+  final String emoji;
+
+  const ToggleMessageReactionEvent({
+    required this.messageId,
+    required this.emoji,
+  });
+
+  @override
+  List<Object?> get props => [messageId, emoji];
+}
+
 class SyncDirectMessagesEvent extends DirectChatEvent {
   const SyncDirectMessagesEvent();
 }
