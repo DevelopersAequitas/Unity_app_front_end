@@ -23,28 +23,22 @@ class SpeedNetworkingLobbyRulesCard extends StatelessWidget {
 
     final steps = [
       (
-        icon: Icons.login_rounded,
-        title: 'Join the Live Pool',
+        icon: Icons.people_outline_rounded,
+        title: 'Peer Matching',
         desc:
-            'Join once the event is live to start matching with active peers.',
-      ),
-      (
-        icon: Icons.person_search_rounded,
-        title: 'Match Preview & Continue',
-        desc:
-            'Review each matched peer profile card; tap Continue or wait for the timer to connect.',
+            'Get matched with peers one by one — tap Continue to connect or Skip.',
       ),
       (
         icon: Icons.videocam_outlined,
-        title: '1-on-1 Timed Video Rounds',
+        title: '$roundMinutes-Minute Video Call',
         desc:
-            'Engage in focused $roundMinutes-minute video conversations without repeating anyone you met.',
+            'Connect on a $roundMinutes-minute video call to introduce your business.',
       ),
       (
-        icon: Icons.history_rounded,
-        title: 'History & Follow-Up',
+        icon: Icons.handshake_outlined,
+        title: 'Connect, Refer & Add Notes',
         desc:
-            'View all peers you met in History and schedule P2P follow-ups anytime.',
+            'Connect, share referrals, or save meeting notes anytime from History.',
       ),
     ];
 

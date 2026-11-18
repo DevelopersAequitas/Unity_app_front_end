@@ -53,6 +53,8 @@ import 'package:unity_app/features/speed_networking/presentation/widgets/speed_n
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_lobby_card.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_lobby_rules_card.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_match_preview_view.dart';
+import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_peer_info_sheet.dart';
+import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_remote_video_view.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_round_finished_view.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_waiting_view.dart';
 
@@ -575,7 +577,9 @@ void main() {
     );
 
     expect(find.text('MATCH FOUND'), findsOneWidget);
-    expect(find.text('Continue (11s)'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+    expect(find.text('Skip (11s)'), findsOneWidget);
+    expect(find.textContaining('Continue ('), findsNothing);
     expect(find.textContaining('Connect ('), findsNothing);
     expect(find.text('CHIRAG MALI'), findsOneWidget);
     expect(find.text('ACME INC'), findsOneWidget);
@@ -623,8 +627,12 @@ void main() {
     expect(find.textContaining('🔴'), findsNothing);
     expect(find.text('Paid'), findsNothing);
     expect(find.text('Free'), findsNothing);
+    expect(find.textContaining('Starts in'), findsNothing);
+    expect(find.textContaining('20s break'), findsNothing);
+    expect(find.text('3m per round'), findsOneWidget);
     expect(find.text('How Speed Collaboration Works'), findsOneWidget);
-    expect(find.textContaining('Join the Live Pool'), findsOneWidget);
+    expect(find.textContaining('Instant Peer Matching'), findsOneWidget);
+    expect(find.textContaining('Join the Live Pool'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -1341,6 +1349,78 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+      'SpeedNetworkingPeerInfoSheet shows full PeerCard details and SpeedNetworkingRemoteVideoView shows large avatar and name when camera is off',
+      (tester) async {
+    final incompletePeer = const PeerProfileEntity(
+      id: 'peer_cam',
+      name: 'Chirag Mali',
+      designation: '',
+      company: '',
+      avatarUrl: '',
+      city: '',
+      bio: '',
+      industry: '',
+      skills: [],
+      connectionStatus: 'none',
+      impactScore: 0,
+    );
+    final peersRepo = _FakePeersRepository(
+      profile: const ProfileEntity(
+        id: 'peer_cam',
+        displayName: 'Chirag Mali',
+        designation: 'Technical Consultant',
+        companyName: 'Peers Global',
+        businessCategory: 'Information Technology',
+        city: ProfileCityEntity(name: 'Ahmedabad'),
+        lifeImpactedCount: 318,
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Stack(
+            children: [
+              SpeedNetworkingRemoteVideoView(
+                remoteUid: 42,
+                isRemoteVideoMuted: true,
+                channelId: 'ch_cam',
+                peer: incompletePeer,
+                agoraService: AgoraRtcService(),
+              ),
+              Positioned(
+                bottom: 16,
+                left: 0,
+                right: 0,
+                child: SpeedNetworkingPeerInfoSheet(
+                  peer: incompletePeer,
+                  getMemberProfileUseCase: GetMemberProfileUseCase(peersRepo),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    // Bottom overlay card shows PeerCard-aligned details
+    expect(find.text('CHIRAG MALI'), findsOneWidget);
+    expect(find.text('PRO'), findsOneWidget);
+    expect(find.text('Ahmedabad'), findsOneWidget);
+    expect(find.text('Technical Consultant · Peers Global'), findsOneWidget);
+    expect(find.text('Information Technology'), findsOneWidget);
+    expect(find.text('318'), findsOneWidget);
+
+    // Center camera-off view shows larger avatar + name + status without duplicate role text
+    expect(find.text('Chirag Mali'), findsOneWidget);
+    expect(find.text('Camera is turned off'), findsOneWidget);
+    expect(find.textContaining('Technical Consultant •'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }
 

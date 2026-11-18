@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../profile/domain/entities/profile_entity.dart';
 
 class PeerProfileEntity extends Equatable {
   static const int minQualifyingCallSeconds = 120;
@@ -47,6 +48,45 @@ class PeerProfileEntity extends Equatable {
   bool get isQualifiedForRewards => interactionDurationSeconds > 0
       ? interactionDurationSeconds >= minQualifyingCallSeconds
       : true;
+
+  PeerProfileEntity mergeWithMemberProfile(ProfileEntity profile) {
+    final resolvedCity = city.trim().isNotEmpty
+        ? city
+        : (profile.city?.name.trim().isNotEmpty == true
+            ? profile.city!.name.trim()
+            : (profile.businessCity?.trim() ?? ''));
+    final resolvedDesignation = designation.trim().isNotEmpty
+        ? designation
+        : (profile.designation?.trim() ?? '');
+    final resolvedCompany = company.trim().isNotEmpty
+        ? company
+        : (profile.companyName?.trim() ?? '');
+    final resolvedIndustry = industry.trim().isNotEmpty
+        ? industry
+        : ([
+              profile.businessCategory,
+              profile.mainBusinessCategory,
+              profile.businessSubCategory,
+              if (profile.categories.isNotEmpty)
+                profile.categories.first.level2 ??
+                    profile.categories.first.level1 ??
+                    profile.categories.first.fullCategoryPath,
+              if (profile.industryTags.isNotEmpty) profile.industryTags.first,
+            ].firstWhere(
+              (e) => e != null && e.trim().isNotEmpty,
+              orElse: () => '',
+            ) ??
+            '')
+            .trim();
+    return copyWith(
+      city: resolvedCity,
+      designation: resolvedDesignation,
+      company: resolvedCompany,
+      industry: resolvedIndustry,
+      impactScore:
+          profile.lifeImpactedCount > 0 ? profile.lifeImpactedCount : impactScore,
+    );
+  }
 
   PeerProfileEntity copyWith({
     String? id,

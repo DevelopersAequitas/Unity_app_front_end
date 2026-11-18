@@ -1,93 +1,18 @@
-import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/utils/app_date_formatter.dart';
 import '../../domain/entities/speed_networking_event_entity.dart';
 
-class SpeedNetworkingLobbyCard extends StatefulWidget {
-  final SpeedNetworkingEventEntity event;
-
-  const SpeedNetworkingLobbyCard({super.key, required this.event});
-
-  @override
-  State<SpeedNetworkingLobbyCard> createState() =>
-      _SpeedNetworkingLobbyCardState();
-}
-
-class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
+class SpeedNetworkingLobbyCard extends StatelessWidget {
   static const _months = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
 
-  Timer? _countdownTimer;
-  Duration _timeUntilStart = Duration.zero;
+  final SpeedNetworkingEventEntity event;
 
-  @override
-  void initState() {
-    super.initState();
-    _calculateCountdown();
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) {
-        _calculateCountdown();
-      }
-    });
-  }
-
-  @override
-  void didUpdateWidget(covariant SpeedNetworkingLobbyCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.event.scheduledStartTime != widget.event.scheduledStartTime ||
-        oldWidget.event.formattedStartAt != widget.event.formattedStartAt) {
-      _calculateCountdown();
-    }
-  }
-
-  @override
-  void dispose() {
-    _countdownTimer?.cancel();
-    super.dispose();
-  }
-
-  void _calculateCountdown() {
-    final parsed =
-        widget.event.startDateTime ??
-        AppDateFormatter.parseEventDateTime(widget.event.scheduledStartTime);
-    if (parsed == null) {
-      _timeUntilStart = Duration.zero;
-      return;
-    }
-    final diff = parsed.difference(DateTime.now());
-    setState(() {
-      _timeUntilStart = diff.isNegative ? Duration.zero : diff;
-    });
-  }
-
-  String _formatDuration(Duration d) {
-    if (d == Duration.zero) return 'Starting soon';
-    final hours = d.inHours;
-    final minutes = d.inMinutes.remainder(60);
-    final seconds = d.inSeconds.remainder(60);
-    if (hours > 0) {
-      return '${hours}h ${minutes.toString().padLeft(2, '0')}m ${seconds.toString().padLeft(2, '0')}s';
-    }
-    return '${minutes.toString().padLeft(2, '0')}m ${seconds.toString().padLeft(2, '0')}s';
-  }
-
-  String _formatScheduledDate(SpeedNetworkingEventEntity event) {
-    final parsed =
-        event.startDateTime ??
-        AppDateFormatter.parseEventDateTime(event.scheduledStartTime);
-    if (parsed == null) return '';
-    final month = _months[parsed.month - 1];
-    final day = parsed.day;
-    final hour = parsed.hour % 12 == 0 ? 12 : parsed.hour % 12;
-    final minute = parsed.minute.toString().padLeft(2, '0');
-    final ampm = parsed.hour >= 12 ? 'PM' : 'AM';
-    return '$month $day, $hour:$minute $ampm';
-  }
+  const SpeedNetworkingLobbyCard({super.key, required this.event});
 
   String _formatFullEventSchedule(SpeedNetworkingEventEntity event) {
     final start = event.startDateTime;
@@ -116,7 +41,6 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
 
   @override
   Widget build(BuildContext context) {
-    final event = widget.event;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surface = isDark ? AppColor.darkSurface : AppColor.lightSurface;
     final border = isDark ? AppColor.darkBorder : AppColor.lightBorder;
@@ -136,181 +60,118 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
             event.status.toLowerCase() == 'active' ||
             event.status.toLowerCase() == 'started');
 
+    final startDt = event.startDateTime;
     final isUpcoming =
         !isEnded &&
         !isLive &&
-        (event.scheduledStartTime.isNotEmpty || _timeUntilStart > Duration.zero);
+        (event.scheduledStartTime.isNotEmpty ||
+            (startDt != null && startDt.isAfter(DateTime.now())));
 
     final bannerUrl = event.bannerUrl.trim();
     final roundMinutes = event.roundDurationSeconds > 0
         ? (event.roundDurationSeconds / 60).ceil()
         : 3;
 
+    final Widget statusPill;
+    if (isEnded) {
+      statusPill = _buildTag('ENDED', AppColor.error);
+    } else if (isLive) {
+      statusPill = _buildTag('LIVE NOW', AppColor.error, showDot: true);
+    } else if (isUpcoming) {
+      statusPill = _buildTag('UPCOMING', AppColor.primaryBlue);
+    } else {
+      statusPill = _buildTag(event.status.toUpperCase(), AppColor.primaryBlue);
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: border, width: 1),
       ),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (bannerUrl.isNotEmpty) ...[
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
               child: CachedNetworkImage(
                 imageUrl: bannerUrl,
-                height: 156,
+                height: 132,
                 width: double.infinity,
                 fit: BoxFit.cover,
                 errorWidget: (_, _, _) => const SizedBox.shrink(),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
           ],
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  event.title.isNotEmpty ? event.title : 'Speed Collaboration',
+                  style: AppTypography.titleMedium.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: textPrimary,
+                    height: 1.25,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              statusPill,
+            ],
+          ),
+          if (event.circleRestricted) ...[
+            const SizedBox(height: 6),
+            _buildTag(
+              event.circleName?.isNotEmpty == true
+                  ? event.circleName!
+                  : 'Circle Only',
+              AppColor.warning,
+            ),
+          ],
+          if (event.description.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              event.description.trim(),
+              style: AppTypography.bodySmall.copyWith(
+                color: textSecondary,
+                height: 1.4,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Icon(
+                Icons.calendar_month_rounded,
+                size: 16,
+                color: AppColor.primaryBlue,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  _formatFullEventSchedule(event),
+                  style: AppTypography.bodySmall.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 6,
-            children: [
-              if (isEnded)
-                _buildTag('ENDED', AppColor.error)
-              else if (isLive)
-                _buildTag('LIVE NOW', AppColor.error, showDot: true)
-              else if (isUpcoming)
-                _buildTag('UPCOMING', AppColor.primaryBlue)
-              else
-                _buildTag(event.status.toUpperCase(), AppColor.primaryBlue),
-              if (event.circleRestricted)
-                _buildTag(
-                  event.circleName?.isNotEmpty == true
-                      ? event.circleName!
-                      : 'Circle Only',
-                  AppColor.warning,
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            event.title.isNotEmpty ? event.title : 'Speed Collaboration',
-            style: AppTypography.titleLarge.copyWith(
-              fontWeight: FontWeight.w700,
-              color: textPrimary,
-              height: 1.3,
-            ),
-          ),
-          if (event.description.trim().isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              event.description.trim(),
-              style: AppTypography.bodyMedium.copyWith(
-                color: textSecondary,
-                height: 1.45,
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? AppColor.darkSurfaceSubtle
-                  : AppColor.lightSurfaceSubtle,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: border.withValues(alpha: 0.6),
-                width: 1,
-              ),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.calendar_month_rounded,
-                  size: 20,
-                  color: AppColor.primaryBlue,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Event Schedule',
-                        style: AppTypography.labelSmall.copyWith(
-                          color: textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _formatFullEventSchedule(event),
-                        style: AppTypography.bodyMedium.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (isUpcoming && _timeUntilStart > Duration.zero) ...[
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: AppColor.primaryBlue.withValues(
-                  alpha: isDark ? 0.14 : 0.08,
-                ),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColor.primaryBlue.withValues(alpha: 0.28),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.hourglass_top_rounded,
-                    size: 22,
-                    color: AppColor.primaryBlue,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Starts in ${_formatDuration(_timeUntilStart)}',
-                          style: AppTypography.bodyLarge.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: textPrimary,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        if (event.scheduledStartTime.isNotEmpty ||
-                            (event.formattedStartAt != null &&
-                                event.formattedStartAt!.isNotEmpty)) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            _formatScheduledDate(event),
-                            style: AppTypography.bodySmall.copyWith(
-                              color: textSecondary,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
             children: [
               _buildMetaPill(
                 Icons.timer_outlined,
@@ -323,12 +184,14 @@ class _SpeedNetworkingLobbyCardState extends State<SpeedNetworkingLobbyCard> {
                   '${event.totalRounds} Rounds',
                   isDark,
                 ),
+              /* Commented out break flow for now
               if (event.breakDurationSeconds > 0)
                 _buildMetaPill(
                   Icons.coffee_outlined,
                   '${event.breakDurationSeconds}s break',
                   isDark,
                 ),
+              */
             ],
           ),
         ],

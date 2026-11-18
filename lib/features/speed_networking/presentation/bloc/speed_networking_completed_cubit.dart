@@ -127,8 +127,7 @@ class SpeedNetworkingCompletedCubit extends Cubit<SpeedNetworkingCompletedState>
         }
         final updatedPeers = state.peers.map((p) {
           if (p.id != peer.id) return p;
-          return p.copyWith(
-            impactScore: profile.lifeImpactedCount > 0 ? profile.lifeImpactedCount : p.impactScore,
+          return p.mergeWithMemberProfile(profile).copyWith(
             connectionStatus: resolvedStatus,
             isFollowing: updatedFollowing.contains(peer.id),
           );

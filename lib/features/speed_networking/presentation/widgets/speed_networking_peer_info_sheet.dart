@@ -1,110 +1,251 @@
 import 'package:flutter/material.dart';
+import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_avatar.dart';
+import '../../../peers/domain/usecases/get_member_profile_usecase.dart';
 import '../../domain/entities/peer_profile_entity.dart';
 
-class SpeedNetworkingPeerInfoSheet extends StatelessWidget {
+class SpeedNetworkingPeerInfoSheet extends StatefulWidget {
   final PeerProfileEntity? peer;
+  final GetMemberProfileUseCase? getMemberProfileUseCase;
 
   const SpeedNetworkingPeerInfoSheet({
     super.key,
     required this.peer,
+    this.getMemberProfileUseCase,
   });
 
   @override
+  State<SpeedNetworkingPeerInfoSheet> createState() =>
+      _SpeedNetworkingPeerInfoSheetState();
+}
+
+class _SpeedNetworkingPeerInfoSheetState
+    extends State<SpeedNetworkingPeerInfoSheet> {
+  PeerProfileEntity? _hydratedPeer;
+  String? _fetchedForPeerId;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncPeerDetails();
+  }
+
+  @override
+  void didUpdateWidget(covariant SpeedNetworkingPeerInfoSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.peer?.id != widget.peer?.id ||
+        oldWidget.peer != widget.peer) {
+      if (oldWidget.peer?.id != widget.peer?.id) {
+        _hydratedPeer = null;
+        _fetchedForPeerId = null;
+      }
+      _syncPeerDetails();
+    }
+  }
+
+  bool _needsHydration(PeerProfileEntity p) {
+    final hasCategory =
+        p.industry.trim().isNotEmpty || p.skills.isNotEmpty;
+    return p.impactScore <= 0 ||
+        p.city.trim().isEmpty ||
+        p.designation.trim().isEmpty ||
+        p.company.trim().isEmpty ||
+        !hasCategory;
+  }
+
+  Future<void> _syncPeerDetails() async {
+    final peer = widget.peer;
+    if (peer == null || peer.id.isEmpty || peer.id.startsWith('demo_')) return;
+    if (!_needsHydration(peer)) return;
+    if (_fetchedForPeerId == peer.id) return;
+    _fetchedForPeerId = peer.id;
+
+    GetMemberProfileUseCase? profileUc = widget.getMemberProfileUseCase;
+    try {
+      profileUc ??= AppDependencies.instance.getMemberProfileUseCase;
+    } catch (_) {}
+    if (profileUc == null) return;
+
+    try {
+      final profile = await profileUc(peer.id);
+      if (!mounted || widget.peer?.id != peer.id) return;
+      setState(() {
+        _hydratedPeer = peer.mergeWithMemberProfile(profile);
+      });
+    } catch (_) {}
+  }
+
+  Widget _metaRow(IconData icon, String text, Color color) => Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Row(
+          children: [
+            Icon(icon, size: 11, color: color),
+            const SizedBox(width: 3),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(fontSize: 11, color: color, height: 1.25),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
+
+  @override
   Widget build(BuildContext context) {
-    if (peer == null) return const SizedBox.shrink();
+    final p = _hydratedPeer ?? widget.peer;
+    if (p == null) return const SizedBox.shrink();
+
+    final mutedWhite = AppColor.white.withValues(alpha: 0.78);
+    final roleCompany = [p.designation.trim(), p.company.trim()]
+        .where((s) => s.isNotEmpty)
+        .join(' · ');
+    final category = p.industry.trim().isNotEmpty
+        ? p.industry.trim()
+        : (p.skills.isNotEmpty ? p.skills.first.trim() : '');
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColor.black.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColor.white.withValues(alpha: 0.15)),
+        color: AppColor.black.withValues(alpha: 0.68),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColor.white.withValues(alpha: 0.16)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              AppAvatar(
-                imageUrl: peer!.avatarUrl,
-                name: peer!.name,
-                size: 38,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          AppAvatar(
+            imageUrl: p.avatarUrl,
+            name: p.name,
+            size: 40,
+            showOnlineBadge: true,
+            isOnline: true,
+            isPro: true,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      peer!.name,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                        color: AppColor.white,
+                    Flexible(
+                      child: Text(
+                        (p.name.isNotEmpty ? p.name : 'Peer Participant')
+                            .toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: AppColor.white,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${peer!.designation} • ${peer!.company}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        color: AppColor.white.withValues(alpha: 0.8),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.verified_rounded,
+                      size: 13.5,
+                      color: AppColor.primaryBlue,
+                    ),
+                    const SizedBox(width: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1.5,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      decoration: BoxDecoration(
+                        gradient: AppColor.brandGradient,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        'PRO',
+                        style: TextStyle(
+                          fontSize: 8,
+                          fontWeight: FontWeight.w500,
+                          color: AppColor.white,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              ),
-              if (peer!.city.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColor.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    peer!.city,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: AppColor.white,
+                if (p.city.trim().isNotEmpty)
+                  _metaRow(Icons.location_on_rounded, p.city.trim(), mutedWhite),
+                if (roleCompany.isNotEmpty)
+                  _metaRow(Icons.business_center_rounded, roleCompany, mutedWhite),
+                if (category.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: ShaderMask(
+                      blendMode: BlendMode.srcIn,
+                      shaderCallback: (b) => AppColor.brandGradient
+                          .createShader(Rect.fromLTWH(0, 0, b.width, b.height)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.sell_outlined,
+                            size: 10,
+                            color: AppColor.white,
+                          ),
+                          const SizedBox(width: 3),
+                          Flexible(
+                            child: Text(
+                              category,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w500,
+                                color: AppColor.white,
+                                letterSpacing: 0.1,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+            decoration: BoxDecoration(
+              color: AppColor.white.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: AppColor.white.withValues(alpha: 0.2),
+                width: 0.8,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.person_rounded,
+                  size: 13.5,
+                  color: AppColor.primaryBlue,
+                ),
+                const SizedBox(width: 3),
+                Text(
+                  '${p.impactScore}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColor.white,
                   ),
                 ),
-            ],
-          ),
-          if (peer!.skills.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: peer!.skills.take(4).map((skill) {
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColor.primaryBlue.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    skill,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w400,
-                      color: AppColor.white,
-                    ),
-                  ),
-                );
-              }).toList(),
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );

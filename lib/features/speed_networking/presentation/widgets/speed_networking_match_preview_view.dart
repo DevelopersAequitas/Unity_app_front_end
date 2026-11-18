@@ -97,7 +97,7 @@ class SpeedNetworkingMatchPreviewView extends StatelessWidget {
                         Expanded(
                           child: _ActionOutlineButton(
                             icon: Icons.skip_next_outlined,
-                            label: 'Skip',
+                            label: 'Skip (${secondsRemaining}s)',
                             foreground: textPrimary,
                             borderColor: borderColor,
                             backgroundColor: isDark
@@ -396,7 +396,7 @@ class _GlowingContinueButtonState extends State<_GlowingContinueButton>
               ],
             ),
             child: PrimaryPillButton(
-              label: 'Continue (${widget.secondsRemaining}s)',
+              label: 'Continue',
               iconData: Icons.videocam_rounded,
               height: 50,
               onPressed: () {
