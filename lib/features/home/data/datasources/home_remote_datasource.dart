@@ -25,6 +25,14 @@ abstract class HomeRemoteDataSource {
 
   Future<void> recordBrandPartnerClick(String partnerId);
 
+  Future<bool> submitBrandPartnerCallback({
+    required String partnerId,
+    required String name,
+    required String phone,
+    required String email,
+    required String message,
+  });
+
   Future<void> likePost(String postId);
 
   Future<void> unlikePost(String postId);
@@ -161,6 +169,40 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       await _dio.post(ApiEndpoints.brandPartnerClick(cleanId));
     } catch (e) {
       debugPrint('⚠️ [BRAND_PARTNER_CLICK] Failed: $e');
+    }
+  }
+
+  @override
+  Future<bool> submitBrandPartnerCallback({
+    required String partnerId,
+    required String name,
+    required String phone,
+    required String email,
+    required String message,
+  }) async {
+    final cleanId = partnerId.trim();
+    if (cleanId.isEmpty) return false;
+    try {
+      debugPrint('📞 [BRAND_PARTNER_CALLBACK] POST ${ApiEndpoints.brandPartnerCallback(cleanId)}');
+      final response = await _dio.post(
+        ApiEndpoints.brandPartnerCallback(cleanId),
+        data: {
+          'name': name.trim(),
+          'phone': phone.trim(),
+          'email': email.trim(),
+          'message': message.trim(),
+        },
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return true;
+      }
+      if (response.data is Map && (response.data['success'] == true)) {
+        return true;
+      }
+      return false;
+    } catch (e) {
+      debugPrint('⚠️ [BRAND_PARTNER_CALLBACK] Failed: $e');
+      rethrow;
     }
   }
 

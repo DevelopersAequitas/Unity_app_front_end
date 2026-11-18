@@ -9,8 +9,8 @@ import '../../domain/entities/brand_partner_entity.dart';
 
 /// Full-width banner carousel for brand partners.
 ///
-/// - Shows active brand partners plus an "Add Your Brand Here" card
-/// - If no brand partners yet, displays the "Add Your Brand Here" card
+/// - Shows "Feature Your Brand Here" card first, followed by active brand partners
+/// - If no brand partners yet, displays the "Feature Your Brand Here" card
 /// - Auto-advances every 4 seconds if more than 1 item
 class HomeBrandPartnersSection extends StatefulWidget {
   final List<BrandPartnerEntity> brandPartners;
@@ -41,9 +41,7 @@ class _HomeBrandPartnersSectionState extends State<HomeBrandPartnersSection> {
   @override
   void initState() {
     super.initState();
-    _currentPage = widget.brandPartners.isNotEmpty
-        ? DateTime.now().millisecondsSinceEpoch % widget.brandPartners.length
-        : 0;
+    _currentPage = 0;
     _pageController = PageController(initialPage: _currentPage);
     if (_totalCount > 1) _startAutoScroll();
   }
@@ -143,25 +141,20 @@ class _HomeBrandPartnersSectionState extends State<HomeBrandPartnersSection> {
             onPageChanged: (i) {
               setState(() => _currentPage = i);
               _startAutoScroll();
-              if (i < partners.length) {
-                widget.onPartnerImpression?.call(partners[i]);
+              if (i > 0 && (i - 1) < partners.length) {
+                widget.onPartnerImpression?.call(partners[i - 1]);
               }
             },
             itemBuilder: (context, index) {
               final isLast = index == totalCount - 1;
               return Padding(
-                padding: EdgeInsets.only(
-                  left: 16,
-                  right: isLast ? 16 : 8,
-                ),
-                child: index < partners.length
-                    ? _BrandBannerCard(
-                        partner: partners[index],
+                padding: EdgeInsets.only(left: 16, right: isLast ? 16 : 8),
+                child: index == 0
+                    ? AddBrandPartnerCard(onTap: _handleNavigateToAddBrand)
+                    : _BrandBannerCard(
+                        partner: partners[index - 1],
                         isDark: isDark,
-                        onTap: () => widget.onPartnerTap?.call(partners[index]),
-                      )
-                    : AddBrandPartnerCard(
-                        onTap: _handleNavigateToAddBrand,
+                        onTap: () => widget.onPartnerTap?.call(partners[index - 1]),
                       ),
               );
             },
@@ -221,11 +214,12 @@ class _BrandBannerCard extends StatelessWidget {
                   gradient: LinearGradient(
                     colors: [
                       Colors.transparent,
-                      Colors.black.withValues(alpha: 0.72),
+                      Colors.black.withValues(alpha: 0.2),
+                      Colors.black.withValues(alpha: 0.85),
                     ],
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    stops: const [0.35, 1.0],
+                    stops: const [0.25, 0.6, 1.0],
                   ),
                 ),
               ),
@@ -234,8 +228,8 @@ class _BrandBannerCard extends StatelessWidget {
             // Sponsored badge top-right
             if (partner.isSponsored)
               Positioned(
-                top: 8,
-                right: 8,
+                top: 10,
+                right: 10,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -250,7 +244,7 @@ class _BrandBannerCard extends StatelessWidget {
                     style: AppTypography.labelSmall.copyWith(
                       color: AppColor.white,
                       fontSize: 10,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -262,49 +256,71 @@ class _BrandBannerCard extends StatelessWidget {
               left: 0,
               right: 0,
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 13,
+                ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Logo
-                    _LogoSquare(logoUrl: partner.logoUrl, isDark: isDark),
-                    const SizedBox(width: 10),
-                    // Name + offer
+                    // Brand details (Name + offer + coupon) aligned to the right before the logo
                     Expanded(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
                             partner.name,
+                            textAlign: TextAlign.end,
                             style: AppTypography.titleMedium.copyWith(
                               color: AppColor.white,
-                              fontWeight: FontWeight.w500,
-                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16.5,
+                              letterSpacing: -0.2,
+                              shadows: [
+                                Shadow(
+                                  color: Colors.black.withValues(alpha: 0.6),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          if (partner.offerTitle != null) ...[
+                          if (partner.offerTitle != null &&
+                              partner.offerTitle!.trim().isNotEmpty) ...[
                             const SizedBox(height: 2),
                             Text(
                               partner.offerTitle!,
+                              textAlign: TextAlign.end,
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColor.white.withValues(alpha: 0.85),
-                                fontSize: 11,
+                                color: AppColor.white.withValues(alpha: 0.92),
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                                shadows: [
+                                  Shadow(
+                                    color: Colors.black.withValues(alpha: 0.5),
+                                    blurRadius: 3,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ],
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ],
+                          if (partner.couponCode != null &&
+                              partner.couponCode!.trim().isNotEmpty) ...[
+                            const SizedBox(height: 5),
+                            _CouponBadge(code: partner.couponCode!),
+                          ],
                         ],
                       ),
                     ),
-                    // Coupon badge
-                    if (partner.couponCode != null) ...[
-                      const SizedBox(width: 8),
-                      _CouponBadge(code: partner.couponCode!),
-                    ],
+                    const SizedBox(width: 12),
+                    // Brand logo on the right side
+                    _LogoSquare(logoUrl: partner.logoUrl, isDark: isDark),
                   ],
                 ),
               ),
@@ -325,34 +341,41 @@ class _LogoSquare extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasLogo = logoUrl != null && logoUrl!.isNotEmpty;
     return Container(
-      width: 40,
-      height: 40,
+      width: 50,
+      height: 50,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         color: isDark ? AppColor.darkSurface : AppColor.white,
         border: Border.all(
-          color: AppColor.white.withValues(alpha: 0.5),
+          color: AppColor.white.withValues(alpha: 0.7),
           width: 1.5,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.3),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: hasLogo
           ? ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
               child: CachedNetworkImage(
                 imageUrl: logoUrl!,
                 fit: BoxFit.cover,
-                memCacheWidth: 120,
+                memCacheWidth: 150,
                 errorWidget: (_, _, _) => const Icon(
                   Icons.business_outlined,
-                  size: 20,
+                  size: 26,
                   color: AppColor.primaryBlue,
                 ),
               ),
             )
           : const Icon(
               Icons.business_outlined,
-              size: 20,
+              size: 26,
               color: AppColor.primaryBlue,
             ),
     );
@@ -366,23 +389,37 @@ class _CouponBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColor.primaryPink.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(8),
+        color: AppColor.primaryPink.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: AppColor.white.withValues(alpha: 0.3),
+          color: AppColor.white.withValues(alpha: 0.4),
           width: 1,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.2),
+            blurRadius: 3,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
-      child: Text(
-        code,
-        style: AppTypography.labelSmall.copyWith(
-          color: AppColor.white,
-          fontSize: 11,
-          fontWeight: FontWeight.w500,
-          letterSpacing: 0.5,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.local_offer_rounded, size: 10, color: Colors.white),
+          const SizedBox(width: 4),
+          Text(
+            code,
+            style: AppTypography.labelSmall.copyWith(
+              color: AppColor.white,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.4,
+            ),
+          ),
+        ],
       ),
     );
   }

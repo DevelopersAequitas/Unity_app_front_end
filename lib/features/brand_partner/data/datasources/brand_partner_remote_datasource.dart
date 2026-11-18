@@ -27,9 +27,7 @@ abstract class BrandPartnerRemoteDataSource {
     required String filePath,
   });
 
-  Future<AdvertiserPaymentOrderModel> createPaymentOrder(
-    String applicationId,
-  );
+  Future<AdvertiserPaymentOrderModel> createPaymentOrder(String applicationId);
 
   Future<AdvertiserPaymentOrderModel> extendSubscription({
     required String packageId,
@@ -103,7 +101,9 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
         ? data['company']['website_url']
         : data['website_url'];
     final compDesc = data['company'] is Map
-        ? (data['company']['description'] ?? data['campaign_description'] ?? companyName)
+        ? (data['company']['description'] ??
+              data['campaign_description'] ??
+              companyName)
         : (data['campaign_description'] ?? companyName);
 
     final campTitle = data['campaign'] is Map
@@ -121,6 +121,10 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
 
     final payload = <String, dynamic>{
       'package_id': data['package_id'],
+      'start_date': startDate,
+      'requested_start_date': startDate,
+      'end_date': endDate,
+      'requested_end_date': endDate,
       'applicant': {
         'full_name': fullName,
         'email': email,
@@ -129,24 +133,28 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
       'company': {
         'company_name': companyName,
         'brand_name': brandName,
-        'website_url': ?(webUrl != null && webUrl.toString().trim().isNotEmpty ? webUrl.toString().trim() : null),
-        'description': compDesc.toString().trim().isNotEmpty ? compDesc : companyName,
+        'website_url': ?(webUrl != null && webUrl.toString().trim().isNotEmpty
+            ? webUrl.toString().trim()
+            : null),
+        'description': compDesc.toString().trim().isNotEmpty
+            ? compDesc
+            : companyName,
       },
       'campaign': {
         'title': campTitle,
         'description': campDesc,
-        'requested_start_date': ?startDate,
-        'requested_end_date': ?endDate,
+        'preferred_start_date': startDate,
+        'requested_start_date': startDate,
+        'requested_end_date': endDate,
       },
-      'consents': {
-        'terms_accepted': true,
-        'privacy_notice_accepted': true,
-      },
-      'source': 'website',
+      'consents': {'terms_accepted': true, 'privacy_notice_accepted': true},
+      'source': 'app',
     };
 
     debugPrint('═══════════════════════════════════════════════════════');
-    debugPrint('🚀 [BRAND_PARTNER_SUBMIT] POST ${ApiEndpoints.advertiserApplications}');
+    debugPrint(
+      '🚀 [BRAND_PARTNER_SUBMIT] POST ${ApiEndpoints.advertiserApplications}',
+    );
     debugPrint('📋 [BRAND_PARTNER_SUBMIT] Payload Sent: $payload');
     try {
       final response = await dioClient.dio.post(
@@ -160,12 +168,16 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
           ? body['data'] as Map<String, dynamic>
           : body;
       final result = BrandPartnerApplicationModel.fromJson(itemData);
-      debugPrint('✅ [BRAND_PARTNER_SUBMIT] App ID: ${result.id}, App#: ${result.applicationNumber}, Status: ${result.status}');
+      debugPrint(
+        '✅ [BRAND_PARTNER_SUBMIT] App ID: ${result.id}, App#: ${result.applicationNumber}, Status: ${result.status}',
+      );
       debugPrint('═══════════════════════════════════════════════════════');
       return result;
     } on DioException catch (e) {
       final msg = _extractErrorMessage(e);
-      debugPrint('❌ [BRAND_PARTNER_SUBMIT] DioException: $msg (Response: ${e.response?.data})');
+      debugPrint(
+        '❌ [BRAND_PARTNER_SUBMIT] DioException: $msg (Response: ${e.response?.data})',
+      );
       debugPrint('═══════════════════════════════════════════════════════');
       throw Exception(msg);
     } catch (e) {
@@ -181,15 +193,14 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
     required String code,
   }) async {
     debugPrint('═══════════════════════════════════════════════════════');
-    debugPrint('🚀 [BRAND_PARTNER_VERIFY_EMAIL] POST ${ApiEndpoints.advertiserEmailVerify(applicationId)}');
+    debugPrint(
+      '🚀 [BRAND_PARTNER_VERIFY_EMAIL] POST ${ApiEndpoints.advertiserEmailVerify(applicationId)}',
+    );
     debugPrint('📋 [BRAND_PARTNER_VERIFY_EMAIL] Code: $code');
     try {
       final response = await dioClient.dio.post(
         ApiEndpoints.advertiserEmailVerify(applicationId),
-        data: {
-          'verification_code': code,
-          'code': code,
-        },
+        data: {'verification_code': code, 'code': code},
       );
       debugPrint('📥 [BRAND_PARTNER_VERIFY_EMAIL] Response: ${response.data}');
       final body = response.data as Map<String, dynamic>;
@@ -197,7 +208,9 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
           ? body['data'] as Map<String, dynamic>
           : body;
       final result = BrandPartnerApplicationModel.fromJson(itemData);
-      debugPrint('✅ [BRAND_PARTNER_VERIFY_EMAIL] Success: Status=${result.status}');
+      debugPrint(
+        '✅ [BRAND_PARTNER_VERIFY_EMAIL] Success: Status=${result.status}',
+      );
       debugPrint('═══════════════════════════════════════════════════════');
       return result;
     } catch (e) {
@@ -262,7 +275,9 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
     // 1. Try partner renewal endpoint if partnerId is provided
     if (partnerId != null && partnerId.isNotEmpty) {
       try {
-        debugPrint('🚀 [RENEW_PARTNER] POST ${ApiEndpoints.advertiserRenewPartner(partnerId)}: $payload');
+        debugPrint(
+          '🚀 [RENEW_PARTNER] POST ${ApiEndpoints.advertiserRenewPartner(partnerId)}: $payload',
+        );
         final response = await dioClient.dio.post(
           ApiEndpoints.advertiserRenewPartner(partnerId),
           data: payload,
@@ -274,14 +289,18 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
             : body;
         return AdvertiserPaymentOrderModel.fromJson(itemData);
       } catch (e) {
-        debugPrint('⚠️ [RENEW_PARTNER] /partners/$partnerId/renew failed ($e), falling back...');
+        debugPrint(
+          '⚠️ [RENEW_PARTNER] /partners/$partnerId/renew failed ($e), falling back...',
+        );
       }
     }
 
     // 2. Try subscription extension endpoint if subscriptionId is provided
     if (subscriptionId != null && subscriptionId.isNotEmpty) {
       try {
-        debugPrint('🚀 [EXTEND_SUBSCRIPTION] POST ${ApiEndpoints.advertiserExtendSubscription(subscriptionId)}: $payload');
+        debugPrint(
+          '🚀 [EXTEND_SUBSCRIPTION] POST ${ApiEndpoints.advertiserExtendSubscription(subscriptionId)}: $payload',
+        );
         final response = await dioClient.dio.post(
           ApiEndpoints.advertiserExtendSubscription(subscriptionId),
           data: payload,
@@ -293,21 +312,27 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
             : body;
         return AdvertiserPaymentOrderModel.fromJson(itemData);
       } catch (e) {
-        debugPrint('⚠️ [EXTEND_SUBSCRIPTION] /subscriptions/$subscriptionId/extend failed ($e), falling back...');
+        debugPrint(
+          '⚠️ [EXTEND_SUBSCRIPTION] /subscriptions/$subscriptionId/extend failed ($e), falling back...',
+        );
       }
     }
 
     // 3. If only applicationId is known, query application details for subscription_id
     if (applicationId != null && applicationId.isNotEmpty) {
       try {
-        final appResponse = await dioClient.dio.get('${ApiEndpoints.advertiserApplications}/$applicationId');
+        final appResponse = await dioClient.dio.get(
+          '${ApiEndpoints.advertiserApplications}/$applicationId',
+        );
         final appBody = appResponse.data as Map<String, dynamic>;
         final appData = (appBody['data'] is Map<String, dynamic>)
             ? appBody['data'] as Map<String, dynamic>
             : appBody;
         final subId = appData['subscription_id']?.toString();
         if (subId != null && subId.isNotEmpty) {
-          debugPrint('🚀 [EXTEND_SUBSCRIPTION] Discovered subId=$subId, calling extend...');
+          debugPrint(
+            '🚀 [EXTEND_SUBSCRIPTION] Discovered subId=$subId, calling extend...',
+          );
           final response = await dioClient.dio.post(
             ApiEndpoints.advertiserExtendSubscription(subId),
             data: payload,
@@ -319,7 +344,9 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
           return AdvertiserPaymentOrderModel.fromJson(itemData);
         }
       } catch (e) {
-        debugPrint('⚠️ [EXTEND_SUBSCRIPTION] Query application subId failed: $e');
+        debugPrint(
+          '⚠️ [EXTEND_SUBSCRIPTION] Query application subId failed: $e',
+        );
       }
     }
 
@@ -328,7 +355,9 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
       return createPaymentOrder(applicationId);
     }
 
-    throw Exception('Could not locate active brand partner or subscription to renew.');
+    throw Exception(
+      'Could not locate active brand partner or subscription to renew.',
+    );
   }
 
   @override
@@ -355,7 +384,9 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
       return AdvertiserPaymentResultModel.fromJson(itemData);
     } on DioException catch (e) {
       final msg = _extractErrorMessage(e);
-      debugPrint('❌ [PAYMENT_VERIFY] DioException: $msg (Response: ${e.response?.data})');
+      debugPrint(
+        '❌ [PAYMENT_VERIFY] DioException: $msg (Response: ${e.response?.data})',
+      );
       throw Exception(msg);
     } catch (e) {
       debugPrint('❌ [PAYMENT_VERIFY] Error: $e');
@@ -365,7 +396,9 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
 
   Future<Set<String>> _getActivePaidApplicationIds() async {
     try {
-      final response = await dioClient.dio.get(ApiEndpoints.advertiserDashboard);
+      final response = await dioClient.dio.get(
+        ApiEndpoints.advertiserDashboard,
+      );
       final body = response.data as Map<String, dynamic>;
       final data = (body['data'] is Map<String, dynamic>)
           ? body['data'] as Map<String, dynamic>
@@ -384,16 +417,24 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
       }
       return set;
     } catch (e) {
-      debugPrint('[BrandPartnerRemoteDataSource] _getActivePaidApplicationIds error: $e');
+      debugPrint(
+        '[BrandPartnerRemoteDataSource] _getActivePaidApplicationIds error: $e',
+      );
       return const <String>{};
     }
   }
 
   @override
-  Future<BrandPartnerApplicationModel> getApplication(String applicationId) async {
-    debugPrint('🔍 [BRAND_PARTNER_POLL] Checking status for application: $applicationId');
+  Future<BrandPartnerApplicationModel> getApplication(
+    String applicationId,
+  ) async {
+    debugPrint(
+      '🔍 [BRAND_PARTNER_POLL] Checking status for application: $applicationId',
+    );
     try {
-      final response = await dioClient.dio.get('${ApiEndpoints.advertiserApplications}/$applicationId');
+      final response = await dioClient.dio.get(
+        '${ApiEndpoints.advertiserApplications}/$applicationId',
+      );
       final body = response.data as Map<String, dynamic>;
       debugPrint('🔍 [BRAND_PARTNER_POLL] GET response: $body');
       Map<String, dynamic> itemData;
@@ -418,14 +459,18 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
       }
       return model;
     } catch (getErr) {
-      debugPrint('🔍 [BRAND_PARTNER_POLL] GET endpoint failed ($getErr), probing payment-order...');
+      debugPrint(
+        '🔍 [BRAND_PARTNER_POLL] GET endpoint failed ($getErr), probing payment-order...',
+      );
       try {
         final orderRes = await dioClient.dio.post(
           ApiEndpoints.advertiserPaymentOrder(applicationId),
           data: {},
         );
         final orderBody = orderRes.data as Map<String, dynamic>;
-        debugPrint('🎉 [BRAND_PARTNER_POLL] Payment order probe response: $orderBody');
+        debugPrint(
+          '🎉 [BRAND_PARTNER_POLL] Payment order probe response: $orderBody',
+        );
         if (orderBody['success'] == true || orderBody['data'] != null) {
           return BrandPartnerApplicationModel(
             id: applicationId,
@@ -434,7 +479,9 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
           );
         }
       } catch (orderErr) {
-        debugPrint('🔍 [BRAND_PARTNER_POLL] Still under review (order probe: $orderErr)');
+        debugPrint(
+          '🔍 [BRAND_PARTNER_POLL] Still under review (order probe: $orderErr)',
+        );
       }
       return BrandPartnerApplicationModel(
         id: applicationId,
@@ -467,7 +514,8 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
       return items.whereType<Map<String, dynamic>>().map((json) {
         final m = BrandPartnerApplicationModel.fromJson(json);
         final appId = json['application_id']?.toString() ?? m.id;
-        if (!m.isLive && (activeIds.contains(m.id) || activeIds.contains(appId))) {
+        if (!m.isLive &&
+            (activeIds.contains(m.id) || activeIds.contains(appId))) {
           return m.copyWith(
             status: 'active',
             paymentStatus: 'active',
@@ -477,7 +525,9 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
         return m;
       }).toList();
     } catch (e) {
-      debugPrint('[BrandPartnerRemoteDataSource] getMyApplications fallback notice: $e');
+      debugPrint(
+        '[BrandPartnerRemoteDataSource] getMyApplications fallback notice: $e',
+      );
       return [];
     }
   }
@@ -487,8 +537,25 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
     final response = await dioClient.dio.get(ApiEndpoints.advertiserDashboard);
     final body = response.data as Map<String, dynamic>;
     final itemData = (body['data'] is Map<String, dynamic>)
-        ? body['data'] as Map<String, dynamic>
-        : body;
+        ? Map<String, dynamic>.from(body['data'] as Map)
+        : Map<String, dynamic>.from(body);
+
+    if (itemData['inquiries'] == null && itemData['leads'] == null) {
+      try {
+        final inqRes = await dioClient.dio.get('/advertiser/inquiries');
+        if (inqRes.data is Map && inqRes.data['data'] != null) {
+          final inqData = inqRes.data['data'];
+          if (inqData is List) {
+            itemData['inquiries'] = inqData;
+          } else if (inqData is Map && inqData['inquiries'] is List) {
+            itemData['inquiries'] = inqData['inquiries'];
+          }
+        }
+      } catch (_) {
+        // Silently ignore if separate inquiries endpoint does not exist
+      }
+    }
+
     return AdvertiserDashboardModel.fromJson(itemData);
   }
 
@@ -504,7 +571,8 @@ class BrandPartnerRemoteDataSourceImpl implements BrandPartnerRemoteDataSource {
       }
       if (map['message'] != null && map['message'].toString().isNotEmpty) {
         final msg = map['message'].toString();
-        if (msg.contains('violates check constraint') || msg.contains('SQLSTATE')) {
+        if (msg.contains('violates check constraint') ||
+            msg.contains('SQLSTATE')) {
           return 'Payment verified! Updating campaign status...';
         }
         return msg;

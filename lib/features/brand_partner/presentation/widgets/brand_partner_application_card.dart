@@ -24,13 +24,16 @@ class BrandPartnerApplicationCard extends StatelessWidget {
         : AppColor.lightTextSecondary;
 
     final isLive = application.isLive;
+    final isPaidPendingPublish = application.isPaidPendingPublish;
     final isApprovedOnly = application.isApprovedOnly;
-    final badgeColor = (isLive || isApprovedOnly)
+    final badgeColor = isLive
         ? AppColor.success
-        : AppColor.primaryBlue;
+        : (isPaidPendingPublish ? const Color(0xFF10B981) : AppColor.primaryBlue);
     final badgeLabel = isLive
         ? 'ACTIVE'
-        : (isApprovedOnly ? 'APPROVED' : 'UNDER REVIEW');
+        : (isPaidPendingPublish
+            ? 'PAID • SCHEDULED'
+            : (isApprovedOnly ? 'PAYMENT PENDING' : 'PROCESSING'));
     final title = (application.companyName?.isNotEmpty ?? false)
         ? application.companyName!
         : ((application.brandName?.isNotEmpty ?? false)
@@ -126,7 +129,7 @@ class BrandPartnerApplicationCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'Paid • Campaign Live',
+                          'Published • Live in App',
                           style: AppTypography.labelSmall.copyWith(
                             color: AppColor.success,
                             fontWeight: FontWeight.w500,
@@ -137,6 +140,36 @@ class BrandPartnerApplicationCard extends StatelessWidget {
                           Icons.chevron_right_rounded,
                           size: 16,
                           color: AppColor.success,
+                        ),
+                      ],
+                    )
+                  else if (isPaidPendingPublish)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF10B981),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          application.startDate != null
+                              ? 'Paid • Starts ${application.startDate}'
+                              : 'Payment Done • Scheduled to Go Live',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: const Color(0xFF10B981),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: Color(0xFF10B981),
                         ),
                       ],
                     )

@@ -22,10 +22,7 @@ import 'brand_partner_submitted_screen.dart';
 class BrandPartnerPaywallScreen extends StatefulWidget {
   final BrandPartnerFormData formData;
 
-  const BrandPartnerPaywallScreen({
-    super.key,
-    required this.formData,
-  });
+  const BrandPartnerPaywallScreen({super.key, required this.formData});
 
   @override
   State<BrandPartnerPaywallScreen> createState() =>
@@ -93,10 +90,12 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
     final surfaceColor = isDark ? AppColor.darkSurface : AppColor.lightSurface;
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
 
@@ -116,6 +115,7 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
               builder: (_) => BrandPartnerSubmittedScreen(
                 application: state.application!,
                 package: state.selectedPackage,
+                autoOpenPayment: true,
               ),
             ),
           );
@@ -124,7 +124,8 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
       child: BlocBuilder<BrandPartnerBloc, BrandPartnerState>(
         builder: (context, state) {
           final packages = state.packages;
-          final selectedPackage = state.selectedPackage ??
+          final selectedPackage =
+              state.selectedPackage ??
               (packages.isNotEmpty ? packages.first : null);
           final isSubmitting =
               state.status == BrandPartnerStatus.submittingApplication;
@@ -346,9 +347,9 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
               : 'Flexible plan';
 
           return GestureDetector(
-            onTap: () => context
-                .read<BrandPartnerBloc>()
-                .add(BrandPartnerPackageSelected(pkg)),
+            onTap: () => context.read<BrandPartnerBloc>().add(
+              BrandPartnerPackageSelected(pkg),
+            ),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               width: 148,
@@ -543,7 +544,7 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'No upfront payment needed now. Pay securely only after your creatives & campaign details are reviewed and approved.',
+              'Instant activation. Complete payment to secure your partnership placement. Your campaign will go live across the app shortly.',
               style: AppTypography.labelSmall.copyWith(
                 color: textSecondary,
                 fontWeight: FontWeight.w400,
@@ -590,7 +591,7 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Total upon approval',
+                    'Total Amount',
                     style: AppTypography.labelSmall.copyWith(
                       color: textSecondary,
                       fontWeight: FontWeight.w400,
@@ -616,8 +617,10 @@ class _BrandPartnerPaywallScreenState extends State<BrandPartnerPaywallScreen> {
           ),
           const SizedBox(height: 8),
           PrimaryPillButton(
-            label: 'Confirm & Submit Application',
-            iconData: Icons.check_circle_outline_rounded,
+            label: selectedPackage != null
+                ? 'Proceed to Pay • $priceStr'
+                : 'Proceed to Pay',
+            iconData: Icons.lock_outline_rounded,
             isLoading: isSubmitting,
             onPressed: (selectedPackage != null && !isSubmitting)
                 ? () => _submitApplication(selectedPackage)

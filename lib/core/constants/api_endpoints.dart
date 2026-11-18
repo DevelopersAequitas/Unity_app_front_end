@@ -81,6 +81,7 @@ class ApiEndpoints {
   static String brandPartnerDetail(String id) => '/brand-partners/$id';
   static String brandPartnerView(String id) => '/brand-partners/$id/view';
   static String brandPartnerClick(String id) => '/brand-partners/$id/click';
+  static String brandPartnerCallback(String id) => '/brand-partners/$id/callback-request';
   static const String advertiserPackages = '/advertiser/packages';
   static const String advertiserApplications = '/advertiser/applications';
   static const String advertiserMyApplications = '/advertiser/my-applications';

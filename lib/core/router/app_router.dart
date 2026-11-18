@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:unity_app/features/brand_partner/domain/entities/advertiser_payment_result_entity.dart';
+import 'package:unity_app/features/brand_partner/domain/entities/brand_partner_application_entity.dart';
 import '../cache/app_cache_keys.dart';
 import '../di/app_dependencies.dart';
 import '../services/deep_link_service.dart';
@@ -12,6 +14,7 @@ import '../../features/brand_partner/presentation/models/brand_partner_form_data
 import '../../features/brand_partner/presentation/screens/become_brand_partner_screen.dart';
 import '../../features/brand_partner/presentation/screens/brand_partner_applications_list_screen.dart';
 import '../../features/brand_partner/presentation/screens/brand_partner_paywall_screen.dart';
+import '../../features/brand_partner/presentation/screens/brand_partner_success_screen.dart';
 import 'package:unity_app/features/peers/domain/entities/peer_entity.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
@@ -331,6 +334,7 @@ class AppRoutes {
   static const String becomeBrandPartner = '/become-brand-partner';
   static const String brandPartnerPaywall = '/brand-partner-paywall';
   static const String brandPartnerApplications = '/brand-partner-applications';
+  static const String brandPartnerSuccess = '/brand-partner-success';
   static const String circulars = '/circulars';
   static const String supportTicketDetails = '/support-ticket-details';
   static const String helpSupport = '/help-support';
@@ -367,7 +371,8 @@ class AppRouter {
     if (lower.contains('chat')) return 'chat';
     if (lower.contains('profile')) return 'profile';
     if (lower.contains('setting')) return 'settings';
-    if (lower.contains('p2p') || lower.contains('meeting')) return 'p2p_meetings';
+    if (lower.contains('p2p') || lower.contains('meeting'))
+      return 'p2p_meetings';
     if (lower.contains('store')) return 'store';
     if (lower.contains('event')) return 'events';
     if (lower.contains('deal')) return 'business_deals';
@@ -387,10 +392,12 @@ class AppRouter {
         name.startsWith('https://') ||
         name.startsWith('http://') ||
         name.startsWith('peersunity://')) {
-      final isOAuthOrApi = name.contains('/auth/linkedin/callback') ||
+      final isOAuthOrApi =
+          name.contains('/auth/linkedin/callback') ||
           (name.contains('linkedin') && name.contains('code=')) ||
           name.startsWith('/api/');
-      final parsedUri = !isOAuthOrApi &&
+      final parsedUri =
+          !isOAuthOrApi &&
               (name.startsWith('https://') ||
                   name.startsWith('http://') ||
                   name.startsWith('peersunity://'))
@@ -1252,30 +1259,34 @@ class AppRouter {
           final map = settings.arguments as Map;
           initialPeer = map['peer'] as PeerEntity?;
           if (initialPeer == null) {
-            final pid = (map['peerId'] ??
-                    map['peer_id'] ??
-                    map['to_user_id'] ??
-                    map['toUserId'] ??
-                    '')
-                .toString();
-            final pname = (map['peerName'] ??
-                    map['peer_name'] ??
-                    map['to_user_name'] ??
-                    map['displayName'] ??
-                    '')
-                .toString();
+            final pid =
+                (map['peerId'] ??
+                        map['peer_id'] ??
+                        map['to_user_id'] ??
+                        map['toUserId'] ??
+                        '')
+                    .toString();
+            final pname =
+                (map['peerName'] ??
+                        map['peer_name'] ??
+                        map['to_user_name'] ??
+                        map['displayName'] ??
+                        '')
+                    .toString();
             if (pid.isNotEmpty || pname.isNotEmpty) {
               initialPeer = PeerEntity(
                 id: pid,
                 displayName: pname.isNotEmpty ? pname : 'Peer',
-                companyName: (map['companyName'] ??
-                        map['company_name'] ??
-                        map['to_user_company'])
-                    ?.toString(),
-                profilePhotoUrl: (map['peerAvatar'] ??
-                        map['avatar_url'] ??
-                        map['profilePhotoUrl'])
-                    ?.toString(),
+                companyName:
+                    (map['companyName'] ??
+                            map['company_name'] ??
+                            map['to_user_company'])
+                        ?.toString(),
+                profilePhotoUrl:
+                    (map['peerAvatar'] ??
+                            map['avatar_url'] ??
+                            map['profilePhotoUrl'])
+                        ?.toString(),
                 city: (map['city'] ?? map['location'])?.toString(),
               );
             }
@@ -2633,6 +2644,25 @@ class AppRouter {
           ),
           settings: settings,
         );
+      case AppRoutes.brandPartnerSuccess:
+        AdvertiserPaymentResultEntity? result;
+        BrandPartnerApplicationEntity? application;
+        if (settings.arguments is AdvertiserPaymentResultEntity) {
+          result = settings.arguments as AdvertiserPaymentResultEntity;
+        } else if (settings.arguments is BrandPartnerApplicationEntity) {
+          application = settings.arguments as BrandPartnerApplicationEntity;
+        } else if (settings.arguments is Map<String, dynamic>) {
+          final map = settings.arguments as Map<String, dynamic>;
+          result = map['result'] as AdvertiserPaymentResultEntity?;
+          application = map['application'] as BrandPartnerApplicationEntity?;
+        }
+        return MaterialPageRoute(
+          builder: (_) => BrandPartnerSuccessScreen(
+            result: result,
+            application: application,
+          ),
+          settings: settings,
+        );
       case AppRoutes.helpSupport:
       case AppRoutes.submitTicket:
         String? subject;
@@ -2873,7 +2903,8 @@ class AppRouter {
     SpeedNetworkingEventEntity? initialEvent,
     String? initialFilter,
     bool hasTarget,
-  }) _parseSpeedNetworkingArgs(Object? arguments) {
+  })
+  _parseSpeedNetworkingArgs(Object? arguments) {
     String? eventId;
     SpeedNetworkingEventEntity? initialEvent;
     String? initialFilter;
@@ -2888,7 +2919,9 @@ class AppRouter {
         eventId = raw;
       }
     } else if (arguments is Map) {
-      final rawId = (arguments['eventId'] ?? arguments['id'])?.toString().trim();
+      final rawId = (arguments['eventId'] ?? arguments['id'])
+          ?.toString()
+          .trim();
       if (rawId != null && rawId.isNotEmpty) {
         eventId = rawId;
       }
@@ -2896,7 +2929,9 @@ class AppRouter {
         initialEvent = arguments['event'] as SpeedNetworkingEventEntity;
       }
       initialFilter =
-          (arguments['filter'] ?? arguments['initialFilter'] ?? arguments['tab'])
+          (arguments['filter'] ??
+                  arguments['initialFilter'] ??
+                  arguments['tab'])
               ?.toString()
               .trim();
     }

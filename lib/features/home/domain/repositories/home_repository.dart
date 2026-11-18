@@ -20,6 +20,14 @@ abstract class HomeRepository {
 
   Future<void> recordBrandPartnerClick(String partnerId);
 
+  Future<bool> submitBrandPartnerCallback({
+    required String partnerId,
+    required String name,
+    required String phone,
+    required String email,
+    required String message,
+  });
+
   Future<List<BrandPartnerEntity>> getCachedBrandPartners();
 
   Future<bool> toggleLike(String postId, {required bool isCurrentlyLiked});
