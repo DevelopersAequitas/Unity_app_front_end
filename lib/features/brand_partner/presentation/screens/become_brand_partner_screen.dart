@@ -632,7 +632,7 @@ class _BecomeBrandPartnerViewState extends State<_BecomeBrandPartnerView> {
         : 'Selected Plan';
 
     final deliverables = [
-      'Prime featured banner placement on Home & Shorts feeds',
+      'Prime featured banner placement on Home',
       'Direct peer inquiries routed directly to your contact profile',
       'Official Verified Brand Partner trust badge across the platform',
       'Real-time impression, click, and interaction analytics',
