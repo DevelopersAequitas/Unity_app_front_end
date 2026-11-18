@@ -58,8 +58,8 @@ class SpeedNetworkingRemoteVideoView extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 Container(
-                  width: 104,
-                  height: 104,
+                  width: 122,
+                  height: 122,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: isCameraOff
@@ -76,12 +76,12 @@ class SpeedNetworkingRemoteVideoView extends StatelessWidget {
                 AppAvatar(
                   imageUrl: peer?.avatarUrl,
                   name: peer?.name ?? 'Peer',
-                  size: 92,
+                  size: 108,
                 ),
                 if (isCameraOff)
                   Positioned(
-                    bottom: 0,
-                    right: 0,
+                    bottom: 2,
+                    right: 2,
                     child: Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
@@ -98,33 +98,23 @@ class SpeedNetworkingRemoteVideoView extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 20),
-            Text(
-              peer?.name ?? 'Connecting...',
-              style: const TextStyle(
-                color: AppColor.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.3,
-              ),
-            ),
-            const SizedBox(height: 6),
-            if (peer?.designation != null && peer!.designation.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: Text(
-                  '${peer!.designation}${peer!.company.isNotEmpty ? ' • ${peer!.company}' : ''}',
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColor.white.withValues(alpha: 0.7),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                  ),
+            const SizedBox(height: 18),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Text(
+                peer?.name ?? 'Connecting...',
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColor.white,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.2,
                 ),
               ),
-            const SizedBox(height: 16),
+            ),
+            const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               decoration: BoxDecoration(

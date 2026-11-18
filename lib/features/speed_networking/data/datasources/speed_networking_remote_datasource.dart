@@ -5,6 +5,7 @@ import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../domain/entities/peer_profile_entity.dart';
 import '../models/peer_profile_model.dart';
 import '../models/speed_networking_event_model.dart';
 import '../models/speed_networking_heartbeat_model.dart';
@@ -47,6 +48,12 @@ abstract class SpeedNetworkingRemoteDataSource {
   Future<void> leaveEvent(String eventId);
   Future<SpeedNetworkingSummaryModel> getSummary(String eventId);
   Future<List<Map<String, dynamic>>> getHistory({int page = 1, int perPage = 15});
+  Future<void> saveMeetingNotes({
+    required String eventId,
+    required String peerId,
+    required String notes,
+    String? p2pMeetingId,
+  });
 }
 
 class SpeedNetworkingRemoteDataSourceImpl
@@ -59,6 +66,24 @@ class SpeedNetworkingRemoteDataSourceImpl
       'speed_networking_blocked_peer_ids_v1';
   static const String _blockedPeersMetaCacheKey =
       'speed_networking_blocked_peers_meta_v1';
+  static const String _meetingNotesCacheKey =
+      'speed_networking_meeting_notes_v1';
+  static const String _skippedPeersByEventCacheKey =
+      'speed_networking_skipped_peers_by_event_v1';
+  static const String _connectedPeersByEventCacheKey =
+      'speed_networking_connected_peers_by_event_v1';
+  static const Set<String> _skippedStatusValues = {
+    'skip',
+    'skipped',
+    'declined',
+    'rejected',
+    'blocked',
+    'cancelled',
+    'preview',
+    'waiting',
+    'timeout',
+    'expired',
+  };
 
   Future<SpeedNetworkingEventModel?>? _inFlightActiveEventFuture;
 
@@ -350,30 +375,248 @@ class SpeedNetworkingRemoteDataSourceImpl
     return ids;
   }
 
+  Future<Set<String>> _getPeerIdsForEvent(
+    String cacheKey,
+    String eventId,
+  ) async {
+    final cleanEventId = eventId.trim();
+    if (cleanEventId.isEmpty) return <String>{};
+    try {
+      final raw = await _cache.get<dynamic>(AppCacheBoxes.appCacheBox, cacheKey);
+      if (raw is Map && raw[cleanEventId] is List) {
+        return (raw[cleanEventId] as List)
+            .map((e) => e?.toString().trim() ?? '')
+            .where((id) => id.isNotEmpty)
+            .toSet();
+      }
+    } catch (_) {}
+    return <String>{};
+  }
+
+  Future<void> _setPeerIdsForEvent(
+    String cacheKey,
+    String eventId,
+    Set<String> ids,
+  ) async {
+    final cleanEventId = eventId.trim();
+    if (cleanEventId.isEmpty) return;
+    try {
+      final raw = await _cache.get<dynamic>(AppCacheBoxes.appCacheBox, cacheKey);
+      final map = raw is Map
+          ? Map<String, dynamic>.from(raw)
+          : <String, dynamic>{};
+      map[cleanEventId] = ids.toList();
+      await _cache.set(AppCacheBoxes.appCacheBox, cacheKey, map);
+    } catch (_) {}
+  }
+
+  Future<Set<String>> _getSkippedPeerIdsForEvent(String eventId) =>
+      _getPeerIdsForEvent(_skippedPeersByEventCacheKey, eventId);
+
+  Future<Set<String>> _getConnectedPeerIdsForEvent(String eventId) =>
+      _getPeerIdsForEvent(_connectedPeersByEventCacheKey, eventId);
+
+  Future<void> _markPeerSkippedForEvent(String eventId, String peerId) async {
+    final cleanPeerId = peerId.trim();
+    if (eventId.trim().isEmpty || cleanPeerId.isEmpty) return;
+    final skipped = await _getSkippedPeerIdsForEvent(eventId);
+    skipped.add(cleanPeerId);
+    await _setPeerIdsForEvent(_skippedPeersByEventCacheKey, eventId, skipped);
+  }
+
+  Future<void> _markPeerConnectedForEvent(String eventId, String peerId) async {
+    final cleanPeerId = peerId.trim();
+    if (eventId.trim().isEmpty || cleanPeerId.isEmpty) return;
+    final connected = await _getConnectedPeerIdsForEvent(eventId);
+    connected.add(cleanPeerId);
+    await _setPeerIdsForEvent(
+      _connectedPeersByEventCacheKey,
+      eventId,
+      connected,
+    );
+    final skipped = await _getSkippedPeerIdsForEvent(eventId);
+    if (skipped.remove(cleanPeerId)) {
+      await _setPeerIdsForEvent(_skippedPeersByEventCacheKey, eventId, skipped);
+    }
+  }
+
+  String _extractPeerIdFromMap(Map<String, dynamic> m) =>
+      (m['id'] ??
+              m['peer_id'] ??
+              m['user_id'] ??
+              m['_id'] ??
+              m['attendee_id'] ??
+              '')
+          .toString()
+          .trim();
+
+  bool _isPeerMapSkippedOrInvalid(
+    Map<String, dynamic> m,
+    Set<String> blockedIds,
+    Set<String> skippedIds,
+    Set<String> connectedIds,
+  ) {
+    final id = _extractPeerIdFromMap(m);
+    if (id.isEmpty) return true;
+    if (blockedIds.contains(id)) return true;
+    for (final key in [
+      'status',
+      'match_status',
+      'action',
+      'my_decision',
+      'peer_decision',
+    ]) {
+      final val = (m[key] ?? '').toString().toLowerCase().trim();
+      if (_skippedStatusValues.contains(val)) return true;
+    }
+    if (m['both_accepted'] == false || m['connected'] == false) return true;
+    if (skippedIds.contains(id) && !connectedIds.contains(id)) return true;
+    return false;
+  }
+
+  Map<String, dynamic> _mergePeerDurationFields(
+    Map<String, dynamic> target,
+    Map<String, dynamic>? prev,
+  ) {
+    final copy = Map<String, dynamic>.from(target);
+    final nextDurRaw = copy['interaction_duration_seconds'];
+    final nextDur = nextDurRaw is num
+        ? nextDurRaw.toInt()
+        : (int.tryParse(nextDurRaw?.toString() ?? '') ?? 0);
+    final prevDurRaw = prev?['interaction_duration_seconds'];
+    final prevDur = prevDurRaw is num
+        ? prevDurRaw.toInt()
+        : (int.tryParse(prevDurRaw?.toString() ?? '') ?? 0);
+    final effectiveDur = nextDur > 0 ? nextDur : prevDur;
+    if (effectiveDur > 0) {
+      copy['interaction_duration_seconds'] = effectiveDur;
+      copy['p2p_logged'] =
+          effectiveDur >= PeerProfileEntity.minQualifyingCallSeconds;
+    }
+    return copy;
+  }
+
+  Future<void> _removePeerFromCachedEventHistory(
+    String eventId,
+    String peerId,
+  ) async {
+    final cleanEventId = eventId.trim();
+    final cleanPeerId = peerId.trim();
+    if (cleanEventId.isEmpty || cleanPeerId.isEmpty) return;
+    try {
+      final existingList = await _getCachedHistory();
+      bool changed = false;
+      final updatedList = <Map<String, dynamic>>[];
+
+      for (final entry in existingList) {
+        final evId =
+            (entry['event_id'] ?? entry['id'] ?? entry['_id'] ?? '').toString();
+        if (evId != cleanEventId) {
+          updatedList.add(entry);
+          continue;
+        }
+        changed = true;
+        final copy = Map<String, dynamic>.from(entry);
+        List<Map<String, dynamic>> filterRawList(dynamic raw) {
+          if (raw is! List) return <Map<String, dynamic>>[];
+          final out = <Map<String, dynamic>>[];
+          for (final item in raw) {
+            if (item is Map) {
+              final m = Map<String, dynamic>.from(item);
+              if (_extractPeerIdFromMap(m) != cleanPeerId) {
+                out.add(m);
+              }
+            }
+          }
+          return out;
+        }
+
+        final topFiltered = filterRawList(copy['interacted_peers']);
+        final summaryMap = copy['summary'] is Map
+            ? Map<String, dynamic>.from(copy['summary'] as Map)
+            : <String, dynamic>{};
+        final summaryFiltered = filterRawList(summaryMap['interacted_peers']);
+        final finalPeers =
+            topFiltered.isNotEmpty ? topFiltered : summaryFiltered;
+
+        if (finalPeers.isEmpty) {
+          continue;
+        }
+
+        copy['interacted_peers'] = finalPeers;
+        copy['peers_met_count'] = finalPeers.length;
+        copy['rounds_completed'] = finalPeers.length;
+        copy['total_interactions_count'] = finalPeers.length;
+        if (summaryMap.isNotEmpty) {
+          summaryMap['interacted_peers'] = finalPeers;
+          summaryMap['rounds_completed'] = finalPeers.length;
+          summaryMap['total_interactions_count'] = finalPeers.length;
+          copy['summary'] = summaryMap;
+        }
+        updatedList.add(copy);
+      }
+
+      if (changed) {
+        await _saveCachedHistory(updatedList);
+      }
+    } catch (_) {}
+  }
+
   Future<void> _upsertSessionHistoryFromMatch(
     String eventId,
-    SpeedNetworkingMatchModel match,
-  ) async {
+    SpeedNetworkingMatchModel match, {
+    dynamic rawInteractedPeers,
+  }) async {
     if (eventId.isEmpty) return;
     final blockedIds = await _getBlockedPeerIds();
+    var skippedIds = await _getSkippedPeerIdsForEvent(eventId);
+    var connectedIds = await _getConnectedPeerIdsForEvent(eventId);
+
+    final excludedRawIds = <String>{};
+    if (rawInteractedPeers is List) {
+      for (final item in rawInteractedPeers) {
+        if (item is Map) {
+          final m = Map<String, dynamic>.from(item);
+          if (_isPeerMapSkippedOrInvalid(m, blockedIds, skippedIds, connectedIds)) {
+            final pid = _extractPeerIdFromMap(m);
+            if (pid.isNotEmpty) excludedRawIds.add(pid);
+          }
+        }
+      }
+    }
+
+    final normalizedMatchStatus = match.matchStatus.toLowerCase().trim();
+    final isConfirmedInCall =
+        match.bothAccepted &&
+        !match.isWaiting &&
+        normalizedMatchStatus != 'preview' &&
+        !_skippedStatusValues.contains(normalizedMatchStatus) &&
+        match.peerDecision.toLowerCase().trim() != 'skip' &&
+        match.myDecision.toLowerCase().trim() != 'skip';
+
+    if (isConfirmedInCall &&
+        match.peer != null &&
+        match.peer!.id.isNotEmpty &&
+        !blockedIds.contains(match.peer!.id)) {
+      await _markPeerConnectedForEvent(eventId, match.peer!.id);
+      skippedIds = await _getSkippedPeerIdsForEvent(eventId);
+      connectedIds = await _getConnectedPeerIdsForEvent(eventId);
+    }
+
     final peers = <String, PeerProfileModel>{};
     for (final p in match.interactedPeers) {
-      if (p.id.isNotEmpty && !blockedIds.contains(p.id)) {
+      if (p.id.isNotEmpty &&
+          !blockedIds.contains(p.id) &&
+          !excludedRawIds.contains(p.id) &&
+          (!skippedIds.contains(p.id) || connectedIds.contains(p.id))) {
         peers[p.id] = p;
       }
     }
-    final isConfirmedInCall =
-        match.bothAccepted ||
-        match.matchStatus == 'in_call' ||
-        match.matchStatus == 'connected';
     if (isConfirmedInCall &&
         match.peer != null &&
         match.peer!.id.isNotEmpty &&
         !blockedIds.contains(match.peer!.id)) {
       peers[match.peer!.id] = match.peer!;
-    }
-    if (peers.isEmpty && !match.completed && !match.hasMetAllPeers) {
-      return;
     }
 
     try {
@@ -394,20 +637,33 @@ class SpeedNetworkingRemoteDataSourceImpl
           for (final item in prevPeers) {
             if (item is Map) {
               final m = Map<String, dynamic>.from(item);
-              final pid = m['id']?.toString() ?? '';
-              if (pid.isNotEmpty) mergedPeers[pid] = m;
+              if (!_isPeerMapSkippedOrInvalid(
+                m,
+                blockedIds,
+                skippedIds,
+                connectedIds,
+              )) {
+                final pid = _extractPeerIdFromMap(m);
+                if (pid.isNotEmpty) mergedPeers[pid] = m;
+              }
             }
           }
         }
       }
       for (final p in peers.values) {
-        mergedPeers[p.id] = p.toJson();
+        mergedPeers[p.id] =
+            _mergePeerDurationFields(p.toJson(), mergedPeers[p.id]);
       }
 
       final peersJsonList = mergedPeers.values.toList();
-      final roundsCompleted = peersJsonList.isNotEmpty
-          ? peersJsonList.length
-          : (match.currentRound > 0 ? match.currentRound : 1);
+      if (peersJsonList.isEmpty) {
+        if (existingIdx >= 0) {
+          existingList.removeAt(existingIdx);
+          await _saveCachedHistory(existingList);
+        }
+        return;
+      }
+      final roundsCompleted = peersJsonList.length;
       final nowIso = DateTime.now().toIso8601String();
       final title = match.title.isNotEmpty
           ? match.title
@@ -454,14 +710,11 @@ class SpeedNetworkingRemoteDataSourceImpl
     SpeedNetworkingSummaryModel summary,
   ) async {
     if (eventId.isEmpty) return;
-    if (summary.interactedPeers.isEmpty &&
-        summary.roundsCompleted <= 0 &&
-        summary.totalInteractionsCount <= 0 &&
-        !summary.completed) {
-      return;
-    }
 
     try {
+      final blockedIds = await _getBlockedPeerIds();
+      final skippedIds = await _getSkippedPeerIdsForEvent(eventId);
+      final connectedIds = await _getConnectedPeerIdsForEvent(eventId);
       final knownMeta = await _getKnownEventsMeta();
       final meta = knownMeta[eventId] ?? <String, dynamic>{};
       final existingList = await _getCachedHistory();
@@ -479,22 +732,37 @@ class SpeedNetworkingRemoteDataSourceImpl
           for (final item in prevPeers) {
             if (item is Map) {
               final m = Map<String, dynamic>.from(item);
-              final pid = m['id']?.toString() ?? '';
-              if (pid.isNotEmpty) mergedPeers[pid] = m;
+              if (!_isPeerMapSkippedOrInvalid(
+                m,
+                blockedIds,
+                skippedIds,
+                connectedIds,
+              )) {
+                final pid = _extractPeerIdFromMap(m);
+                if (pid.isNotEmpty) mergedPeers[pid] = m;
+              }
             }
           }
         }
       }
       for (final p in summary.interactedPeers) {
-        if (p.id.isNotEmpty) {
-          mergedPeers[p.id] = p.toJson();
+        if (p.id.isNotEmpty &&
+            !blockedIds.contains(p.id) &&
+            (!skippedIds.contains(p.id) || connectedIds.contains(p.id))) {
+          mergedPeers[p.id] =
+              _mergePeerDurationFields(p.toJson(), mergedPeers[p.id]);
         }
       }
 
       final peersJsonList = mergedPeers.values.toList();
-      final roundsCompleted = summary.roundsCompleted > 0
-          ? summary.roundsCompleted
-          : (peersJsonList.isNotEmpty ? peersJsonList.length : 1);
+      if (peersJsonList.isEmpty) {
+        if (existingIdx >= 0) {
+          existingList.removeAt(existingIdx);
+          await _saveCachedHistory(existingList);
+        }
+        return;
+      }
+      final roundsCompleted = peersJsonList.length;
       final nowIso = DateTime.now().toIso8601String();
       final prevItem = existingIdx >= 0 ? existingList[existingIdx] : null;
       final title = meta['title']?.toString().isNotEmpty == true
@@ -519,12 +787,8 @@ class SpeedNetworkingRemoteDataSourceImpl
             meta['scheduled_start_time']?.toString() ?? startTime,
         'rounds_completed': roundsCompleted,
         'total_rounds': summary.totalRounds,
-        'peers_met_count': peersJsonList.isNotEmpty
-            ? peersJsonList.length
-            : summary.totalInteractionsCount,
-        'total_interactions_count': summary.totalInteractionsCount > 0
-            ? summary.totalInteractionsCount
-            : peersJsonList.length,
+        'peers_met_count': peersJsonList.length,
+        'total_interactions_count': peersJsonList.length,
         'interacted_peers': peersJsonList,
         'summary': {
           'completed': summary.completed,
@@ -532,9 +796,7 @@ class SpeedNetworkingRemoteDataSourceImpl
           'message': summary.message,
           'total_rounds': summary.totalRounds,
           'rounds_completed': roundsCompleted,
-          'total_interactions_count': summary.totalInteractionsCount > 0
-              ? summary.totalInteractionsCount
-              : peersJsonList.length,
+          'total_interactions_count': peersJsonList.length,
           'interacted_peers': peersJsonList,
         },
       };
@@ -718,7 +980,14 @@ class SpeedNetworkingRemoteDataSourceImpl
       }
 
       final match = SpeedNetworkingMatchModel.fromJson(rawData);
-      await _upsertSessionHistoryFromMatch(eventId, match);
+      await _upsertSessionHistoryFromMatch(
+        eventId,
+        match,
+        rawInteractedPeers: rawData['interacted_peers'] ??
+            rawData['peers_met'] ??
+            json['interacted_peers'] ??
+            json['peers_met'],
+      );
       PeersEventBus.instance.emit(const SpeedNetworkingEventChangedBusEvent());
       return match;
     } on DioException catch (e) {
@@ -1070,7 +1339,15 @@ class SpeedNetworkingRemoteDataSourceImpl
     final json = response.data as Map<String, dynamic>;
     final hb = SpeedNetworkingHeartbeatModel.fromJson(json);
     if (hb.match != null) {
-      await _upsertSessionHistoryFromMatch(eventId, hb.match!);
+      final rawMatch = json['data'] is Map && (json['data'] as Map)['match'] is Map
+          ? (json['data'] as Map)['match'] as Map
+          : (json['match'] is Map ? json['match'] as Map : json);
+      await _upsertSessionHistoryFromMatch(
+        eventId,
+        hb.match!,
+        rawInteractedPeers:
+            rawMatch['interacted_peers'] ?? rawMatch['peers_met'],
+      );
     }
     return hb;
   }
@@ -1086,7 +1363,14 @@ class SpeedNetworkingRemoteDataSourceImpl
         ? json['data'] as Map<String, dynamic>
         : json;
     final match = SpeedNetworkingMatchModel.fromJson(rawData);
-    await _upsertSessionHistoryFromMatch(eventId, match);
+    await _upsertSessionHistoryFromMatch(
+      eventId,
+      match,
+      rawInteractedPeers: rawData['interacted_peers'] ??
+          rawData['peers_met'] ??
+          json['interacted_peers'] ??
+          json['peers_met'],
+    );
     return match;
   }
 
@@ -1099,6 +1383,12 @@ class SpeedNetworkingRemoteDataSourceImpl
     String? matchId,
     String? reason,
   }) async {
+    final normalizedAction = action.toLowerCase().trim();
+    if (normalizedAction == 'skip' || normalizedAction == 'block') {
+      await _markPeerSkippedForEvent(eventId, peerId);
+      await _removePeerFromCachedEventHistory(eventId, peerId);
+    }
+
     try {
       final body = <String, dynamic>{
         'action': action,
@@ -1126,7 +1416,23 @@ class SpeedNetworkingRemoteDataSourceImpl
             inner.containsKey('has_met_all_peers');
         if (hasMatchData) {
           final match = SpeedNetworkingMatchModel.fromJson(json);
-          await _upsertSessionHistoryFromMatch(eventId, match);
+          if (normalizedAction == 'skip' || normalizedAction == 'block') {
+            return match;
+          }
+          if (normalizedAction == 'connect' &&
+              match.bothAccepted &&
+              !match.isWaiting &&
+              match.matchStatus.toLowerCase().trim() != 'preview') {
+            await _markPeerConnectedForEvent(eventId, peerId);
+          }
+          await _upsertSessionHistoryFromMatch(
+            eventId,
+            match,
+            rawInteractedPeers: inner['interacted_peers'] ??
+                inner['peers_met'] ??
+                json['interacted_peers'] ??
+                json['peers_met'],
+          );
           return match;
         }
       }
@@ -1355,6 +1661,22 @@ class SpeedNetworkingRemoteDataSourceImpl
     PeersEventBus.instance.emit(const SpeedNetworkingEventChangedBusEvent());
   }
 
+  Future<Map<String, String>> _getCachedMeetingNotes() async {
+    try {
+      final raw = await _cache.get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        _meetingNotesCacheKey,
+      );
+      if (raw is Map) {
+        return raw.map((k, v) => MapEntry(k.toString(), v.toString()));
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  String _meetingNotesKey(String eventId, String peerId) =>
+      eventId.isNotEmpty ? '${eventId}_$peerId' : peerId;
+
   @override
   Future<SpeedNetworkingSummaryModel> getSummary(String eventId) async {
     final response = await dioClient.dio.get(
@@ -1362,9 +1684,172 @@ class SpeedNetworkingRemoteDataSourceImpl
     );
 
     final json = response.data as Map<String, dynamic>;
+    final dataMap = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : json;
+    final blockedIds = await _getBlockedPeerIds();
+    final skippedIds = await _getSkippedPeerIdsForEvent(eventId);
+    final connectedIds = await _getConnectedPeerIdsForEvent(eventId);
+    final rawPeersCandidate = dataMap['interacted_peers'] ??
+        dataMap['peers_met'] ??
+        json['interacted_peers'] ??
+        json['peers_met'];
+    final excludedRawIds = <String>{};
+    if (rawPeersCandidate is List) {
+      for (final item in rawPeersCandidate) {
+        if (item is Map) {
+          final m = Map<String, dynamic>.from(item);
+          if (_isPeerMapSkippedOrInvalid(m, blockedIds, skippedIds, connectedIds)) {
+            final pid = _extractPeerIdFromMap(m);
+            if (pid.isNotEmpty) excludedRawIds.add(pid);
+          }
+        }
+      }
+    }
+
     final summary = SpeedNetworkingSummaryModel.fromJson(json);
-    await _upsertSessionHistoryFromSummary(eventId, summary);
-    return summary;
+    final cachedNotes = await _getCachedMeetingNotes();
+    final filteredPeers = summary.interactedPeers.where((p) {
+      if (p.id.isEmpty) return false;
+      if (blockedIds.contains(p.id) || excludedRawIds.contains(p.id)) {
+        return false;
+      }
+      if (skippedIds.contains(p.id) && !connectedIds.contains(p.id)) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    final enrichedPeers = filteredPeers.map((p) {
+      if (p.meetingNotes?.trim().isNotEmpty == true) return p;
+      final local =
+          cachedNotes[_meetingNotesKey(eventId, p.id)] ?? cachedNotes[p.id];
+      if (local == null || local.trim().isEmpty) return p;
+      return PeerProfileModel(
+        id: p.id,
+        name: p.name,
+        designation: p.designation,
+        company: p.company,
+        avatarUrl: p.avatarUrl,
+        city: p.city,
+        bio: p.bio,
+        industry: p.industry,
+        skills: p.skills,
+        connectionStatus: p.connectionStatus,
+        impactScore: p.impactScore,
+        creativeUrl: p.creativeUrl,
+        p2pMeetingId: p.p2pMeetingId,
+        p2pLogged: p.p2pLogged,
+        round: p.round,
+        interactionDurationSeconds: p.interactionDurationSeconds,
+        meetingNotes: local,
+        isFollowing: p.isFollowing,
+      );
+    }).toList();
+    final enrichedSummary = SpeedNetworkingSummaryModel(
+      completed: summary.completed,
+      hasMetAllPeers: summary.hasMetAllPeers,
+      message: summary.message,
+      totalRounds: summary.totalRounds,
+      roundsCompleted: enrichedPeers.length,
+      totalInteractionsCount: enrichedPeers.length,
+      interactedPeers: enrichedPeers,
+    );
+    await _upsertSessionHistoryFromSummary(eventId, enrichedSummary);
+    return enrichedSummary;
+  }
+
+  @override
+  Future<void> saveMeetingNotes({
+    required String eventId,
+    required String peerId,
+    required String notes,
+    String? p2pMeetingId,
+  }) async {
+    final cleanPeerId = peerId.trim();
+    final cleanEventId = eventId.trim();
+    final cleanNotes = notes.trim();
+    if (cleanPeerId.isEmpty) return;
+
+    int cachedDuration = 0;
+    try {
+      final cached = await _getCachedMeetingNotes();
+      if (cleanNotes.isEmpty) {
+        cached.remove(_meetingNotesKey(cleanEventId, cleanPeerId));
+        cached.remove(cleanPeerId);
+      } else {
+        cached[_meetingNotesKey(cleanEventId, cleanPeerId)] = cleanNotes;
+        cached[cleanPeerId] = cleanNotes;
+      }
+      await _cache.set(
+        AppCacheBoxes.appCacheBox,
+        _meetingNotesCacheKey,
+        cached,
+      );
+
+      final historyList = await _getCachedHistory();
+      bool historyChanged = false;
+      for (final item in historyList) {
+        final itemEventId =
+            (item['event_id'] ?? item['id'] ?? item['_id'] ?? '').toString();
+        if (cleanEventId.isNotEmpty && itemEventId != cleanEventId) continue;
+        final rawPeers = item['interacted_peers'];
+        if (rawPeers is List) {
+          for (final p in rawPeers) {
+            if (p is Map && (p['id'] ?? p['peer_id'])?.toString() == cleanPeerId) {
+              final d = p['interaction_duration_seconds'];
+              if (d is num && d.toInt() > cachedDuration) {
+                cachedDuration = d.toInt();
+              }
+              p['meeting_notes'] = cleanNotes;
+              p['notes'] = cleanNotes;
+              historyChanged = true;
+            }
+          }
+        }
+        if (item['summary'] is Map) {
+          final summaryMap = item['summary'] as Map;
+          final sPeers = summaryMap['interacted_peers'];
+          if (sPeers is List) {
+            for (final p in sPeers) {
+              if (p is Map &&
+                  (p['id'] ?? p['peer_id'])?.toString() == cleanPeerId) {
+                final d = p['interaction_duration_seconds'];
+                if (d is num && d.toInt() > cachedDuration) {
+                  cachedDuration = d.toInt();
+                }
+                p['meeting_notes'] = cleanNotes;
+                p['notes'] = cleanNotes;
+                historyChanged = true;
+              }
+            }
+          }
+        }
+      }
+      if (historyChanged) {
+        await _saveCachedHistory(historyList);
+      }
+    } catch (_) {}
+
+    if (cleanEventId.isNotEmpty) {
+      try {
+        await dioClient.dio.post(
+          ApiEndpoints.speedNetworkingCompleteP2p(cleanEventId),
+          data: <String, dynamic>{
+            'peer_id': cleanPeerId,
+            if (p2pMeetingId != null && p2pMeetingId.isNotEmpty)
+              'p2p_meeting_id': p2pMeetingId,
+            'notes': cleanNotes,
+            'remarks': cleanNotes,
+            'meeting_notes': cleanNotes,
+            if (cachedDuration > 0)
+              'interaction_duration_seconds': cachedDuration,
+            'log_p2p': cachedDuration == 0 ||
+                cachedDuration >= PeerProfileEntity.minQualifyingCallSeconds,
+          },
+        );
+      } catch (_) {}
+    }
   }
 
   List<Map<String, dynamic>> _extractHistoryListFromResponse(dynamic rawBody) {
@@ -1583,10 +2068,91 @@ class SpeedNetworkingRemoteDataSourceImpl
       }
     }
 
-    final result = mergedById.values.toList();
-    if (result.isNotEmpty) {
-      await _saveCachedHistory(result);
+    final notesMap = await _getCachedMeetingNotes();
+    final blockedIds = await _getBlockedPeerIds();
+    final result = <Map<String, dynamic>>[];
+
+    for (final rawEntry in mergedById.values) {
+      final entry = Map<String, dynamic>.from(rawEntry);
+      final eventSub = entry['event'] is Map ? entry['event'] as Map : null;
+      final evId =
+          (entry['event_id'] ??
+                  entry['id'] ??
+                  entry['_id'] ??
+                  eventSub?['id'] ??
+                  eventSub?['event_id'] ??
+                  '')
+              .toString();
+      final skippedIds = await _getSkippedPeerIdsForEvent(evId);
+      final connectedIds = await _getConnectedPeerIdsForEvent(evId);
+
+      final summaryMap = entry['summary'] is Map
+          ? Map<String, dynamic>.from(entry['summary'] as Map)
+          : <String, dynamic>{};
+
+      List<Map<String, dynamic>> filterAndDeduplicatePeers(dynamic rawList) {
+        if (rawList is! List) return <Map<String, dynamic>>[];
+        final byId = <String, Map<String, dynamic>>{};
+        for (final item in rawList) {
+          if (item is Map) {
+            final p = Map<String, dynamic>.from(item);
+            if (_isPeerMapSkippedOrInvalid(
+              p,
+              blockedIds,
+              skippedIds,
+              connectedIds,
+            )) {
+              continue;
+            }
+            final pid = _extractPeerIdFromMap(p);
+            if (pid.isEmpty) continue;
+            final existingNote =
+                (p['meeting_notes'] ?? p['notes'] ?? p['remarks'])?.toString();
+            if (existingNote == null || existingNote.trim().isEmpty) {
+              final saved =
+                  notesMap[_meetingNotesKey(evId, pid)] ?? notesMap[pid];
+              if (saved != null && saved.trim().isNotEmpty) {
+                p['meeting_notes'] = saved;
+              }
+            }
+            byId[pid] = p;
+          }
+        }
+        return byId.values.toList();
+      }
+
+      final topFiltered = filterAndDeduplicatePeers(
+        entry['interacted_peers'] ?? entry['peers_met'] ?? entry['peers'],
+      );
+      final summaryFiltered = filterAndDeduplicatePeers(
+        summaryMap['interacted_peers'] ??
+            summaryMap['peers_met'] ??
+            summaryMap['peers'],
+      );
+      final mergedPeersMap = <String, Map<String, dynamic>>{};
+      for (final p in summaryFiltered) {
+        mergedPeersMap[_extractPeerIdFromMap(p)] = p;
+      }
+      for (final p in topFiltered) {
+        mergedPeersMap[_extractPeerIdFromMap(p)] = p;
+      }
+      final finalPeers = mergedPeersMap.values.toList();
+      if (finalPeers.isEmpty) continue;
+
+      entry['interacted_peers'] = finalPeers;
+      entry['peers_met_count'] = finalPeers.length;
+      entry['rounds_completed'] = finalPeers.length;
+      entry['total_interactions_count'] = finalPeers.length;
+      if (summaryMap.isNotEmpty) {
+        summaryMap['interacted_peers'] = finalPeers;
+        summaryMap['rounds_completed'] = finalPeers.length;
+        summaryMap['total_interactions_count'] = finalPeers.length;
+        entry['summary'] = summaryMap;
+      }
+      result.add(entry);
     }
+
+    await _saveCachedHistory(result);
     return result;
   }
 }

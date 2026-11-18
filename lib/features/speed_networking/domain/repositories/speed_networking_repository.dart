@@ -40,4 +40,10 @@ abstract class SpeedNetworkingRepository {
   Future<void> leaveEvent(String eventId);
   Future<SpeedNetworkingSummaryEntity> getSummary(String eventId);
   Future<List<Map<String, dynamic>>> getHistory({int page = 1, int perPage = 15});
+  Future<void> saveMeetingNotes({
+    required String eventId,
+    required String peerId,
+    required String notes,
+    String? p2pMeetingId,
+  });
 }

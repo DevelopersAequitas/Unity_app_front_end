@@ -8,6 +8,7 @@ import '../../../../core/widgets/common_peer_selector_sheet.dart';
 import '../../../../core/widgets/contact_picker_sheet.dart';
 import '../../../../core/widgets/offline_prompt_dialog.dart';
 import '../../../../core/widgets/responsive_container.dart';
+import '../../../peers/domain/entities/peer_entity.dart';
 import '../../domain/usecases/create_referral_usecase.dart';
 import '../bloc/add_referral_bloc.dart';
 import '../bloc/add_referral_event.dart';
@@ -22,14 +23,22 @@ import '../widgets/add_referral/referral_type_selector.dart';
 import '../widgets/add_referral/selected_peer_card.dart';
 
 class AddReferralScreen extends StatelessWidget {
-  const AddReferralScreen({super.key});
+  final PeerEntity? initialPeer;
+
+  const AddReferralScreen({super.key, this.initialPeer});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (ctx) => AddReferralBloc(
-        createReferralUseCase: ctx.read<CreateReferralUseCase>(),
-      ),
+      create: (ctx) {
+        final bloc = AddReferralBloc(
+          createReferralUseCase: ctx.read<CreateReferralUseCase>(),
+        );
+        if (initialPeer != null) {
+          bloc.add(AddReferralPeerSelected(initialPeer));
+        }
+        return bloc;
+      },
       child: const _AddReferralView(),
     );
   }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/peer_profile_entity.dart';
@@ -52,6 +53,9 @@ class SpeedNetworkingBloc
   int? _currentRemoteUid;
   SpeedNetworkingEventEntity? _eventDetails;
   DateTime? _lastEventDetailsFetchAt;
+  DateTime? _activeCallStartedAt;
+  int _activeCallInitialSeconds = 0;
+  int _activeCallTickSeconds = 0;
 
   SpeedNetworkingBloc({
     required this.joinUseCase,
@@ -139,7 +143,46 @@ class SpeedNetworkingBloc
   Future<void> _leaveAgoraChannel() async {
     _activeAgoraChannelId = null;
     _currentRemoteUid = null;
+    _activeCallStartedAt = null;
+    _activeCallInitialSeconds = 0;
+    _activeCallTickSeconds = 0;
     await coordinator.leave();
+  }
+
+  void _finalizeActiveCallDuration(
+    SpeedNetworkingInCall cur, {
+    bool completedFullRound = false,
+  }) {
+    final peer = cur.match.peer;
+    if (peer == null || peer.id.isEmpty || _blockedPeerIds.contains(peer.id)) {
+      return;
+    }
+    final int measured;
+    if (completedFullRound || cur.secondsRemaining <= 1) {
+      measured = math.max(_activeCallInitialSeconds, _activeCallTickSeconds);
+    } else {
+      final elapsedByCountdown =
+          (_activeCallInitialSeconds - cur.secondsRemaining)
+              .clamp(0, _activeCallInitialSeconds);
+      final elapsedByClock = _activeCallStartedAt != null
+          ? DateTime.now().difference(_activeCallStartedAt!).inSeconds
+          : 0;
+      measured = [
+        elapsedByCountdown,
+        _activeCallTickSeconds,
+        elapsedByClock,
+        1,
+      ].reduce(math.max);
+    }
+    final existing = _accumulatedPeers[peer.id];
+    final totalDuration = math.max(
+      existing?.interactionDurationSeconds ?? 0,
+      measured,
+    );
+    _accumulatedPeers[peer.id] = peer.copyWith(
+      interactionDurationSeconds: totalDuration,
+      p2pLogged: totalDuration >= PeerProfileEntity.minQualifyingCallSeconds,
+    );
   }
 
   Future<void> _onRemoteUserJoined(
@@ -199,6 +242,7 @@ class SpeedNetworkingBloc
       return;
     }
     if (state is SpeedNetworkingInCall) {
+      _finalizeActiveCallDuration(state as SpeedNetworkingInCall);
       emit(
         (state as SpeedNetworkingInCall).copyWith(
           clearRemoteUid: true,
@@ -253,7 +297,17 @@ class SpeedNetworkingBloc
       }
       for (final p in summary.interactedPeers) {
         if (p.id.isNotEmpty && !_blockedPeerIds.contains(p.id)) {
-          mergedPeersMap[p.id] = p;
+          final existing = mergedPeersMap[p.id];
+          if (existing != null &&
+              existing.interactionDurationSeconds > 0 &&
+              p.interactionDurationSeconds <= 0) {
+            mergedPeersMap[p.id] = p.copyWith(
+              interactionDurationSeconds: existing.interactionDurationSeconds,
+              p2pLogged: existing.p2pLogged,
+            );
+          } else {
+            mergedPeersMap[p.id] = p;
+          }
         }
       }
       final mergedPeers = mergedPeersMap.values.toList();
@@ -420,6 +474,9 @@ class SpeedNetworkingBloc
     _isLoopedFallbackPreview = false;
     _eventDetails = null;
     _lastEventDetailsFetchAt = null;
+    _activeCallStartedAt = null;
+    _activeCallInitialSeconds = 0;
+    _activeCallTickSeconds = 0;
 
     emit(const SpeedNetworkingLoading(message: 'Joining Speed Collaboration...'));
     try {
@@ -644,17 +701,27 @@ class SpeedNetworkingBloc
     int? remoteUid,
   }) async {
     _timers.stopAll();
+    final s = m.remainingSeconds > 0
+        ? m.remainingSeconds
+        : (m.roundDurationSeconds > 0 ? m.roundDurationSeconds : 180);
+    _activeCallStartedAt = DateTime.now();
+    _activeCallInitialSeconds = s;
+    _activeCallTickSeconds = 0;
     if (m.peer != null &&
         m.peer!.id.isNotEmpty &&
         !_blockedPeerIds.contains(m.peer!.id)) {
-      _accumulatedPeers[m.peer!.id] = m.peer!;
+      final prevDuration = math.max(
+        _accumulatedPeers[m.peer!.id]?.interactionDurationSeconds ?? 0,
+        m.peer!.interactionDurationSeconds,
+      );
+      _accumulatedPeers[m.peer!.id] = m.peer!.copyWith(
+        interactionDurationSeconds: math.max(1, prevDuration),
+        p2pLogged: prevDuration >= PeerProfileEntity.minQualifyingCallSeconds,
+      );
     }
     if (m.channelId.isNotEmpty) {
       _connectedChannelIds.add(m.channelId);
     }
-    final s = m.remainingSeconds > 0
-        ? m.remainingSeconds
-        : (m.roundDurationSeconds > 0 ? m.roundDurationSeconds : 180);
     emit(
       SpeedNetworkingInCall(
         eventId: _eventId,
@@ -1183,17 +1250,13 @@ class SpeedNetworkingBloc
   ) async {
     if (state is! SpeedNetworkingInCall) return;
     final cur = state as SpeedNetworkingInCall;
+    _finalizeActiveCallDuration(cur, completedFullRound: cur.secondsRemaining <= 1);
     _timers.stopAll();
     if (cur.match.channelId.isNotEmpty) {
       _connectedChannelIds.remove(cur.match.channelId);
     }
     await _leaveAgoraChannel();
 
-    if (cur.match.peer != null &&
-        cur.match.peer!.id.isNotEmpty &&
-        !_blockedPeerIds.contains(cur.match.peer!.id)) {
-      _accumulatedPeers[cur.match.peer!.id] = cur.match.peer!;
-    }
     final allPeers = _buildInteractedPeers(cur.match);
     final completedRoundNumber = cur.match.currentRound > 0
         ? cur.match.currentRound
@@ -1318,9 +1381,14 @@ class SpeedNetworkingBloc
   void _onTimerTick(CallTimerTicked e, Emitter<SpeedNetworkingState> emit) {
     if (state is! SpeedNetworkingInCall) return;
     final cur = state as SpeedNetworkingInCall;
+    _activeCallTickSeconds++;
     if (cur.secondsRemaining > 1) {
       emit(cur.copyWith(secondsRemaining: cur.secondsRemaining - 1));
     } else {
+      _activeCallTickSeconds = math.max(
+        _activeCallTickSeconds,
+        _activeCallInitialSeconds,
+      );
       add(const RoundEnded());
     }
   }
@@ -1384,6 +1452,9 @@ class SpeedNetworkingBloc
     LeaveSpeedNetworkingSession e,
     Emitter<SpeedNetworkingState> emit,
   ) async {
+    if (state is SpeedNetworkingInCall) {
+      _finalizeActiveCallDuration(state as SpeedNetworkingInCall);
+    }
     _timers.stopAll();
     _skippedMatchesQueue.clear();
     _isLoopedFallbackPreview = false;

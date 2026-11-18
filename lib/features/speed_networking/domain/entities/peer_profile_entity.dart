@@ -1,6 +1,9 @@
 import 'package:equatable/equatable.dart';
+import '../../../profile/domain/entities/profile_entity.dart';
 
 class PeerProfileEntity extends Equatable {
+  static const int minQualifyingCallSeconds = 120;
+
   final String id;
   final String name;
   final String designation;
@@ -18,6 +21,8 @@ class PeerProfileEntity extends Equatable {
   final bool p2pLogged;
   final int round;
   final int interactionDurationSeconds;
+  final String? meetingNotes;
+  final bool isFollowing;
 
   const PeerProfileEntity({
     required this.id,
@@ -36,7 +41,52 @@ class PeerProfileEntity extends Equatable {
     this.p2pLogged = false,
     this.round = 1,
     this.interactionDurationSeconds = 0,
+    this.meetingNotes,
+    this.isFollowing = false,
   });
+
+  bool get isQualifiedForRewards => interactionDurationSeconds > 0
+      ? interactionDurationSeconds >= minQualifyingCallSeconds
+      : true;
+
+  PeerProfileEntity mergeWithMemberProfile(ProfileEntity profile) {
+    final resolvedCity = city.trim().isNotEmpty
+        ? city
+        : (profile.city?.name.trim().isNotEmpty == true
+            ? profile.city!.name.trim()
+            : (profile.businessCity?.trim() ?? ''));
+    final resolvedDesignation = designation.trim().isNotEmpty
+        ? designation
+        : (profile.designation?.trim() ?? '');
+    final resolvedCompany = company.trim().isNotEmpty
+        ? company
+        : (profile.companyName?.trim() ?? '');
+    final resolvedIndustry = industry.trim().isNotEmpty
+        ? industry
+        : ([
+              profile.businessCategory,
+              profile.mainBusinessCategory,
+              profile.businessSubCategory,
+              if (profile.categories.isNotEmpty)
+                profile.categories.first.level2 ??
+                    profile.categories.first.level1 ??
+                    profile.categories.first.fullCategoryPath,
+              if (profile.industryTags.isNotEmpty) profile.industryTags.first,
+            ].firstWhere(
+              (e) => e != null && e.trim().isNotEmpty,
+              orElse: () => '',
+            ) ??
+            '')
+            .trim();
+    return copyWith(
+      city: resolvedCity,
+      designation: resolvedDesignation,
+      company: resolvedCompany,
+      industry: resolvedIndustry,
+      impactScore:
+          profile.lifeImpactedCount > 0 ? profile.lifeImpactedCount : impactScore,
+    );
+  }
 
   PeerProfileEntity copyWith({
     String? id,
@@ -55,6 +105,8 @@ class PeerProfileEntity extends Equatable {
     bool? p2pLogged,
     int? round,
     int? interactionDurationSeconds,
+    String? meetingNotes,
+    bool? isFollowing,
   }) {
     return PeerProfileEntity(
       id: id ?? this.id,
@@ -74,6 +126,8 @@ class PeerProfileEntity extends Equatable {
       round: round ?? this.round,
       interactionDurationSeconds:
           interactionDurationSeconds ?? this.interactionDurationSeconds,
+      meetingNotes: meetingNotes ?? this.meetingNotes,
+      isFollowing: isFollowing ?? this.isFollowing,
     );
   }
 
@@ -95,5 +149,7 @@ class PeerProfileEntity extends Equatable {
         p2pLogged,
         round,
         interactionDurationSeconds,
+        meetingNotes,
+        isFollowing,
       ];
 }

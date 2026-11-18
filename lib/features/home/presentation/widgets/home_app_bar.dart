@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/peers_logo.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../notifications/presentation/bloc/notifications_bloc.dart';
@@ -56,7 +55,12 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       titleSpacing: 16,
-      title: const PeersLogo(iconSize: 30, showText: true),
+      title: Image.asset(
+        'assets/logo/logo-full.png',
+        height: 36,
+        fit: BoxFit.contain,
+        alignment: Alignment.centerLeft,
+      ),
       actions: [
         _AppBarIconButton(
           icon: Icons.qr_code_scanner_rounded,

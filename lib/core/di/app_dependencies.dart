@@ -418,6 +418,7 @@ import '../../features/speed_networking/domain/usecases/submit_speed_networking_
 import '../../features/speed_networking/domain/usecases/get_speed_networking_blocked_peers_usecase.dart';
 import '../../features/speed_networking/domain/usecases/block_speed_networking_peer_usecase.dart';
 import '../../features/speed_networking/domain/usecases/unblock_speed_networking_peer_usecase.dart';
+import '../../features/speed_networking/domain/usecases/save_speed_networking_meeting_notes_usecase.dart';
 import '../../features/speed_networking/presentation/bloc/speed_networking_bloc.dart';
 import '../../features/speed_networking/presentation/bloc/speed_networking_blocked_peers_bloc.dart';
 import '../../features/speed_networking/presentation/bloc/speed_networking_call_coordinator.dart';
@@ -533,6 +534,8 @@ class AppDependencies {
   getSpeedNetworkingBlockedPeersUseCase;
   final BlockSpeedNetworkingPeerUseCase blockSpeedNetworkingPeerUseCase;
   final UnblockSpeedNetworkingPeerUseCase unblockSpeedNetworkingPeerUseCase;
+  final SaveSpeedNetworkingMeetingNotesUseCase
+  saveSpeedNetworkingMeetingNotesUseCase;
   final AgoraRtcService agoraRtcService;
   // Core
   final HiveCacheStore cacheStore;
@@ -1191,6 +1194,7 @@ class AppDependencies {
     required this.getSpeedNetworkingBlockedPeersUseCase,
     required this.blockSpeedNetworkingPeerUseCase,
     required this.unblockSpeedNetworkingPeerUseCase,
+    required this.saveSpeedNetworkingMeetingNotesUseCase,
     required this.agoraRtcService,
     required this.brandPartnerRemoteDataSource,
     required this.brandPartnerRepository,
@@ -2228,6 +2232,8 @@ class AppDependencies {
     final unblockSpeedNetworkingPeerUseCase = UnblockSpeedNetworkingPeerUseCase(
       speedNetworkingRepository,
     );
+    final saveSpeedNetworkingMeetingNotesUseCase =
+        SaveSpeedNetworkingMeetingNotesUseCase(speedNetworkingRepository);
     final agoraRtcService = AgoraRtcService();
 
     final brandPartnerRemoteDataSource = BrandPartnerRemoteDataSourceImpl(
@@ -2608,6 +2614,8 @@ class AppDependencies {
           getSpeedNetworkingBlockedPeersUseCase,
       blockSpeedNetworkingPeerUseCase: blockSpeedNetworkingPeerUseCase,
       unblockSpeedNetworkingPeerUseCase: unblockSpeedNetworkingPeerUseCase,
+      saveSpeedNetworkingMeetingNotesUseCase:
+          saveSpeedNetworkingMeetingNotesUseCase,
       agoraRtcService: agoraRtcService,
       brandPartnerRemoteDataSource: brandPartnerRemoteDataSource,
       brandPartnerRepository: brandPartnerRepository,

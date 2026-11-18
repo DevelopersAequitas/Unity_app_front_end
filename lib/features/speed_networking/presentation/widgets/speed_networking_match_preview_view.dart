@@ -97,7 +97,7 @@ class SpeedNetworkingMatchPreviewView extends StatelessWidget {
                         Expanded(
                           child: _ActionOutlineButton(
                             icon: Icons.skip_next_outlined,
-                            label: 'Skip',
+                            label: 'Skip (${secondsRemaining}s)',
                             foreground: textPrimary,
                             borderColor: borderColor,
                             backgroundColor: isDark
@@ -174,106 +174,95 @@ class _PreviewHeaderRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            color: badgeColor.withValues(alpha: isDark ? 0.16 : 0.08),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: badgeColor.withValues(alpha: 0.35),
-              width: 1.1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: badgeColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 7),
-              Icon(
-                isReady ? Icons.check_circle_rounded : Icons.bolt_rounded,
-                size: 15,
-                color: badgeColor,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                badgeText,
-                style: AppTypography.labelLarge.copyWith(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: badgeColor,
-                ),
-              ),
-            ],
-          ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Container(
+            //   width: 7,
+            //   height: 7,
+            //   decoration: BoxDecoration(
+            //     color: badgeColor,
+            //     shape: BoxShape.circle,
+            //   ),
+            // ),
+            // const SizedBox(width: 7),
+            // Icon(
+            //   isReady ? Icons.check_circle_rounded : Icons.bolt_rounded,
+            //   size: 15,
+            //   color: badgeColor,
+            // ),
+            // const SizedBox(width: 5),
+            // Text(
+            //   badgeText,
+            //   style: AppTypography.labelLarge.copyWith(
+            //     fontSize: 12.5,
+            //     fontWeight: FontWeight.w700,
+            //     color: badgeColor,
+            //   ),
+            // ),
+          ],
         ),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              height: 36,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: isUrgent
-                    ? AppColor.error.withValues(alpha: isDark ? 0.18 : 0.09)
-                    : surfaceColor,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: isUrgent
-                      ? AppColor.error.withValues(alpha: 0.5)
-                      : borderColor,
-                  width: 1.1,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    isUrgent
-                        ? Icons.timer_rounded
-                        : Icons.hourglass_top_rounded,
-                    size: 15,
-                    color: isUrgent ? AppColor.error : AppColor.primaryBlue,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    '${secondsRemaining}s',
-                    style: AppTypography.labelLarge.copyWith(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: isUrgent ? AppColor.error : textPrimary,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            _HeaderActionButton(
-              icon: Icons.block_outlined,
-              tooltip: 'Blocked Peers',
-              color: AppColor.error,
-              backgroundColor: surfaceColor,
-              borderColor: borderColor,
-              isDark: isDark,
-              onTap: onOpenBlockedPeers,
-            ),
-            const SizedBox(width: 8),
-            _HeaderActionButton(
-              icon: Icons.close_rounded,
-              tooltip: 'Leave Speed Collaboration',
-              color: textSecondary,
-              backgroundColor: surfaceColor,
-              borderColor: borderColor,
-              isDark: isDark,
-              onTap: onLeave,
-            ),
+            // Container(
+            //   height: 36,
+            //   padding: const EdgeInsets.symmetric(horizontal: 12),
+            //   decoration: BoxDecoration(
+            //     color: isUrgent
+            //         ? AppColor.error.withValues(alpha: isDark ? 0.18 : 0.09)
+            //         : surfaceColor,
+            //     borderRadius: BorderRadius.circular(18),
+            //     border: Border.all(
+            //       color: isUrgent
+            //           ? AppColor.error.withValues(alpha: 0.5)
+            //           : borderColor,
+            //       width: 1.1,
+            //     ),
+            //   ),
+            //   child: Row(
+            //     mainAxisSize: MainAxisSize.min,
+            //     children: [
+            //       Icon(
+            //         isUrgent
+            //             ? Icons.timer_rounded
+            //             : Icons.hourglass_top_rounded,
+            //         size: 15,
+            //         color: isUrgent ? AppColor.error : AppColor.primaryBlue,
+            //       ),
+            //       const SizedBox(width: 5),
+            //       Text(
+            //         '${secondsRemaining}s',
+            //         style: AppTypography.labelLarge.copyWith(
+            //           fontSize: 12.5,
+            //           fontWeight: FontWeight.w700,
+            //           color: isUrgent ? AppColor.error : textPrimary,
+            //           fontFeatures: const [FontFeature.tabularFigures()],
+            //         ),
+            //       ),
+            //     ],
+            //   ),
+            // ),
+            // const SizedBox(width: 8),
+            // _HeaderActionButton(
+            //   icon: Icons.block_outlined,
+            //   tooltip: 'Blocked Peers',
+            //   color: AppColor.error,
+            //   backgroundColor: surfaceColor,
+            //   borderColor: borderColor,
+            //   isDark: isDark,
+            //   onTap: onOpenBlockedPeers,
+            // ),
+            // const SizedBox(width: 8),
+            // _HeaderActionButton(
+            //   icon: Icons.close_rounded,
+            //   tooltip: 'Leave Speed Collaboration',
+            //   color: textSecondary,
+            //   backgroundColor: surfaceColor,
+            //   borderColor: borderColor,
+            //   isDark: isDark,
+            //   onTap: onLeave,
+            // ),
           ],
         ),
       ],
@@ -407,7 +396,7 @@ class _GlowingContinueButtonState extends State<_GlowingContinueButton>
               ],
             ),
             child: PrimaryPillButton(
-              label: 'Continue (${widget.secondsRemaining}s)',
+              label: 'Continue',
               iconData: Icons.videocam_rounded,
               height: 50,
               onPressed: () {
@@ -471,9 +460,7 @@ class _WaitingStatusBanner extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   'Waiting for $peerName to continue... (${secondsRemaining}s)',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: textSecondary,
-                  ),
+                  style: AppTypography.bodySmall.copyWith(color: textSecondary),
                 ),
               ],
             ),

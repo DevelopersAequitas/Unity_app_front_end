@@ -15,9 +15,8 @@ import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/peer_profile_entity.dart';
 import '../bloc/speed_networking_blocked_peers_bloc.dart';
 
-typedef LoadDirectoryPeersFn = Future<List<PeerEntity>> Function({
-  String? search,
-});
+typedef LoadDirectoryPeersFn =
+    Future<List<PeerEntity>> Function({String? search});
 
 class SpeedNetworkingBlockedPeersSheet extends StatelessWidget {
   final void Function(String peerId)? onPeerUnblocked;
@@ -56,7 +55,7 @@ class SpeedNetworkingBlockedPeersSheet extends StatelessWidget {
     Set<String> alreadyBlockedIds,
   ) async {
     final blockedBloc = context.read<SpeedNetworkingBlockedPeersBloc>();
-    await showModalBottomSheet<void>(
+    final blockedCount = await showModalBottomSheet<int>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
@@ -69,6 +68,12 @@ class SpeedNetworkingBlockedPeersSheet extends StatelessWidget {
         ),
       ),
     );
+    if (blockedCount != null && blockedCount > 0 && context.mounted) {
+      AppSnackBar.showSuccess(
+        context,
+        '$blockedCount ${blockedCount == 1 ? 'peer' : 'peers'} blocked from current and future Speed Collaborations.',
+      );
+    }
   }
 
   Future<void> _confirmUnblockAll(
@@ -113,11 +118,12 @@ class SpeedNetworkingBlockedPeersSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
-    final surface = isDark ? AppColor.darkSurface : AppColor.lightSurface;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
 
     return AppGradientBackground(
@@ -133,120 +139,45 @@ class SpeedNetworkingBlockedPeersSheet extends StatelessWidget {
           showProfile: false,
         ),
         body: SafeArea(
-          child: BlocBuilder<SpeedNetworkingBlockedPeersBloc,
-              SpeedNetworkingBlockedPeersState>(
-            builder: (context, state) {
-              final peers = state is BlockedPeersLoaded
-                  ? state.peers
-                  : const <PeerProfileEntity>[];
-              final blockedIds = peers.map((p) => p.id).toSet();
+          child:
+              BlocBuilder<
+                SpeedNetworkingBlockedPeersBloc,
+                SpeedNetworkingBlockedPeersState
+              >(
+                builder: (context, state) {
+                  final peers = state is BlockedPeersLoaded
+                      ? state.peers
+                      : const <PeerProfileEntity>[];
+                  final blockedIds = peers.map((p) => p.id).toSet();
 
-              return Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: borderColor, width: 1),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: AppColor.error.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Icon(
-                                  Icons.block_outlined,
-                                  size: 20,
-                                  color: AppColor.error,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Blocked from Speed Collaborations',
-                                      style: AppTypography.titleSmall.copyWith(
-                                        color: textPrimary,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Blocked peers will never appear in your current or future Speed Collaboration events.',
-                                      style: AppTypography.bodySmall.copyWith(
-                                        color: textSecondary,
-                                        height: 1.3,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: ElevatedButton.icon(
-                                  onPressed: () => _openBlockMorePeersSheet(
-                                    context,
-                                    blockedIds,
-                                  ),
-                                  icon: const Icon(
-                                    Icons.person_off_outlined,
-                                    size: 18,
-                                  ),
-                                  label: const Text(
-                                    'Block More Peers',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColor.error,
-                                    foregroundColor: Colors.white,
-                                    elevation: 0,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 10,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (peers.isNotEmpty) ...[
-                                const SizedBox(width: 10),
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
                                 Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: () =>
-                                        _confirmUnblockAll(context, peers),
+                                  child: ElevatedButton.icon(
+                                    onPressed: () => _openBlockMorePeersSheet(
+                                      context,
+                                      blockedIds,
+                                    ),
                                     icon: const Icon(
-                                      Icons.lock_open_rounded,
+                                      Icons.person_off_outlined,
                                       size: 18,
                                     ),
                                     label: const Text(
-                                      'Unblock All Peers',
+                                      'Block More',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: AppColor.primaryBlue,
-                                      side: BorderSide(
-                                        color: AppColor.primaryBlue
-                                            .withValues(alpha: 0.45),
-                                      ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColor.error,
+                                      foregroundColor: Colors.white,
+                                      elevation: 0,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 12,
                                         vertical: 10,
@@ -257,22 +188,54 @@ class SpeedNetworkingBlockedPeersSheet extends StatelessWidget {
                                     ),
                                   ),
                                 ),
+                                if (peers.isNotEmpty) ...[
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: () =>
+                                          _confirmUnblockAll(context, peers),
+                                      icon: const Icon(
+                                        Icons.lock_open_rounded,
+                                        size: 18,
+                                      ),
+                                      label: const Text(
+                                        'Unblock All',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppColor.primaryBlue,
+                                        side: BorderSide(
+                                          color: AppColor.primaryBlue
+                                              .withValues(alpha: 0.45),
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 10,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: state is BlockedPeersLoading
-                        ? const Center(
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.2,
-                              color: AppColor.primaryBlue,
                             ),
-                          )
-                        : state is BlockedPeersError
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: state is BlockedPeersLoading
+                            ? const Center(
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: AppColor.primaryBlue,
+                                ),
+                              )
+                            : state is BlockedPeersError
                             ? AppErrorView(
                                 title: 'Unable to Load Blocked Peers',
                                 message: state.message,
@@ -282,65 +245,63 @@ class SpeedNetworkingBlockedPeersSheet extends StatelessWidget {
                                 screenName: 'Blocked Peers',
                               )
                             : peers.isEmpty
-                                ? _EmptyBlockedState(
-                                    isDark: isDark,
-                                    textPrimary: textPrimary,
-                                    textSecondary: textSecondary,
-                                    onBlockMore: () => _openBlockMorePeersSheet(
-                                      context,
-                                      blockedIds,
-                                    ),
-                                  )
-                                : RefreshIndicator(
-                                    color: AppColor.primaryBlue,
-                                    onRefresh: () async {
-                                      context
-                                          .read<
-                                              SpeedNetworkingBlockedPeersBloc>()
-                                          .add(const LoadBlockedPeers());
-                                    },
-                                    child: ListView.separated(
-                                      padding: const EdgeInsets.fromLTRB(
-                                        16,
-                                        8,
-                                        16,
-                                        24,
-                                      ),
-                                      itemCount: peers.length,
-                                      separatorBuilder: (_, _) =>
-                                          const SizedBox(height: 10),
-                                      itemBuilder: (context, index) {
-                                        final peer = peers[index];
-                                        return _BlockedPeerRow(
-                                          peer: peer,
-                                          isDark: isDark,
-                                          textPrimary: textPrimary,
-                                          textSecondary: textSecondary,
-                                          borderColor: borderColor,
-                                          onUnblock: () {
-                                            HapticFeedback.lightImpact();
-                                            context
-                                                .read<
-                                                    SpeedNetworkingBlockedPeersBloc>()
-                                                .add(
-                                                  UnblockSinglePeer(peer.id),
-                                                );
-                                            onPeerUnblocked?.call(peer.id);
-                                            onChanged?.call();
-                                            AppSnackBar.showSuccess(
-                                              context,
-                                              '${peer.name} unblocked from Speed Collaboration events.',
-                                            );
-                                          },
+                            ? _EmptyBlockedState(
+                                isDark: isDark,
+                                textPrimary: textPrimary,
+                                textSecondary: textSecondary,
+                                onBlockMore: () => _openBlockMorePeersSheet(
+                                  context,
+                                  blockedIds,
+                                ),
+                              )
+                            : RefreshIndicator(
+                                color: AppColor.primaryBlue,
+                                onRefresh: () async {
+                                  context
+                                      .read<SpeedNetworkingBlockedPeersBloc>()
+                                      .add(const LoadBlockedPeers());
+                                },
+                                child: ListView.separated(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    8,
+                                    16,
+                                    24,
+                                  ),
+                                  itemCount: peers.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(height: 10),
+                                  itemBuilder: (context, index) {
+                                    final peer = peers[index];
+                                    return _BlockedPeerRow(
+                                      peer: peer,
+                                      isDark: isDark,
+                                      textPrimary: textPrimary,
+                                      textSecondary: textSecondary,
+                                      borderColor: borderColor,
+                                      onUnblock: () {
+                                        HapticFeedback.lightImpact();
+                                        context
+                                            .read<
+                                              SpeedNetworkingBlockedPeersBloc
+                                            >()
+                                            .add(UnblockSinglePeer(peer.id));
+                                        onPeerUnblocked?.call(peer.id);
+                                        onChanged?.call();
+                                        AppSnackBar.showSuccess(
+                                          context,
+                                          '${peer.name} unblocked from Speed Collaboration events.',
                                         );
                                       },
-                                    ),
-                                  ),
-                  ),
-                ],
-              );
-            },
-          ),
+                                    );
+                                  },
+                                ),
+                              ),
+                      ),
+                    ],
+                  );
+                },
+              ),
         ),
       ),
     );
@@ -499,7 +460,10 @@ class _BlockedPeerRow extends StatelessWidget {
                       Expanded(
                         child: Text(
                           peer.city,
-                          style: TextStyle(fontSize: 11.5, color: textSecondary),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: textSecondary,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -607,8 +571,8 @@ class _BlockMorePeersBottomSheetState
   Future<void> _loadInitialPeers() async {
     if (widget.loadPeersOverride == null) {
       try {
-        final cached =
-            await AppDependencies.instance.getAllPeersUseCase.getCached();
+        final cached = await AppDependencies.instance.getAllPeersUseCase
+            .getCached();
         if (mounted && cached.isNotEmpty) {
           setState(() {
             _visiblePeers = _filterEligible(cached);
@@ -644,9 +608,7 @@ class _BlockMorePeersBottomSheetState
     _searchDebounce = Timer(const Duration(milliseconds: 300), () async {
       if (!mounted) return;
       try {
-        final results = await _fetchPeers(
-          search: query.isEmpty ? null : query,
-        );
+        final results = await _fetchPeers(search: query.isEmpty ? null : query);
         if (!mounted) return;
         setState(() {
           _visiblePeers = _filterEligible(results);
@@ -657,15 +619,13 @@ class _BlockMorePeersBottomSheetState
         // Fall back to filtering loaded peers in memory if remote search fails
         final q = query.toLowerCase();
         setState(() {
-          _visiblePeers = _peerById.values
-              .where((p) {
-                if (q.isEmpty) return true;
-                return p.displayName.toLowerCase().contains(q) ||
-                    (p.companyName?.toLowerCase().contains(q) ?? false) ||
-                    (p.designation?.toLowerCase().contains(q) ?? false) ||
-                    (p.city?.toLowerCase().contains(q) ?? false);
-              })
-              .toList();
+          _visiblePeers = _peerById.values.where((p) {
+            if (q.isEmpty) return true;
+            return p.displayName.toLowerCase().contains(q) ||
+                (p.companyName?.toLowerCase().contains(q) ?? false) ||
+                (p.designation?.toLowerCase().contains(q) ?? false) ||
+                (p.city?.toLowerCase().contains(q) ?? false);
+          }).toList();
         });
       }
     });
@@ -725,33 +685,30 @@ class _BlockMorePeersBottomSheetState
       BlockSelectedPeers(selectedProfiles),
     );
     widget.onChanged?.call();
-    Navigator.of(context).pop();
-    AppSnackBar.showSuccess(
-      context,
-      '${selectedProfiles.length} ${selectedProfiles.length == 1 ? 'peer' : 'peers'} blocked from current and future Speed Collaborations.',
-    );
+    Navigator.of(context).pop(selectedProfiles.length);
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
     final surface = isDark ? AppColor.darkSurface : AppColor.white;
-    final subtle =
-        isDark ? AppColor.darkSurfaceSubtle : AppColor.lightSurfaceSubtle;
+    final subtle = isDark
+        ? AppColor.darkSurfaceSubtle
+        : AppColor.lightSurfaceSubtle;
 
     final visibleIds = _visiblePeers.map((p) => p.id).toSet();
     final allVisibleSelected =
         visibleIds.isNotEmpty && visibleIds.every(_selectedIds.contains);
 
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Center(
         heightFactor: 1.0,
         child: ConstrainedBox(
@@ -830,8 +787,12 @@ class _BlockMorePeersBottomSheetState
                       onChanged: _onSearchChanged,
                       style: TextStyle(color: textPrimary, fontSize: 14),
                       decoration: InputDecoration(
-                        hintText: 'Search peers by name, role, company, or city...',
-                        hintStyle: TextStyle(color: textSecondary, fontSize: 13),
+                        hintText:
+                            'Search peers by name, role, company, or city...',
+                        hintStyle: TextStyle(
+                          color: textSecondary,
+                          fontSize: 13,
+                        ),
                         prefixIcon: Icon(
                           Icons.search_rounded,
                           color: textSecondary,
@@ -921,149 +882,139 @@ class _BlockMorePeersBottomSheetState
                             ),
                           )
                         : _errorMessage != null && _visiblePeers.isEmpty
-                            ? Center(
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Unable to load peers list.',
+                                    style: TextStyle(
+                                      color: textPrimary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  OutlinedButton.icon(
+                                    onPressed: () {
+                                      setState(() => _isLoading = true);
+                                      _loadInitialPeers();
+                                    },
+                                    icon: const Icon(
+                                      Icons.refresh_rounded,
+                                      size: 18,
+                                    ),
+                                    label: const Text('Retry Loading Peers'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : _visiblePeers.isEmpty
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                'No eligible peers found.',
+                                style: TextStyle(
+                                  color: textSecondary,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            itemCount: _visiblePeers.length,
+                            separatorBuilder: (_, _) => Divider(
+                              color: borderColor.withValues(alpha: 0.6),
+                              height: 1,
+                            ),
+                            itemBuilder: (context, index) {
+                              final peer = _visiblePeers[index];
+                              final isChecked = _selectedIds.contains(peer.id);
+                              final roleLine = [
+                                if (peer.designation?.isNotEmpty == true)
+                                  peer.designation!,
+                                if (peer.companyName?.isNotEmpty == true)
+                                  peer.companyName!,
+                              ].join(' • ');
+
+                              return InkWell(
+                                onTap: () => _togglePeer(peer.id),
                                 child: Padding(
-                                  padding: const EdgeInsets.all(24),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                  child: Row(
                                     children: [
-                                      Text(
-                                        'Unable to load peers list.',
-                                        style: TextStyle(
-                                          color: textPrimary,
-                                          fontWeight: FontWeight.w500,
+                                      Checkbox(
+                                        value: isChecked,
+                                        activeColor: AppColor.error,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
                                         ),
+                                        onChanged: (_) => _togglePeer(peer.id),
                                       ),
-                                      const SizedBox(height: 10),
-                                      OutlinedButton.icon(
-                                        onPressed: () {
-                                          setState(() => _isLoading = true);
-                                          _loadInitialPeers();
-                                        },
-                                        icon: const Icon(
-                                          Icons.refresh_rounded,
-                                          size: 18,
+                                      AppAvatar(
+                                        imageUrl: peer.profilePhotoUrl ?? '',
+                                        name: peer.displayName,
+                                        size: 42,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              peer.displayName,
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                                color: textPrimary,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            if (roleLine.isNotEmpty) ...[
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                roleLine,
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  color: textSecondary,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ],
+                                            if (peer.city?.isNotEmpty ==
+                                                true) ...[
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                peer.city!,
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: textSecondary,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ],
+                                          ],
                                         ),
-                                        label: const Text('Retry Loading Peers'),
                                       ),
                                     ],
                                   ),
                                 ),
-                              )
-                            : _visiblePeers.isEmpty
-                                ? Center(
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(24),
-                                      child: Text(
-                                        'No eligible peers found.',
-                                        style: TextStyle(
-                                          color: textSecondary,
-                                          fontSize: 13.5,
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                : ListView.separated(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 4,
-                                    ),
-                                    itemCount: _visiblePeers.length,
-                                    separatorBuilder: (_, _) => Divider(
-                                      color: borderColor.withValues(alpha: 0.6),
-                                      height: 1,
-                                    ),
-                                    itemBuilder: (context, index) {
-                                      final peer = _visiblePeers[index];
-                                      final isChecked =
-                                          _selectedIds.contains(peer.id);
-                                      final roleLine = [
-                                        if (peer.designation?.isNotEmpty ==
-                                            true)
-                                          peer.designation!,
-                                        if (peer.companyName?.isNotEmpty ==
-                                            true)
-                                          peer.companyName!,
-                                      ].join(' • ');
-
-                                      return InkWell(
-                                        onTap: () => _togglePeer(peer.id),
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 10,
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Checkbox(
-                                                value: isChecked,
-                                                activeColor: AppColor.error,
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(4),
-                                                ),
-                                                onChanged: (_) =>
-                                                    _togglePeer(peer.id),
-                                              ),
-                                              AppAvatar(
-                                                imageUrl:
-                                                    peer.profilePhotoUrl ?? '',
-                                                name: peer.displayName,
-                                                size: 42,
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      peer.displayName,
-                                                      style: TextStyle(
-                                                        fontSize: 14,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color: textPrimary,
-                                                      ),
-                                                      maxLines: 1,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                    ),
-                                                    if (roleLine.isNotEmpty) ...[
-                                                      const SizedBox(height: 2),
-                                                      Text(
-                                                        roleLine,
-                                                        style: TextStyle(
-                                                          fontSize: 12,
-                                                          color: textSecondary,
-                                                        ),
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                      ),
-                                                    ],
-                                                    if (peer.city?.isNotEmpty ==
-                                                        true) ...[
-                                                      const SizedBox(height: 2),
-                                                      Text(
-                                                        peer.city!,
-                                                        style: TextStyle(
-                                                          fontSize: 11.5,
-                                                          color: textSecondary,
-                                                        ),
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                      ),
-                                                    ],
-                                                  ],
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
+                              );
+                            },
+                          ),
                   ),
                   Container(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
