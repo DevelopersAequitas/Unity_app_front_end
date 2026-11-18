@@ -104,9 +104,48 @@ class _SpeedNetworkingHistoryScreenState
     return 0;
   }
 
-  int _extractCoins(Map<String, dynamic> item, int meetsCount) {
+  int _extractQualifyingMeetsCount(Map<String, dynamic> item) {
     final summary = item['summary'] is Map ? item['summary'] as Map : null;
-    final calculatedCoins = meetsCount * 3000;
+    final rawPeers = summary?['interacted_peers'] ??
+        summary?['peers_met'] ??
+        summary?['peers'] ??
+        item['interacted_peers'] ??
+        item['peers_met'] ??
+        item['peers'];
+    if (rawPeers is List) {
+      int qualified = 0;
+      for (final p in rawPeers) {
+        if (p is! Map) continue;
+        final duration = _parseInt(p['interaction_duration_seconds']);
+        final explicitlyUnlogged =
+            p.containsKey('p2p_logged') &&
+            (p['p2p_logged'] == false ||
+                p['p2p_logged'] == 0 ||
+                p['p2p_logged'] == '0');
+        if (duration > 0) {
+          if (duration >= PeerProfileEntity.minQualifyingCallSeconds) {
+            qualified++;
+          }
+        } else if (!explicitlyUnlogged) {
+          qualified++;
+        }
+      }
+      return qualified;
+    }
+    return _extractMeetsCount(item);
+  }
+
+  int _extractCoins(
+    Map<String, dynamic> item,
+    int qualifyingMeets, {
+    int? totalMeets,
+  }) {
+    final calculatedCoins = qualifyingMeets * 3000;
+    if (qualifyingMeets <= 0 ||
+        (totalMeets != null && qualifyingMeets < totalMeets)) {
+      return calculatedCoins;
+    }
+    final summary = item['summary'] is Map ? item['summary'] as Map : null;
     final rawCoins = _parseInt(
       summary?['coins_earned'] ??
           summary?['coins']?['earned'] ??
@@ -117,8 +156,8 @@ class _SpeedNetworkingHistoryScreenState
     return rawCoins > 0 ? math.max(rawCoins, calculatedCoins) : calculatedCoins;
   }
 
-  int _extractImpact(Map<String, dynamic> item, int meetsCount) {
-    return meetsCount;
+  int _extractImpact(Map<String, dynamic> item, int qualifyingMeets) {
+    return qualifyingMeets;
   }
 
   String _formatDate(String iso) {
@@ -365,9 +404,10 @@ class _SpeedNetworkingHistoryScreenState
 
     for (final item in _historyEvents) {
       final meets = _extractMeetsCount(item);
+      final qualifying = _extractQualifyingMeetsCount(item);
       totalPeers += meets;
-      totalImpact += _extractImpact(item, meets);
-      totalCoins += _extractCoins(item, meets);
+      totalImpact += _extractImpact(item, qualifying);
+      totalCoins += _extractCoins(item, qualifying, totalMeets: meets);
     }
 
     return RefreshIndicator(
@@ -672,8 +712,9 @@ class _SpeedNetworkingHistoryScreenState
         : (eventMap != null ? extractDateStr(eventMap) : '');
     final date = _formatDate(rawDateStr);
     final meetsCount = _extractMeetsCount(item);
-    final lifeImpact = _extractImpact(item, meetsCount);
-    final coins = _extractCoins(item, meetsCount);
+    final qualifyingCount = _extractQualifyingMeetsCount(item);
+    final lifeImpact = _extractImpact(item, qualifyingCount);
+    final coins = _extractCoins(item, qualifyingCount, totalMeets: meetsCount);
     final formattedCoins = _formatNumber(coins);
 
     final surface = isDark ? AppColor.darkSurface : AppColor.lightSurface;

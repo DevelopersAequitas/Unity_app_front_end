@@ -1202,6 +1202,146 @@ void main() {
     expect(evPeers.length, 1);
     expect((evPeers.first as Map)['id'], 'peer_connected');
   });
+
+  test(
+      'SpeedNetworkingBloc tracks call duration: <120s sets p2pLogged=false, >=120s sets p2pLogged=true',
+      () async {
+    final peerShort = _peer('peer_short', 'Short Peer');
+    final peerLong = _peer('peer_long', 'Long Peer');
+    var callIdx = 0;
+
+    final repo = _FakeSpeedNetworkingRepository(
+      joinResult: _match(
+        channelId: 'ch_short',
+        peer: peerShort,
+        matchStatus: 'in_call',
+        myDecision: 'accepted',
+        peerDecision: 'accepted',
+        bothAccepted: true,
+      ),
+    );
+    repo.nextMatchBuilder = () {
+      callIdx++;
+      if (callIdx == 1) {
+        return _match(
+          channelId: 'ch_long',
+          peer: peerLong,
+          matchStatus: 'in_call',
+          myDecision: 'accepted',
+          peerDecision: 'accepted',
+          bothAccepted: true,
+        );
+      }
+      return const SpeedNetworkingMatchEntity(
+        eventId: 'ev_1',
+        title: 'Founders Networking',
+        currentRound: 2,
+        totalRounds: 5,
+        roundDurationSeconds: 180,
+        breakDurationSeconds: 20,
+        remainingSeconds: 0,
+        channelId: '',
+        agoraToken: '',
+        isBreakRound: false,
+        isWaiting: false,
+        hasMetAllPeers: true,
+        completed: true,
+        status: 'event_ended',
+      );
+    };
+
+    final coordinator = _FakeCallCoordinator();
+    final bloc = _buildBloc(repo, coordinator);
+
+    // 1. First call ends after 30s (< 120s)
+    bloc.add(const JoinSpeedNetworkingSession('ev_1'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state, isA<SpeedNetworkingInCall>());
+    for (int i = 0; i < 30; i++) {
+      bloc.add(const CallTimerTicked());
+    }
+    bloc.add(const RoundEnded());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state, isA<SpeedNetworkingRoundFinished>());
+    final afterShort = bloc.state as SpeedNetworkingRoundFinished;
+    final recordedShort =
+        afterShort.interactedPeers.firstWhere((p) => p.id == 'peer_short');
+    expect(recordedShort.interactionDurationSeconds, 30);
+    expect(recordedShort.p2pLogged, isFalse);
+    expect(recordedShort.isQualifiedForRewards, isFalse);
+
+    // 2. Second call lasts 125s (>= 120s)
+    bloc.add(const NextMatchRequested());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state, isA<SpeedNetworkingInCall>());
+    for (int i = 0; i < 125; i++) {
+      bloc.add(const CallTimerTicked());
+    }
+    bloc.add(const RoundEnded());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state, isA<SpeedNetworkingRoundFinished>());
+    final afterLong = bloc.state as SpeedNetworkingRoundFinished;
+    final recordedLong =
+        afterLong.interactedPeers.firstWhere((p) => p.id == 'peer_long');
+    expect(recordedLong.interactionDurationSeconds, 125);
+    expect(recordedLong.p2pLogged, isTrue);
+    expect(recordedLong.isQualifiedForRewards, isTrue);
+
+    await bloc.close();
+  });
+
+  testWidgets(
+      'SpeedNetworkingCompletedView and LobbyRulesCard gate <2min rewards and show normal note',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final shortPeer = _peer('peer_short', 'Short Peer')
+        .copyWith(interactionDurationSeconds: 45, p2pLogged: false);
+    final longPeer = _peer('peer_long', 'Long Peer')
+        .copyWith(interactionDurationSeconds: 150, p2pLogged: true);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SpeedNetworkingCompletedView(
+          eventId: 'ev_2min',
+          eventTitle: 'Founders Night',
+          message: 'Done',
+          roundsCompleted: 2,
+          interactedPeers: [shortPeer, longPeer],
+          onExit: () {},
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('2'), findsOneWidget); // Peers Joined = 2
+    expect(find.text('+1'), findsOneWidget); // Only 1 qualified >= 120s
+    expect(find.text('+3,000'), findsOneWidget); // Only 1 * 3,000 Coins
+    expect(
+      find.text(
+        'Note: A minimum 2-minute connection is required to log a P2P meeting and earn Life Impact and Coins.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SpeedNetworkingLobbyRulesCard(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.text(
+        'Note: A minimum 2-minute connection is required to log a P2P meeting and earn Life Impact and Coins.',
+      ),
+      findsOneWidget,
+    );
+  });
 }
 
 class _InMemoryCacheStore implements CacheStore {

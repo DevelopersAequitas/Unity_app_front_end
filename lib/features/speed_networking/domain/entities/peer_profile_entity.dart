@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 
 class PeerProfileEntity extends Equatable {
+  static const int minQualifyingCallSeconds = 120;
+
   final String id;
   final String name;
   final String designation;
@@ -41,6 +43,10 @@ class PeerProfileEntity extends Equatable {
     this.meetingNotes,
     this.isFollowing = false,
   });
+
+  bool get isQualifiedForRewards => interactionDurationSeconds > 0
+      ? interactionDurationSeconds >= minQualifyingCallSeconds
+      : true;
 
   PeerProfileEntity copyWith({
     String? id,

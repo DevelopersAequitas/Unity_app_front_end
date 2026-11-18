@@ -5,6 +5,7 @@ import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../domain/entities/peer_profile_entity.dart';
 import '../models/peer_profile_model.dart';
 import '../models/speed_networking_event_model.dart';
 import '../models/speed_networking_heartbeat_model.dart';
@@ -473,6 +474,28 @@ class SpeedNetworkingRemoteDataSourceImpl
     return false;
   }
 
+  Map<String, dynamic> _mergePeerDurationFields(
+    Map<String, dynamic> target,
+    Map<String, dynamic>? prev,
+  ) {
+    final copy = Map<String, dynamic>.from(target);
+    final nextDurRaw = copy['interaction_duration_seconds'];
+    final nextDur = nextDurRaw is num
+        ? nextDurRaw.toInt()
+        : (int.tryParse(nextDurRaw?.toString() ?? '') ?? 0);
+    final prevDurRaw = prev?['interaction_duration_seconds'];
+    final prevDur = prevDurRaw is num
+        ? prevDurRaw.toInt()
+        : (int.tryParse(prevDurRaw?.toString() ?? '') ?? 0);
+    final effectiveDur = nextDur > 0 ? nextDur : prevDur;
+    if (effectiveDur > 0) {
+      copy['interaction_duration_seconds'] = effectiveDur;
+      copy['p2p_logged'] =
+          effectiveDur >= PeerProfileEntity.minQualifyingCallSeconds;
+    }
+    return copy;
+  }
+
   Future<void> _removePeerFromCachedEventHistory(
     String eventId,
     String peerId,
@@ -628,7 +651,8 @@ class SpeedNetworkingRemoteDataSourceImpl
         }
       }
       for (final p in peers.values) {
-        mergedPeers[p.id] = p.toJson();
+        mergedPeers[p.id] =
+            _mergePeerDurationFields(p.toJson(), mergedPeers[p.id]);
       }
 
       final peersJsonList = mergedPeers.values.toList();
@@ -725,7 +749,8 @@ class SpeedNetworkingRemoteDataSourceImpl
         if (p.id.isNotEmpty &&
             !blockedIds.contains(p.id) &&
             (!skippedIds.contains(p.id) || connectedIds.contains(p.id))) {
-          mergedPeers[p.id] = p.toJson();
+          mergedPeers[p.id] =
+              _mergePeerDurationFields(p.toJson(), mergedPeers[p.id]);
         }
       }
 
@@ -1746,6 +1771,7 @@ class SpeedNetworkingRemoteDataSourceImpl
     final cleanNotes = notes.trim();
     if (cleanPeerId.isEmpty) return;
 
+    int cachedDuration = 0;
     try {
       final cached = await _getCachedMeetingNotes();
       if (cleanNotes.isEmpty) {
@@ -1771,6 +1797,10 @@ class SpeedNetworkingRemoteDataSourceImpl
         if (rawPeers is List) {
           for (final p in rawPeers) {
             if (p is Map && (p['id'] ?? p['peer_id'])?.toString() == cleanPeerId) {
+              final d = p['interaction_duration_seconds'];
+              if (d is num && d.toInt() > cachedDuration) {
+                cachedDuration = d.toInt();
+              }
               p['meeting_notes'] = cleanNotes;
               p['notes'] = cleanNotes;
               historyChanged = true;
@@ -1784,6 +1814,10 @@ class SpeedNetworkingRemoteDataSourceImpl
             for (final p in sPeers) {
               if (p is Map &&
                   (p['id'] ?? p['peer_id'])?.toString() == cleanPeerId) {
+                final d = p['interaction_duration_seconds'];
+                if (d is num && d.toInt() > cachedDuration) {
+                  cachedDuration = d.toInt();
+                }
                 p['meeting_notes'] = cleanNotes;
                 p['notes'] = cleanNotes;
                 historyChanged = true;
@@ -1808,6 +1842,10 @@ class SpeedNetworkingRemoteDataSourceImpl
             'notes': cleanNotes,
             'remarks': cleanNotes,
             'meeting_notes': cleanNotes,
+            if (cachedDuration > 0)
+              'interaction_duration_seconds': cachedDuration,
+            'log_p2p': cachedDuration == 0 ||
+                cachedDuration >= PeerProfileEntity.minQualifyingCallSeconds,
           },
         );
       } catch (_) {}

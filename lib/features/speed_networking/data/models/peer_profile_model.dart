@@ -50,6 +50,13 @@ class PeerProfileModel {
         json['impact_count'] ??
         json['impacts_count'];
 
+    final rawDuration = _parseInt(json['interaction_duration_seconds']) ?? 0;
+    final hasExplicitUnlogged =
+        json.containsKey('p2p_logged') &&
+        (json['p2p_logged'] == false ||
+            json['p2p_logged'] == 0 ||
+            json['p2p_logged'] == '0');
+
     return PeerProfileModel(
       id: (json['id'] ??
               json['peer_id'] ??
@@ -92,7 +99,7 @@ class PeerProfileModel {
           json['p2p_logged'] == '1',
       round: _parseInt(json['round']) ?? 1,
       interactionDurationSeconds:
-          _parseInt(json['interaction_duration_seconds']) ?? 0,
+          (rawDuration == 0 && hasExplicitUnlogged) ? 1 : rawDuration,
       meetingNotes: (json['meeting_notes'] ?? json['notes'] ?? json['remarks'])
           ?.toString(),
       isFollowing: json['is_following'] == true ||

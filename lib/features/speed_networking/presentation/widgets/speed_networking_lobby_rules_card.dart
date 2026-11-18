@@ -76,6 +76,16 @@ class SpeedNetworkingLobbyRulesCard extends StatelessWidget {
               isDark: isDark,
             ),
           ],
+          const SizedBox(height: 14),
+          Text(
+            'Note: A minimum 2-minute connection is required to log a P2P meeting and earn Life Impact and Coins.',
+            style: AppTypography.bodySmall.copyWith(
+              color: isDark
+                  ? AppColor.darkTextSecondary
+                  : AppColor.lightTextSecondary,
+              height: 1.4,
+            ),
+          ),
         ],
       ),
     );

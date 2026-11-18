@@ -105,7 +105,12 @@ class SpeedNetworkingCompletedView extends StatelessWidget {
             child: BlocBuilder<SpeedNetworkingCompletedCubit, SpeedNetworkingCompletedState>(
               builder: (context, state) {
                 final peers = state.peers;
-                final meets = peers.isNotEmpty ? peers.length : (roundsCompleted > 0 ? roundsCompleted : 0);
+                final meets = peers.isNotEmpty
+                    ? peers.length
+                    : (roundsCompleted > 0 ? roundsCompleted : 0);
+                final qualifyingMeets = peers.isNotEmpty
+                    ? peers.where((p) => p.isQualifiedForRewards).length
+                    : (roundsCompleted > 0 ? roundsCompleted : 0);
                 return SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   child: ResponsiveContainer(
@@ -115,8 +120,16 @@ class SpeedNetworkingCompletedView extends StatelessWidget {
                       children: [
                         SpeedNetworkingCompletedStatsCard(
                           peersCount: meets,
-                          impactCount: meets,
-                          formattedCoins: _formatCoins(meets * 3000),
+                          impactCount: qualifyingMeets,
+                          formattedCoins: _formatCoins(qualifyingMeets * 3000),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Note: A minimum 2-minute connection is required to log a P2P meeting and earn Life Impact and Coins.',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: textSecondary,
+                            height: 1.35,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Text('Peers Joined (${peers.length})', style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w500, color: textPrimary)),
