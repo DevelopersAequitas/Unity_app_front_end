@@ -402,7 +402,8 @@ class ProfileEntity extends Equatable {
       address: address ?? this.address,
       timezone: timezone ?? this.timezone,
       membershipStatus: membershipStatus ?? this.membershipStatus,
-      membershipStatusLabel: membershipStatusLabel ?? this.membershipStatusLabel,
+      membershipStatusLabel:
+          membershipStatusLabel ?? this.membershipStatusLabel,
       membershipStartsAt: membershipStartsAt ?? this.membershipStartsAt,
       membershipEndsAt: membershipEndsAt ?? this.membershipEndsAt,
       zohoPlanCode: zohoPlanCode ?? this.zohoPlanCode,
@@ -435,7 +436,8 @@ class ProfileEntity extends Equatable {
       interests: interests ?? this.interests,
       industryTags: industryTags ?? this.industryTags,
       targetRegions: targetRegions ?? this.targetRegions,
-      targetBusinessCategories: targetBusinessCategories ?? this.targetBusinessCategories,
+      targetBusinessCategories:
+          targetBusinessCategories ?? this.targetBusinessCategories,
       hobbiesInterests: hobbiesInterests ?? this.hobbiesInterests,
       leadershipRoles: leadershipRoles ?? this.leadershipRoles,
       specialRecognitions: specialRecognitions ?? this.specialRecognitions,
@@ -454,7 +456,8 @@ class ProfileEntity extends Equatable {
       iCanHelpWith: iCanHelpWith ?? this.iCanHelpWith,
       iAmLookingFor: iAmLookingFor ?? this.iAmLookingFor,
       businessKeywords: businessKeywords ?? this.businessKeywords,
-      productsServicesOffered: productsServicesOffered ?? this.productsServicesOffered,
+      productsServicesOffered:
+          productsServicesOffered ?? this.productsServicesOffered,
       businessAddress: businessAddress ?? this.businessAddress,
       googleMapsLatitude: googleMapsLatitude ?? this.googleMapsLatitude,
       googleMapsLongitude: googleMapsLongitude ?? this.googleMapsLongitude,
@@ -464,11 +467,15 @@ class ProfileEntity extends Equatable {
       businessCountry: businessCountry ?? this.businessCountry,
       industriesOfInterest: industriesOfInterest ?? this.industriesOfInterest,
       collaborationGoals: collaborationGoals ?? this.collaborationGoals,
-      preferredMeetingFormat: preferredMeetingFormat ?? this.preferredMeetingFormat,
+      preferredMeetingFormat:
+          preferredMeetingFormat ?? this.preferredMeetingFormat,
       willingToMentor: willingToMentor ?? this.willingToMentor,
-      openToCrossCityCollaboration: openToCrossCityCollaboration ?? this.openToCrossCityCollaboration,
-      openToSpeakingAtEvents: openToSpeakingAtEvents ?? this.openToSpeakingAtEvents,
-      communityDirectoryListing: communityDirectoryListing ?? this.communityDirectoryListing,
+      openToCrossCityCollaboration:
+          openToCrossCityCollaboration ?? this.openToCrossCityCollaboration,
+      openToSpeakingAtEvents:
+          openToSpeakingAtEvents ?? this.openToSpeakingAtEvents,
+      communityDirectoryListing:
+          communityDirectoryListing ?? this.communityDirectoryListing,
       contactVisibility: contactVisibility ?? this.contactVisibility,
       sustainabilityAreas: sustainabilityAreas ?? this.sustainabilityAreas,
       greenpreneurGoals: greenpreneurGoals ?? this.greenpreneurGoals,
@@ -476,7 +483,8 @@ class ProfileEntity extends Equatable {
       businessSubCategory: businessSubCategory ?? this.businessSubCategory,
       businessCategory: businessCategory ?? this.businessCategory,
       mainBusinessCategory: mainBusinessCategory ?? this.mainBusinessCategory,
-      mainBusinessCategoryId: mainBusinessCategoryId ?? this.mainBusinessCategoryId,
+      mainBusinessCategoryId:
+          mainBusinessCategoryId ?? this.mainBusinessCategoryId,
       businessCategoryId: businessCategoryId ?? this.businessCategoryId,
       isOtherCategory: isOtherCategory ?? this.isOtherCategory,
       introducedByUser: introducedByUser ?? this.introducedByUser,
@@ -499,50 +507,54 @@ class ProfileEntity extends Equatable {
       if (state != null && state!.isNotEmpty) state!,
       if (country != null && country!.isNotEmpty) country!,
     ];
-    return parts.isNotEmpty ? parts.join(', ') : (city?.formattedLocation ?? 'India');
+    return parts.isNotEmpty
+        ? parts.join(', ')
+        : (city?.formattedLocation ?? 'India');
   }
 
   @override
   List<Object?> get props => [
-        id,
-        peerId,
-        publicProfileSlug,
-        referralCode,
-        referralLink,
-        displayName,
-        profilePhotoUrl,
-        coverPhotoUrl,
-        companyName,
-        designation,
-        email,
-        phone,
-        city,
-        state,
-        country,
-        membershipStatus,
-        activeCircle,
-        connectionCount,
-        followersCount,
-        followingCount,
-        bookmarkCount,
-        postsCount,
-        coinsBalance,
-        lifeImpactedCount,
-        testimonialsCount,
-        profileViewsCount,
-        bio,
-        skills,
-        interests,
-        socialLinks,
-        isVerified,
-        isPro,
-        isFollowing,
-        isBookmark,
-        connectionStatus,
-        isBlocked,
-        isBlockedByMe,
-        isBlockedByPeer,
-      ];
+    id,
+    peerId,
+    publicProfileSlug,
+    referralCode,
+    referralLink,
+    displayName,
+    profilePhotoUrl,
+    coverPhotoUrl,
+    companyName,
+    designation,
+    email,
+    phone,
+    city,
+    state,
+    country,
+    membershipStatus,
+    activeCircle,
+    connectionCount,
+    followersCount,
+    followingCount,
+    bookmarkCount,
+    postsCount,
+    coinsBalance,
+    lifeImpactedCount,
+    testimonialsCount,
+    profileViewsCount,
+    bio,
+    skills,
+    interests,
+    socialLinks,
+    isVerified,
+    isPro,
+    isFollowing,
+    isBookmark,
+    connectionStatus,
+    isBlocked,
+    isBlockedByMe,
+    isBlockedByPeer,
+  ];
+
+  String? get category => null;
 }
 
 class ProfileCityEntity extends Equatable {
@@ -602,14 +614,14 @@ class CircleMembershipEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        circleMemberId,
-        circleId,
-        circleName,
-        memberStatus,
-        memberRole,
-        joinedAt,
-        expiresAt,
-      ];
+    circleMemberId,
+    circleId,
+    circleName,
+    memberStatus,
+    memberRole,
+    joinedAt,
+    expiresAt,
+  ];
 }
 
 class ProfileCategoryEntity extends Equatable {
@@ -640,7 +652,16 @@ class ProfileCategoryEntity extends Equatable {
   }
 
   @override
-  List<Object?> get props => [circleId, circleName, level1, level2, level3, level4];
+  List<Object?> get props => [
+    circleId,
+    circleName,
+    level1,
+    level2,
+    level3,
+    level4,
+  ];
+
+  get name => null;
 }
 
 class SocialLinksEntity extends Equatable {
@@ -664,14 +685,14 @@ class SocialLinksEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        website,
-        linkedin,
-        instagram,
-        facebook,
-        twitter,
-        youtube,
-        otherWebsite,
-      ];
+    website,
+    linkedin,
+    instagram,
+    facebook,
+    twitter,
+    youtube,
+    otherWebsite,
+  ];
 }
 
 class MediaItemEntity extends Equatable {

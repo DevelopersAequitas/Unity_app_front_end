@@ -110,6 +110,7 @@ class AppEnvironment {
     '9824811401',
     '919824811401',
     '919537639248',
+    '7043893431',
   ];
 
   static bool isDevEmail(String? email) {

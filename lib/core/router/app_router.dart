@@ -371,8 +371,9 @@ class AppRouter {
     if (lower.contains('chat')) return 'chat';
     if (lower.contains('profile')) return 'profile';
     if (lower.contains('setting')) return 'settings';
-    if (lower.contains('p2p') || lower.contains('meeting'))
+    if (lower.contains('p2p') || lower.contains('meeting')) {
       return 'p2p_meetings';
+    }
     if (lower.contains('store')) return 'store';
     if (lower.contains('event')) return 'events';
     if (lower.contains('deal')) return 'business_deals';
@@ -1790,6 +1791,7 @@ class AppRouter {
         {
           int initialTab = 1;
           String? highlightAskId;
+          bool openSpecificAsk = false;
           if (settings.arguments is int) {
             initialTab = settings.arguments as int;
           } else if (settings.arguments is Map) {
@@ -1799,6 +1801,7 @@ class AppRouter {
             highlightAskId =
                 (map['highlightAskId'] ?? map['askId'] ?? map['id'])
                     ?.toString();
+            openSpecificAsk = map['openSpecificAsk'] == true;
           } else if (settings.arguments is String) {
             highlightAskId = settings.arguments as String;
           }
@@ -1806,6 +1809,7 @@ class AppRouter {
             builder: (_) => PeersAsksHubScreen(
               initialTabIndex: initialTab,
               highlightAskId: highlightAskId,
+              openSpecificAsk: openSpecificAsk,
               flowCode: 'collaboration',
               flowTitle: 'Collaboration Asks',
             ),

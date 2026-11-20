@@ -35,6 +35,7 @@ import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/offline_prompt_dialog.dart';
 import '../../../../core/widgets/app_highlight_wrapper.dart';
 import '../../domain/entities/timeline_item_entity.dart';
+import '../../data/models/timeline_cards_config_model.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
@@ -49,6 +50,7 @@ import '../widgets/home_skeleton_loader.dart';
 import '../widgets/home_timeline_header.dart';
 import '../widgets/timeline_card.dart';
 import '../utils/timeline_post_sync_helper.dart';
+import '../utils/timeline_feed_composer.dart';
 import '../../../asks/presentation/widgets/home_ask_flows_section.dart';
 import '../../../asks/presentation/widgets/ask_flow_selection_overlay.dart';
 import '../../../asks/presentation/bloc/ask_flows_bloc.dart';
@@ -72,7 +74,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   final PageController _pageController = PageController();
@@ -82,6 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Timer? _debounceTimer;
   Timer? _floatingBadgeTimer;
   Timer? _autoOpenBadgeTimer;
+  Timer? _timelineConfigPollTimer;
   ReferralCampaignConfig? _referralConfig;
   bool _showReferralBadge = false;
   int _currentNavIndex = 0;
@@ -89,6 +92,28 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _hasScrolledToTarget = false;
   String? _activeHighlightPostId;
   DateTime? _lastBackPressTime;
+
+  final TimelineFeedComposer _feedComposer = TimelineFeedComposer();
+  final Set<String> _dismissedFeedCardKeys = {};
+  List<TimelineItemEntity>? _lastFeedItems;
+  List<InterleavedFeedItem> _composedFeed = [];
+
+  List<InterleavedFeedItem> _getComposedFeed(List<TimelineItemEntity> posts) {
+    if (_lastFeedItems == null ||
+        _lastFeedItems!.length != posts.length ||
+        (_lastFeedItems!.isNotEmpty &&
+            posts.isNotEmpty &&
+            _lastFeedItems!.first.id != posts.first.id)) {
+      _lastFeedItems = List.from(posts);
+
+      _composedFeed = _feedComposer.composeFeedFromContext(
+        context,
+        posts: posts,
+        dismissedCardKeys: _dismissedFeedCardKeys,
+      );
+    }
+    return _composedFeed;
+  }
 
   bool _hasQueuedOrDeepLinkEvent = false;
   final HomeTourHelper _tourHelper = HomeTourHelper();
@@ -176,8 +201,25 @@ class _HomeScreenState extends State<HomeScreen> {
         askFlowsBloc.state.flows.isEmpty) {
       askFlowsBloc.add(const AskFlowsFetchRequested());
     }
+    final peersBloc = context.read<PeersBloc>();
+    if (peersBloc.state.allPeers.isEmpty) {
+      peersBloc.add(const PeersFetchRequested());
+    }
 
     _loadReferralConfig();
+    WidgetsBinding.instance.addObserver(this);
+    TimelineCardsConfigService.instance.configNotifier.addListener(
+      _onTimelineCardsConfigChanged,
+    );
+    _loadTimelineCardsConfig(forceRefresh: true);
+    _timelineConfigPollTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) {
+        if (mounted) {
+          _loadTimelineCardsConfig(forceRefresh: true);
+        }
+      },
+    );
 
     // Ensure any tap (Next button, tooltip, target, or barrier) routes through _handleTourNext
     HomeTourHelper.defaultOnNextTap = _handleTourNext;
@@ -353,6 +395,35 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _loadTimelineCardsConfig({bool forceRefresh = true}) async {
+    try {
+      await TimelineCardsConfigService.instance.fetchConfig(
+        forceRefresh: forceRefresh,
+      );
+      if (mounted) {
+        _lastFeedItems = null;
+        setState(() {});
+      }
+    } catch (e) {
+      debugPrint("Failed to load timeline cards config: $e");
+    }
+  }
+
+  void _onTimelineCardsConfigChanged() {
+    if (mounted) {
+      setState(() {
+        _lastFeedItems = null;
+      });
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadTimelineCardsConfig(forceRefresh: true);
+    }
+  }
+
   void _openReferralBadgeScreen(ReferralCampaignConfig config) {
     if (!mounted ||
         ModalRoute.of(context)?.isCurrent != true ||
@@ -450,6 +521,11 @@ class _HomeScreenState extends State<HomeScreen> {
       ShowcaseView.get().unregister();
     } catch (_) {}
     AppNavigationService.instance.unregisterTabSwitcher();
+    WidgetsBinding.instance.removeObserver(this);
+    TimelineCardsConfigService.instance.configNotifier.removeListener(
+      _onTimelineCardsConfigChanged,
+    );
+    _timelineConfigPollTimer?.cancel();
     _floatingBadgeTimer?.cancel();
     _autoOpenBadgeTimer?.cancel();
     _debounceTimer?.cancel();
@@ -692,8 +768,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       final activeKeys = _tourHelper.getActiveTourKeys();
-      final currentIndex =
-          _currentTourKey != null ? activeKeys.indexOf(_currentTourKey!) : -1;
+      final currentIndex = _currentTourKey != null
+          ? activeKeys.indexOf(_currentTourKey!)
+          : -1;
 
       if (currentIndex != -1 && currentIndex < activeKeys.length - 1) {
         final nextKey = activeKeys[currentIndex + 1];
@@ -765,8 +842,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       final activeKeys = _tourHelper.getActiveTourKeys();
-      final currentIndex =
-          _currentTourKey != null ? activeKeys.indexOf(_currentTourKey!) : -1;
+      final currentIndex = _currentTourKey != null
+          ? activeKeys.indexOf(_currentTourKey!)
+          : -1;
 
       if (currentIndex > 0) {
         final prevKey = activeKeys[currentIndex - 1];
@@ -851,11 +929,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (key == _tourHelper.timelineKey) {
       final ctx = HomeTourHelper.getTargetContext(_tourHelper.timelineKey);
       if (ctx != null && ctx.mounted) {
-        Scrollable.ensureVisible(
-          ctx,
-          duration: Duration.zero,
-          alignment: 0.18,
-        );
+        Scrollable.ensureVisible(ctx, duration: Duration.zero, alignment: 0.18);
       }
       return;
     }
@@ -1006,6 +1080,7 @@ class _HomeScreenState extends State<HomeScreen> {
             RefreshIndicator(
               color: AppColor.primaryBlue,
               onRefresh: () async {
+                _lastFeedItems = null;
                 HomeTourHelper.fetchTourConfig(forceRefresh: true);
                 _speedNetworkingKey.currentState?.checkActiveEvent();
                 context.read<HomeBloc>().add(const HomeFeedRefreshRequested());
@@ -1015,10 +1090,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 context.read<AskFlowsBloc>().add(
                   const AskFlowsRefreshRequested(),
                 );
+                context.read<PeersBloc>().add(const PeersRefreshRequested());
                 context.read<AiChatbotBloc>().add(
                   const AiChatbotInitialized(forceRefresh: true),
                 );
                 _loadReferralConfig();
+                _loadTimelineCardsConfig(forceRefresh: true);
               },
               child: CustomScrollView(
                 controller: _scrollController,
@@ -1030,7 +1107,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       child: SpeedNetworkingBannerCard(
-                        key: _speedNetworkingKey, sectionTitle: '',
+                        key: _speedNetworkingKey,
+                        sectionTitle: '',
                       ),
                     ),
                   ),
@@ -1040,9 +1118,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: HomeMetricCards(),
                     ),
                   ),
-                  const SliverToBoxAdapter(
-                    child: AiChatbotHomeBanner(),
-                  ),
+                  const SliverToBoxAdapter(child: AiChatbotHomeBanner()),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 16),
@@ -1156,16 +1232,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   else
                     Builder(
                       builder: (context) {
-                        final int itemsCount = state.items.length;
-                        // Insert promotional card after every 5 posts
-                        final int promoCount = itemsCount >= 5
-                            ? itemsCount ~/ 5
-                            : 0;
-
+                        final composed = _getComposedFeed(state.items);
                         final int totalCount =
-                            itemsCount +
-                            promoCount +
-                            (state.isLoadingMore ? 1 : 0);
+                            composed.length + (state.isLoadingMore ? 1 : 0);
 
                         return SliverPadding(
                           padding: EdgeInsets.zero,
@@ -1190,28 +1259,23 @@ class _HomeScreenState extends State<HomeScreen> {
                                 );
                               }
 
-                              // Determine if current slot is a promotional card (after every 5 posts: index 5, 11, 17...)
-                              final bool isPromoSlot =
-                                  promoCount > 0 &&
-                                  (index % 6 == 5) &&
-                                  (index ~/ 6 < promoCount);
-
-                              if (isPromoSlot) {
-                                return const ReferralPromotionalFeedCard();
-                              }
-
-                              // Calculate the actual post index from state.items
-                              final int promosBefore = (index ~/ 6).clamp(
-                                0,
-                                promoCount,
-                              );
-                              final int postIndex = index - promosBefore;
-
-                              if (postIndex >= itemsCount) {
+                              if (index >= composed.length) {
                                 return const SizedBox.shrink();
                               }
 
-                              final item = state.items[postIndex];
+                              final slot = composed[index];
+
+                              // If slot is an interactive prompt/card, render it directly
+                              if (slot.customWidget != null) {
+                                return slot.customWidget!;
+                              }
+
+                              // Otherwise render standard timeline post
+                              final item = slot.postItem;
+                              if (item == null) {
+                                return const SizedBox.shrink();
+                              }
+
                               final isTargetPost =
                                   _activeHighlightPostId != null &&
                                   item.id.toString() == _activeHighlightPostId;

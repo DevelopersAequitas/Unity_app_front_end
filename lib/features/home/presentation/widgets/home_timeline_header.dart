@@ -18,10 +18,6 @@ class HomeTimelineHeader extends StatelessWidget {
     final primaryTextColor = isDark
         ? AppColor.darkTextPrimary
         : AppColor.lightTextPrimary;
-    // final filterBorderColor = isDark
-    //     ? AppColor.darkBorder
-    //     : AppColor.lightBorder;
-    // final filterBgColor = isDark ? AppColor.darkSurface : AppColor.lightSurface;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -32,40 +28,9 @@ class HomeTimelineHeader extends StatelessWidget {
             'Timeline',
             style: AppTypography.titleMedium.copyWith(
               color: primaryTextColor,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
             ),
           ),
-          // InkWell(
-          //   onTap: onFilterTap,
-          //   borderRadius: BorderRadius.circular(20),
-          //   child: Container(
-          //     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          //     decoration: BoxDecoration(
-          //       color: filterBgColor,
-          //       borderRadius: BorderRadius.circular(20),
-          //       border: Border.all(color: filterBorderColor, width: 1),
-          //     ),
-          //     child: Row(
-          //       mainAxisSize: MainAxisSize.min,
-          //       children: [
-          //         Icon(
-          //           Icons.tune_rounded,
-          //           size: 14,
-          //           color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
-          //         ),
-          //         const SizedBox(width: 6),
-          //         Text(
-          //           activeFilter,
-          //           style: AppTypography.bodySmall.copyWith(
-          //             color: primaryTextColor,
-          //             fontWeight: FontWeight.w500,
-          //             fontSize: 12,
-          //           ),
-          //         ),
-          //       ],
-          //     ),
-          //   ),
-          // ),
         ],
       ),
     );

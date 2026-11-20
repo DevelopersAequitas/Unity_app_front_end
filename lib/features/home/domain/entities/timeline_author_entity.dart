@@ -10,6 +10,9 @@ class TimelineAuthorEntity extends Equatable {
   final String? designation;
   final String? companyName;
   final String? level4Category;
+  final String? city;
+  final bool isPro;
+  final int? lifeImpactedCount;
 
   const TimelineAuthorEntity({
     required this.id,
@@ -21,6 +24,9 @@ class TimelineAuthorEntity extends Equatable {
     this.designation,
     this.companyName,
     this.level4Category,
+    this.city,
+    this.isPro = false,
+    this.lifeImpactedCount,
   });
 
   bool get isGenie {
@@ -45,5 +51,8 @@ class TimelineAuthorEntity extends Equatable {
     designation,
     companyName,
     level4Category,
+    city,
+    isPro,
+    lifeImpactedCount,
   ];
 }

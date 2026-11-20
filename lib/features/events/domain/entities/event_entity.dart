@@ -347,6 +347,8 @@ class EventEntity extends Equatable {
     userContext,
     pricing,
   ];
+
+  get id => null;
 }
 
 class EventActionButton extends Equatable {
