@@ -130,7 +130,9 @@ class StoreRemoteDataSourceImpl implements StoreRemoteDataSource {
         }
       }
       final msg = data['message']?.toString();
-      if (msg != null && msg.trim().isNotEmpty && msg != 'The given data was invalid.') {
+      if (msg != null &&
+          msg.trim().isNotEmpty &&
+          msg != 'The given data was invalid.') {
         return msg.trim();
       }
     }
@@ -271,8 +273,11 @@ class StoreRemoteDataSourceImpl implements StoreRemoteDataSource {
         items = data;
       }
       return items
-          .whereType<Map<String, dynamic>>()
-          .map((m) => StoreProductModel.fromJson(m))
+          .where((e) => e is Map)
+          .map(
+            (m) =>
+                StoreProductModel.fromJson(Map<String, dynamic>.from(m as Map)),
+          )
           .toList();
     } on DioException catch (e) {
       throw ApiException(
@@ -296,8 +301,11 @@ class StoreRemoteDataSourceImpl implements StoreRemoteDataSource {
         items = data['data'] as List;
       }
       return items
-          .whereType<Map<String, dynamic>>()
-          .map((m) => StoreProductModel.fromJson(m))
+          .where((e) => e is Map)
+          .map(
+            (m) =>
+                StoreProductModel.fromJson(Map<String, dynamic>.from(m as Map)),
+          )
           .toList();
     } on DioException catch (e) {
       throw ApiException(
@@ -671,8 +679,6 @@ class StoreRemoteDataSourceImpl implements StoreRemoteDataSource {
         items = data['data'] as List;
       }
 
-
-
       return items
           .whereType<Map<String, dynamic>>()
           .map((m) => StoreOrderModel.fromJson(m))
@@ -694,8 +700,6 @@ class StoreRemoteDataSourceImpl implements StoreRemoteDataSource {
       final raw = res.data is Map ? (res.data['data'] ?? res.data) : res.data;
       final rawMap = _asMap(raw);
       final data = rawMap['order'] is Map ? _asMap(rawMap['order']) : rawMap;
-
-
 
       return StoreOrderModel.fromJson(data);
     } on DioException catch (e) {
@@ -755,30 +759,42 @@ class StoreRemoteDataSourceImpl implements StoreRemoteDataSource {
         StoreApiEndpoints.submitReturn(id),
         data: payload,
       );
-      if ((res.data is Map && res.data['success'] == true) || res.statusCode == 200 || res.statusCode == 201) {
+      if ((res.data is Map && res.data['success'] == true) ||
+          res.statusCode == 200 ||
+          res.statusCode == 201) {
         try {
           final store = dioClient.cacheStore;
           if (store != null) {
-            final raw = await store.get<Map>(AppCacheBoxes.appCacheBox, 'user_order_returns') ?? {};
+            final raw =
+                await store.get<Map>(
+                  AppCacheBoxes.appCacheBox,
+                  'user_order_returns',
+                ) ??
+                {};
             final map = Map<String, dynamic>.from(raw);
             map[id] = 'REQUESTED';
-            await store.set(AppCacheBoxes.appCacheBox, 'user_order_returns', map);
+            await store.set(
+              AppCacheBoxes.appCacheBox,
+              'user_order_returns',
+              map,
+            );
           }
         } catch (_) {}
         return true;
       }
       return false;
     } on DioException catch (e) {
-      final raw = e.response?.data?['message']?.toString() ??
+      final raw =
+          e.response?.data?['message']?.toString() ??
           e.response?.data?['error']?.toString() ??
           'Failed to submit return request';
-      final clean = (raw.trim().isNotEmpty && !raw.startsWith('{') && !raw.startsWith('['))
+      final clean =
+          (raw.trim().isNotEmpty &&
+              !raw.startsWith('{') &&
+              !raw.startsWith('['))
           ? raw.trim()
           : 'Failed to submit return request';
-      throw ApiException(
-        message: clean,
-        statusCode: e.response?.statusCode,
-      );
+      throw ApiException(message: clean, statusCode: e.response?.statusCode);
     }
   }
 
@@ -933,8 +949,7 @@ class StoreRemoteDataSourceImpl implements StoreRemoteDataSource {
     } on DioException catch (e) {
       throw ApiException(
         message:
-            e.response?.data?['message']?.toString() ??
-            'Failed to load policy',
+            e.response?.data?['message']?.toString() ?? 'Failed to load policy',
         statusCode: e.response?.statusCode,
       );
     }

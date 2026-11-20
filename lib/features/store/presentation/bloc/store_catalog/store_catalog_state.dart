@@ -45,19 +45,21 @@ class StoreCatalogState extends Equatable {
     String? errorMessage,
     bool clearCategory = false,
     bool clearSort = false,
+    bool clearCoins = false,
   }) {
     return StoreCatalogState(
       status: status ?? this.status,
       products: products ?? this.products,
       categories: categories ?? this.categories,
-      selectedCategoryId:
-          clearCategory ? null : (selectedCategoryId ?? this.selectedCategoryId),
+      selectedCategoryId: clearCategory
+          ? null
+          : (selectedCategoryId ?? this.selectedCategoryId),
       selectedCategoryName: clearCategory
           ? null
           : (selectedCategoryName ?? this.selectedCategoryName),
       selectedType: selectedType ?? this.selectedType,
-      minCoins: minCoins ?? this.minCoins,
-      maxCoins: maxCoins ?? this.maxCoins,
+      minCoins: clearCoins ? null : (minCoins ?? this.minCoins),
+      maxCoins: clearCoins ? null : (maxCoins ?? this.maxCoins),
       sort: clearSort ? null : (sort ?? this.sort),
       searchQuery: searchQuery ?? this.searchQuery,
       errorMessage: errorMessage,
@@ -66,16 +68,16 @@ class StoreCatalogState extends Equatable {
 
   @override
   List<Object?> get props => [
-        status,
-        products,
-        categories,
-        selectedCategoryId,
-        selectedCategoryName,
-        selectedType,
-        minCoins,
-        maxCoins,
-        sort,
-        searchQuery,
-        errorMessage,
-      ];
+    status,
+    products,
+    categories,
+    selectedCategoryId,
+    selectedCategoryName,
+    selectedType,
+    minCoins,
+    maxCoins,
+    sort,
+    searchQuery,
+    errorMessage,
+  ];
 }

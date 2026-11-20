@@ -39,6 +39,7 @@ class StoreSortFilterSheet extends StatelessWidget {
     final border = isDark ? AppColor.darkBorder : AppColor.lightBorder;
     final textPri = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
     final textSec = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final primaryColor = Theme.of(context).colorScheme.primary;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -78,9 +79,9 @@ class StoreSortFilterSheet extends StatelessWidget {
             return Container(
               margin: const EdgeInsets.only(bottom: 8),
               decoration: BoxDecoration(
-                color: isSelected ? AppColor.primaryPink.withValues(alpha: 0.08) : Colors.transparent,
+                color: isSelected ? primaryColor.withValues(alpha: isDark ? 0.16 : 0.08) : Colors.transparent,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: isSelected ? AppColor.primaryPink.withValues(alpha: 0.5) : border),
+                border: Border.all(color: isSelected ? primaryColor.withValues(alpha: 0.6) : border),
               ),
               child: ListTile(
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -88,15 +89,15 @@ class StoreSortFilterSheet extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: (isSelected ? AppColor.primaryPink : textSec).withValues(alpha: 0.12),
+                    color: (isSelected ? primaryColor : textSec).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(icon, size: 18, color: isSelected ? AppColor.primaryPink : textSec),
+                  child: Icon(icon, size: 18, color: isSelected ? primaryColor : textSec),
                 ),
                 title: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: textPri)),
                 subtitle: Text(subtitle, style: TextStyle(fontSize: 11.5, color: textSec, fontWeight: FontWeight.w400)),
                 trailing: isSelected
-                    ? const Icon(Icons.check_circle_rounded, color: AppColor.primaryPink, size: 20)
+                    ? Icon(Icons.check_circle_rounded, color: primaryColor, size: 20)
                     : Icon(Icons.circle_outlined, color: textSec.withValues(alpha: 0.4), size: 18),
                 onTap: () {
                   Navigator.of(context).pop();

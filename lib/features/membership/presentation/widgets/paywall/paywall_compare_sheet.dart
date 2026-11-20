@@ -90,9 +90,34 @@ class PaywallCompareSheet extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(flex: 4, child: Text('Features', style: AppTypography.labelSmall.copyWith(color: secondaryText))),
-                    Expanded(flex: 2, child: Center(child: Text('1 Month', style: AppTypography.labelSmall.copyWith(color: const Color(0xFF3B82F6), fontWeight: FontWeight.w600)))),
-                    Expanded(flex: 2, child: Center(child: Text('1 Year', style: AppTypography.labelSmall.copyWith(color: const Color(0xFF8B5CF6), fontWeight: FontWeight.w600)))),
-                    Expanded(flex: 2, child: Center(child: Text('2 Year', style: AppTypography.labelSmall.copyWith(color: const Color(0xFFEC4899), fontWeight: FontWeight.w600)))),
+                    if (plans.isNotEmpty)
+                      ...List.generate(plans.length.clamp(1, 3), (idx) {
+                        final p = plans[idx];
+                        final colors = [
+                          const Color(0xFF3B82F6),
+                          const Color(0xFF8B5CF6),
+                          const Color(0xFFEC4899),
+                        ];
+                        return Expanded(
+                          flex: 2,
+                          child: Center(
+                            child: Text(
+                              p.displayTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.labelSmall.copyWith(
+                                color: colors[idx % colors.length],
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        );
+                      })
+                    else ...[
+                      Expanded(flex: 2, child: Center(child: Text('1 Month', style: AppTypography.labelSmall.copyWith(color: const Color(0xFF3B82F6), fontWeight: FontWeight.w600)))),
+                      Expanded(flex: 2, child: Center(child: Text('6 Months', style: AppTypography.labelSmall.copyWith(color: const Color(0xFF8B5CF6), fontWeight: FontWeight.w600)))),
+                      Expanded(flex: 2, child: Center(child: Text('1 Year', style: AppTypography.labelSmall.copyWith(color: const Color(0xFFEC4899), fontWeight: FontWeight.w600)))),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 10),

@@ -1,3 +1,5 @@
+import 'package:unity_app/features/store/data/models/store_config_model.dart';
+
 import '../../domain/entities/store_address_entity.dart';
 import '../../domain/entities/store_banner_entity.dart';
 import '../../domain/entities/store_cart_entity.dart';
@@ -89,7 +91,12 @@ class StoreRepositoryImpl implements StoreRepository {
 
   @override
   Future<StoreHomeDataEntity> getStoreHomeData() async {
-    final configModel = await remoteDataSource.getStoreConfig();
+    StoreConfigModel configModel;
+    try {
+      configModel = await remoteDataSource.getStoreConfig();
+    } catch (_) {
+      configModel = StoreConfigModel.fromJson({});
+    }
 
     List<StoreBannerEntity> banners = [];
     try {
@@ -118,6 +125,19 @@ class StoreRepositoryImpl implements StoreRepository {
       featured = [];
     }
 
+    List<StoreProductEntity> allProducts = [];
+    try {
+      final productModels = await remoteDataSource.getProducts(perPage: 20);
+      allProducts = productModels.map((p) => p.toEntity()).toList();
+    } catch (_) {
+      allProducts = [];
+    }
+
+    // Fallback: If no featured products marked on backend, use top catalog products
+    if (featured.isEmpty && allProducts.isNotEmpty) {
+      featured = allProducts.take(6).toList();
+    }
+
     StoreWalletEntity? walletEntity;
     try {
       final walletModel = await remoteDataSource.getWalletBalance();
@@ -131,6 +151,7 @@ class StoreRepositoryImpl implements StoreRepository {
       banners: banners,
       categories: categories,
       featuredProducts: featured,
+      allProducts: allProducts,
       wallet: walletEntity,
     );
   }
@@ -326,8 +347,14 @@ class StoreRepositoryImpl implements StoreRepository {
   }
 
   @override
-  Future<StoreMembershipRenewResultEntity> renewMembershipWithCoins(String planId, [int? coins]) async {
-    final model = await remoteDataSource.renewMembershipWithCoins(planId, coins);
+  Future<StoreMembershipRenewResultEntity> renewMembershipWithCoins(
+    String planId, [
+    int? coins,
+  ]) async {
+    final model = await remoteDataSource.renewMembershipWithCoins(
+      planId,
+      coins,
+    );
     return model.toEntity();
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../domain/entities/store_order_entity.dart';
+import '../widgets/store_coin_celebration.dart';
 
 class OrderSuccessScreen extends StatelessWidget {
   final StoreOrderEntity order;
@@ -26,12 +27,14 @@ class OrderSuccessScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: isDark ? AppColor.darkBackground : AppColor.lightScaffoldBg,
         appBar: AppBar(automaticallyImplyLeading: false, backgroundColor: Colors.transparent, elevation: 0),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
+        body: Stack(
+          children: [
+            Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
                 Container(
                   width: 80,
                   height: 80,
@@ -134,6 +137,9 @@ class OrderSuccessScreen extends StatelessWidget {
               ],
             ),
           ),
+        ),
+            const StoreConfettiCelebrationView(),
+          ],
         ),
       ),
     );

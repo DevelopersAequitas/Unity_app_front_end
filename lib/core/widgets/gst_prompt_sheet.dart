@@ -166,16 +166,18 @@ class _GstPromptSheetState extends State<GstPromptSheet> {
                       'Add GST Details',
                       style: TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white : AppColor.darkTextPrimary,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       'Get business tax invoice for this payment',
                       style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? AppColor.darkTextSecondary : AppColor.textSecondary,
+                        fontSize: 12.5,
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.7)
+                            : const Color(0xFF64748B),
                       ),
                     ),
                   ],
@@ -251,7 +253,7 @@ class _GstPromptSheetState extends State<GstPromptSheet> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: isDark ? Colors.white70 : AppColor.darkTextSecondary,
+                      color: isDark ? Colors.white70 : const Color(0xFF64748B),
                     ),
                   ),
                 ],
@@ -264,6 +266,8 @@ class _GstPromptSheetState extends State<GstPromptSheet> {
                   child: OutlinedButton(
                     onPressed: _handleSkip,
                     style: OutlinedButton.styleFrom(
+                      foregroundColor:
+                          isDark ? Colors.white70 : const Color(0xFF475569),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),

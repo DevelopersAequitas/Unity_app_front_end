@@ -64,13 +64,26 @@ class CheckoutDeliverySelector extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: isSelected ? activeColor : border.withValues(alpha: 0.4), width: isSelected ? 1.5 : 1.0),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 17, color: isSelected ? activeColor : dimColor),
-            const SizedBox(width: 6),
-            Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: isSelected ? activeColor : dimColor)),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 17, color: isSelected ? activeColor : dimColor),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: isSelected ? activeColor : dimColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
