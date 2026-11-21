@@ -112,6 +112,22 @@ class HomeRepositoryImpl implements HomeRepository {
       remoteDataSource.recordBrandPartnerClick(partnerId);
 
   @override
+  Future<bool> submitBrandPartnerCallback({
+    required String partnerId,
+    required String name,
+    required String phone,
+    required String email,
+    required String message,
+  }) =>
+      remoteDataSource.submitBrandPartnerCallback(
+        partnerId: partnerId,
+        name: name,
+        phone: phone,
+        email: email,
+        message: message,
+      );
+
+  @override
   Future<List<BrandPartnerEntity>> getCachedBrandPartners() async {
     if (localDataSource == null) return [];
     final cached = await localDataSource!.getCachedBrandPartners();

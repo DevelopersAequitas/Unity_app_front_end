@@ -51,13 +51,35 @@ class MediaUrlUtils {
   /// Converts relative media URLs (e.g. `/api/v1/files/uuid` or `files/uuid`) to an absolute URL.
   static String resolve(String? url) {
     if (url == null) return '';
-    String raw = url.trim();
+    String raw = url.trim().replaceAll('"', '').replaceAll("'", '');
     if (raw.isEmpty) return '';
+    final lower = raw.toLowerCase();
+    if (lower == 'null' ||
+        lower == 'undefined' ||
+        lower == 'none' ||
+        lower == 'nil' ||
+        lower == 'false' ||
+        lower == 'true' ||
+        lower == '{}' ||
+        lower == '[]' ||
+        lower == 'n/a' ||
+        lower == 'na') {
+      return '';
+    }
+    raw = raw.replaceAll('\\', '/');
+
+    if (raw.startsWith('data:image')) {
+      return raw;
+    }
 
     // If raw contains localhost or 127.0.0.1 from local db seeds, replace with baseDomain
     if (raw.contains('localhost') || raw.contains('127.0.0.1')) {
-      if (!baseDomain.contains('localhost') && !baseDomain.contains('127.0.0.1')) {
-        raw = raw.replaceAll(RegExp(r'https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?'), baseDomain);
+      if (!baseDomain.contains('localhost') &&
+          !baseDomain.contains('127.0.0.1')) {
+        raw = raw.replaceAll(
+          RegExp(r'https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?'),
+          baseDomain,
+        );
       }
     }
 

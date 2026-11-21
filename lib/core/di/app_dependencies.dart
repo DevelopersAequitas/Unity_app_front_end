@@ -559,7 +559,8 @@ class AppDependencies {
   final UpdateCircleRequestPeersUseCase updateCircleRequestPeersUseCase;
   final CancelUserCircleRequestUseCase cancelUserCircleRequestUseCase;
   final CheckCircleRequestPeerUseCase checkCircleRequestPeerUseCase;
-  final GetUserCircleRequestSubcategoriesUseCase getUserCircleRequestSubcategoriesUseCase;
+  final GetUserCircleRequestSubcategoriesUseCase
+  getUserCircleRequestSubcategoriesUseCase;
   final MembershipRepository membershipRepository;
   final ShortsRepository shortsRepository;
   final GetIntroVideosUseCase getIntroVideosUseCase;
@@ -1214,6 +1215,8 @@ class AppDependencies {
     required this.sendAiChatMessageUseCase,
     required this.clearAiChatHistoryUseCase,
   });
+
+  static get authBloc => null;
 
   static Future<AppDependencies> initialize() async {
     // Ensure Firebase is initialized for all entry points / flavors
@@ -2356,7 +2359,8 @@ class AppDependencies {
       updateCircleRequestPeersUseCase: updateCircleRequestPeersUseCase,
       cancelUserCircleRequestUseCase: cancelUserCircleRequestUseCase,
       checkCircleRequestPeerUseCase: checkCircleRequestPeerUseCase,
-      getUserCircleRequestSubcategoriesUseCase: getUserCircleRequestSubcategoriesUseCase,
+      getUserCircleRequestSubcategoriesUseCase:
+          getUserCircleRequestSubcategoriesUseCase,
       getMyCirclesUseCase: getMyCirclesUseCase,
       getCircleCategoriesUseCase: getCircleCategoriesUseCase,
       getCircleDetailUseCase: getCircleDetailUseCase,

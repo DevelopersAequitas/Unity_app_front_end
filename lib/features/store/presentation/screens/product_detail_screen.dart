@@ -19,6 +19,7 @@ import '../widgets/product_detail_info_section.dart';
 import '../widgets/product_detail_skeleton_loader.dart';
 import '../widgets/product_quantity_selector.dart';
 import '../widgets/related_products_section.dart';
+import '../widgets/store_coin_celebration.dart';
 import '../widgets/store_wishlist_button.dart';
 
 class ProductDetailScreen extends StatefulWidget {
@@ -141,6 +142,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 if (isInCart) {
                                   Navigator.of(context).pushNamed(AppRoutes.storeCart);
                                 } else {
+                                  final renderBox = context.findRenderObject() as RenderBox?;
+                                  final pos = renderBox != null && renderBox.hasSize
+                                      ? renderBox.localToGlobal(Offset(renderBox.size.width / 2, renderBox.size.height - 40))
+                                      : null;
+                                  StoreCoinBurstOverlay.show(context, position: pos);
                                   context.read<CartBloc>().add(CartItemAddRequested(productId: p.id, variantId: variantId, quantity: effectiveQty));
                                 }
                               },
@@ -156,26 +162,32 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           child: Center(
                             child: isBusy
                                 ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                : Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      if (isInCart) ...[
-                                        const Icon(Icons.shopping_bag_outlined, size: 18, color: Colors.white),
-                                        const SizedBox(width: 8),
-                                        const Text('Go to Cart', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Colors.white)),
-                                        const SizedBox(width: 6),
-                                        const Icon(Icons.arrow_forward_rounded, size: 16, color: Colors.white),
-                                      ] else ...[
-                                        if (inStock) ...[
-                                          Image.asset('assets/images/coin.png', width: 20, height: 20),
-                                          const SizedBox(width: 8),
+                                : Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (isInCart) ...[
+                                            const Icon(Icons.shopping_bag_outlined, size: 18, color: Colors.white),
+                                            const SizedBox(width: 8),
+                                            const Text('Go to Cart', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Colors.white)),
+                                            const SizedBox(width: 6),
+                                            const Icon(Icons.arrow_forward_rounded, size: 16, color: Colors.white),
+                                          ] else ...[
+                                            if (inStock) ...[
+                                              Image.asset('assets/images/coin.png', width: 20, height: 20),
+                                              const SizedBox(width: 8),
+                                            ],
+                                            Text(
+                                              inStock ? 'Add to Cart • $effectiveQty ${effectiveQty == 1 ? "Unit" : "Units"} • ${price * effectiveQty} Coins' : 'Out of Stock',
+                                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Colors.white),
+                                            ),
+                                          ],
                                         ],
-                                        Text(
-                                          inStock ? 'Add to Cart • $effectiveQty ${effectiveQty == 1 ? "Unit" : "Units"} • ${price * effectiveQty} Coins' : 'Out of Stock',
-                                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Colors.white),
-                                        ),
-                                      ],
-                                    ],
+                                      ),
+                                    ),
                                   ),
                           ),
                         ),

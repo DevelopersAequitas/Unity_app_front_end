@@ -22,11 +22,13 @@ import 'brand_partner_success_screen.dart';
 class BrandPartnerSubmittedScreen extends StatelessWidget {
   final BrandPartnerApplicationEntity application;
   final AdvertiserPackageEntity? package;
+  final bool autoOpenPayment;
 
   const BrandPartnerSubmittedScreen({
     super.key,
     required this.application,
     this.package,
+    this.autoOpenPayment = false,
   });
 
   @override
@@ -37,12 +39,20 @@ class BrandPartnerSubmittedScreen extends StatelessWidget {
     } catch (_) {}
 
     if (bloc != null && !bloc.isClosed) {
-      return _BrandPartnerSubmittedView(application: application, package: package);
+      return _BrandPartnerSubmittedView(
+        application: application,
+        package: package,
+        autoOpenPayment: autoOpenPayment,
+      );
     }
 
     return BlocProvider<BrandPartnerBloc>(
       create: (_) => AppDependencies.brandPartnerBloc,
-      child: _BrandPartnerSubmittedView(application: application, package: package),
+      child: _BrandPartnerSubmittedView(
+        application: application,
+        package: package,
+        autoOpenPayment: autoOpenPayment,
+      ),
     );
   }
 }
@@ -50,10 +60,12 @@ class BrandPartnerSubmittedScreen extends StatelessWidget {
 class _BrandPartnerSubmittedView extends StatefulWidget {
   final BrandPartnerApplicationEntity application;
   final AdvertiserPackageEntity? package;
+  final bool autoOpenPayment;
 
   const _BrandPartnerSubmittedView({
     required this.application,
     this.package,
+    this.autoOpenPayment = false,
   });
 
   @override
@@ -69,6 +81,15 @@ class _BrandPartnerSubmittedViewState
   void initState() {
     super.initState();
     _checkStatus();
+    if (widget.autoOpenPayment && !widget.application.isLive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final bloc = context.read<BrandPartnerBloc>();
+        if (!bloc.isClosed) {
+          bloc.add(BrandPartnerPaymentOrderRequested(widget.application.id));
+        }
+      });
+    }
     _timer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!mounted) {
         _timer?.cancel();
@@ -81,8 +102,7 @@ class _BrandPartnerSubmittedViewState
       }
       final s = bloc.state;
       final a = s.application ?? widget.application;
-      if (a.status.toLowerCase().contains('approved') ||
-          s.status == BrandPartnerStatus.applicationApproved) {
+      if (a.isLive || s.status == BrandPartnerStatus.paymentSuccess) {
         _timer?.cancel();
         _timer = null;
       } else {
@@ -104,9 +124,7 @@ class _BrandPartnerSubmittedViewState
       _timer?.cancel();
       return;
     }
-    bloc.add(
-      BrandPartnerStatusCheckRequested(widget.application.id),
-    );
+    bloc.add(BrandPartnerStatusCheckRequested(widget.application.id));
     await Future.delayed(const Duration(milliseconds: 600));
   }
 
@@ -176,7 +194,7 @@ class _BrandPartnerSubmittedViewState
               _timer = null;
               AppSnackBar.showSuccess(
                 context,
-                'Application approved! Please complete payment.',
+                'Application confirmed! Please complete payment.',
               );
             } else if (state.status == BrandPartnerStatus.paymentSuccess) {
               _timer?.cancel();
@@ -185,8 +203,10 @@ class _BrandPartnerSubmittedViewState
                 Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
-                    builder: (_) =>
-                        BrandPartnerSuccessScreen(result: state.paymentResult!),
+                    builder: (_) => BrandPartnerSuccessScreen(
+                      result: state.paymentResult!,
+                      application: state.application ?? widget.application,
+                    ),
                   ),
                 );
               }
@@ -197,31 +217,33 @@ class _BrandPartnerSubmittedViewState
           },
           builder: (context, state) {
             final app = state.application ?? widget.application;
-            final isLive = app.isLive || state.status == BrandPartnerStatus.paymentSuccess;
-            final isApproved = !isLive &&
-                (app.status.toLowerCase().contains('approved') ||
-                    app.status.toLowerCase().contains('pending_payment') ||
-                    state.status == BrandPartnerStatus.applicationApproved);
+            final isLive = app.isLive;
+            final isPaidPendingPublish =
+                app.isPaidPendingPublish ||
+                state.status == BrandPartnerStatus.paymentSuccess;
+            final isPaymentPending = app.isPaymentPending;
             final pkg = state.selectedPackage ?? widget.package;
 
-            final headerColor = (isLive || isApproved)
+            final headerColor = isLive
                 ? AppColor.success
-                : AppColor.primaryBlue;
+                : (isPaidPendingPublish
+                      ? const Color(0xFF10B981)
+                      : AppColor.primaryBlue);
             final headerIcon = isLive
                 ? Icons.verified_rounded
-                : (isApproved
-                    ? Icons.verified_outlined
-                    : Icons.hourglass_top_rounded);
+                : (isPaidPendingPublish
+                      ? Icons.schedule_rounded
+                      : Icons.payment_rounded);
             final headerTitle = isLive
-                ? 'Campaign Active & Live!'
-                : (isApproved
-                    ? 'Application Approved!'
-                    : 'Application Under Review');
+                ? 'Partnership Active & Live!'
+                : (isPaidPendingPublish
+                      ? 'Payment Successful!'
+                      : 'Complete Your Payment');
             final headerSubtitle = isLive
-                ? 'Your brand partnership is paid and active! Your listing is now live on Peers Global Unity.'
-                : (isApproved
-                    ? 'Your brand partnership is approved by admin! Complete payment to activate your live campaign.'
-                    : 'Your application has been received and is waiting for administrative review. Pull down to refresh.');
+                ? 'Your brand partnership is published and live on Peers Global Unity.'
+                : (isPaidPendingPublish
+                      ? 'Your Brand Partner profile has been sent to the Admin team for approval and will be published according to your selected start date.'
+                      : 'Your application has been submitted. Please proceed with payment below to activate your campaign.');
 
             return RefreshIndicator(
               color: AppColor.primaryBlue,
@@ -249,11 +271,7 @@ class _BrandPartnerSubmittedViewState
                           color: headerColor.withValues(alpha: 0.12),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(
-                          headerIcon,
-                          size: 40,
-                          color: headerColor,
-                        ),
+                        child: Icon(headerIcon, size: 40, color: headerColor),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -271,11 +289,7 @@ class _BrandPartnerSubmittedViewState
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 20),
-                    BrandPartnerStatusCard(
-                      application: app,
-                      package: pkg,
-                      isApproved: isApproved,
-                    ),
+                    BrandPartnerStatusCard(application: app, package: pkg),
                     const SizedBox(height: 24),
                     if (isLive)
                       Row(
@@ -343,7 +357,66 @@ class _BrandPartnerSubmittedViewState
                           ),
                         ],
                       )
-                    else if (isApproved)
+                    else if (isPaidPendingPublish)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 44),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                side: BorderSide(
+                                  color: isDark
+                                      ? AppColor.darkBorder
+                                      : AppColor.lightBorder,
+                                ),
+                              ),
+                              onPressed: () => Navigator.of(
+                                context,
+                              ).popUntil((r) => r.isFirst),
+                              child: Text(
+                                'Return Home',
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: isDark
+                                      ? AppColor.darkTextPrimary
+                                      : AppColor.lightTextPrimary,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 2,
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF10B981),
+                                elevation: 0,
+                                minimumSize: const Size(0, 44),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              icon: const Icon(
+                                Icons.schedule_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                              label: Text(
+                                'Scheduled',
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              onPressed: _checkStatus,
+                            ),
+                          ),
+                        ],
+                      )
+                    else if (isPaymentPending)
                       Row(
                         children: [
                           Expanded(
@@ -420,7 +493,9 @@ class _BrandPartnerSubmittedViewState
                                   : Text(
                                       pkg != null
                                           ? 'Activate • Pay ₹${pkg.price.toInt()}'
-                                          : 'Pay & Activate',
+                                          : (app.price != null
+                                                ? 'Activate • Pay ₹${app.price!.toInt()}'
+                                                : 'Pay & Activate'),
                                       style: AppTypography.labelMedium.copyWith(
                                         color: Colors.white,
                                         fontWeight: FontWeight.w500,

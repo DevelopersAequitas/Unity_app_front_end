@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../referrals/presentation/widgets/referral_promotional_feed_card.dart';
 import '../../domain/entities/timeline_item_entity.dart';
+import '../utils/timeline_feed_composer.dart';
 import 'timeline_card.dart';
 
-class HomeTimelineFeed extends StatelessWidget {
+class HomeTimelineFeed extends StatefulWidget {
   final List<TimelineItemEntity> items;
   final bool isLoadingMore;
   final bool autoPlay;
@@ -22,8 +22,29 @@ class HomeTimelineFeed extends StatelessWidget {
   });
 
   @override
+  State<HomeTimelineFeed> createState() => _HomeTimelineFeedState();
+}
+
+class _HomeTimelineFeedState extends State<HomeTimelineFeed> {
+  final TimelineFeedComposer _composer = TimelineFeedComposer();
+  List<TimelineItemEntity>? _lastItems;
+  List<InterleavedFeedItem> _composedFeed = [];
+
+  List<InterleavedFeedItem> _getComposedFeed(List<TimelineItemEntity> posts) {
+    if (_lastItems == null ||
+        _lastItems!.length != posts.length ||
+        (_lastItems!.isNotEmpty &&
+            posts.isNotEmpty &&
+            _lastItems!.first.id != posts.first.id)) {
+      _lastItems = List.from(posts);
+      _composedFeed = _composer.composeFeed(posts: posts);
+    }
+    return _composedFeed;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) {
+    if (widget.items.isEmpty) {
       final isDark = Theme.of(context).brightness == Brightness.dark;
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
@@ -34,13 +55,17 @@ class HomeTimelineFeed extends StatelessWidget {
               Icon(
                 Icons.dynamic_feed_outlined,
                 size: 36,
-                color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+                color: isDark
+                    ? AppColor.darkTextSecondary
+                    : AppColor.lightTextSecondary,
               ),
               const SizedBox(height: 8),
               Text(
                 'No activity yet',
                 style: AppTypography.titleMedium.copyWith(
-                  color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
+                  color: isDark
+                      ? AppColor.darkTextPrimary
+                      : AppColor.lightTextPrimary,
                 ),
               ),
             ],
@@ -49,9 +74,8 @@ class HomeTimelineFeed extends StatelessWidget {
       );
     }
 
-    final int itemsCount = items.length;
-    final int promoCount = itemsCount >= 5 ? itemsCount ~/ 5 : 0;
-    final int totalCount = itemsCount + promoCount + (isLoadingMore ? 1 : 0);
+    final composed = _getComposedFeed(widget.items);
+    final int totalCount = composed.length + (widget.isLoadingMore ? 1 : 0);
 
     return ListView.separated(
       physics: const NeverScrollableScrollPhysics(),
@@ -60,7 +84,7 @@ class HomeTimelineFeed extends StatelessWidget {
       itemCount: totalCount,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        if (index == totalCount - 1 && isLoadingMore) {
+        if (index == totalCount - 1 && widget.isLoadingMore) {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
             child: Center(
@@ -73,27 +97,26 @@ class HomeTimelineFeed extends StatelessWidget {
           );
         }
 
-        final bool isPromoSlot = promoCount > 0 &&
-            (index % 6 == 5) &&
-            (index ~/ 6 < promoCount);
-
-        if (isPromoSlot) {
-          return const ReferralPromotionalFeedCard();
-        }
-
-        final int promosBefore = (index ~/ 6).clamp(0, promoCount);
-        final int postIndex = index - promosBefore;
-
-        if (postIndex >= itemsCount) {
+        if (index >= composed.length) {
           return const SizedBox.shrink();
         }
 
-        final item = items[postIndex];
+        final slot = composed[index];
+
+        if (slot.customWidget != null) {
+          return slot.customWidget!;
+        }
+
+        final item = slot.postItem;
+        if (item == null) {
+          return const SizedBox.shrink();
+        }
+
         return TimelineCard(
           item: item,
-          autoPlay: autoPlay,
-          onLikeTap: () => onLikeTap?.call(item.id, item.isLikedByMe),
-          onSaveTap: () => onSaveTap?.call(item.id, item.isSaved),
+          autoPlay: widget.autoPlay,
+          onLikeTap: () => widget.onLikeTap?.call(item.id, item.isLikedByMe),
+          onSaveTap: () => widget.onSaveTap?.call(item.id, item.isSaved),
         );
       },
     );

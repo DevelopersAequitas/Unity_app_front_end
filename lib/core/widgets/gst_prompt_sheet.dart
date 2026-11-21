@@ -151,7 +151,6 @@ class GstPromptSheet extends StatefulWidget {
 class _GstPromptSheetState extends State<GstPromptSheet> {
   final TextEditingController _gstController = TextEditingController();
   final FocusNode _gstFocusNode = FocusNode();
-  bool _isBusinessStep = false;
   bool _isUpdating = false;
   String? _validationError;
 
@@ -162,17 +161,7 @@ class _GstPromptSheetState extends State<GstPromptSheet> {
     super.dispose();
   }
 
-  void _selectBusinessPayment() {
-    setState(() {
-      _isBusinessStep = true;
-      _validationError = null;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _gstFocusNode.requestFocus();
-    });
-  }
-
-  void _selectPersonalPayment() {
+  void _handleSkip() {
     Navigator.of(context).pop();
     widget.onComplete(null);
   }
@@ -236,8 +225,6 @@ class _GstPromptSheetState extends State<GstPromptSheet> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final textPrimary =
         isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
     final borderColor = isDark ? AppColor.darkBorder : const Color(0xFFE2E8F0);
 
     return SafeArea(
@@ -268,198 +255,50 @@ class _GstPromptSheetState extends State<GstPromptSheet> {
                 ),
               ),
 
-              if (!_isBusinessStep)
-                _buildBusinessQuestionStep(
-                  isDark: isDark,
-                  textPrimary: textPrimary,
-                  textSecondary: textSecondary,
-                  borderColor: borderColor,
-                )
-              else
-                _buildGstinEntryStep(
-                  isDark: isDark,
-                  textPrimary: textPrimary,
-                  textSecondary: textSecondary,
-                  borderColor: borderColor,
+          // Title & subtitle
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColor.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
                 ),
+                child: const Icon(
+                  Icons.receipt_long_rounded,
+                  color: AppColor.primary,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Add GST Details',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Get business tax invoice for this payment',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.7)
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBusinessQuestionStep({
-    required bool isDark,
-    required Color textPrimary,
-    required Color textSecondary,
-    required Color borderColor,
-  }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(11),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColor.primaryBlue.withValues(alpha: 0.14),
-                    AppColor.primaryPink.withValues(alpha: 0.14),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(
-                Icons.business_center_rounded,
-                color: AppColor.primaryBlue,
-                size: 24,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Is this payment for a business?',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Add your GSTIN to your profile so a GST tax invoice is generated automatically for this and future payments.',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.4,
-                      color: textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 22),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: _selectPersonalPayment,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: textPrimary,
-                  side: BorderSide(color: borderColor),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: const Text(
-                  'No, Personal',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: ElevatedButton(
-                onPressed: _selectBusinessPayment,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColor.primaryBlue,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: const Text(
-                  'Yes, Add GSTIN',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildGstinEntryStep({
-    required bool isDark,
-    required Color textPrimary,
-    required Color textSecondary,
-    required Color borderColor,
-  }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            IconButton(
-              onPressed: _isUpdating
-                  ? null
-                  : () => setState(() {
-                        _isBusinessStep = false;
-                        _validationError = null;
-                      }),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              icon: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                size: 18,
-                color: textPrimary,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: AppColor.primaryBlue.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.receipt_long_rounded,
-                color: AppColor.primaryBlue,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Add Business GSTIN',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Saved to your profile for GST billing & invoices',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
+          const SizedBox(height: 20),
 
         // GSTIN text field
         TextFormField(
@@ -515,63 +354,68 @@ class _GstPromptSheetState extends State<GstPromptSheet> {
         ),
         const SizedBox(height: 18),
 
-        if (_isUpdating)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+          if (_isUpdating)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Updating your GST number in profile...',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            Row(
               children: [
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColor.primaryBlue,
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _handleSkip,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor:
+                          isDark ? Colors.white70 : const Color(0xFF475569),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text('Skip / Continue'),
                   ),
                 ),
                 const SizedBox(width: 12),
-                Text(
-                  'Saving GSTIN to your profile...',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: textSecondary,
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _handleSaveGst,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColor.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text(
+                      'Save & Proceed',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ),
               ],
             ),
-          )
-        else ...[
-          ElevatedButton(
-            onPressed: _handleSaveGst,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColor.primaryBlue,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: const Text(
-              'Save GSTIN & Proceed to Pay',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-            ),
-          ),
-          const SizedBox(height: 6),
-          TextButton(
-            onPressed: _selectPersonalPayment,
-            style: TextButton.styleFrom(
-              foregroundColor: textSecondary,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-            ),
-            child: const Text(
-              'Continue without GSTIN',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-            ),
-          ),
         ],
-      ],
-    );
+      ),
+    )));
   }
 }

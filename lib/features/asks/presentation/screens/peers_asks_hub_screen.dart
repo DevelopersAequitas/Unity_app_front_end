@@ -28,6 +28,7 @@ import '../bloc/ask_flows_bloc.dart';
 class PeersAsksHubScreen extends StatefulWidget {
   final int initialTabIndex;
   final String? highlightAskId;
+  final bool openSpecificAsk;
   final String? flowCode;
   final String? flowTitle;
 
@@ -35,6 +36,7 @@ class PeersAsksHubScreen extends StatefulWidget {
     super.key,
     this.initialTabIndex = 1,
     this.highlightAskId,
+    this.openSpecificAsk = false,
     this.flowCode,
     this.flowTitle,
   });
@@ -46,6 +48,7 @@ class PeersAsksHubScreen extends StatefulWidget {
 class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
   late int _activeTab;
   final Map<String, GlobalKey> _cardKeys = {};
+  final ScrollController _peersFeedScrollController = ScrollController();
   bool _hasScrolledToHighlight = false;
 
   static const _feedFilters = [
@@ -72,17 +75,76 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
     context.read<MyAsksBloc>().add(MyAsksFetchRequested(flow: widget.flowCode ?? 'all'));
   }
 
+  @override
+  void dispose() {
+    _peersFeedScrollController.dispose();
+    super.dispose();
+  }
+
   void _scrollToHighlightedAsk() {
     if (_hasScrolledToHighlight || widget.highlightAskId == null) return;
-    final key = _cardKeys[widget.highlightAskId];
+    final state = context.read<PeersFeedBloc>().state;
+    if (state.items.isEmpty) return;
+
+    int targetIndex =
+        state.items.indexWhere((i) => i.id == widget.highlightAskId);
+    if (targetIndex == -1) {
+      targetIndex = state.items.indexWhere((i) => i.isOpen);
+      if (targetIndex == -1) targetIndex = 0;
+    }
+    final targetItem = state.items[targetIndex];
+    final targetId = targetItem.id;
+    final key = _cardKeys[targetId];
+
+    void triggerOpenIfRequested() {
+      if (widget.openSpecificAsk) {
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (!mounted) return;
+          _onHelpTap(targetItem);
+        });
+      }
+    }
+
+    _hasScrolledToHighlight = true;
+
     if (key?.currentContext != null) {
-      _hasScrolledToHighlight = true;
       Scrollable.ensureVisible(
         key!.currentContext!,
         duration: const Duration(milliseconds: 650),
         curve: Curves.easeInOutCubic,
         alignment: 0.15,
+      ).then((_) => triggerOpenIfRequested());
+      return;
+    }
+
+    if (_peersFeedScrollController.hasClients) {
+      final approxOffset = (targetIndex * 190.0).clamp(
+        0.0,
+        _peersFeedScrollController.position.maxScrollExtent,
       );
+      _peersFeedScrollController
+          .animateTo(
+        approxOffset,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      )
+          .then((_) {
+        Future.delayed(const Duration(milliseconds: 150), () {
+          if (!mounted) return;
+          final targetKey = _cardKeys[targetId];
+          if (targetKey?.currentContext != null) {
+            Scrollable.ensureVisible(
+              targetKey!.currentContext!,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOut,
+              alignment: 0.15,
+            );
+          }
+          triggerOpenIfRequested();
+        });
+      });
+    } else {
+      triggerOpenIfRequested();
     }
   }
 
@@ -276,7 +338,7 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
           });
         }
 
-        final feedItems = widget.flowCode != null
+        final List<AskItemEntity> rawItems = widget.flowCode != null
             ? state.items.where((i) {
                 if (i.flowCode.isEmpty) return true;
                 final f = i.flowCode.toLowerCase();
@@ -286,7 +348,16 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
                 if (target == 'collaboration' && (f == 'collaborator' || f == 'collaboration')) return true;
                 return true; // keep items returned by flow endpoint
               }).toList()
-            : state.items;
+            : List<AskItemEntity>.from(state.items);
+
+        final feedItems = List<AskItemEntity>.from(rawItems);
+        if (widget.highlightAskId != null && widget.highlightAskId!.isNotEmpty) {
+          final hIdx = feedItems.indexWhere((i) => i.id == widget.highlightAskId);
+          if (hIdx > 0) {
+            final targetItem = feedItems.removeAt(hIdx);
+            feedItems.insert(0, targetItem);
+          }
+        }
 
         return Column(
           children: [
@@ -338,6 +409,7 @@ class _PeersAsksHubScreenState extends State<PeersAsksHubScreen> {
                               ],
                             )
                           : ListView.builder(
+                              controller: _peersFeedScrollController,
                               itemCount: feedItems.length,
                               padding: const EdgeInsets.only(top: 4, bottom: 80),
                               itemBuilder: (context, index) {

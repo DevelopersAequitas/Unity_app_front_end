@@ -58,6 +58,7 @@ class StoreSearchSuggestionsBar extends StatelessWidget {
     final textSec = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
     final border = isDark ? AppColor.darkBorder : AppColor.lightBorder;
     final cardBg = isDark ? AppColor.darkSurface : AppColor.lightSurface;
+    final primaryColor = Theme.of(context).colorScheme.primary;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -66,7 +67,7 @@ class StoreSearchSuggestionsBar extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.trending_up_rounded, size: 14, color: AppColor.primaryPink),
+              Icon(Icons.trending_up_rounded, size: 14, color: primaryColor),
               const SizedBox(width: 5),
               Text('Suggested Searches', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: textSec)),
             ],
@@ -96,7 +97,7 @@ class StoreSearchSuggestionsBar extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.search_rounded, size: 12, color: AppColor.primaryPink),
+                        Icon(Icons.search_rounded, size: 12, color: primaryColor),
                         const SizedBox(width: 4),
                         Text(tag, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: textPri)),
                       ],

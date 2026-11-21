@@ -1,3 +1,4 @@
+import 'dart:convert';
 import '../../../../core/utils/media_url_utils.dart';
 import '../../domain/entities/store_product_entity.dart';
 
@@ -78,7 +79,61 @@ class ProductImageModel {
     this.displayOrder = 0,
   });
 
-  factory ProductImageModel.fromJson(Map<String, dynamic> json) {
+  factory ProductImageModel.fromJson(dynamic rawData) {
+    if (rawData == null) {
+      return const ProductImageModel(id: '', imageUrl: '');
+    }
+
+    if (rawData is String) {
+      final trimmed = rawData.trim();
+      final lower = trimmed.toLowerCase();
+      if (trimmed.isEmpty ||
+          lower == 'null' ||
+          lower == 'undefined' ||
+          lower == 'none' ||
+          lower == 'nil' ||
+          lower == 'false' ||
+          lower == '{}' ||
+          lower == '[]') {
+        return const ProductImageModel(id: '', imageUrl: '');
+      }
+
+      // Check if it's a JSON-encoded array or object
+      if ((trimmed.startsWith('{') && trimmed.endsWith('}')) ||
+          (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+        try {
+          final decoded = jsonDecode(trimmed);
+          if (decoded is Map) {
+            return ProductImageModel.fromJson(decoded);
+          }
+          if (decoded is List && decoded.isNotEmpty) {
+            return ProductImageModel.fromJson(decoded.first);
+          }
+        } catch (_) {}
+      }
+
+      // Check if comma-separated
+      if (trimmed.contains(',') && !trimmed.startsWith('data:')) {
+        final firstUrl = trimmed.split(',').first.trim();
+        if (firstUrl.isNotEmpty) {
+          return ProductImageModel(
+            id: '',
+            imageUrl: MediaUrlUtils.resolve(firstUrl),
+          );
+        }
+      }
+
+      return ProductImageModel(
+        id: '',
+        imageUrl: MediaUrlUtils.resolve(trimmed),
+      );
+    }
+
+    if (rawData is! Map) {
+      return const ProductImageModel(id: '', imageUrl: '');
+    }
+    final json = Map<String, dynamic>.from(rawData);
+
     String extractUrl() {
       final keys = [
         'image_url',
@@ -87,23 +142,83 @@ class ProductImageModel {
         'image',
         'file_url',
         'file_path',
+        'primary_image_url',
+        'featured_image_url',
+        'featured_image',
+        'main_image',
+        'main_image_url',
         'banner_image',
         'banner_url',
         'banner',
         'cover_image',
+        'cover',
         'thumbnail_url',
         'thumbnail',
         'photo_url',
         'photo',
+        'picture_url',
+        'picture',
         'media_url',
         'src',
+        'source',
         'original_url',
+        'file_id',
+        'file',
+        'filename',
+        'file_name',
+        'download_url',
+        'location',
+        'uri',
+        'link',
+        'full_url',
+        's3_url',
+        'direct_url',
+        'storage_path',
+        'key',
       ];
       for (final k in keys) {
         final val = json[k];
-        if (val != null && val.toString().trim().isNotEmpty) {
-          return val.toString().trim();
+        if (val is String && val.trim().isNotEmpty) {
+          final vTrim = val.trim();
+          final vLower = vTrim.toLowerCase();
+          if (vLower != 'null' && vLower != 'undefined' && vLower != 'none') {
+            return vTrim;
+          }
         }
+        if (val is Map) {
+          final nestedMap = Map<String, dynamic>.from(val);
+          for (final nk in keys) {
+            final nval = nestedMap[nk];
+            if (nval is String && nval.trim().isNotEmpty) {
+              final nvTrim = nval.trim();
+              final nvLower = nvTrim.toLowerCase();
+              if (nvLower != 'null' && nvLower != 'undefined' && nvLower != 'none') {
+                return nvTrim;
+              }
+            }
+          }
+        }
+      }
+
+      for (final nestedKey in ['file', 'image', 'media', 'attachment', 'data', 'asset']) {
+        if (json[nestedKey] is Map) {
+          final nestedMap = Map<String, dynamic>.from(json[nestedKey] as Map);
+          for (final nk in keys) {
+            final nval = nestedMap[nk];
+            if (nval is String && nval.trim().isNotEmpty) {
+              final nvTrim = nval.trim();
+              final nvLower = nvTrim.toLowerCase();
+              if (nvLower != 'null' && nvLower != 'undefined' && nvLower != 'none') {
+                return nvTrim;
+              }
+            }
+          }
+        }
+      }
+
+      final rawId = json['id']?.toString() ?? '';
+      if (RegExp(r'^[a-fA-F0-9-]{20,}$').hasMatch(rawId)) {
+        return rawId;
       }
       return '';
     }
@@ -188,7 +303,7 @@ class StoreProductModel {
       catName = cat['name']?.toString() ?? '';
     }
 
-    // Images: Parse robustly from primary_image, images list, and direct image keys
+    // Images: Parse robustly from all backend shapes (maps, strings, lists, variants, nested metadata)
     final List<ProductImageModel> parsedImages = [];
 
     void addUrlIfValid(String rawUrl, {bool isPrimary = false, String id = ''}) {
@@ -202,64 +317,124 @@ class StoreProductModel {
       }
     }
 
-    // 1. Primary image object or string
-    final primaryImg = json['primary_image'];
-    if (primaryImg is Map) {
-      final model = ProductImageModel.fromJson(Map<String, dynamic>.from(primaryImg));
-      if (model.imageUrl.isNotEmpty) {
-        parsedImages.add(ProductImageModel(
-          id: model.id,
-          imageUrl: model.imageUrl,
-          isPrimary: true,
-          displayOrder: model.displayOrder,
-        ));
-      }
-    } else if (primaryImg is String && primaryImg.trim().isNotEmpty) {
-      addUrlIfValid(primaryImg.trim(), isPrimary: true);
-    }
-
-    // 2. Images list (maps or strings)
-    final rawImages = json['images'];
-    if (rawImages is List) {
-      for (final item in rawImages) {
-        if (item is Map) {
-          final model = ProductImageModel.fromJson(Map<String, dynamic>.from(item));
-          if (model.imageUrl.isNotEmpty && !parsedImages.any((img) => img.imageUrl == model.imageUrl)) {
-            parsedImages.add(model);
+    void handleImageCandidate(dynamic candidate, {bool isPrimary = false}) {
+      if (candidate == null) return;
+      if (candidate is Map) {
+        final model = ProductImageModel.fromJson(Map<String, dynamic>.from(candidate));
+        if (model.imageUrl.isNotEmpty && !parsedImages.any((img) => img.imageUrl == model.imageUrl)) {
+          parsedImages.add(ProductImageModel(
+            id: model.id.isNotEmpty ? model.id : 'img_${parsedImages.length}',
+            imageUrl: model.imageUrl,
+            isPrimary: isPrimary || parsedImages.isEmpty,
+            displayOrder: model.displayOrder,
+          ));
+        }
+      } else if (candidate is String) {
+        final trimmed = candidate.trim();
+        if (trimmed.isEmpty) return;
+        // Check if string is a JSON-encoded array or map
+        if ((trimmed.startsWith('[') && trimmed.endsWith(']')) ||
+            (trimmed.startsWith('{') && trimmed.endsWith('}'))) {
+          try {
+            final decoded = jsonDecode(trimmed);
+            if (decoded is List) {
+              for (final sub in decoded) {
+                handleImageCandidate(sub, isPrimary: isPrimary);
+              }
+              return;
+            } else if (decoded is Map) {
+              handleImageCandidate(decoded, isPrimary: isPrimary);
+              return;
+            }
+          } catch (_) {}
+        }
+        // Check for comma-separated URLs
+        if (trimmed.contains(',') && !trimmed.startsWith('data:')) {
+          for (final part in trimmed.split(',')) {
+            final pTrim = part.trim();
+            if (pTrim.isNotEmpty) addUrlIfValid(pTrim, isPrimary: isPrimary);
           }
-        } else if (item is String && item.trim().isNotEmpty) {
-          addUrlIfValid(item.trim());
+          return;
+        }
+        addUrlIfValid(trimmed, isPrimary: isPrimary);
+      } else if (candidate is List) {
+        for (final item in candidate) {
+          handleImageCandidate(item, isPrimary: isPrimary);
         }
       }
     }
 
-    // 3. Fallback to direct keys on product json (banner, image, cover, thumbnail, etc.)
-    final directKeys = [
+    // 1. Primary image keys
+    for (final pk in [
+      'primary_image',
+      'primary_image_url',
+      'featured_image',
+      'featured_image_url',
+      'main_image',
+      'main_image_url',
+      'cover_image',
+      'cover',
+      'thumbnail',
+      'thumbnail_url',
+    ]) {
+      handleImageCandidate(json[pk], isPrimary: true);
+    }
+
+    // 2. Images lists / arrays / collections
+    for (final lk in [
+      'images',
+      'product_images',
+      'photos',
+      'pictures',
+      'gallery',
+      'media',
+      'attachments',
+      'files',
+      'assets',
+      'image_urls',
+      'photo_urls',
+      'items',
+    ]) {
+      handleImageCandidate(json[lk]);
+    }
+
+    // 3. Direct scalar keys on product JSON
+    for (final dk in [
       'image_url',
       'image',
+      'photo_url',
+      'photo',
+      'picture_url',
+      'picture',
+      'file_url',
+      'file_path',
+      'file_id',
+      'file',
       'banner_image',
       'banner_url',
       'banner',
-      'cover_image',
-      'thumbnail_url',
-      'thumbnail',
-      'photo_url',
-      'photo',
       'media_url',
-    ];
-    for (final k in directKeys) {
-      final val = json[k];
-      if (val is String && val.trim().isNotEmpty) {
-        addUrlIfValid(val.trim());
-      } else if (val is Map) {
-        final model = ProductImageModel.fromJson(Map<String, dynamic>.from(val));
-        if (model.imageUrl.isNotEmpty && !parsedImages.any((img) => img.imageUrl == model.imageUrl)) {
-          parsedImages.add(model);
+      'src',
+      'source',
+      'avatar',
+      'icon',
+      'url',
+    ]) {
+      handleImageCandidate(json[dk]);
+    }
+
+    // 4. Nested metadata or attributes
+    for (final metaKey in ['attributes', 'meta', 'metadata', 'details', 'extra']) {
+      final metaVal = json[metaKey];
+      if (metaVal is Map) {
+        final metaMap = Map<String, dynamic>.from(metaVal);
+        for (final k in ['image', 'images', 'photo', 'photos', 'picture', 'pictures', 'thumbnail', 'file', 'primary_image']) {
+          handleImageCandidate(metaMap[k]);
         }
       }
     }
 
-    // Variants
+    // 5. Variants
     final rawVariants = json['variants'];
     List<ProductVariantModel> parsedVariants = [];
     if (rawVariants is List) {
@@ -267,6 +442,33 @@ class StoreProductModel {
           .whereType<Map>()
           .map((m) => ProductVariantModel.fromJson(Map<String, dynamic>.from(m)))
           .toList();
+
+      // Check variant images
+      for (final v in rawVariants) {
+        if (v is Map) {
+          final vMap = Map<String, dynamic>.from(v);
+          for (final vk in [
+            'image',
+            'image_url',
+            'images',
+            'photos',
+            'pictures',
+            'file',
+            'file_url',
+            'thumbnail',
+            'photo',
+            'picture',
+          ]) {
+            handleImageCandidate(vMap[vk]);
+          }
+          if (vMap['attributes'] is Map) {
+            final attr = Map<String, dynamic>.from(vMap['attributes'] as Map);
+            for (final ak in ['image', 'image_url', 'images', 'photo', 'picture', 'file']) {
+              handleImageCandidate(attr[ak]);
+            }
+          }
+        }
+      }
     }
 
     // Reviews

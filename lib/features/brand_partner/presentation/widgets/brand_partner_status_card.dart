@@ -13,20 +13,23 @@ class BrandPartnerStatusCard extends StatelessWidget {
   const BrandPartnerStatusCard({
     super.key,
     required this.application,
-    required this.package,
-    required this.isApproved,
+    this.package,
+    this.isApproved = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isLive = application.isLive;
-    final approvedOnly = !isLive && isApproved;
+    final isPaidPendingPublish = application.isPaidPendingPublish;
+    final isPaymentPending = application.isPaymentPending;
 
     final statusText = isLive
         ? 'ACTIVE'
-        : (approvedOnly ? 'APPROVED' : 'UNDER REVIEW');
-    final statusColor = (isLive || approvedOnly)
+        : (isPaidPendingPublish
+              ? 'PAID • SCHEDULED'
+              : (isPaymentPending ? 'PAYMENT PENDING' : 'PROCESSING'));
+    final statusColor = (isLive || isPaidPendingPublish)
         ? AppColor.success
         : AppColor.primaryBlue;
 
@@ -64,6 +67,34 @@ class BrandPartnerStatusCard extends StatelessWidget {
                   value:
                       '₹${package!.price.toInt()} / ${package!.durationMonths} Month${package!.durationMonths > 1 ? "s" : ""}',
                 ),
+              ] else if (application.packageName != null &&
+                  application.packageName!.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                BrandPartnerDetailRow(
+                  label: 'Package',
+                  value: application.packageName!,
+                ),
+                if (application.price != null) ...[
+                  const SizedBox(height: 10),
+                  BrandPartnerDetailRow(
+                    label: 'Plan Fee',
+                    value: '₹${application.price!.toInt()}',
+                  ),
+                ],
+              ],
+              if (application.startDate != null) ...[
+                const SizedBox(height: 10),
+                BrandPartnerDetailRow(
+                  label: 'Scheduled Start',
+                  value: application.startDate!.split('T').first,
+                ),
+              ],
+              if (application.endDate != null) ...[
+                const SizedBox(height: 10),
+                BrandPartnerDetailRow(
+                  label: 'Scheduled End',
+                  value: application.endDate!.split('T').first,
+                ),
               ],
             ],
           ),
@@ -74,16 +105,18 @@ class BrandPartnerStatusCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: statusColor.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: statusColor.withValues(alpha: 0.2),
-            ),
+            border: Border.all(color: statusColor.withValues(alpha: 0.2)),
           ),
           child: Row(
             children: [
               Icon(
                 isLive
                     ? Icons.verified_rounded
-                    : (approvedOnly ? Icons.check_circle_outline : Icons.sync),
+                    : (isPaidPendingPublish
+                          ? Icons.schedule_rounded
+                          : (isPaymentPending
+                                ? Icons.payment_rounded
+                                : Icons.sync)),
                 size: 18,
                 color: statusColor,
               ),
@@ -92,9 +125,11 @@ class BrandPartnerStatusCard extends StatelessWidget {
                 child: Text(
                   isLive
                       ? 'Payment completed! Your brand partner listing is active & published.'
-                      : (approvedOnly
-                          ? 'Ready for activation. Tap below to launch your partner listing!'
-                          : 'Auto-updating status in real-time. Stretch / pull down to refresh.'),
+                      : (isPaidPendingPublish
+                            ? 'Payment verified! Your profile has been sent to the Admin team and will be published according to your start date.'
+                            : (isPaymentPending
+                                  ? 'Ready for activation. Complete payment below to launch your partner listing!'
+                                  : 'Application submitted. Pull down to refresh.')),
                   style: AppTypography.labelSmall.copyWith(
                     color: isDark
                         ? AppColor.darkTextPrimary

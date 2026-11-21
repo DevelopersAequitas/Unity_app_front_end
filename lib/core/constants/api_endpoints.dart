@@ -33,6 +33,7 @@ class ApiEndpoints {
   // System & App Version
   static const String appVersion = '/app/version';
   static const String appConfig = '/app-config';
+  static const String timelineCardsConfig = '/app-config/timeline-cards';
   static const String syncMobileVersion = '/user/mobile-version';
 
   static const String login = '/auth/login';
@@ -83,6 +84,7 @@ class ApiEndpoints {
   static String brandPartnerDetail(String id) => '/brand-partners/$id';
   static String brandPartnerView(String id) => '/brand-partners/$id/view';
   static String brandPartnerClick(String id) => '/brand-partners/$id/click';
+  static String brandPartnerCallback(String id) => '/brand-partners/$id/callback-request';
   static const String advertiserPackages = '/advertiser/packages';
   static const String advertiserApplications = '/advertiser/applications';
   static const String advertiserMyApplications = '/advertiser/my-applications';

@@ -16,8 +16,7 @@ class PaywallFooterSkyline extends StatelessWidget {
       child: Image.asset(
         'assets/images/skyline_banner.png',
         width: double.infinity,
-        height: 140,
-        fit: BoxFit.cover,
+        fit: BoxFit.fitWidth,
         alignment: Alignment.bottomCenter,
         errorBuilder: (_, _, _) => const SizedBox.shrink(),
       ),

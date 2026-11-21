@@ -18,10 +18,12 @@ class BrandPartnerApplicationsListScreen extends StatefulWidget {
   const BrandPartnerApplicationsListScreen({super.key});
 
   @override
-  State<BrandPartnerApplicationsListScreen> createState() => _BrandPartnerApplicationsListScreenState();
+  State<BrandPartnerApplicationsListScreen> createState() =>
+      _BrandPartnerApplicationsListScreenState();
 }
 
-class _BrandPartnerApplicationsListScreenState extends State<BrandPartnerApplicationsListScreen> {
+class _BrandPartnerApplicationsListScreenState
+    extends State<BrandPartnerApplicationsListScreen> {
   @override
   void initState() {
     super.initState();
@@ -29,7 +31,9 @@ class _BrandPartnerApplicationsListScreenState extends State<BrandPartnerApplica
   }
 
   Future<void> _loadApplications() async {
-    context.read<BrandPartnerBloc>().add(const BrandPartnerMyApplicationsFetchRequested());
+    context.read<BrandPartnerBloc>().add(
+      const BrandPartnerMyApplicationsFetchRequested(),
+    );
     await Future.delayed(const Duration(milliseconds: 600));
   }
 
@@ -46,7 +50,10 @@ class _BrandPartnerApplicationsListScreenState extends State<BrandPartnerApplica
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => BrandPartnerSubmittedScreen(application: app),
+        builder: (_) => BrandPartnerSubmittedScreen(
+          application: app,
+          autoOpenPayment: app.isApprovedOnly,
+        ),
       ),
     );
   }
@@ -54,7 +61,9 @@ class _BrandPartnerApplicationsListScreenState extends State<BrandPartnerApplica
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textSec = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textSec = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return AppGradientBackground(
       child: Scaffold(
@@ -65,9 +74,20 @@ class _BrandPartnerApplicationsListScreenState extends State<BrandPartnerApplica
           onBackTap: () => Navigator.pop(context),
           actions: [
             TextButton.icon(
-              icon: const Icon(Icons.add_rounded, size: 18, color: AppColor.primaryBlue),
-              label: Text('Apply', style: AppTypography.labelMedium.copyWith(color: AppColor.primaryBlue, fontWeight: FontWeight.w500)),
-              onPressed: () => Navigator.pushNamed(context, AppRoutes.becomeBrandPartner),
+              icon: const Icon(
+                Icons.add_rounded,
+                size: 18,
+                color: AppColor.primaryBlue,
+              ),
+              label: Text(
+                'Apply',
+                style: AppTypography.labelMedium.copyWith(
+                  color: AppColor.primaryBlue,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              onPressed: () =>
+                  Navigator.pushNamed(context, AppRoutes.becomeBrandPartner),
             ),
           ],
         ),
@@ -75,21 +95,36 @@ class _BrandPartnerApplicationsListScreenState extends State<BrandPartnerApplica
           builder: (context, state) {
             final list = state.myApplications.isNotEmpty
                 ? state.myApplications
-                : (state.application != null ? [state.application!] : <BrandPartnerApplicationEntity>[]);
+                : (state.application != null
+                      ? [state.application!]
+                      : <BrandPartnerApplicationEntity>[]);
 
-            if (state.status == BrandPartnerStatus.loadingMyApplications && list.isEmpty) {
-              return const Center(child: CircularProgressIndicator(color: AppColor.primaryBlue));
+            if (state.status == BrandPartnerStatus.loadingMyApplications &&
+                list.isEmpty) {
+              return const Center(
+                child: CircularProgressIndicator(color: AppColor.primaryBlue),
+              );
             }
 
             return RefreshIndicator(
               color: AppColor.primaryBlue,
-              backgroundColor: isDark ? AppColor.darkSurface : AppColor.lightSurface,
+              backgroundColor: isDark
+                  ? AppColor.darkSurface
+                  : AppColor.lightSurface,
               onRefresh: _loadApplications,
               child: list.isEmpty
-                  ? BrandPartnerEmptyView(textSec: textSec, onRefresh: _loadApplications)
+                  ? BrandPartnerEmptyView(
+                      textSec: textSec,
+                      onRefresh: _loadApplications,
+                    )
                   : ListView.separated(
-                      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
+                      ),
                       itemCount: list.length + 1,
                       separatorBuilder: (_, _) => const SizedBox(height: 12),
                       itemBuilder: (context, index) {
@@ -97,14 +132,33 @@ class _BrandPartnerApplicationsListScreenState extends State<BrandPartnerApplica
                           return Padding(
                             padding: const EdgeInsets.only(top: 4, bottom: 24),
                             child: OutlinedButton.icon(
-                              icon: const Icon(Icons.add_rounded, size: 18, color: AppColor.primaryBlue),
-                              label: Text('Apply for Another Brand', style: AppTypography.labelMedium.copyWith(color: AppColor.primaryBlue, fontWeight: FontWeight.w500)),
+                              icon: const Icon(
+                                Icons.add_rounded,
+                                size: 18,
+                                color: AppColor.primaryBlue,
+                              ),
+                              label: Text(
+                                'Apply for Another Brand',
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: AppColor.primaryBlue,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size(double.infinity, 44),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                side: BorderSide(color: isDark ? AppColor.darkBorder : AppColor.lightBorder),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                side: BorderSide(
+                                  color: isDark
+                                      ? AppColor.darkBorder
+                                      : AppColor.lightBorder,
+                                ),
                               ),
-                              onPressed: () => Navigator.pushNamed(context, AppRoutes.becomeBrandPartner),
+                              onPressed: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.becomeBrandPartner,
+                              ),
                             ),
                           );
                         }

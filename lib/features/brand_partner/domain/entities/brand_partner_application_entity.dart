@@ -15,6 +15,11 @@ class BrandPartnerApplicationEntity extends Equatable {
   final String? paymentStatus;
   final bool isPaid;
   final String? subscriptionId;
+  final bool isPublished;
+  final String? publicationStatus;
+  final String? startDate;
+  final String? endDate;
+  final String? nextAction;
 
   const BrandPartnerApplicationEntity({
     required this.id,
@@ -30,22 +35,37 @@ class BrandPartnerApplicationEntity extends Equatable {
     this.paymentStatus,
     this.isPaid = false,
     this.subscriptionId,
+    this.isPublished = false,
+    this.publicationStatus,
+    this.startDate,
+    this.endDate,
+    this.nextAction,
   });
 
-  bool get isLive =>
-      isPaid ||
-      status.toLowerCase().contains('active') ||
-      status.toLowerCase().contains('published') ||
-      status.toLowerCase().contains('paid') ||
-      status.toLowerCase().contains('completed') ||
-      status.toLowerCase().contains('live');
+  bool get isPublishedLive =>
+      isPublished ||
+      (publicationStatus != null &&
+          publicationStatus!.toLowerCase() == 'published') ||
+      status.toLowerCase() == 'active' ||
+      status.toLowerCase() == 'published';
 
-  bool get isApprovedOnly =>
-      !isLive &&
+  bool get isPaidPendingPublish => isPaid && !isPublishedLive;
+
+  bool get isLive => isPublishedLive;
+
+  bool get isPaymentPending =>
+      !isPaid &&
       (status.toLowerCase().contains('approved') ||
-          status.toLowerCase().contains('pending_payment'));
+          status.toLowerCase().contains('pending_payment') ||
+          (paymentStatus != null &&
+              paymentStatus!.toLowerCase() == 'pending') ||
+          (nextAction != null &&
+              nextAction!.toLowerCase().contains('payment')));
 
-  bool get isUnderReview => !isLive && !isApprovedOnly;
+  bool get isApprovedOnly => isPaymentPending;
+
+  bool get isUnderReview =>
+      !isLive && !isPaidPendingPublish && !isPaymentPending;
 
   BrandPartnerApplicationEntity copyWith({
     String? id,
@@ -61,36 +81,52 @@ class BrandPartnerApplicationEntity extends Equatable {
     String? paymentStatus,
     bool? isPaid,
     String? subscriptionId,
-  }) => BrandPartnerApplicationEntity(
-    id: id ?? this.id,
-    applicationNumber: applicationNumber ?? this.applicationNumber,
-    status: status ?? this.status,
-    verificationCode: verificationCode ?? this.verificationCode,
-    createdAt: createdAt ?? this.createdAt,
-    emailVerifiedAt: emailVerifiedAt ?? this.emailVerifiedAt,
-    companyName: companyName ?? this.companyName,
-    brandName: brandName ?? this.brandName,
-    packageName: packageName ?? this.packageName,
-    price: price ?? this.price,
-    paymentStatus: paymentStatus ?? this.paymentStatus,
-    isPaid: isPaid ?? this.isPaid,
-    subscriptionId: subscriptionId ?? this.subscriptionId,
-  );
+    bool? isPublished,
+    String? publicationStatus,
+    String? startDate,
+    String? endDate,
+    String? nextAction,
+  }) =>
+      BrandPartnerApplicationEntity(
+        id: id ?? this.id,
+        applicationNumber: applicationNumber ?? this.applicationNumber,
+        status: status ?? this.status,
+        verificationCode: verificationCode ?? this.verificationCode,
+        createdAt: createdAt ?? this.createdAt,
+        emailVerifiedAt: emailVerifiedAt ?? this.emailVerifiedAt,
+        companyName: companyName ?? this.companyName,
+        brandName: brandName ?? this.brandName,
+        packageName: packageName ?? this.packageName,
+        price: price ?? this.price,
+        paymentStatus: paymentStatus ?? this.paymentStatus,
+        isPaid: isPaid ?? this.isPaid,
+        subscriptionId: subscriptionId ?? this.subscriptionId,
+        isPublished: isPublished ?? this.isPublished,
+        publicationStatus: publicationStatus ?? this.publicationStatus,
+        startDate: startDate ?? this.startDate,
+        endDate: endDate ?? this.endDate,
+        nextAction: nextAction ?? this.nextAction,
+      );
 
   @override
   List<Object?> get props => [
-    id,
-    applicationNumber,
-    status,
-    verificationCode,
-    createdAt,
-    emailVerifiedAt,
-    companyName,
-    brandName,
-    packageName,
-    price,
-    paymentStatus,
-    isPaid,
-    subscriptionId,
-  ];
+        id,
+        applicationNumber,
+        status,
+        verificationCode,
+        createdAt,
+        emailVerifiedAt,
+        companyName,
+        brandName,
+        packageName,
+        price,
+        paymentStatus,
+        isPaid,
+        subscriptionId,
+        isPublished,
+        publicationStatus,
+        startDate,
+        endDate,
+        nextAction,
+      ];
 }

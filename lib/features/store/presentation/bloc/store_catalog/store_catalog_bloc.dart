@@ -22,17 +22,19 @@ class StoreCatalogBloc extends Bloc<StoreCatalogEvent, StoreCatalogState> {
     StoreCatalogFetchRequested event,
     Emitter<StoreCatalogState> emit,
   ) async {
-    emit(state.copyWith(
-      status: StoreCatalogStatus.loading,
-      selectedCategoryId: event.categoryId,
-      selectedCategoryName: event.categoryName,
-      clearCategory: event.categoryId == null,
-      selectedType: event.type,
-      minCoins: event.minCoins,
-      maxCoins: event.maxCoins,
-      sort: event.sort,
-      searchQuery: event.query ?? '',
-    ));
+    emit(
+      state.copyWith(
+        status: StoreCatalogStatus.loading,
+        selectedCategoryId: event.categoryId,
+        selectedCategoryName: event.categoryName,
+        clearCategory: event.categoryId == null,
+        selectedType: event.type,
+        minCoins: event.minCoins,
+        maxCoins: event.maxCoins,
+        sort: event.sort,
+        searchQuery: event.query ?? '',
+      ),
+    );
 
     try {
       final categories = state.categories.isEmpty
@@ -48,16 +50,20 @@ class StoreCatalogBloc extends Bloc<StoreCatalogEvent, StoreCatalogState> {
         query: event.query ?? '',
       );
 
-      emit(state.copyWith(
-        status: StoreCatalogStatus.success,
-        products: products,
-        categories: categories,
-      ));
+      emit(
+        state.copyWith(
+          status: StoreCatalogStatus.success,
+          products: products,
+          categories: categories,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: StoreCatalogStatus.failure,
-        errorMessage: e.toString().replaceFirst('Exception: ', ''),
-      ));
+      emit(
+        state.copyWith(
+          status: StoreCatalogStatus.failure,
+          errorMessage: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
     }
   }
 
@@ -66,11 +72,13 @@ class StoreCatalogBloc extends Bloc<StoreCatalogEvent, StoreCatalogState> {
     Emitter<StoreCatalogState> emit,
   ) async {
     final isClearing = event.query.trim().isEmpty;
-    emit(state.copyWith(
-      status: StoreCatalogStatus.loading,
-      searchQuery: event.query,
-      clearCategory: isClearing,
-    ));
+    emit(
+      state.copyWith(
+        status: StoreCatalogStatus.loading,
+        searchQuery: event.query,
+        clearCategory: isClearing,
+      ),
+    );
     try {
       final categoryId = isClearing ? null : state.selectedCategoryId;
       final products = await getProductsUseCase(
@@ -81,15 +89,16 @@ class StoreCatalogBloc extends Bloc<StoreCatalogEvent, StoreCatalogState> {
         sort: state.sort,
         query: event.query,
       );
-      emit(state.copyWith(
-        status: StoreCatalogStatus.success,
-        products: products,
-      ));
+      emit(
+        state.copyWith(status: StoreCatalogStatus.success, products: products),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: StoreCatalogStatus.failure,
-        errorMessage: e.toString().replaceFirst('Exception: ', ''),
-      ));
+      emit(
+        state.copyWith(
+          status: StoreCatalogStatus.failure,
+          errorMessage: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
     }
   }
 
@@ -97,40 +106,72 @@ class StoreCatalogBloc extends Bloc<StoreCatalogEvent, StoreCatalogState> {
     StoreCatalogFilterChanged event,
     Emitter<StoreCatalogState> emit,
   ) async {
-    final shouldClear = event.clearSort || event.sort == null;
-    final targetSort = shouldClear ? null : event.sort;
+    final shouldClearSort = event.clearSort;
+    final targetSort = shouldClearSort ? null : (event.sort ?? state.sort);
+    final shouldClearCoins = event.clearCoins;
+    final targetMaxCoins = shouldClearCoins
+        ? null
+        : (event.maxCoins ?? state.maxCoins);
+    final targetMinCoins = shouldClearCoins
+        ? null
+        : (event.minCoins ?? state.minCoins);
+    final targetType = event.type ?? state.selectedType;
 
-    emit(state.copyWith(
-      status: StoreCatalogStatus.loading,
-      selectedType: event.type,
-      minCoins: event.minCoins,
-      maxCoins: event.maxCoins,
-      sort: targetSort,
-      clearSort: shouldClear,
-    ));
+    emit(
+      state.copyWith(
+        status: StoreCatalogStatus.loading,
+        selectedType: targetType,
+        minCoins: targetMinCoins,
+        maxCoins: targetMaxCoins,
+        sort: targetSort,
+        clearSort: shouldClearSort,
+        clearCoins: shouldClearCoins,
+      ),
+    );
     try {
       final products = await getProductsUseCase(
         categoryId: state.selectedCategoryId,
-        type: event.type,
-        minCoins: event.minCoins,
-        maxCoins: event.maxCoins,
+        type: targetType,
+        minCoins: targetMinCoins,
+        maxCoins: targetMaxCoins,
         sort: targetSort,
         query: state.searchQuery,
       );
-      final sortedProducts = _applySort(products, targetSort);
-      emit(state.copyWith(
-        status: StoreCatalogStatus.success,
-        products: sortedProducts,
-      ));
+
+      // Local filter guarantee so coin limits are 100% strictly enforced
+      List<StoreProductEntity> filtered = products;
+      if (targetMaxCoins != null && targetMaxCoins > 0) {
+        filtered = filtered
+            .where((p) => p.coinPrice <= targetMaxCoins)
+            .toList();
+      }
+      if (targetMinCoins != null && targetMinCoins > 0) {
+        filtered = filtered
+            .where((p) => p.coinPrice >= targetMinCoins)
+            .toList();
+      }
+
+      final sortedProducts = _applySort(filtered, targetSort);
+      emit(
+        state.copyWith(
+          status: StoreCatalogStatus.success,
+          products: sortedProducts,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: StoreCatalogStatus.failure,
-        errorMessage: e.toString().replaceFirst('Exception: ', ''),
-      ));
+      emit(
+        state.copyWith(
+          status: StoreCatalogStatus.failure,
+          errorMessage: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
     }
   }
 
-  List<StoreProductEntity> _applySort(List<StoreProductEntity> list, String? sort) {
+  List<StoreProductEntity> _applySort(
+    List<StoreProductEntity> list,
+    String? sort,
+  ) {
     if (sort == null || sort.isEmpty) return list;
     final copy = List<StoreProductEntity>.from(list);
     if (sort == 'price_asc' || sort == 'coins_asc') {
@@ -138,7 +179,9 @@ class StoreCatalogBloc extends Bloc<StoreCatalogEvent, StoreCatalogState> {
     } else if (sort == 'price_desc' || sort == 'coins_desc') {
       copy.sort((a, b) => b.coinPrice.compareTo(a.coinPrice));
     } else if (sort == 'popular') {
-      copy.sort((a, b) => (b.isFeatured ? 1 : 0).compareTo(a.isFeatured ? 1 : 0));
+      copy.sort(
+        (a, b) => (b.isFeatured ? 1 : 0).compareTo(a.isFeatured ? 1 : 0),
+      );
     }
     return copy;
   }

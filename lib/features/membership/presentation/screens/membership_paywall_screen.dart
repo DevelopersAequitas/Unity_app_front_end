@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
@@ -27,7 +28,6 @@ import '../bloc/membership_state.dart';
 import '../widgets/paywall/paywall_features_grid.dart';
 import '../widgets/paywall/paywall_footer_skyline.dart';
 import '../widgets/paywall/paywall_hero_section.dart';
-import '../widgets/paywall/paywall_plan_card.dart';
 
 class MembershipPaywallScreen extends StatelessWidget {
   const MembershipPaywallScreen({super.key});
@@ -37,10 +37,10 @@ class MembershipPaywallScreen extends StatelessWidget {
     return BlocProvider(
       create: (ctx) => MembershipBloc(
         getMembershipPlansUseCase: ctx.read<GetMembershipPlansUseCase>(),
-        createMembershipPaymentOrderUseCase:
-            ctx.read<CreateMembershipPaymentOrderUseCase>(),
-        verifyMembershipPaymentUseCase:
-            ctx.read<VerifyMembershipPaymentUseCase>(),
+        createMembershipPaymentOrderUseCase: ctx
+            .read<CreateMembershipPaymentOrderUseCase>(),
+        verifyMembershipPaymentUseCase: ctx
+            .read<VerifyMembershipPaymentUseCase>(),
         initiatePlanCheckoutUseCase: ctx.read<InitiatePlanCheckoutUseCase>(),
         verifyCheckoutStatusUseCase: ctx.read<VerifyCheckoutStatusUseCase>(),
         getSubscriptionHistoryUseCase: ctx
@@ -60,6 +60,10 @@ class _PaywallView extends StatefulWidget {
 
 class _PaywallViewState extends State<_PaywallView>
     with WidgetsBindingObserver {
+  final ScrollController _scrollController = ScrollController();
+  final ScrollController _plansScrollController = ScrollController();
+  int _selectedPageIndex = 1;
+  bool _hasInitializedPage = false;
   String? _activeHostedPageId;
   String? _openedPaymentOrderId;
   bool _isWaitingForPayment = false;
@@ -73,6 +77,8 @@ class _PaywallViewState extends State<_PaywallView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _scrollController.dispose();
+    _plansScrollController.dispose();
     super.dispose();
   }
 
@@ -148,6 +154,43 @@ class _PaywallViewState extends State<_PaywallView>
     }
   }
 
+  void _handleChoosePlan(MembershipPlanEntity plan) {
+    HapticFeedback.mediumImpact();
+    if (!OfflineGuard.check(
+      context,
+      actionName: 'upgrade or renew membership',
+    )) {
+      return;
+    }
+    GstPromptSheet.ensureGstNumber(
+      context,
+      onProceed: (effectiveGst) {
+        if (!context.mounted) return;
+        context.read<MembershipBloc>().add(
+          MembershipCreatePaymentOrderRequested(
+            membershipPlanId: plan.id,
+            gstNumber: effectiveGst,
+          ),
+        );
+      },
+    );
+  }
+
+  List<MembershipPlanEntity> _sortPlans(List<MembershipPlanEntity> plans) {
+    if (plans.isEmpty) return [];
+    final list = List<MembershipPlanEntity>.from(plans);
+    list.sort((a, b) {
+      if (a.sortOrder != 0 && b.sortOrder != 0 && a.sortOrder != b.sortOrder) {
+        return a.sortOrder.compareTo(b.sortOrder);
+      }
+      if (a.effectiveMonths != b.effectiveMonths) {
+        return a.effectiveMonths.compareTo(b.effectiveMonths);
+      }
+      return a.price.compareTo(b.price);
+    });
+    return list;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -202,26 +245,32 @@ class _PaywallViewState extends State<_PaywallView>
             final currentProfile = context.read<ProfileBloc>().state.profile;
             if (currentProfile != null) {
               final subStatus = state.subscriptionStatus;
-              final planCode = subStatus?.zohoPlanCode ??
+              final planCode =
+                  subStatus?.zohoPlanCode ??
                   state.selectedPlan?.planCode ??
                   currentProfile.zohoPlanCode ??
                   '012';
               final updated = currentProfile.copyWith(
                 isPro: true,
-                membershipStatus: (subStatus?.membershipStatus != null &&
+                membershipStatus:
+                    (subStatus?.membershipStatus != null &&
                         subStatus!.membershipStatus.isNotEmpty)
                     ? subStatus.membershipStatus
                     : 'Only Unity Peer',
-                membershipStatusLabel: (subStatus?.membershipStatus != null &&
+                membershipStatusLabel:
+                    (subStatus?.membershipStatus != null &&
                         subStatus!.membershipStatus.isNotEmpty)
                     ? subStatus.membershipStatus
                     : 'Only Unity Peer',
-                membershipStartsAt: subStatus?.membershipStartsAt?.toIso8601String() ??
+                membershipStartsAt:
+                    subStatus?.membershipStartsAt?.toIso8601String() ??
                     currentProfile.membershipStartsAt,
-                membershipEndsAt: subStatus?.membershipEndsAt?.toIso8601String() ??
+                membershipEndsAt:
+                    subStatus?.membershipEndsAt?.toIso8601String() ??
                     currentProfile.membershipEndsAt,
                 zohoPlanCode: planCode,
-                zohoSubscriptionId: subStatus?.zohoSubscriptionId ??
+                zohoSubscriptionId:
+                    subStatus?.zohoSubscriptionId ??
                     currentProfile.zohoSubscriptionId,
               );
               context.read<ProfileBloc>().add(ProfileLocallyUpdated(updated));
@@ -247,7 +296,8 @@ class _PaywallViewState extends State<_PaywallView>
           }
         },
         builder: (context, state) {
-          final plans = state.plans;
+          final rawPlans = state.plans;
+          final plans = _sortPlans(rawPlans);
           final isLoading =
               (state.status == MembershipStatus.initial ||
                   state.status == MembershipStatus.loading) &&
@@ -255,14 +305,26 @@ class _PaywallViewState extends State<_PaywallView>
           final isCreatingOrder =
               state.status == MembershipStatus.creatingOrder;
           final isCheckoutLoading =
-              state.status == MembershipStatus.checkoutLoading || isCreatingOrder;
+              state.status == MembershipStatus.checkoutLoading ||
+              isCreatingOrder;
           final isVerifying = state.status == MembershipStatus.verifying;
-          final selectedPlan =
-              state.selectedPlan ??
-              (isPro && userPlanCode != null
-                  ? plans.where((p) => p.planCode == userPlanCode).firstOrNull
-                  : null) ??
-              (plans.isNotEmpty ? plans.first : null);
+
+          // Automatically focus popular/annual plan on initial load
+          if (!_hasInitializedPage && plans.isNotEmpty) {
+            final annualIndex = plans.indexWhere(
+              (p) =>
+                  p.isPopular ||
+                  p.effectiveMonths == 12 ||
+                  p.planCode == '013' ||
+                  (p.name.toLowerCase().contains('year') &&
+                      !p.name.toLowerCase().contains('2')),
+            );
+            final targetIdx = annualIndex != -1
+                ? annualIndex
+                : (plans.length > 1 ? 1 : 0);
+            _hasInitializedPage = true;
+            _selectedPageIndex = targetIdx;
+          }
 
           if (isLoading) {
             return const Center(
@@ -287,37 +349,45 @@ class _PaywallViewState extends State<_PaywallView>
             color: isDark ? AppColor.darkBackground : AppColor.white,
             child: SafeArea(
               top: false,
+              bottom: false,
               child: ResponsiveContainer(
                 child: Stack(
                   children: [
-                    SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const PaywallHeroSection(),
-                          const PaywallFeaturesGrid(),
-                          const SizedBox(height: 10),
-                          _buildPlansHeader(context),
-                          const SizedBox(height: 8),
-                          _buildPlansRow(
-                            context,
-                            plans,
-                            selectedPlan,
-                            userPlanCode,
-                            isPro,
+                    CustomScrollView(
+                      controller: _scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const PaywallHeroSection(),
+                              const SizedBox(height: 4),
+                              const PaywallFeaturesGrid(),
+                              const SizedBox(height: 16),
+                              _buildChoosePlanHeader(plans, isDark),
+                              const SizedBox(height: 10),
+                              _buildSideBySidePlansRow(
+                                context,
+                                plans,
+                                _selectedPageIndex,
+                                userPlanCode,
+                                isPro,
+                                isCreatingOrder: isCreatingOrder,
+                                isDark: isDark,
+                              ),
+                              const SizedBox(height: 16),
+                            ],
                           ),
-                          const SizedBox(height: 6),
-                          _buildCheckoutCta(
-                            context,
-                            selectedPlan,
-                            userPlanCode,
-                            isPro,
-                            isCreatingOrder: isCreatingOrder,
+                        ),
+                        const SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: PaywallFooterSkyline(),
                           ),
-                          const SizedBox(height: 72),
-                          const PaywallFooterSkyline(),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                     if (isCheckoutLoading || isVerifying)
                       _buildVerifyingOverlay(
@@ -331,6 +401,548 @@ class _PaywallViewState extends State<_PaywallView>
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildChoosePlanHeader(List<MembershipPlanEntity> plans, bool isDark) {
+    final textPri = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            'Choose Your Plan',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: textPri,
+            ),
+          ),
+          if (plans.length > 3)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+              decoration: BoxDecoration(
+                color: const Color(0xFF6366F1).withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.swipe_rounded, size: 13, color: Color(0xFF6366F1)),
+                  SizedBox(width: 4),
+                  Text(
+                    'Swipe for more',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF6366F1),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSideBySidePlansRow(
+    BuildContext context,
+    List<MembershipPlanEntity> sortedPlans,
+    int selectedIndex,
+    String? userPlanCode,
+    bool isPro, {
+    required bool isCreatingOrder,
+    required bool isDark,
+  }) {
+    if (sortedPlans.isEmpty) return const SizedBox.shrink();
+
+    final textPri = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSec = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth;
+        final contentWidth = availableWidth - 24;
+
+        // Dynamic responsiveness:
+        // When contentWidth allows >= 105px per card, all plans fit side-by-side evenly.
+        // If there are more plans (4, 5+) or screen width is narrow (< 105px per card),
+        // it seamlessly switches to horizontal scroll with 115-130px cards and peek,
+        // guaranteeing ZERO RenderFlex overflow on ANY screen size (from 320px to 1000px+).
+        final bool shouldScroll =
+            sortedPlans.length > 1 && (contentWidth / sortedPlans.length) < 105;
+
+        if (!shouldScroll) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: List.generate(sortedPlans.length, (index) {
+                  final plan = sortedPlans[index];
+                  final isSelected = selectedIndex == index;
+                  final isAnnual =
+                      plan.isPopular ||
+                      plan.effectiveMonths == 12 ||
+                      plan.planCode == '013' ||
+                      (plan.name.toLowerCase().contains('year') &&
+                          !plan.name.toLowerCase().contains('2'));
+                  final isCurrentPlan =
+                      isPro &&
+                      (userPlanCode == plan.planCode ||
+                          userPlanCode == plan.id ||
+                          (userPlanCode == null && plan.planCode == '012'));
+
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        left: index == 0 ? 0 : 4,
+                        right: index == sortedPlans.length - 1 ? 0 : 4,
+                      ),
+                      child: _buildPlanCardItem(
+                        context,
+                        plan: plan,
+                        index: index,
+                        isSelected: isSelected,
+                        isCurrentPlan: isCurrentPlan,
+                        isAnnual: isAnnual,
+                        isDark: isDark,
+                        isCreatingOrder: isCreatingOrder,
+                        textPri: textPri,
+                        textSec: textSec,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          );
+        } else {
+          // Smooth side-by-side row with optimal card width and peek
+          final cardWidth = (contentWidth / 2.7).clamp(115.0, 130.0);
+
+          return SingleChildScrollView(
+            controller: _plansScrollController,
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: List.generate(sortedPlans.length, (index) {
+                  final plan = sortedPlans[index];
+                  final isSelected = selectedIndex == index;
+                  final isAnnual =
+                      plan.isPopular ||
+                      plan.effectiveMonths == 12 ||
+                      plan.planCode == '013' ||
+                      (plan.name.toLowerCase().contains('year') &&
+                          !plan.name.toLowerCase().contains('2'));
+                  final isCurrentPlan =
+                      isPro &&
+                      (userPlanCode == plan.planCode ||
+                          userPlanCode == plan.id ||
+                          (userPlanCode == null && plan.planCode == '012'));
+
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      right: index == sortedPlans.length - 1 ? 0 : 8,
+                    ),
+                    child: SizedBox(
+                      width: cardWidth,
+                      child: _buildPlanCardItem(
+                        context,
+                        plan: plan,
+                        index: index,
+                        isSelected: isSelected,
+                        isCurrentPlan: isCurrentPlan,
+                        isAnnual: isAnnual,
+                        isDark: isDark,
+                        isCreatingOrder: isCreatingOrder,
+                        textPri: textPri,
+                        textSec: textSec,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          );
+        }
+      },
+    );
+  }
+
+  Widget _buildPlanCardItem(
+    BuildContext context, {
+    required MembershipPlanEntity plan,
+    required int index,
+    required bool isSelected,
+    required bool isCurrentPlan,
+    required bool isAnnual,
+    required bool isDark,
+    required bool isCreatingOrder,
+    required Color textPri,
+    required Color textSec,
+  }) {
+    final cardBg = isDark ? AppColor.darkSurface : Colors.white;
+
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() => _selectedPageIndex = index);
+        context.read<MembershipBloc>().add(MembershipPlanSelected(plan));
+        if (_plansScrollController.hasClients) {
+          final targetOffset = (index * 130.0 - 40.0).clamp(
+            0.0,
+            _plansScrollController.position.maxScrollExtent,
+          );
+          _plansScrollController.animateTo(
+            targetOffset,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          // 2-stop gradient border for selected card
+          gradient: isSelected
+              ? const LinearGradient(
+                  colors: [Color(0xFF6366F1), Color(0xFFA855F7)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : null,
+          boxShadow: [
+            BoxShadow(
+              color: isSelected
+                  ? const Color(0xFF6366F1).withValues(alpha: 0.22)
+                  : Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+              blurRadius: isSelected ? 14 : 4,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        padding: EdgeInsets.all(isSelected ? 1.8 : 0),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 12),
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.circular(isSelected ? 14.2 : 16),
+            border: isSelected
+                ? null
+                : Border.all(
+                    color: isDark
+                        ? AppColor.darkBorder
+                        : const Color(0xFFE2E8F0),
+                    width: 1.0,
+                  ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 1. Plan Title directly from backend (No extra 'Pro' added)
+              Text(
+                plan.name.trim(),
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected
+                      ? const Color(0xFF4F46E5)
+                      : (isDark
+                            ? const Color(0xFFE2E8F0)
+                            : const Color(0xFF334155)),
+                  height: 1.25,
+                ),
+              ),
+              const SizedBox(height: 5),
+
+              // 2. Micro-pill badge (Current / ✦ Most Popular)
+              SizedBox(
+                height: 18,
+                child: isCurrentPlan
+                    ? Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF10B981,
+                            ).withValues(alpha: isDark ? 0.2 : 0.1),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: const Color(
+                                0xFF10B981,
+                              ).withValues(alpha: 0.3),
+                              width: 0.6,
+                            ),
+                          ),
+                          child: const Text(
+                            'Current Plan',
+                            style: TextStyle(
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF10B981),
+                            ),
+                          ),
+                        ),
+                      )
+                    : (isAnnual
+                          ? Center(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                // decoration: BoxDecoration(
+                                //   color: isDark
+                                //       ? const Color(
+                                //           0xFF6366F1,
+                                //         ).withValues(alpha: 0.2)
+                                //       : const Color(0xFFEEF2FF),
+                                //   borderRadius: BorderRadius.circular(10),
+                                //   border: Border.all(
+                                //     color: const Color(
+                                //       0xFF6366F1,
+                                //     ).withValues(alpha: isDark ? 0.45 : 0.25),
+                                //     width: 0.6,
+                                //   ),
+                                // ),
+                                // child: const Text(
+                                //   '✦ Most Popular',
+                                //   style: TextStyle(
+                                //     fontSize: 8.5,
+                                //     fontWeight: FontWeight.w700,
+                                //     color: Color(0xFF4F46E5),
+                                //     letterSpacing: 0.2,
+                                //   ),
+                                // ),
+                              ),
+                            )
+                          : const SizedBox.shrink()),
+              ),
+              const SizedBox(height: 8),
+
+              // 3. Balanced Monthly Price (Full size ₹ + Amount together)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      plan.formattedMonthlyPrice,
+                      style: TextStyle(
+                        fontSize: 18.5,
+                        fontWeight: FontWeight.w600,
+                        color: isSelected
+                            ? const Color(0xFF4F46E5)
+                            : (isDark
+                                  ? const Color(0xFFE2E8F0)
+                                  : const Color(0xFF334155)),
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      '/month',
+                      style: TextStyle(
+                        fontSize: 10.0,
+                        fontWeight: FontWeight.w500,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // 4. Embedded Choose plan button with rich gradient for selected
+              SizedBox(
+                width: double.infinity,
+                height: 34,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: isSelected
+                        ? const LinearGradient(
+                            colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          )
+                        : null,
+                    color: isSelected
+                        ? null
+                        : (isDark
+                              ? Colors.white.withValues(alpha: 0.06)
+                              : const Color(0xFFF8FAFC)),
+                    borderRadius: BorderRadius.circular(10),
+                    border: isSelected
+                        ? null
+                        : Border.all(
+                            color: isDark
+                                ? const Color(0xFF334155)
+                                : const Color(0xFFE2E8F0),
+                            width: 0.8,
+                          ),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: const Color(
+                                0xFF6366F1,
+                              ).withValues(alpha: 0.35),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: ElevatedButton(
+                    onPressed: isCreatingOrder
+                        ? null
+                        : () => _handleChoosePlan(plan),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      foregroundColor: Colors.white,
+                      shadowColor: Colors.transparent,
+                      elevation: 0,
+                      padding: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: (isCreatingOrder && isSelected)
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              isCurrentPlan ? 'Current Plan' : 'Choose Plan',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: isSelected
+                                    ? Colors.white
+                                    : (isDark
+                                          ? const Color(0xFFCBD5E1)
+                                          : const Color(0xFF475569)),
+                              ),
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlanFeaturesChecklist(
+    BuildContext context,
+    List<MembershipPlanEntity> sortedPlans,
+    int selectedIndex, {
+    required bool isDark,
+  }) {
+    if (sortedPlans.isEmpty) return const SizedBox.shrink();
+    final plan = selectedIndex < sortedPlans.length
+        ? sortedPlans[selectedIndex]
+        : sortedPlans.first;
+
+    final cardBg = isDark ? AppColor.darkSurface : Colors.white;
+    final borderColor = isDark ? AppColor.darkBorder : const Color(0xFFE2E8F0);
+    final textPri = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+
+    final features = plan.resolvedFeatures;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: borderColor),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${plan.name.trim()} Features',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: textPri,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Column(
+              children: features.map((feature) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.check_rounded,
+                        size: 16,
+                        color: Color(0xFF10B981),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          feature,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: textPri,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -426,148 +1038,6 @@ class _PaywallViewState extends State<_PaywallView>
               ],
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPlansHeader(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Text(
-        'Select Pro Membership',
-        style: AppTypography.titleSmall.copyWith(
-          fontWeight: FontWeight.w500,
-          fontSize: 15.5,
-          color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPlansRow(
-    BuildContext context,
-    List<MembershipPlanEntity> plans,
-    MembershipPlanEntity? selectedPlan,
-    String? userPlanCode,
-    bool isPro,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 13),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: plans.map((plan) {
-          final isSelected = selectedPlan?.planCode == plan.planCode ||
-              (selectedPlan?.id.isNotEmpty == true && selectedPlan?.id == plan.id);
-          final isCurrentPlan =
-              isPro &&
-              (userPlanCode == plan.planCode ||
-                  userPlanCode == plan.id ||
-                  (userPlanCode == null && plan.planCode == '012'));
-          return Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: PaywallPlanCard(
-                plan: plan,
-                isSelected: isSelected,
-                isCurrentPlan: isCurrentPlan,
-                onTap: () {
-                  context.read<MembershipBloc>().add(
-                    MembershipPlanSelected(plan),
-                  );
-                },
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  Widget _buildCheckoutCta(
-    BuildContext context,
-    MembershipPlanEntity? selectedPlan,
-    String? userPlanCode,
-    bool isPro, {
-    bool isCreatingOrder = false,
-  }) {
-    if (selectedPlan == null) return const SizedBox.shrink();
-    final isCurrent =
-        isPro &&
-        (userPlanCode == selectedPlan.planCode ||
-            userPlanCode == selectedPlan.id ||
-            (userPlanCode == null && selectedPlan.planCode == '012'));
-
-    final buttonText = isCurrent
-        ? 'Renew ${selectedPlan.displayTitle}'
-        : (isPro
-              ? 'Switch to ${selectedPlan.displayTitle}'
-              : 'Upgrade to ${selectedPlan.displayTitle}');
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: SizedBox(
-        width: double.infinity,
-        height: 46,
-        child: ElevatedButton(
-          onPressed: isCreatingOrder
-              ? null
-              : () {
-                  if (!OfflineGuard.check(context, actionName: 'upgrade or renew membership')) {
-                    return;
-                  }
-                  GstPromptSheet.ensureGstNumber(
-                    context,
-                    onProceed: (effectiveGst) {
-                      if (!context.mounted) return;
-                      context.read<MembershipBloc>().add(
-                        MembershipCreatePaymentOrderRequested(
-                          membershipPlanId: selectedPlan.id,
-                          gstNumber: effectiveGst,
-                        ),
-                      );
-                    },
-                  );
-                },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColor.primaryBlue,
-            foregroundColor: Colors.white,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          child: isCreatingOrder
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (isCurrent) ...[
-                      const Icon(
-                        Icons.autorenew_rounded,
-                        size: 18,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    Text(
-                      buttonText,
-                      style: AppTypography.labelLarge.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 13.5,
-                      ),
-                    ),
-                  ],
-                ),
         ),
       ),
     );

@@ -10,6 +10,7 @@ class StoreHomeDataEntity extends Equatable {
   final List<StoreBannerEntity> banners;
   final List<StoreCategoryEntity> categories;
   final List<StoreProductEntity> featuredProducts;
+  final List<StoreProductEntity>? allProducts;
   final StoreWalletEntity? wallet;
 
   const StoreHomeDataEntity({
@@ -17,17 +18,21 @@ class StoreHomeDataEntity extends Equatable {
     required this.banners,
     required this.categories,
     required this.featuredProducts,
+    this.allProducts,
     this.wallet,
   });
 
+  List<StoreProductEntity> get safeAllProducts => allProducts ?? const [];
+
   @override
   List<Object?> get props => [
-        config,
-        banners,
-        categories,
-        featuredProducts,
-        wallet,
-      ];
+    config,
+    banners,
+    categories,
+    featuredProducts,
+    allProducts,
+    wallet,
+  ];
 
   dynamic get membershipStatus => null;
 }

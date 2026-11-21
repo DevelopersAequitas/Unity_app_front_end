@@ -28,14 +28,14 @@ class StoreCatalogFetchRequested extends StoreCatalogEvent {
 
   @override
   List<Object?> get props => [
-        categoryId,
-        categoryName,
-        type,
-        minCoins,
-        maxCoins,
-        sort,
-        query,
-      ];
+    categoryId,
+    categoryName,
+    type,
+    minCoins,
+    maxCoins,
+    sort,
+    query,
+  ];
 }
 
 class StoreCatalogSearchChanged extends StoreCatalogEvent {
@@ -53,6 +53,7 @@ class StoreCatalogFilterChanged extends StoreCatalogEvent {
   final int? maxCoins;
   final String? sort;
   final bool clearSort;
+  final bool clearCoins;
 
   const StoreCatalogFilterChanged({
     this.type,
@@ -60,8 +61,16 @@ class StoreCatalogFilterChanged extends StoreCatalogEvent {
     this.maxCoins,
     this.sort,
     this.clearSort = false,
+    this.clearCoins = false,
   });
 
   @override
-  List<Object?> get props => [type, minCoins, maxCoins, sort, clearSort];
+  List<Object?> get props => [
+    type,
+    minCoins,
+    maxCoins,
+    sort,
+    clearSort,
+    clearCoins,
+  ];
 }

@@ -312,11 +312,10 @@ class _LogoTitle extends StatelessWidget {
 }
 
 class _IconBtn extends StatelessWidget {
-  final IconData? icon;
   final String? svgAsset;
   final Color color;
   final VoidCallback? onTap;
-  const _IconBtn({this.icon, this.svgAsset, required this.color, this.onTap});
+  const _IconBtn({this.svgAsset, required this.color, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -329,7 +328,7 @@ class _IconBtn extends StatelessWidget {
         child: Center(
           child: svgAsset != null
               ? SvgPicture.asset(svgAsset!, width: 28, height: 28)
-              : Icon(icon, size: 22, color: color),
+              : const SizedBox.shrink(),
         ),
       ),
     );

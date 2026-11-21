@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'brand_partner_inquiry_entity.dart';
 
 class AdvertiserPartnerItem extends Equatable {
   final String? brandPartnerId;
@@ -14,6 +15,10 @@ class AdvertiserPartnerItem extends Equatable {
   final int totalClicks;
   final int uniqueClicks;
   final double ctrPercent;
+  final int callbackRequests;
+  final List<BrandPartnerInquiryEntity>? inquiries;
+
+  List<BrandPartnerInquiryEntity> get safeInquiries => inquiries ?? const [];
 
   const AdvertiserPartnerItem({
     this.brandPartnerId,
@@ -29,6 +34,8 @@ class AdvertiserPartnerItem extends Equatable {
     this.totalClicks = 0,
     this.uniqueClicks = 0,
     this.ctrPercent = 0.0,
+    this.callbackRequests = 0,
+    this.inquiries,
   });
 
   @override
@@ -46,6 +53,8 @@ class AdvertiserPartnerItem extends Equatable {
     totalClicks,
     uniqueClicks,
     ctrPercent,
+    callbackRequests,
+    inquiries,
   ];
 }
 
@@ -61,7 +70,11 @@ class AdvertiserDashboardEntity extends Equatable {
   final int clicks;
   final int uniqueReach;
   final double ctrPercentage;
+  final int callbackRequests;
+  final List<BrandPartnerInquiryEntity>? inquiries;
   final List<AdvertiserPartnerItem> partners;
+
+  List<BrandPartnerInquiryEntity> get safeInquiries => inquiries ?? const [];
 
   const AdvertiserDashboardEntity({
     this.activePartners = 0,
@@ -75,6 +88,8 @@ class AdvertiserDashboardEntity extends Equatable {
     this.clicks = 0,
     this.uniqueReach = 0,
     this.ctrPercentage = 0.0,
+    this.callbackRequests = 0,
+    this.inquiries,
     this.partners = const [],
   });
 
@@ -83,9 +98,7 @@ class AdvertiserDashboardEntity extends Equatable {
       return partners.isNotEmpty ? partners.first : null;
     }
     try {
-      return partners.firstWhere(
-        (p) => p.applicationId == applicationId,
-      );
+      return partners.firstWhere((p) => p.applicationId == applicationId);
     } catch (_) {
       return partners.isNotEmpty ? partners.first : null;
     }
@@ -104,6 +117,8 @@ class AdvertiserDashboardEntity extends Equatable {
     clicks,
     uniqueReach,
     ctrPercentage,
+    callbackRequests,
+    inquiries,
     partners,
   ];
 }
