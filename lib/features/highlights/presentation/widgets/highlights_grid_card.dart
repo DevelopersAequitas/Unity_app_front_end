@@ -155,10 +155,13 @@ class HighlightsGridCard extends StatelessWidget {
         if (item.id == 'meeting_schedule' ||
             item.id == 'p2p_meeting' ||
             item.id == 'p2p_meetings' ||
-            item.id == 'p2p')
+            item.id == 'p2p' ||
+            item.id == 'circulars')
           BlocBuilder<MenuBloc, MenuState>(
             builder: (context, menuState) {
-              final count = menuState.summary.meetingRequestsCount;
+              final count = item.id == 'circulars'
+                  ? menuState.summary.unreadCircularsCount
+                  : menuState.summary.meetingRequestsCount;
               if (count <= 0) return const SizedBox.shrink();
 
               return Positioned(

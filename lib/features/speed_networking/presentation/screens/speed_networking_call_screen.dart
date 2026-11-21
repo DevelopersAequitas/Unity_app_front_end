@@ -7,6 +7,7 @@ import '../../../../core/services/razorpay_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
+import '../../../../core/widgets/gst_prompt_sheet.dart';
 import 'package:unity_app/features/profile/presentation/bloc/profile_bloc.dart';
 import '../bloc/speed_networking_bloc.dart';
 import '../bloc/speed_networking_event.dart';
@@ -278,36 +279,45 @@ class _SpeedNetworkingCallView extends StatelessWidget {
     final p = state.razorpayPayload;
     final orderId = p['order_id']?.toString() ?? '';
     final key = p['key_id']?.toString() ?? p['key']?.toString() ?? '';
-    final profile = context.read<ProfileBloc>().state.profile;
-    final prefill = p['prefill'] is Map ? (p['prefill'] as Map) : null;
+    final amount = (p['amount'] as num?) ?? 0;
 
-    RazorpayService.instance.openCheckout(
-      key: key,
-      amount: (p['amount'] as num?) ?? 0,
-      name: p['name']?.toString() ?? 'Peers Global Unity',
-      description:
-          p['description']?.toString() ??
-      'Speed Collaboration Event Fee - $eventTitle',
-      orderId: orderId,
-      prefillName: prefill?['name']?.toString() ?? profile?.displayName,
-      prefillEmail: prefill?['email']?.toString() ?? profile?.email,
-      prefillContact: prefill?['contact']?.toString() ?? profile?.phone,
-      onSuccess: (resp) {
+    GstPromptSheet.ensureGstNumber(
+      context,
+      amount: amount > 0 ? amount : null,
+      onProceed: (_) {
         if (!context.mounted) return;
-        context.read<SpeedNetworkingBloc>().add(
-          VerifyPaymentAndJoin(
-            eventId: state.eventId,
-            orderId: resp.orderId ?? orderId,
-            paymentId: resp.paymentId ?? '',
-            signature: resp.signature ?? '',
-          ),
-        );
-      },
-      onError: (resp) {
-        if (!context.mounted) return;
-        AppSnackBar.showError(
-          context,
-          resp.message ?? 'Payment cancelled or failed. Please try again.',
+        final profile = context.read<ProfileBloc>().state.profile;
+        final prefill = p['prefill'] is Map ? (p['prefill'] as Map) : null;
+
+        RazorpayService.instance.openCheckout(
+          key: key,
+          amount: amount,
+          name: p['name']?.toString() ?? 'Peers Global Unity',
+          description:
+              p['description']?.toString() ??
+              'Speed Collaboration Event Fee - $eventTitle',
+          orderId: orderId,
+          prefillName: prefill?['name']?.toString() ?? profile?.displayName,
+          prefillEmail: prefill?['email']?.toString() ?? profile?.email,
+          prefillContact: prefill?['contact']?.toString() ?? profile?.phone,
+          onSuccess: (resp) {
+            if (!context.mounted) return;
+            context.read<SpeedNetworkingBloc>().add(
+              VerifyPaymentAndJoin(
+                eventId: state.eventId,
+                orderId: resp.orderId ?? orderId,
+                paymentId: resp.paymentId ?? '',
+                signature: resp.signature ?? '',
+              ),
+            );
+          },
+          onError: (resp) {
+            if (!context.mounted) return;
+            AppSnackBar.showError(
+              context,
+              resp.message ?? 'Payment cancelled or failed. Please try again.',
+            );
+          },
         );
       },
     );

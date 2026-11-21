@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../domain/entities/timeline_item_entity.dart';
+import 'genie_auto_wish_bar.dart';
 import 'mention_text_view.dart';
 import 'post_options_bottom_sheet.dart';
 import 'timeline_author_row.dart';
 import 'timeline_interaction_bar.dart';
 import 'timeline_media_viewer.dart';
+import '../utils/genie_celebration_helper.dart';
 
 class TimelineStandardCard extends StatefulWidget {
   final TimelineItemEntity item;
@@ -51,6 +53,7 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
         isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
     final item = widget.item;
     final hasMedia = item.media.isNotEmpty;
+    final genieCelebration = GenieCelebrationHelper.detect(item);
 
     return Container(
       width: double.infinity,
@@ -211,6 +214,11 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
               ],
             ),
           ),
+          if (genieCelebration != null)
+            GenieAutoWishBar(
+              item: item,
+              celebration: genieCelebration,
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
             child: TimelineInteractionBar(

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:path_provider/path_provider.dart';
 import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/datasources/location_remote_datasource.dart';
@@ -23,7 +24,11 @@ import '../bloc/register_bloc.dart';
 import '../bloc/register_event.dart';
 import '../bloc/register_state.dart';
 import '../widgets/register_progress_header.dart';
+import '../widgets/register_referral_section.dart';
+import '../widgets/register_step1_view.dart';
 import '../widgets/register_step_switcher.dart';
+import '../widgets/signup_phone_otp_sheet.dart';
+import '../../../home/presentation/widgets/complete_business_profile_prompt.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
 import '../../data/models/ai_category_suggestion_model.dart';
 import '../../data/models/linkedin_profile_model.dart';
@@ -255,8 +260,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  /// Phone number (digits only, with country code) that was verified via
+  /// WhatsApp OTP in this session, and the token proving it.
+  String? _verifiedPhoneKey;
+  String? _phoneVerificationToken;
+
+  String get _currentPhoneKey =>
+      '${_form.countryCode}${_form.phone.text.replaceAll(RegExp(r'\D'), '')}';
+
   void _submitStep1(BuildContext context) {
     FocusScope.of(context).unfocus();
+    final isLinkedIn = widget.linkedInProfile != null;
+    final alreadyVerified = !isLinkedIn &&
+        _verifiedPhoneKey == _currentPhoneKey &&
+        (_phoneVerificationToken?.isNotEmpty ?? false);
     context.read<RegisterBloc>().add(
       RegisterStep1Submitted(
         firstName: _form.firstName.text,
@@ -271,6 +288,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
         linkedInCode: widget.linkedInProfile?.code,
         linkedInToken: widget.linkedInProfile?.token,
         linkedInRedirectUri: widget.linkedInProfile?.redirectUri,
+        // Normal signup is a single step: create the account right away.
+        // LinkedIn signup keeps its existing 2-step flow.
+        registerImmediately: widget.linkedInProfile == null,
+        phoneVerificationToken: alreadyVerified ? _phoneVerificationToken : null,
+        referralCode: _form.referral.text.trim().isNotEmpty
+            ? _form.referral.text.trim()
+            : null,
       ),
     );
   }
@@ -574,6 +598,49 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  bool _isLocalFilePath(String? p) {
+    if (p == null || p.trim().isEmpty) return false;
+    final path = p.trim();
+    if (path.startsWith('http://') || path.startsWith('https://')) return false;
+    return path.startsWith('/') ||
+        path.startsWith('file:') ||
+        path.contains(RegExp(r'^[A-Za-z]:[\\/]')) ||
+        path.contains('/cache/') ||
+        path.contains('/data/') ||
+        path.contains(r'\cache\') ||
+        path.contains(r'\data\') ||
+        path.endsWith('.jpg') ||
+        path.endsWith('.png') ||
+        path.endsWith('.jpeg') ||
+        path.endsWith('.webp');
+  }
+
+  Future<File?> _persistDraftPhoto(String sourcePath) async {
+    try {
+      final appDir = await getApplicationDocumentsDirectory();
+      final draftDir = Directory('${appDir.path}/registration_draft');
+      if (!draftDir.existsSync()) {
+        await draftDir.create(recursive: true);
+      }
+      final cleanPath = sourcePath.replaceFirst('file://', '');
+      final ext = cleanPath.contains('.') ? cleanPath.split('.').last : 'jpg';
+      final targetPath = '${draftDir.path}/draft_profile_photo.$ext';
+      final sourceFile = File(cleanPath);
+      if (await sourceFile.exists()) {
+        final targetFile = File(targetPath);
+        if (await targetFile.exists()) {
+          try {
+            await targetFile.delete();
+          } catch (_) {}
+        }
+        return await sourceFile.copy(targetPath);
+      }
+    } catch (e) {
+      debugPrint('Failed to persist draft photo: $e');
+    }
+    return null;
+  }
+
   void _applyDraft(RegisterParams draft) {
     _form.populateFromDraft(draft);
 
@@ -588,6 +655,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       }
     }
 
+    bool hadDeadPhoto = false;
     setState(() {
       if (draft.dob.isNotEmpty) _selectedDob = draft.dob;
       if (draft.city.isNotEmpty) _selectedCity = draft.city;
@@ -595,7 +663,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _selectedCityId = draft.cityId;
       }
       if (draft.profilePhotoId != null && draft.profilePhotoId!.isNotEmpty) {
-        _profilePhotoId = draft.profilePhotoId;
+        final path = draft.profilePhotoId!;
+        final isLocal = _isLocalFilePath(path);
+        if (isLocal && !File(path.replaceFirst('file://', '')).existsSync()) {
+          _profilePhotoId = null;
+          hadDeadPhoto = true;
+        } else {
+          _profilePhotoId = path;
+        }
       }
       if (draft.mainBusinessCategoryId != null) {
         _mainCategoryId = draft.mainBusinessCategoryId;
@@ -614,11 +689,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _isDraftLoaded = true;
     });
 
+    if (hadDeadPhoto) {
+      _autoSaveDraft();
+    }
+
     if (_mainCategoryId != null && mounted) {
       context.read<RegisterBloc>().add(
         RegisterSubcategoriesRequested(_mainCategoryId),
       );
     }
+  }
+
+  Future<void> _verifyPhoneThenRegister(BuildContext context) async {
+    final digits = _form.phone.text.replaceAll(RegExp(r'\D'), '');
+    final token = await SignupPhoneOtpSheet.show(
+      context,
+      countryCode: _form.countryCode,
+      phoneDigits: digits,
+    );
+    if (!context.mounted) return;
+    if (token == null || token.isEmpty) {
+      // User cancelled / wants to change number: back to the form.
+      context.read<RegisterBloc>().add(const RegisterStepChanged(1));
+      return;
+    }
+    _verifiedPhoneKey = _currentPhoneKey;
+    _phoneVerificationToken = token;
+    _submitStep1(context);
   }
 
   void _onStateChanged(BuildContext context, RegisterState state) {
@@ -642,7 +739,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         curve: Curves.easeInOut,
       );
     }
+    if (state.status == RegisterStatus.phoneVerificationRequired) {
+      _verifyPhoneThenRegister(context);
+      return;
+    }
     if (state.status == RegisterStatus.success) {
+      if (widget.linkedInProfile == null) {
+        CompleteBusinessProfilePrompt.showAfterSignup = true;
+      }
       AppSnackBar.showSuccess(
         context,
         state.successMessage ?? 'Registration successful.',
@@ -682,6 +786,127 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  Future<void> _selectCity(BuildContext context) async {
+                            final sel = await RegisterFormControllers.pickCity(
+                              context,
+                              dataSource: _locationDataSource,
+                              selectedCityId: _selectedCityId,
+                            );
+                            if (sel != null) {
+                              setState(() {
+                                _selectedCityId = sel.id;
+                                _selectedCity = sel.label;
+                              });
+                              _autoSaveDraft();
+                            }
+                          }
+  Future<void> _selectDob(BuildContext context) async {
+                            final sel =
+                                await RegisterFormControllers.pickDateOfBirth(
+                                  context,
+                                  initialDate: AppDateFormatter.parseFlexible(
+                                    _selectedDob,
+                                  ),
+                                );
+                            if (sel != null) {
+                              setState(() => _selectedDob = sel);
+                              _autoSaveDraft();
+                            }
+                          }
+  Future<void> _selectPhoto(BuildContext context) async {
+    final file = await AppImagePickerHelper.pickProfilePhoto(context);
+    if (file != null && context.mounted) {
+      // Save the picked image into a persistent application directory
+      // so it will never be wiped out by OS cache purges when the app is closed.
+      final persistentFile =
+          await _persistDraftPhoto(file.path) ?? File(file.path);
+
+      if (!context.mounted) return;
+      AppSnackBar.showInfo(
+        context,
+        'Verifying photo quality...',
+      );
+
+      try {
+        final verification =
+            await ProfilePhotoVerificationService()
+                .verifyAndUploadProfilePhoto(
+          persistentFile,
+        );
+
+        if (!context.mounted) return;
+
+        if (!verification.isValid) {
+          AppSnackBar.showWarning(
+            context,
+            verification.reason,
+            duration: const Duration(seconds: 5),
+          );
+          return;
+        }
+
+        setState(() => _profilePhotoId =
+            verification.fileId ?? persistentFile.path);
+        _autoSaveDraft();
+        AppSnackBar.showSuccess(
+          context,
+          'Profile photo verified & selected.',
+        );
+      } catch (_) {
+        if (context.mounted) {
+          setState(() => _profilePhotoId = persistentFile.path);
+          _autoSaveDraft();
+          AppSnackBar.showSuccess(
+            context,
+            'Profile photo selected.',
+          );
+        }
+      }
+    }
+  }
+
+  Widget _buildSingleStepForm(BuildContext context, RegisterState state) {
+    return RegisterStep1View(
+      firstNameController: _form.firstName,
+      lastNameController: _form.lastName,
+      emailController: _form.email,
+      phoneController: _form.phone,
+      countryCode: _form.countryCode,
+      dob: _selectedDob,
+      city: _selectedCity,
+      profilePhotoPath: _profilePhotoId,
+      isLinkedIn: false,
+      isLoading: state.status == RegisterStatus.submitting,
+      continueLabel: 'Create account',
+      onCountryCodeChanged: (c) {
+        setState(() => _form.countryCode = c);
+        _autoSaveDraft();
+      },
+      onSelectDob: () => _selectDob(context),
+      onSelectCity: () => _selectCity(context),
+      onSelectPhoto: () => _selectPhoto(context),
+      onContinue: () => _submitStep1(context),
+      extraSection: RegisterReferralSection(
+        controller: _form.referral,
+        isValidating: state.isReferralValidating,
+        validation: state.referralValidation,
+        onValidate: () {
+          final code = _form.referral.text.trim();
+          if (code.isNotEmpty) {
+            context.read<RegisterBloc>().add(
+              RegisterReferralCodeValidationRequested(code),
+            );
+          }
+        },
+        onClear: () {
+          _form.referral.clear();
+          context.read<RegisterBloc>().add(const RegisterReferralCodeCleared());
+          _autoSaveDraft();
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<RegisterBloc, RegisterState>(
@@ -705,13 +930,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           horizontal: 24,
                           vertical: 8,
                         ),
-                        child: RegisterProgressHeader(
-                          currentStep: state.currentStep,
-                          onBack: () => _onBack(context, state.currentStep),
-                        ),
+                        child: widget.linkedInProfile == null
+                            ? Align(
+                                alignment: Alignment.centerLeft,
+                                child: IconButton(
+                                  onPressed: () =>
+                                      _onBack(context, state.currentStep),
+                                  icon: const Icon(
+                                    Icons.arrow_back_ios_new_rounded,
+                                    size: 20,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 40,
+                                    minHeight: 40,
+                                  ),
+                                ),
+                              )
+                            : RegisterProgressHeader(
+                                currentStep: state.currentStep,
+                                onBack: () =>
+                                    _onBack(context, state.currentStep),
+                              ),
                       ),
                       Expanded(
-                        child: RegisterStepSwitcher(
+                        child: widget.linkedInProfile == null
+                            ? _buildSingleStepForm(context, state)
+                            : RegisterStepSwitcher(
                           pageController: _pageController,
                           state: state,
                           isLoading: state.status == RegisterStatus.submitting,
@@ -747,81 +992,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               _pickMainCategory(context, state),
                           onSelectCategory: () =>
                               _pickSubCategory(context, state),
-                          onSelectCity: () async {
-                            final sel = await RegisterFormControllers.pickCity(
-                              context,
-                              dataSource: _locationDataSource,
-                              selectedCityId: _selectedCityId,
-                            );
-                            if (sel != null) {
-                              setState(() {
-                                _selectedCityId = sel.id;
-                                _selectedCity = sel.label;
-                              });
-                              _autoSaveDraft();
-                            }
-                          },
-                          onSelectDob: () async {
-                            final sel =
-                                await RegisterFormControllers.pickDateOfBirth(
-                                  context,
-                                  initialDate: AppDateFormatter.parseFlexible(
-                                    _selectedDob,
-                                  ),
-                                );
-                            if (sel != null) {
-                              setState(() => _selectedDob = sel);
-                              _autoSaveDraft();
-                            }
-                          },
-                          onSelectPhoto: () async {
-                            final file =
-                                await AppImagePickerHelper.pickProfilePhoto(
-                              context,
-                            );
-                            if (file != null && context.mounted) {
-                              AppSnackBar.showInfo(
-                                context,
-                                'Verifying photo quality...',
-                              );
-
-                              try {
-                                final verification =
-                                    await ProfilePhotoVerificationService()
-                                        .verifyAndUploadProfilePhoto(
-                                  File(file.path),
-                                );
-
-                                if (!context.mounted) return;
-
-                                if (!verification.isValid) {
-                                  AppSnackBar.showWarning(
-                                    context,
-                                    verification.reason,
-                                    duration: const Duration(seconds: 5),
-                                  );
-                                  return;
-                                }
-
-                                setState(() => _profilePhotoId =
-                                    verification.fileId ?? file.path);
-                                _autoSaveDraft();
-                                AppSnackBar.showSuccess(
-                                  context,
-                                  'Profile photo verified & selected.',
-                                );
-                              } catch (_) {
-                                if (context.mounted) {
-                                  setState(() => _profilePhotoId = file.path);
-                                  _autoSaveDraft();
-                                  AppSnackBar.showSuccess(
-                                    context,
-                                    'Profile photo selected.',
-                                  );
-                                }
-                              }
-                            }
-                          },
+                          onSelectCity: () => _selectCity(context),
+                          onSelectDob: () => _selectDob(context),
+                          onSelectPhoto: () => _selectPhoto(context),
                           onPickLocation: () => _pickLocation(context),
                           onValidateReferral: () {
                             final code = _form.referral.text.trim();

@@ -79,6 +79,50 @@ class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   @override
+  Future<String> requestEmailChangeOtp(String newEmail) {
+    return remoteDataSource.requestEmailChangeOtp(newEmail);
+  }
+
+  @override
+  Future<ProfileEntity> verifyEmailChangeOtp({
+    required String newEmail,
+    required String otp,
+  }) async {
+    final updated = await remoteDataSource.verifyEmailChangeOtp(
+      newEmail: newEmail,
+      otp: otp,
+    );
+    await localDataSource.cacheProfile(updated);
+    return updated;
+  }
+
+  @override
+  Future<String> requestPhoneChangeOtp({
+    required String newPhone,
+    required String countryCode,
+  }) {
+    return remoteDataSource.requestPhoneChangeOtp(
+      newPhone: newPhone,
+      countryCode: countryCode,
+    );
+  }
+
+  @override
+  Future<ProfileEntity> verifyPhoneChangeOtp({
+    required String newPhone,
+    required String countryCode,
+    required String otp,
+  }) async {
+    final updated = await remoteDataSource.verifyPhoneChangeOtp(
+      newPhone: newPhone,
+      countryCode: countryCode,
+      otp: otp,
+    );
+    await localDataSource.cacheProfile(updated);
+    return updated;
+  }
+
+  @override
   Future<List<TimelineItemEntity>> getUserPosts({int page = 1}) async {
     try {
       final raw = await remoteDataSource.getUserPostsRaw(page: page);

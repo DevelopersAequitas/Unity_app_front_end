@@ -41,6 +41,8 @@ class ApiEndpoints {
   static const String requestWhatsappOtp = '/auth/request-whatsapp-otp';
   static const String verifyWhatsappOtp = '/auth/verify-whatsapp-otp';
   static const String register = '/auth/register';
+  static const String registerPhoneRequestOtp = '/auth/register/phone/request-otp';
+  static const String registerPhoneVerifyOtp = '/auth/register/phone/verify-otp';
   static const String linkedInAuthUrl = '/auth/linkedin/url';
   static const String linkedInProfile = '/auth/linkedin/profile';
   static const String linkedInLogin = '/auth/linkedin/login';
@@ -146,6 +148,14 @@ class ApiEndpoints {
 
   // Profile & Uploads
   static const String profile = '/profile';
+  static const String profileChangeEmailRequestOtp =
+      '/profile/change-email/request-otp';
+  static const String profileChangeEmailVerifyOtp =
+      '/profile/change-email/verify-otp';
+  static const String profileChangePhoneRequestOtp =
+      '/profile/change-phone/request-otp';
+  static const String profileChangePhoneVerifyOtp =
+      '/profile/change-phone/verify-otp';
   static const String profilePosts = '/profile/posts';
   static const String profileView = '/profile/view';
   static const String profileViews = '/profile/views';

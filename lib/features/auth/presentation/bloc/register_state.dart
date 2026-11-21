@@ -5,7 +5,15 @@ import '../../domain/entities/referral_validation_entity.dart';
 import '../../domain/entities/register_params.dart';
 import '../../domain/entities/user_entity.dart';
 
-enum RegisterStatus { initial, draftLoaded, stepReady, submitting, success, error }
+enum RegisterStatus {
+  initial,
+  draftLoaded,
+  stepReady,
+  submitting,
+  phoneVerificationRequired,
+  success,
+  error,
+}
 
 class RegisterState extends Equatable {
   final int currentStep;

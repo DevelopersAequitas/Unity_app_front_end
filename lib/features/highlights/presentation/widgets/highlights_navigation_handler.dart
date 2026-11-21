@@ -1,12 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/leaderboard/presentation/bloc/leaderboard_event.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/utils/invite_share_helper.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 
 import '../../../leaderboard/presentation/screens/leaderboard_screen.dart';
+import '../../../menu/presentation/screens/activity_summary_screen.dart';
+import '../../../menu/presentation/screens/blocked_users_screen.dart';
 import '../../../menu/presentation/screens/circulars_screen.dart';
 import '../../../menu/presentation/screens/event_gallery_screen.dart';
+import '../../../menu/presentation/screens/feedback_screen.dart';
+import '../../../menu/presentation/screens/invoice_list_screen.dart';
+import '../../../menu/presentation/screens/settings_screen.dart';
+import '../../../menu/presentation/screens/submit_ticket_screen.dart';
 import '../../../menu/presentation/screens/tutorials_screen.dart';
+import '../../../p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/highlight_section.dart';
 import '../screens/ask_form_screen.dart';
 import '../screens/become_mentor_screen.dart';
@@ -151,8 +161,19 @@ class HighlightsNavigationHandler {
       case 'p2p_meeting':
       case 'p2p_meetings':
       case 'p2p':
-      case 'meeting_schedule':
         Navigator.pushNamed(context, AppRoutes.p2pMeetings);
+        break;
+      case 'meeting_schedule':
+      case 'schedule_meeting':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const P2pMeetingsScreen(
+              initialTabIndex: 1,
+              autoOpenScheduleSheet: true,
+            ),
+          ),
+        );
         break;
       case 'testimonial':
       case 'testimonials':
@@ -403,6 +424,69 @@ class HighlightsNavigationHandler {
         break;
       case 'top_contributors':
         Navigator.pushNamed(context, AppRoutes.leaderboard);
+        break;
+      case 'invoices_receipts':
+      case 'invoices':
+      case 'invoice':
+      case 'receipts':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const InvoiceListScreen()),
+        );
+        break;
+      case 'activity_summary':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ActivitySummaryScreen()),
+        );
+        break;
+      case 'brand_partner_applications':
+        Navigator.pushNamed(context, AppRoutes.brandPartnerApplications);
+        break;
+      case 'blocked_users':
+      case 'blocked_peers':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const BlockedUsersScreen()),
+        );
+        break;
+      case 'deactivated_posts':
+        Navigator.pushNamed(context, AppRoutes.deactivatedPosts);
+        break;
+      case 'share_app':
+        final profile = context.read<ProfileBloc>().state.profile;
+        final code = InviteShareHelper.resolveReferralCode(profile: profile);
+        final link = InviteShareHelper.getReferralUrl(
+          code,
+          fallbackId: profile?.id,
+        );
+        InviteShareHelper.shareInvite(
+          code: code,
+          referralUrl: link,
+          displayName: profile?.displayName,
+          isOwn: true,
+        );
+        break;
+      case 'settings':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const SettingsScreen()),
+        );
+        break;
+      case 'submit_feedback':
+      case 'feedback':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const FeedbackScreen()),
+        );
+        break;
+      case 'help_support':
+      case 'support':
+      case 'submit_ticket':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const SubmitTicketScreen()),
+        );
         break;
       case 'peers_qr':
         Navigator.pushNamed(context, AppRoutes.qrCode);

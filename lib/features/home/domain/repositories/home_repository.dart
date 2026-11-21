@@ -30,7 +30,11 @@ abstract class HomeRepository {
 
   Future<List<PostCommentEntity>> getPostComments(String postId, {int page = 1});
 
-  Future<PostCommentEntity> addPostComment(String postId, String content);
+  Future<PostCommentEntity> addPostComment(
+    String postId,
+    String content, {
+    List<Map<String, dynamic>> mentions = const [],
+  });
 
   Future<String> uploadFile(File file, {void Function(double progress)? onProgress});
 

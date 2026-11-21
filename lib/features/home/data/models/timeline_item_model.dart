@@ -22,6 +22,7 @@ class TimelineItemModel {
   final int savesCount;
   final bool isLikedByMe;
   final bool isSaved;
+  final bool isWishedByMe;
   final String createdAt;
   final TimelineCollaborationModel? acceptedBy;
   final TimelineImpactModel? impact;
@@ -42,6 +43,7 @@ class TimelineItemModel {
     this.savesCount = 0,
     this.isLikedByMe = false,
     this.isSaved = false,
+    this.isWishedByMe = false,
     required this.createdAt,
     this.acceptedBy,
     this.impact,
@@ -255,6 +257,17 @@ class TimelineItemModel {
           json['isSaved'] == true ||
           json['is_bookmark'] == true ||
           json['is_bookmark'] == 1),
+      isWishedByMe:
+          (json['is_wished_by_me'] == true ||
+          json['is_wished_by_me'] == 1 ||
+          json['isWishedByMe'] == true ||
+          json['has_wished'] == true ||
+          json['has_wished'] == 1 ||
+          json['hasWished'] == true ||
+          json['is_wished'] == true ||
+          json['is_wished'] == 1 ||
+          json['wished_by_me'] == true ||
+          json['wished_by_me'] == 1),
       createdAt:
           (json['created_at'] ??
                   json['createdAt'] ??
@@ -292,6 +305,7 @@ class TimelineItemModel {
       savesCount: savesCount,
       isLikedByMe: isLikedByMe,
       isSaved: isSaved,
+      isWishedByMe: isWishedByMe,
       createdAt: createdAt,
       acceptedBy: acceptedBy?.toEntity(),
       impact: impact?.toEntity(),

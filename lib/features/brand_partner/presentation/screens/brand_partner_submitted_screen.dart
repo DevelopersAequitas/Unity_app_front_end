@@ -9,6 +9,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
+import '../../../../core/widgets/gst_prompt_sheet.dart';
 import '../../domain/entities/advertiser_package_entity.dart';
 import '../../domain/entities/brand_partner_application_entity.dart';
 import '../bloc/brand_partner_bloc.dart';
@@ -390,9 +391,19 @@ class _BrandPartnerSubmittedViewState
                                       state.status ==
                                           BrandPartnerStatus.verifyingPayment)
                                   ? null
-                                  : () => context.read<BrandPartnerBloc>().add(
-                                      BrandPartnerPaymentOrderRequested(app.id),
-                                    ),
+                                  : () {
+                                      GstPromptSheet.ensureGstNumber(
+                                        context,
+                                        onProceed: (_) {
+                                          if (!mounted) return;
+                                          context.read<BrandPartnerBloc>().add(
+                                            BrandPartnerPaymentOrderRequested(
+                                              app.id,
+                                            ),
+                                          );
+                                        },
+                                      );
+                                    },
                               child:
                                   (state.status ==
                                           BrandPartnerStatus.creatingOrder ||

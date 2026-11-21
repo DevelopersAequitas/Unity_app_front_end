@@ -6,6 +6,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
+import '../../../../core/widgets/gst_prompt_sheet.dart';
 import '../../domain/entities/advertiser_dashboard_entity.dart';
 import '../../domain/entities/advertiser_package_entity.dart';
 import '../../domain/entities/brand_partner_application_entity.dart';
@@ -59,6 +60,12 @@ class _AdvertiserDashboardScreenState extends State<AdvertiserDashboardScreen> {
       AppSnackBar.showError(context, 'Unable to locate campaign reference.');
       return;
     }
+
+    final gstResult = await GstPromptSheet.ensureBeforePayment(
+      context,
+      amount: pkg.price,
+    );
+    if (!gstResult.proceed || !mounted) return;
 
     setState(() => _isLoading = true);
     try {

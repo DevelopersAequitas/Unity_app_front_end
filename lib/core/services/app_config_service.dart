@@ -4,5 +4,4 @@ class AppConfigService {
 
   String circleDirectoryBadge = 'Circle Directory';
   String districtDirectoryBadge = 'District Directory';
-  bool isTutorialEnabled = true;
 }

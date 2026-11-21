@@ -18,9 +18,26 @@ class RegisterPhotoCard extends StatelessWidget {
     final secondaryColor = isDark
         ? AppColor.darkTextSecondary
         : AppColor.lightTextSecondary;
-    final hasPhoto = photoPath != null && photoPath!.isNotEmpty;
-    final photoFile = hasPhoto ? File(photoPath!) : null;
+
+    final raw = photoPath?.trim() ?? '';
+    final isUrl = raw.startsWith('http://') || raw.startsWith('https://');
+    final isLocal = raw.isNotEmpty &&
+        (raw.startsWith('/') ||
+            raw.startsWith('file:') ||
+            raw.contains(RegExp(r'^[A-Za-z]:[\\/]')) ||
+            raw.contains('/cache/') ||
+            raw.contains('/data/') ||
+            raw.contains(r'\cache\') ||
+            raw.contains(r'\data\') ||
+            raw.endsWith('.jpg') ||
+            raw.endsWith('.png') ||
+            raw.endsWith('.jpeg') ||
+            raw.endsWith('.webp'));
+    final photoFile = isLocal ? File(raw.replaceFirst('file://', '')) : null;
     final fileExists = photoFile != null && photoFile.existsSync();
+    final isRemoteId = raw.isNotEmpty && !isUrl && !isLocal;
+    final hasPhoto = isUrl || isRemoteId || fileExists;
+    final hadExpiredFile = isLocal && !fileExists;
 
     return GestureDetector(
       onTap: onTap,
@@ -33,7 +50,9 @@ class RegisterPhotoCard extends StatelessWidget {
           border: Border.all(
             color: hasPhoto
                 ? AppColor.primaryBlue
-                : (isDark ? AppColor.darkBorder : AppColor.lightBorder),
+                : (hadExpiredFile
+                    ? AppColor.error.withValues(alpha: 0.6)
+                    : (isDark ? AppColor.darkBorder : AppColor.lightBorder)),
             width: hasPhoto ? 1.5 : 1,
           ),
         ),
@@ -48,12 +67,16 @@ class RegisterPhotoCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: hasPhoto
                         ? AppColor.primaryBlue.withValues(alpha: 0.15)
-                        : AppColor.primaryBlue.withValues(alpha: 0.08),
+                        : (hadExpiredFile
+                            ? AppColor.error.withValues(alpha: 0.1)
+                            : AppColor.primaryBlue.withValues(alpha: 0.08)),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: hasPhoto
                           ? AppColor.primaryBlue
-                          : AppColor.primaryBlue.withValues(alpha: 0.2),
+                          : (hadExpiredFile
+                              ? AppColor.error.withValues(alpha: 0.4)
+                              : AppColor.primaryBlue.withValues(alpha: 0.2)),
                       width: 1.5,
                     ),
                   ),
@@ -70,15 +93,31 @@ class RegisterPhotoCard extends StatelessWidget {
                               color: AppColor.primaryBlue,
                             ),
                           )
-                        : Icon(
-                            hasPhoto
-                                ? Icons.check_circle_rounded
-                                : Icons.person_rounded,
-                            size: 26,
-                            color: hasPhoto
-                                ? AppColor.primaryBlue
-                                : const Color(0xFF94A3B8),
-                          ),
+                        : (isUrl
+                            ? Image.network(
+                                raw,
+                                width: 48,
+                                height: 48,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const Icon(
+                                  Icons.person_rounded,
+                                  size: 26,
+                                  color: AppColor.primaryBlue,
+                                ),
+                              )
+                            : Icon(
+                                hasPhoto
+                                    ? Icons.check_circle_rounded
+                                    : (hadExpiredFile
+                                        ? Icons.add_a_photo_outlined
+                                        : Icons.person_rounded),
+                                size: 26,
+                                color: hasPhoto
+                                    ? AppColor.primaryBlue
+                                    : (hadExpiredFile
+                                        ? AppColor.error
+                                        : const Color(0xFF94A3B8)),
+                              )),
                   ),
                 ),
                 Positioned(
@@ -115,9 +154,13 @@ class RegisterPhotoCard extends StatelessWidget {
                     text: TextSpan(
                       text: hasPhoto
                           ? 'Profile photo selected'
-                          : 'Add profile photo',
+                          : (hadExpiredFile
+                              ? 'Profile photo expired'
+                              : 'Add profile photo'),
                       style: AppTypography.titleMedium.copyWith(
-                        color: primaryColor,
+                        color: hadExpiredFile && !hasPhoto
+                            ? AppColor.error
+                            : primaryColor,
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
@@ -137,9 +180,13 @@ class RegisterPhotoCard extends StatelessWidget {
                   Text(
                     hasPhoto
                         ? 'Tap to change or crop photo'
-                        : 'Upload a clear picture of yourself.',
+                        : (hadExpiredFile
+                            ? 'Cache cleared by device. Tap to choose again.'
+                            : 'Upload a clear picture of yourself.'),
                     style: AppTypography.bodySmall.copyWith(
-                      color: hasPhoto ? AppColor.primaryBlue : secondaryColor,
+                      color: hasPhoto
+                          ? AppColor.primaryBlue
+                          : (hadExpiredFile ? AppColor.error : secondaryColor),
                       fontSize: 12,
                       fontWeight: hasPhoto
                           ? FontWeight.w500

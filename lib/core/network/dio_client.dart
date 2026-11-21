@@ -103,12 +103,27 @@ class DioClient {
         onError: (DioException error, handler) {
           final message = _extractErrorMessage(error);
           final customError = _mapDioException(error, message);
+          if (kDebugMode) {
+            final p = error.requestOptions.path;
+            final isMuted =
+                p.contains('/chats') ||
+                p.contains('/members/online-heartbeat') ||
+                p.contains('/me/connection-requests');
+            if (!isMuted) {
+              debugPrint(
+                '[HTTP] ERR ${error.response?.statusCode ?? error.type.name} '
+                '${error.requestOptions.method} ${error.requestOptions.uri} -> '
+                '$message | data=${error.response?.data}',
+              );
+            }
+          }
           return handler.reject(
             DioException(
               requestOptions: error.requestOptions,
               error: customError,
               response: error.response,
               type: error.type,
+              message: message,
             ),
           );
         },
@@ -147,7 +162,7 @@ class DioClient {
                 p.contains('/me/connection-requests');
             if (!isMuted) {
               debugPrint(
-                '[HTTP] ERR ${error.response?.statusCode ?? '---'} ${error.requestOptions.uri} (${error.message})',
+                '[HTTP] ERR ${error.response?.statusCode ?? '---'} ${error.requestOptions.uri} (${error.message}) | data=${error.response?.data}',
               );
             }
             return handler.next(error);
@@ -164,37 +179,66 @@ class DioClient {
         error.type == DioExceptionType.receiveTimeout) {
       return 'Connection timed out. Please try again.';
     }
-    if (error.response?.data is Map<String, dynamic>) {
-      final map = error.response!.data as Map<String, dynamic>;
+    final respData = error.response?.data;
+    if (respData is Map) {
+      final map = Map<String, dynamic>.from(respData);
       if (map['errors'] is Map && (map['errors'] as Map).isNotEmpty) {
         final errMap = map['errors'] as Map;
-        final firstVal = errMap.values.first;
-        if (firstVal is List && firstVal.isNotEmpty) {
-          return firstVal.first.toString();
-        } else if (firstVal is String) {
-          return firstVal;
+        final messages = <String>[];
+        for (final entry in errMap.entries) {
+          final val = entry.value;
+          if (val is List && val.isNotEmpty) {
+            messages.add('${entry.key}: ${val.first}');
+          } else if (val is String && val.trim().isNotEmpty) {
+            messages.add('${entry.key}: $val');
+          }
+        }
+        if (messages.isNotEmpty) {
+          return messages.join(' | ');
         }
       }
-      return (map['message'] ?? map['error'] ?? 'An error occurred').toString();
+      final msg = map['message'] ?? map['error'] ?? map['detail'];
+      if (msg != null && msg.toString().trim().isNotEmpty) {
+        return msg.toString().trim();
+      }
+      return 'HTTP ${error.response?.statusCode ?? ''} error: $map';
     }
-    return error.message ?? 'Network connection error';
+    if (respData is String && respData.trim().isNotEmpty) {
+      final trimmed = respData.trim();
+      if (trimmed.toLowerCase().contains('<html') ||
+          trimmed.toLowerCase().contains('<!doctype')) {
+        return 'HTTP ${error.response?.statusCode ?? ''} HTML error response';
+      }
+      return trimmed.length > 300 ? '${trimmed.substring(0, 300)}...' : trimmed;
+    }
+    return error.message ?? 'Network connection error (${error.type.name})';
   }
 
   static ApiException _mapDioException(DioException error, String message) {
     final status = error.response?.statusCode;
+    final method = error.requestOptions.method;
+    final url = error.requestOptions.uri.toString();
+    final data = error.response?.data;
+
     if (status == 401 || status == 403) {
-      return UnauthorizedException(message);
+      return UnauthorizedException(message, status, data, method, url);
     }
     if (status != null && status >= 500) {
-      return ServerException(message, status);
+      return ServerException(message, status, data, method, url);
     }
     if (error.type == DioExceptionType.connectionTimeout ||
         error.type == DioExceptionType.sendTimeout ||
         error.type == DioExceptionType.receiveTimeout ||
         error.type == DioExceptionType.connectionError) {
-      return NetworkException(message);
+      return NetworkException(message, method, url);
     }
-    return ApiException(message: message, statusCode: status);
+    return ApiException(
+      message: message,
+      statusCode: status,
+      data: data,
+      requestMethod: method,
+      requestUrl: url,
+    );
   }
 }
 

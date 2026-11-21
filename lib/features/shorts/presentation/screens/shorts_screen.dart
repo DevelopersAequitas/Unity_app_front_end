@@ -277,7 +277,7 @@ class _ShortsScreenState extends State<ShortsScreen>
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    'Peer Shorts',
+                    'Peers Shorts',
                     style: AppTypography.titleMedium.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,

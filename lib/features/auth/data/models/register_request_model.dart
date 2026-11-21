@@ -28,8 +28,10 @@ class RegisterRequestModel {
   final String? linkedInRedirectUri;
   final double? latitude;
   final double? longitude;
+  final String? phoneVerificationToken;
 
   const RegisterRequestModel({
+    this.phoneVerificationToken,
     required this.firstName,
     required this.lastName,
     required this.email,
@@ -111,6 +113,7 @@ class RegisterRequestModel {
       linkedInRedirectUri: params.linkedInRedirectUri,
       latitude: params.latitude,
       longitude: params.longitude,
+      phoneVerificationToken: params.phoneVerificationToken,
     );
   }
 
@@ -173,12 +176,26 @@ class RegisterRequestModel {
       'last_name': lastName,
       'email': email,
       'phone': phone,
-      'company_name': companyName,
       'city': city,
-      'company_address': companyAddress,
       'dob': dob,
       'is_other_category': isOtherCategory,
     };
+
+    // Business details are optional at signup (collected later in-app).
+    if (phoneVerificationToken != null &&
+        phoneVerificationToken!.trim().isNotEmpty) {
+      map['phone_verification_token'] = phoneVerificationToken;
+      map['phone_verified'] = true;
+    }
+    if (companyName.trim().isNotEmpty) {
+      map['company_name'] = companyName;
+    }
+    if (companyAddress.trim().isNotEmpty) {
+      map['company_address'] = companyAddress;
+    }
+    if (designation != null && designation!.trim().isNotEmpty) {
+      map['designation'] = designation;
+    }
 
     if (latitude != null && longitude != null) {
       map['latitude'] = latitude;

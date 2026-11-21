@@ -13,6 +13,20 @@ import '../models/profile_views_result_model.dart';
 abstract class ProfileRemoteDataSource {
   Future<ProfileModel> getProfile();
   Future<ProfileModel> updateProfile(Map<String, dynamic> data);
+  Future<String> requestEmailChangeOtp(String newEmail);
+  Future<ProfileModel> verifyEmailChangeOtp({
+    required String newEmail,
+    required String otp,
+  });
+  Future<String> requestPhoneChangeOtp({
+    required String newPhone,
+    required String countryCode,
+  });
+  Future<ProfileModel> verifyPhoneChangeOtp({
+    required String newPhone,
+    required String countryCode,
+    required String otp,
+  });
   Future<List<TimelineItemEntity>> getUserPosts({int page = 1});
   Future<List<Map<String, dynamic>>> getUserPostsRaw({int page = 1});
   Future<List<TimelineItemEntity>> getSavedPosts({int page = 1});
@@ -173,6 +187,164 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
         throw e.error as ApiException;
       }
       throw ApiException(message: e.message ?? 'Failed to update profile');
+    }
+  }
+
+  @override
+  Future<String> requestEmailChangeOtp(String newEmail) async {
+    try {
+      final response = await dioClient.dio.post(
+        ApiEndpoints.profileChangeEmailRequestOtp,
+        data: {'email': newEmail.trim().toLowerCase()},
+      );
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300) {
+        final data = response.data;
+        if (data is Map<String, dynamic> && data['message'] != null) {
+          return data['message'].toString();
+        }
+        return 'Verification OTP sent to ${newEmail.trim().toLowerCase()}';
+      }
+      throw ApiException(
+        message: 'Failed to send email verification OTP',
+        statusCode: response.statusCode,
+      );
+    } on DioException catch (e) {
+      if (e.error is ApiException) {
+        throw e.error as ApiException;
+      }
+      throw ApiException(
+        message: e.message ?? 'Failed to send email verification OTP',
+        statusCode: e.response?.statusCode,
+        data: e.response?.data,
+      );
+    }
+  }
+
+  @override
+  Future<ProfileModel> verifyEmailChangeOtp({
+    required String newEmail,
+    required String otp,
+  }) async {
+    try {
+      final response = await dioClient.dio.post(
+        ApiEndpoints.profileChangeEmailVerifyOtp,
+        data: {
+          'email': newEmail.trim().toLowerCase(),
+          'otp': otp.trim(),
+        },
+      );
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300) {
+        final respData = response.data;
+        if (respData is Map<String, dynamic> &&
+            respData['data'] is Map<String, dynamic> &&
+            (respData['data'] as Map<String, dynamic>).containsKey('id')) {
+          return ProfileModel.fromJson(respData);
+        }
+        return await getProfile();
+      }
+      throw ApiException(
+        message: 'Failed to verify email OTP',
+        statusCode: response.statusCode,
+      );
+    } on DioException catch (e) {
+      if (e.error is ApiException) {
+        throw e.error as ApiException;
+      }
+      throw ApiException(
+        message: e.message ?? 'Failed to verify email OTP',
+        statusCode: e.response?.statusCode,
+        data: e.response?.data,
+      );
+    }
+  }
+
+  @override
+  Future<String> requestPhoneChangeOtp({
+    required String newPhone,
+    required String countryCode,
+  }) async {
+    try {
+      final cleaned = newPhone.trim();
+      final response = await dioClient.dio.post(
+        ApiEndpoints.profileChangePhoneRequestOtp,
+        data: {
+          'phone': cleaned,
+          'mobile': cleaned,
+          'country_code': countryCode.trim(),
+          'channel': 'whatsapp',
+        },
+      );
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300) {
+        final data = response.data;
+        if (data is Map<String, dynamic> && data['message'] != null) {
+          return data['message'].toString();
+        }
+        return 'WhatsApp OTP sent to $cleaned';
+      }
+      throw ApiException(
+        message: 'Failed to send WhatsApp verification OTP',
+        statusCode: response.statusCode,
+      );
+    } on DioException catch (e) {
+      if (e.error is ApiException) {
+        throw e.error as ApiException;
+      }
+      throw ApiException(
+        message: e.message ?? 'Failed to send WhatsApp verification OTP',
+        statusCode: e.response?.statusCode,
+        data: e.response?.data,
+      );
+    }
+  }
+
+  @override
+  Future<ProfileModel> verifyPhoneChangeOtp({
+    required String newPhone,
+    required String countryCode,
+    required String otp,
+  }) async {
+    try {
+      final cleaned = newPhone.trim();
+      final response = await dioClient.dio.post(
+        ApiEndpoints.profileChangePhoneVerifyOtp,
+        data: {
+          'phone': cleaned,
+          'mobile': cleaned,
+          'country_code': countryCode.trim(),
+          'otp': otp.trim(),
+          'channel': 'whatsapp',
+        },
+      );
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300) {
+        final respData = response.data;
+        if (respData is Map<String, dynamic> &&
+            respData['data'] is Map<String, dynamic> &&
+            (respData['data'] as Map<String, dynamic>).containsKey('id')) {
+          return ProfileModel.fromJson(respData);
+        }
+        return await getProfile();
+      }
+      throw ApiException(
+        message: 'Failed to verify WhatsApp OTP',
+        statusCode: response.statusCode,
+      );
+    } on DioException catch (e) {
+      if (e.error is ApiException) {
+        throw e.error as ApiException;
+      }
+      throw ApiException(
+        message: e.message ?? 'Failed to verify WhatsApp OTP',
+        statusCode: e.response?.statusCode,
+        data: e.response?.data,
+      );
     }
   }
 

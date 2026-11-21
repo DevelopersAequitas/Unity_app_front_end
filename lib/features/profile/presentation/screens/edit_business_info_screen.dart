@@ -171,6 +171,16 @@ class _EditBusinessInfoScreenState extends State<EditBusinessInfoScreen> {
         ? (_otherCategoryName?.trim() ?? '')
         : (_selectedSubCategory?.trim() ?? '');
 
+    final rawGst = _gstController.text.trim().toUpperCase();
+    final int? resolvedSubCategoryId = _isOtherCategory ||
+            _selectedSubCategoryId == null ||
+            _selectedSubCategoryId == 'other' ||
+            _selectedSubCategoryId == -1
+        ? null
+        : (_selectedSubCategoryId is int
+              ? _selectedSubCategoryId as int
+              : int.tryParse(_selectedSubCategoryId.toString()));
+
     final payload = <String, dynamic>{
       'company_name': _companyController.text.trim(),
       'designation': _designationController.text.trim(),
@@ -178,7 +188,7 @@ class _EditBusinessInfoScreenState extends State<EditBusinessInfoScreen> {
       'year_of_establishment': int.tryParse(_estYearController.text.trim()),
       'annual_revenue_range': _annualRevenueController.text.trim(),
       'number_of_employees': _teamSizeController.text.trim(),
-      'gst_number': _gstController.text.trim(),
+      'gst_number': rawGst.isEmpty ? null : rawGst,
       'business_website': _websiteController.text.trim(),
       'business_address': _addressController.text.trim(),
       'business_pincode': _pincodeController.text.trim(),
@@ -188,35 +198,25 @@ class _EditBusinessInfoScreenState extends State<EditBusinessInfoScreen> {
       'longitude': _longitude,
       'products_services_offered': _productsController.text.trim(),
       'business_keywords': _businessKeywords,
-      // Categories matching updated backend:
+      // Categories matching updated backend (never send raw category name in
+      // `business_category`, as backend maps it into bigint `business_category_id`):
       'business_type': _selectedMainCategory,
       'main_business_category': _selectedMainCategory,
-      'main_business_category_id': _selectedMainCategoryId,
-      'business_category_id': _isOtherCategory
-          ? null
-          : (_selectedSubCategoryId == 'other' || _selectedSubCategoryId == -1
-              ? null
-              : _selectedSubCategoryId),
+      if (_selectedMainCategoryId != null)
+        'main_business_category_id': _selectedMainCategoryId,
+      if (_isOtherCategory || resolvedSubCategoryId != null) ...{
+        'business_category_id': _isOtherCategory ? null : resolvedSubCategoryId,
+        'business_subcategory_id':
+            _isOtherCategory ? null : resolvedSubCategoryId,
+        'business_category': _isOtherCategory
+            ? null
+            : {'id': resolvedSubCategoryId, 'name': subCategoryValue},
+      },
       'business_sub_category': subCategoryValue,
       'business_subcategory': subCategoryValue,
-      'business_subcategory_id': _isOtherCategory
-          ? null
-          : (_selectedSubCategoryId == 'other' || _selectedSubCategoryId == -1
-              ? null
-              : _selectedSubCategoryId),
       'is_other_category': _isOtherCategory,
       'other_category_name': _isOtherCategory ? _otherCategoryName?.trim() : null,
       'custom_category_name': _isOtherCategory ? _otherCategoryName?.trim() : null,
-      'business_category': _isOtherCategory
-          ? null
-          : (_selectedSubCategoryId != null &&
-                  _selectedSubCategoryId != 'other' &&
-                  _selectedSubCategoryId != -1
-              ? {
-                  'id': _selectedSubCategoryId,
-                  'name': subCategoryValue,
-                }
-              : (subCategoryValue.isNotEmpty ? subCategoryValue : null)),
     };
 
     debugPrint('Submitting Business Info Payload: $payload');

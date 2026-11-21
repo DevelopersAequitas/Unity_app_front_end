@@ -1,5 +1,6 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+import '../widgets/gst_prompt_sheet.dart';
 
 typedef RazorpaySuccessCallback = void Function(
   PaymentSuccessResponse response,
@@ -146,6 +147,49 @@ class RazorpayService {
         ),
       );
     }
+  }
+
+  /// Recommended entry point for any new/future Razorpay payment flow.
+  ///
+  /// Ensures GSTIN is checked/prompted (asking "Is this payment for a business?"
+  /// and saving `gst_number` to `PUT /profile` if needed) before opening
+  /// Razorpay checkout. For flows that create a server payment order first, call
+  /// `GstPromptSheet.ensureBeforePayment(context)` before creating the order so
+  /// the backend reads `users.gst_number` when creating the order & invoice.
+  Future<void> openCheckoutWithGstinCheck(
+    BuildContext context, {
+    required String key,
+    required num amount,
+    required String name,
+    required String description,
+    required String orderId,
+    String? prefillName,
+    String? prefillEmail,
+    String? prefillContact,
+    Map<String, dynamic>? notes,
+    required RazorpaySuccessCallback onSuccess,
+    required RazorpayErrorCallback onError,
+    RazorpayWalletCallback? onWallet,
+  }) async {
+    final result = await GstPromptSheet.ensureBeforePayment(
+      context,
+      amount: amount,
+    );
+    if (!result.proceed || !context.mounted) return;
+    openCheckout(
+      key: key,
+      amount: amount,
+      name: name,
+      description: description,
+      orderId: orderId,
+      prefillName: prefillName,
+      prefillEmail: prefillEmail,
+      prefillContact: prefillContact,
+      notes: notes,
+      onSuccess: onSuccess,
+      onError: onError,
+      onWallet: onWallet,
+    );
   }
 
   void clear() {

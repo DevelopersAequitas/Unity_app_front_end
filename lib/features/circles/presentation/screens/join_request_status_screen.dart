@@ -168,6 +168,7 @@ class _JoinRequestStatusViewState extends State<_JoinRequestStatusView>
     final req = state.request;
     if (req == null) return;
     GstPromptSheet.ensureGstNumber(context, onProceed: (_) {
+      if (!mounted) return;
       context.read<CircleJoinRequestStatusBloc>().add(
         CircleJoinRequestCreatePaymentOrderRequested(
           requestId: req.id,

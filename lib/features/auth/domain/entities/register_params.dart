@@ -31,7 +31,12 @@ class RegisterParams extends Equatable {
   final double? latitude;
   final double? longitude;
 
+  /// Short-lived token returned by the backend after the phone number was
+  /// verified with a WhatsApp OTP during signup. Never cached in the draft.
+  final String? phoneVerificationToken;
+
   const RegisterParams({
+    this.phoneVerificationToken,
     this.firstName = '',
     this.lastName = '',
     this.email = '',
@@ -93,8 +98,11 @@ class RegisterParams extends Equatable {
     String? linkedInRedirectUri,
     double? latitude,
     double? longitude,
+    String? phoneVerificationToken,
   }) {
     return RegisterParams(
+      phoneVerificationToken:
+          phoneVerificationToken ?? this.phoneVerificationToken,
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
       email: email ?? this.email,
@@ -228,5 +236,6 @@ class RegisterParams extends Equatable {
     linkedInRedirectUri,
     latitude,
     longitude,
+    phoneVerificationToken,
   ];
 }

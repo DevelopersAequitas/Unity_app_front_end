@@ -25,20 +25,29 @@ class AppSnackBar {
     final cleanMessage = AppErrorHandler.toUserFriendlyMessage(messageOrError);
     if (cleanMessage.isEmpty) return;
 
+    final isDevErrorMode = AppErrorHandler.shouldExposeRawDevError;
+    final effectiveDuration =
+        isDevErrorMode && duration == const Duration(milliseconds: 2800)
+            ? const Duration(seconds: 6)
+            : duration;
+
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           cleanMessage,
+          maxLines: isDevErrorMode ? 8 : 4,
+          overflow: TextOverflow.ellipsis,
           style: AppTypography.bodyMedium.copyWith(
             color: Colors.white,
+            fontSize: isDevErrorMode ? 12.5 : null,
             fontWeight: FontWeight.w500,
           ),
         ),
         action: action,
         backgroundColor: AppColor.error,
         behavior: SnackBarBehavior.floating,
-        duration: duration,
+        duration: effectiveDuration,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: _resolveMargin(margin, bottomMargin),
       ),

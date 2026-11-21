@@ -6,7 +6,11 @@ class AddPostCommentUseCase {
 
   AddPostCommentUseCase(this.repository);
 
-  Future<PostCommentEntity> call(String postId, String content) {
-    return repository.addPostComment(postId, content);
+  Future<PostCommentEntity> call(
+    String postId,
+    String content, {
+    List<Map<String, dynamic>> mentions = const [],
+  }) {
+    return repository.addPostComment(postId, content, mentions: mentions);
   }
 }

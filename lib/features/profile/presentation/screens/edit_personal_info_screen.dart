@@ -20,6 +20,7 @@ import '../../domain/entities/profile_entity.dart';
 import '../bloc/profile_edit_bloc.dart';
 import '../bloc/profile_edit_event.dart';
 import '../bloc/profile_edit_state.dart';
+import '../widgets/change_primary_contact_sheet.dart';
 
 class EditPersonalInfoScreen extends StatefulWidget {
   final ProfileEntity profile;
@@ -62,8 +63,6 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
     'Marathi',
     'Other',
   ];
-
-  bool _hasInitialPhone = false;
 
   String _formatDisplayDate(DateTime date) {
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
@@ -110,7 +109,6 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
     }
 
     _phoneController = TextEditingController(text: initialPhone);
-    _hasInitialPhone = initialPhone.isNotEmpty;
     _secondaryMobileController = TextEditingController(
       text: p.secondaryMobile ?? '',
     );
@@ -260,10 +258,6 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
       'first_name': _firstNameController.text.trim(),
       'last_name': _lastNameController.text.trim(),
       'display_name': _displayNameController.text.trim(),
-      if (!_hasInitialPhone && _phoneController.text.trim().isNotEmpty) ...{
-        'phone': _phoneController.text.trim(),
-        'mobile': _phoneController.text.trim(),
-      },
       'secondary_mobile': _secondaryMobileController.text.trim(),
       'gender': _gender,
       'dob': parsedDob != null ? _formatIsoDate(parsedDob) : null,
@@ -285,6 +279,43 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
         sectionName: 'Personal Information',
         updateData: payload,
       ),
+    );
+  }
+
+  Future<void> _openChangeContactSheet(PrimaryContactChangeType type) async {
+    final isEmail = type == PrimaryContactChangeType.email;
+    final currentValue = isEmail
+        ? _emailController.text.trim()
+        : (_phoneController.text.trim().isNotEmpty
+              ? '$_phoneCountryCode ${_phoneController.text.trim()}'
+              : '');
+
+    final result = await ChangePrimaryContactSheet.show(
+      context,
+      type: type,
+      currentValue: currentValue,
+      initialCountryCode: _phoneCountryCode,
+      initialCountryFlag: _phoneCountryFlag,
+    );
+
+    if (result == null || !mounted) return;
+
+    setState(() {
+      if (isEmail) {
+        _emailController.text = result.verifiedValue;
+      } else {
+        if (result.countryCode != null && result.countryCode!.isNotEmpty) {
+          _phoneCountryCode = result.countryCode!;
+        }
+        _phoneController.text = result.verifiedValue;
+      }
+    });
+
+    AppSnackBar.showSuccess(
+      context,
+      isEmail
+          ? 'Primary email verified & updated successfully!'
+          : 'Primary phone verified & updated successfully!',
     );
   }
 
@@ -378,50 +409,37 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
-                  // Email (Read only if server managed)
-                  _buildTextField(
-                    controller: _emailController,
-                    label: 'Email',
-                    enabled: false,
-                    helperText: 'Email is associated with your account login',
-                    suffixIcon: const Padding(
-                      padding: EdgeInsets.only(right: 8),
-                      child: Icon(
-                        Icons.lock_outline_rounded,
-                        size: 16,
-                        color: AppColor.textTertiary,
-                      ),
+                  // Primary Email (OTP Verified Change)
+                  _buildVerifiedContactField(
+                    label: 'Primary Email',
+                    value: _emailController.text.trim(),
+                    placeholder: 'No email added yet',
+                    helperText: 'Requires Email OTP verification to change',
+                    leadingIcon: Icons.email_outlined,
+                    actionLabel: _emailController.text.trim().isEmpty
+                        ? 'Add'
+                        : 'Change',
+                    onActionTap: () => _openChangeContactSheet(
+                      PrimaryContactChangeType.email,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
-                  // Primary Phone
-                  _buildTextField(
-                    controller: _phoneController,
-                    label: _hasInitialPhone ? 'Phone' : 'Phone (Add Number)',
-                    enabled: !_hasInitialPhone,
-                    keyboardType: TextInputType.phone,
-                    helperText: _hasInitialPhone
-                        ? 'Phone number is associated with your account and cannot be edited'
-                        : 'Add your primary number (cannot be edited once saved)',
-                    suffixIcon: _hasInitialPhone
-                        ? const Padding(
-                            padding: EdgeInsets.only(right: 8),
-                            child: Icon(
-                              Icons.lock_outline_rounded,
-                              size: 16,
-                              color: AppColor.textTertiary,
-                            ),
-                          )
-                        : null,
-                    validator: !_hasInitialPhone
-                        ? (v) {
-                            if (v != null && v.trim().isNotEmpty && v.trim().length < 10) {
-                              return 'Enter 10-digit number';
-                            }
-                            return null;
-                          }
-                        : null,
+                  // Primary Phone (WhatsApp OTP Verified Change)
+                  _buildVerifiedContactField(
+                    label: 'Primary Phone',
+                    value: _phoneController.text.trim().isNotEmpty
+                        ? '$_phoneCountryCode ${_phoneController.text.trim()}'
+                        : '',
+                    placeholder: 'No phone number added yet',
+                    helperText: 'Requires WhatsApp OTP verification to change',
+                    leadingIcon: Icons.phone_outlined,
+                    actionLabel: _phoneController.text.trim().isEmpty
+                        ? 'Add'
+                        : 'Change',
+                    onActionTap: () => _openChangeContactSheet(
+                      PrimaryContactChangeType.phone,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
@@ -595,6 +613,99 @@ class _EditPersonalInfoScreenState extends State<EditPersonalInfoScreen> {
 
   String _phoneCountryCode = '+91';
   String _phoneCountryFlag = '🇮🇳';
+
+  Widget _buildVerifiedContactField({
+    required String label,
+    required String value,
+    required String placeholder,
+    required String helperText,
+    required IconData leadingIcon,
+    required String actionLabel,
+    required VoidCallback onActionTap,
+  }) {
+    final hasValue = value.trim().isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: AppTypography.labelSmall.copyWith(
+            color: AppColor.textSecondary,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Material(
+          color: AppColor.white,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            onTap: onActionTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColor.lightBorder, width: 1),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    leadingIcon,
+                    size: 18,
+                    color: AppColor.textSecondary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      hasValue ? value : placeholder,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: hasValue
+                            ? AppColor.textPrimary
+                            : AppColor.textTertiary,
+                        fontWeight: hasValue ? FontWeight.w500 : FontWeight.w400,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColor.primaryBlue.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      actionLabel,
+                      style: AppTypography.labelSmall.copyWith(
+                        color: AppColor.primaryBlue,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.only(left: 2),
+          child: Text(
+            helperText,
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColor.textTertiary,
+              fontSize: 11,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _buildTextField({
     required TextEditingController controller,

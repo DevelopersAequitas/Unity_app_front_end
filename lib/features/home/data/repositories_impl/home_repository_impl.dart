@@ -148,8 +148,16 @@ class HomeRepositoryImpl implements HomeRepository {
   }
 
   @override
-  Future<PostCommentEntity> addPostComment(String postId, String content) async {
-    final model = await remoteDataSource.addPostComment(postId, content);
+  Future<PostCommentEntity> addPostComment(
+    String postId,
+    String content, {
+    List<Map<String, dynamic>> mentions = const [],
+  }) async {
+    final model = await remoteDataSource.addPostComment(
+      postId,
+      content,
+      mentions: mentions,
+    );
     return model.toEntity();
   }
 

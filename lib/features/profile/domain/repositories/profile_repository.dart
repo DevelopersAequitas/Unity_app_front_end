@@ -7,6 +7,20 @@ import '../entities/profile_views_result_entity.dart';
 abstract class ProfileRepository {
   Future<ProfileEntity> getProfile({bool forceRefresh = false});
   Future<ProfileEntity> updateProfile(Map<String, dynamic> data);
+  Future<String> requestEmailChangeOtp(String newEmail);
+  Future<ProfileEntity> verifyEmailChangeOtp({
+    required String newEmail,
+    required String otp,
+  });
+  Future<String> requestPhoneChangeOtp({
+    required String newPhone,
+    required String countryCode,
+  });
+  Future<ProfileEntity> verifyPhoneChangeOtp({
+    required String newPhone,
+    required String countryCode,
+    required String otp,
+  });
   Future<List<TimelineItemEntity>> getUserPosts({int page = 1});
   Future<List<TimelineItemEntity>> getSavedPosts({int page = 1});
   Future<String> uploadFile(File file, {void Function(double progress)? onProgress});

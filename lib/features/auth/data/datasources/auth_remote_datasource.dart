@@ -324,6 +324,12 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
       final map = request.toJson();
       if (isLocalFile) {
+        final localFile = File(photoPath);
+        if (!localFile.existsSync()) {
+          throw Exception(
+            'Selected profile photo is no longer available on this device. Please choose your photo again.',
+          );
+        }
         map.remove('profile_photo_id');
         map.remove('profile_photo_file_id');
         final formData = FormData.fromMap(map);

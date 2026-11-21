@@ -22,8 +22,6 @@ class AppCacheKeys {
   static const String lastActiveEmail = 'last_active_email';
   static const String lastSyncedAt = 'last_synced_at';
   static const String registrationDraft = 'registration_draft';
-  static const String hasSeenHomeTour = 'has_seen_home_tour_v5';
-  static const String isHomeTourAdminEnabled = 'is_home_tour_admin_enabled';
 
   // Home Feed Caching
   static const String timelineFeed = 'cached_timeline_feed';

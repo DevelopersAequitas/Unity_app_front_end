@@ -1,10 +1,53 @@
 import 'dart:developer' as dev;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import '../constants/app_environment.dart';
 import '../network/api_exception.dart';
 
 class AppErrorHandler {
   AppErrorHandler._();
+
+  /// STRICTLY ONLY true in verified Debug builds or when actively pointing at
+  /// the DEV server (`dev.peersunity.com`). Always `false` in Release/Profile
+  /// builds so production users NEVER see raw technical/server errors.
+  static bool get shouldExposeRawDevError {
+    try {
+      if (kReleaseMode || kProfileMode) return false;
+      return AppEnvironment.isStrictDebugRuntime ||
+          AppEnvironment.isDevEnvironmentActive ||
+          AppEnvironment.baseUrl.toLowerCase().contains(
+            AppEnvironment.defaultDevDomain,
+          );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static String _formatRawDevError(dynamic error) {
+    String raw;
+    if (error is ApiException) {
+      raw = error.toDevDetails();
+    } else if (error is DioException) {
+      if (error.error is ApiException) {
+        raw = (error.error as ApiException).toDevDetails();
+      } else {
+        final status = error.response?.statusCode;
+        final method = error.requestOptions.method;
+        final path = error.requestOptions.uri.path;
+        final data = error.response?.data;
+        final detail = data != null ? '$data' : (error.message ?? error.type.name);
+        raw = '[${status ?? error.type.name} $method $path] $detail';
+      }
+    } else if (error is String) {
+      raw = error.trim();
+    } else {
+      raw = error.toString().trim();
+    }
+    if (raw.isEmpty) return '[DEV] Unknown empty error';
+    final normalized = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final prefixed = normalized.startsWith('[') ? normalized : '[DEV] $normalized';
+    return prefixed.length > 420 ? '${prefixed.substring(0, 417)}...' : prefixed;
+  }
 
   static const List<String> _developerJargon = [
     'sqlstate',
@@ -34,7 +77,13 @@ class AppErrorHandler {
       _logRealError(error, stackTrace);
     }
 
-    // 2. Extract and sanitize message for UI
+    // 2. Strictly in Debug / Dev mode, surface the actual error directly in UI
+    //    so developers/QA can immediately see the exact server/code failure.
+    if (shouldExposeRawDevError) {
+      return _formatRawDevError(error);
+    }
+
+    // 3. Production: extract and sanitize message for end users
     if (error is DioException) {
       return _extractFromDioException(error);
     }

@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:unity_app/features/auth/domain/entities/register_params.dart';
 import '../../../../core/constants/app_environment.dart';
 import '../../../../core/utils/app_error_handler.dart';
@@ -46,13 +48,52 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     on<RegisterResetState>(_onResetState);
   }
 
+  bool _isLocalFile(String? p) {
+    if (p == null || p.trim().isEmpty) return false;
+    final path = p.trim();
+    if (path.startsWith('http://') || path.startsWith('https://')) return false;
+    return path.startsWith('/') ||
+        path.startsWith('file:') ||
+        path.contains(RegExp(r'^[A-Za-z]:[\\/]')) ||
+        path.contains('/cache/') ||
+        path.contains('/data/') ||
+        path.contains(r'\cache\') ||
+        path.contains(r'\data\') ||
+        path.endsWith('.jpg') ||
+        path.endsWith('.png') ||
+        path.endsWith('.jpeg') ||
+        path.endsWith('.webp');
+  }
+
+  Future<void> _cleanPersistentDraftPhoto() async {
+    try {
+      final appDir = await getApplicationDocumentsDirectory();
+      final draftDir = Directory('${appDir.path}/registration_draft');
+      if (draftDir.existsSync()) {
+        await draftDir.delete(recursive: true);
+      }
+    } catch (_) {}
+  }
+
   Future<void> _onDraftLoadRequested(
     RegisterDraftLoadRequested event,
     Emitter<RegisterState> emit,
   ) async {
     try {
-      final draft = await getRegistrationDraftUseCase();
+      var draft = await getRegistrationDraftUseCase();
       if (draft != null) {
+        if (draft.profilePhotoId != null && draft.profilePhotoId!.isNotEmpty) {
+          final photo = draft.profilePhotoId!;
+          if (_isLocalFile(photo)) {
+            final localFile = File(photo.replaceFirst('file://', ''));
+            if (!localFile.existsSync()) {
+              draft = draft.copyWith(profilePhotoId: null);
+              try {
+                await saveRegistrationDraftUseCase(draft);
+              } catch (_) {}
+            }
+          }
+        }
         emit(state.copyWith(params: draft, status: RegisterStatus.draftLoaded));
         if (draft.referralCode != null && draft.referralCode!.trim().isNotEmpty) {
           add(RegisterReferralCodeValidationRequested(draft.referralCode!));
@@ -159,10 +200,10 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     );
   }
 
-  void _onStep1Submitted(
+  Future<void> _onStep1Submitted(
     RegisterStep1Submitted event,
     Emitter<RegisterState> emit,
-  ) {
+  ) async {
     if (event.firstName.trim().isEmpty) {
       emit(
         state.copyWith(
@@ -237,7 +278,26 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
       return;
     }
 
-    final updated = state.params.copyWith(
+    if (_isLocalFile(photo)) {
+      final localFile = File(photo.replaceFirst('file://', ''));
+      if (!localFile.existsSync()) {
+        final cleared = state.params.copyWith(profilePhotoId: null);
+        try {
+          saveRegistrationDraftUseCase(cleared);
+        } catch (_) {}
+        emit(
+          state.copyWith(
+            status: RegisterStatus.error,
+            params: cleared,
+            errorMessage:
+                'Selected profile photo was cleared by device. Please choose your photo again.',
+          ),
+        );
+        return;
+      }
+    }
+
+    var updated = state.params.copyWith(
       firstName: event.firstName.trim(),
       lastName: event.lastName.trim(),
       email: email,
@@ -250,7 +310,67 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
       linkedInCode: event.linkedInCode ?? state.params.linkedInCode,
       linkedInToken: event.linkedInToken ?? state.params.linkedInToken,
       linkedInRedirectUri: event.linkedInRedirectUri ?? state.params.linkedInRedirectUri,
+      referralCode: (event.referralCode?.trim().isNotEmpty ?? false)
+          ? event.referralCode!.trim()
+          : state.params.referralCode,
     );
+
+    if (event.registerImmediately) {
+      final token = event.phoneVerificationToken?.trim() ?? '';
+      if (token.isEmpty) {
+        // Phone must be verified (WhatsApp OTP) before the account is created.
+        emit(
+          state.copyWith(
+            status: RegisterStatus.phoneVerificationRequired,
+            params: updated,
+            errorMessage: null,
+          ),
+        );
+        return;
+      }
+      updated = updated.copyWith(phoneVerificationToken: token);
+      // Single-step signup: create the account now. Business details
+      // (company, category, address…) are collected later inside the app.
+      emit(
+        state.copyWith(
+          status: RegisterStatus.submitting,
+          params: updated,
+          errorMessage: null,
+        ),
+      );
+      try {
+        AppEnvironment.adjustEnvironmentForIdentifier(
+          updated.email,
+          phone: updated.phone,
+        );
+        final result = await registerUseCase(updated);
+        AppEnvironment.adjustEnvironmentForIdentifier(
+          result.user.email.isNotEmpty ? result.user.email : updated.email,
+          phone: result.user.phone ?? updated.phone,
+        );
+        await clearRegistrationDraftUseCase?.call();
+      await _cleanPersistentDraftPhoto();
+        await _cleanPersistentDraftPhoto();
+        emit(
+          state.copyWith(
+            status: RegisterStatus.success,
+            successMessage: 'Registration successful.',
+            user: result.user,
+            token: result.token,
+          ),
+        );
+      } catch (e, stackTrace) {
+        final friendlyMsg = AppErrorHandler.toUserFriendlyMessage(e, stackTrace);
+        emit(
+          state.copyWith(
+            status: RegisterStatus.error,
+            errorMessage: friendlyMsg,
+          ),
+        );
+      }
+      return;
+    }
+
     saveRegistrationDraftUseCase(updated);
     emit(
       state.copyWith(
@@ -356,6 +476,7 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
         phone: result.user.phone ?? updated.phone,
       );
       await clearRegistrationDraftUseCase?.call();
+      await _cleanPersistentDraftPhoto();
       emit(
         state.copyWith(
           status: RegisterStatus.success,
@@ -463,6 +584,7 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
         phone: result.user.phone ?? updated.phone,
       );
       await clearRegistrationDraftUseCase?.call();
+      await _cleanPersistentDraftPhoto();
       emit(
         state.copyWith(
           status: RegisterStatus.success,

@@ -12,6 +12,7 @@ import '../../../../core/widgets/app_common_bar.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_gradient_background.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
+import '../../../../core/widgets/gst_prompt_sheet.dart';
 import '../../../../core/widgets/primary_pill_button.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/speed_networking_event_entity.dart';
@@ -378,17 +379,30 @@ class _SpeedNetworkingLobbyScreenState
       return;
     }
 
+    final isActionPay = event.actionButtonType?.toUpperCase() == 'PAY_AND_JOIN';
+    final isPaidUnpaid =
+        isActionPay ||
+        event.paymentRequired ||
+        (event.isPaidEvent && !event.userHasPaid);
+
+    bool gstChecked = false;
+    if (isPaidUnpaid) {
+      final gstResult = await GstPromptSheet.ensureBeforePayment(
+        context,
+        amount: event.ticketPrice > 0 ? event.ticketPrice : null,
+      );
+      if (!gstResult.proceed || !mounted) return;
+      gstChecked = true;
+    }
+
     setState(() => _isJoining = true);
 
-    final isActionPay = event.actionButtonType?.toUpperCase() == 'PAY_AND_JOIN';
-    if ((isActionPay ||
-            event.paymentRequired ||
-            (event.isPaidEvent && !event.userHasPaid)) &&
-        event.razorpayPayload != null) {
+    if (isPaidUnpaid && event.razorpayPayload != null) {
       _openRazorpayCheckout(
         event,
         event.razorpayPayload!,
         isUpcoming: isUpcoming,
+        gstChecked: gstChecked,
       );
       return;
     }
@@ -424,7 +438,12 @@ class _SpeedNetworkingLobbyScreenState
 
         if (needsPay) {
           if (rz != null) {
-            _openRazorpayCheckout(event, rz, isUpcoming: true);
+            _openRazorpayCheckout(
+              event,
+              rz,
+              isUpcoming: true,
+              gstChecked: gstChecked,
+            );
             return;
           }
           // Try fetching Razorpay order via join endpoint if not included in register response
@@ -437,6 +456,7 @@ class _SpeedNetworkingLobbyScreenState
                 event,
                 match.razorpayPayload!,
                 isUpcoming: true,
+                gstChecked: gstChecked,
               );
               return;
             }
@@ -476,7 +496,12 @@ class _SpeedNetworkingLobbyScreenState
           (!event.userHasPaid && event.ticketPrice > 0)) {
         final rz = match.razorpayPayload ?? event.razorpayPayload;
         if (rz != null) {
-          _openRazorpayCheckout(event, rz, isUpcoming: isUpcoming);
+          _openRazorpayCheckout(
+            event,
+            rz,
+            isUpcoming: isUpcoming,
+            gstChecked: gstChecked,
+          );
           return;
         }
       }
@@ -505,6 +530,7 @@ class _SpeedNetworkingLobbyScreenState
           event,
           event.razorpayPayload!,
           isUpcoming: isUpcoming,
+          gstChecked: gstChecked,
         );
       } else {
         AppSnackBar.showError(context, e);
@@ -512,12 +538,21 @@ class _SpeedNetworkingLobbyScreenState
     }
   }
 
-  void _openRazorpayCheckout(
+  Future<void> _openRazorpayCheckout(
     SpeedNetworkingEventEntity event,
     Map<String, dynamic> rz, {
     bool isUpcoming = false,
-  }) {
+    bool gstChecked = false,
+  }) async {
     setState(() => _isJoining = false);
+
+    if (!gstChecked) {
+      final gstResult = await GstPromptSheet.ensureBeforePayment(
+        context,
+        amount: (rz['amount'] as num?) ?? (event.ticketPrice > 0 ? event.ticketPrice : null),
+      );
+      if (!gstResult.proceed || !mounted) return;
+    }
 
     final key = rz['key_id']?.toString() ?? rz['key']?.toString() ?? '';
     final orderId = rz['order_id']?.toString() ?? '';

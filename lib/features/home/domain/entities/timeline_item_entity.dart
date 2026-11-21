@@ -22,6 +22,7 @@ class TimelineItemEntity extends Equatable {
   final int savesCount;
   final bool isLikedByMe;
   final bool isSaved;
+  final bool isWishedByMe;
   final String createdAt;
   final TimelineCollaborationEntity? acceptedBy;
   final TimelineImpactEntity? impact;
@@ -42,6 +43,7 @@ class TimelineItemEntity extends Equatable {
     this.savesCount = 0,
     this.isLikedByMe = false,
     this.isSaved = false,
+    this.isWishedByMe = false,
     required this.createdAt,
     this.acceptedBy,
     this.impact,
@@ -76,6 +78,7 @@ class TimelineItemEntity extends Equatable {
     int? savesCount,
     bool? isLikedByMe,
     bool? isSaved,
+    bool? isWishedByMe,
     List<TimelineMentionEntity>? mentions,
     TimelineAuthorEntity? author,
     Map<String, dynamic>? askData,
@@ -95,6 +98,7 @@ class TimelineItemEntity extends Equatable {
       savesCount: savesCount ?? this.savesCount,
       isLikedByMe: isLikedByMe ?? this.isLikedByMe,
       isSaved: isSaved ?? this.isSaved,
+      isWishedByMe: isWishedByMe ?? this.isWishedByMe,
       createdAt: createdAt,
       acceptedBy: acceptedBy,
       impact: impact,
@@ -118,6 +122,7 @@ class TimelineItemEntity extends Equatable {
     savesCount,
     isLikedByMe,
     isSaved,
+    isWishedByMe,
     createdAt,
     acceptedBy,
     impact,

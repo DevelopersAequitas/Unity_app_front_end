@@ -8,7 +8,15 @@ enum Product { peers }
 class AppEnvironment {
   static Product get product => Product.peers;
 
-  static Flavor flavor = Flavor.prod;
+  /// TEMPORARY: when true, every verified Debug build (debug APK / `flutter run`)
+  /// talks to the DEV backend regardless of the email / phone used.
+  /// Release & profile builds are never affected and always use PROD.
+  /// Set to `false` to go back to allowlist-only dev switching.
+  static const bool devBaseUrlForAllDebugBuilds = true;
+
+  static Flavor flavor = (devBaseUrlForAllDebugBuilds && isStrictDebugRuntime)
+      ? Flavor.dev
+      : Flavor.prod;
   static String? _activeEmail;
   static String? _activePhone;
 
@@ -179,10 +187,11 @@ class AppEnvironment {
     try {
       return isStrictDebugRuntime &&
           flavor == Flavor.dev &&
-          matchesAllowlistedDevAccount(
-            email: _activeEmail,
-            phone: _activePhone,
-          );
+          (devBaseUrlForAllDebugBuilds ||
+              matchesAllowlistedDevAccount(
+                email: _activeEmail,
+                phone: _activePhone,
+              ));
     } catch (_) {
       return false;
     }
@@ -221,6 +230,17 @@ class AppEnvironment {
 
       final cleanIdentifier = identifier?.trim() ?? '';
       final cleanPhone = phone?.trim() ?? '';
+
+      if (devBaseUrlForAllDebugBuilds) {
+        _activeEmail = cleanIdentifier.isNotEmpty ? cleanIdentifier : null;
+        _activePhone = cleanPhone.isNotEmpty ? cleanPhone : null;
+        flavor = Flavor.dev;
+        debugPrint(
+          '[AppEnvironment] ⚡ Debug build -> forced DEV base URL: $baseUrl',
+        );
+        return;
+      }
+
       if (cleanIdentifier.isEmpty && cleanPhone.isEmpty) {
         _activeEmail = null;
         _activePhone = null;
@@ -261,7 +281,9 @@ class AppEnvironment {
     try {
       _activeEmail = null;
       _activePhone = null;
-      flavor = Flavor.prod;
+      flavor = (devBaseUrlForAllDebugBuilds && isStrictDebugRuntime)
+          ? Flavor.dev
+          : Flavor.prod;
       debugPrint(
         '[AppEnvironment] 🔄 Environment reset to default base URL: $baseUrl',
       );

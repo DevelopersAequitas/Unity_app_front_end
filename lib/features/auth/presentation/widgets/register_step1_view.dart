@@ -24,6 +24,11 @@ class RegisterStep1View extends StatelessWidget {
   final VoidCallback onSelectCity;
   final VoidCallback onSelectPhoto;
   final VoidCallback onContinue;
+  final String continueLabel;
+  final bool isLoading;
+
+  /// Optional widget shown below the photo card (e.g. referral code field).
+  final Widget? extraSection;
 
   const RegisterStep1View({
     super.key,
@@ -41,6 +46,9 @@ class RegisterStep1View extends StatelessWidget {
     required this.onSelectCity,
     required this.onSelectPhoto,
     required this.onContinue,
+    this.continueLabel = 'Continue',
+    this.isLoading = false,
+    this.extraSection,
   });
 
   @override
@@ -186,10 +194,15 @@ class RegisterStep1View extends StatelessWidget {
                     photoPath: profilePhotoPath,
                     onTap: onSelectPhoto,
                   ),
+                  if (extraSection != null) ...[
+                    const SizedBox(height: 14),
+                    extraSection!,
+                  ],
                   const Spacer(),
                   const SizedBox(height: 24),
                   PrimaryPillButton(
-                    label: 'Continue',
+                    label: continueLabel,
+                    isLoading: isLoading,
                     onPressed: onContinue,
                     showArrow: true,
                   ),

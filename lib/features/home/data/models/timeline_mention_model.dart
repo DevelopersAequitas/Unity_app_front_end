@@ -14,11 +14,33 @@ class TimelineMentionModel {
   });
 
   factory TimelineMentionModel.fromJson(Map<String, dynamic> json) {
+    final nestedUser = json['user'] is Map ? json['user'] as Map : null;
+    final resolvedId =
+        json['user_id'] ??
+        json['peer_id'] ??
+        json['member_id'] ??
+        nestedUser?['id'] ??
+        json['id'] ??
+        '';
+    final resolvedName =
+        json['name'] ??
+        json['display_name'] ??
+        json['peer_name'] ??
+        nestedUser?['display_name'] ??
+        nestedUser?['name'] ??
+        json['username'] ??
+        '';
     return TimelineMentionModel(
-      id: (json['id'] ?? json['peer_id'] ?? json['user_id'] ?? json['member_id'] ?? '').toString(),
-      name: (json['name'] ?? json['display_name'] ?? json['peer_name'] ?? json['username'] ?? '').toString(),
-      username: json['username'] as String?,
-      profilePhotoUrl: (json['profile_photo_url'] ?? json['photo_url'] ?? json['avatar'] ?? json['image']) as String?,
+      id: resolvedId.toString().replaceAll('id:', '').trim(),
+      name: resolvedName.toString(),
+      username: (json['username'] ?? nestedUser?['username']) as String?,
+      profilePhotoUrl:
+          (json['profile_photo_url'] ??
+                  nestedUser?['profile_photo_url'] ??
+                  json['photo_url'] ??
+                  json['avatar'] ??
+                  json['image'])
+              as String?,
     );
   }
 

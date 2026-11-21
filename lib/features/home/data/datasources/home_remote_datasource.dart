@@ -35,7 +35,11 @@ abstract class HomeRemoteDataSource {
 
   Future<List<PostCommentModel>> getPostComments(String postId, {int page = 1});
 
-  Future<PostCommentModel> addPostComment(String postId, String content);
+  Future<PostCommentModel> addPostComment(
+    String postId,
+    String content, {
+    List<Map<String, dynamic>> mentions = const [],
+  });
 
   Future<String> uploadFile(File file, {void Function(double progress)? onProgress});
 
@@ -260,10 +264,23 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
   }
 
   @override
-  Future<PostCommentModel> addPostComment(String postId, String content) async {
+  Future<PostCommentModel> addPostComment(
+    String postId,
+    String content, {
+    List<Map<String, dynamic>> mentions = const [],
+  }) async {
+    final payload = <String, dynamic>{'content': content};
+    if (mentions.isNotEmpty) {
+      payload['mentions'] = mentions;
+      payload['tagged_peer_ids'] = mentions
+          .map((m) => m['id'])
+          .whereType<String>()
+          .where((id) => id.trim().isNotEmpty)
+          .toList();
+    }
     final response = await _dio.post(
       ApiEndpoints.postComments(postId),
-      data: {'content': content},
+      data: payload,
     );
     if (response.statusCode != null &&
         response.statusCode! >= 200 &&

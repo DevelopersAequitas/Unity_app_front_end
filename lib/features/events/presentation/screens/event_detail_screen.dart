@@ -50,6 +50,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   FlatOpenCategoryItem? _selectedCategory;
   List<FlatOpenCategoryItem> _circleCategories = [];
   String? _openedPaymentOrderId;
+  bool _gstPromptHandledForCurrentCheckout = false;
   bool _feedbackSubmitted = false;
   int? _submittedFeedbackRating;
 
@@ -540,6 +541,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       return;
     }
 
+    if (event.isPaidEvent) {
+      final gstResult = await GstPromptSheet.ensureBeforePayment(context);
+      if (!gstResult.proceed || !mounted) return;
+      _gstPromptHandledForCurrentCheckout = true;
+    }
+
     final occId =
         (event.occurrenceId.trim().isNotEmpty &&
             event.occurrenceId.trim() != event.eventId)
@@ -662,6 +669,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 return;
               }
 
+              if (event.isPaidEvent) {
+                final gstResult = await GstPromptSheet.ensureBeforePayment(
+                  context,
+                );
+                if (!gstResult.proceed || !mounted) return;
+                _gstPromptHandledForCurrentCheckout = true;
+              }
+
               final occId =
                   (event.occurrenceId.trim().isNotEmpty &&
                       event.occurrenceId.trim() != event.eventId)
@@ -694,6 +709,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     EventEntity currentEvent, {
     String? referralCode,
   }) async {
+    final shouldCheckGst = !_gstPromptHandledForCurrentCheckout;
+    _gstPromptHandledForCurrentCheckout = false;
+
+    if (shouldCheckGst) {
+      final gstResult = await GstPromptSheet.ensureBeforePayment(context);
+      if (!gstResult.proceed || !mounted) return;
+    }
+
     if (currentEvent.actionButton?.isPayNow == true) {
       try {
         final repo = context.read<EventsRepository>();
@@ -722,81 +745,75 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         }
 
         if (!mounted) return;
-        GstPromptSheet.ensureGstNumber(
-          context,
-          onProceed: (effectiveGst) {
-            if (!mounted) return;
-            if (_openedPaymentOrderId == orderId) return;
-            _openedPaymentOrderId = orderId;
+        if (_openedPaymentOrderId == orderId) return;
+        _openedPaymentOrderId = orderId;
 
-            RazorpayService.instance.openCheckout(
-              key: key,
-              amount: amount,
-              name: name,
-              description: description,
-              orderId: orderId,
-              prefillName: profile?.displayName,
-              prefillEmail: profile?.email,
-              prefillContact: profile?.phone,
-              onSuccess: (response) async {
-                _openedPaymentOrderId = null;
-                try {
-                  final ticket = await repo.verifyEventPayment(
-                    eventId: currentEvent.eventId,
-                    razorpayOrderId: response.orderId ?? orderId,
-                    razorpayPaymentId: response.paymentId ?? '',
-                    razorpaySignature: response.signature ?? '',
-                  );
-                  if (!mounted) return;
-                  AppSnackBar.showSuccess(
-                    context,
-                    'Payment verified successfully!',
-                  );
-                  context.read<EventDetailBloc>().add(
-                    LoadEventDetailEvent(
-                      eventId: currentEvent.eventId,
-                      occurrenceId: currentEvent.occurrenceId,
-                      isRefresh: true,
-                    ),
-                  );
-                  if (currentEvent.isSpeedNetworking ||
-                      currentEvent.actionButton?.isSpeedNetworking == true) {
-                    _navigateToSpeedNetworking(currentEvent);
-                  } else {
-                    final ticketReg = EventRegistrationEntity(
-                      registrationId: ticket.ticketId,
-                      eventId: currentEvent.eventId,
-                      occurrenceId: currentEvent.occurrenceId,
-                      status: 'CONFIRMED',
-                      qrCodeUrl: ticket.qrImageUrl,
-                      qrToken: ticket.qrCodeData,
-                      eventTitle: currentEvent.title,
-                      location: currentEvent.location,
-                      startAt: currentEvent.startAt,
-                      endAt: currentEvent.endAt,
-                    );
-                    Navigator.pushNamed(
-                      context,
-                      AppRoutes.eventQrTicket,
-                      arguments: ticketReg,
-                    );
-                  }
-                } catch (e) {
-                  if (!mounted) return;
-                  AppSnackBar.showError(
-                    context,
-                    'Payment verification failed: $e',
-                  );
-                }
-              },
-              onError: (response) {
-                if (!mounted) return;
-                _openedPaymentOrderId = null;
-                AppSnackBar.showError(
-                  context,
-                  'Payment was not completed. You can retry payment anytime.',
+        RazorpayService.instance.openCheckout(
+          key: key,
+          amount: amount,
+          name: name,
+          description: description,
+          orderId: orderId,
+          prefillName: profile?.displayName,
+          prefillEmail: profile?.email,
+          prefillContact: profile?.phone,
+          onSuccess: (response) async {
+            _openedPaymentOrderId = null;
+            try {
+              final ticket = await repo.verifyEventPayment(
+                eventId: currentEvent.eventId,
+                razorpayOrderId: response.orderId ?? orderId,
+                razorpayPaymentId: response.paymentId ?? '',
+                razorpaySignature: response.signature ?? '',
+              );
+              if (!mounted) return;
+              AppSnackBar.showSuccess(
+                context,
+                'Payment verified successfully!',
+              );
+              context.read<EventDetailBloc>().add(
+                LoadEventDetailEvent(
+                  eventId: currentEvent.eventId,
+                  occurrenceId: currentEvent.occurrenceId,
+                  isRefresh: true,
+                ),
+              );
+              if (currentEvent.isSpeedNetworking ||
+                  currentEvent.actionButton?.isSpeedNetworking == true) {
+                _navigateToSpeedNetworking(currentEvent);
+              } else {
+                final ticketReg = EventRegistrationEntity(
+                  registrationId: ticket.ticketId,
+                  eventId: currentEvent.eventId,
+                  occurrenceId: currentEvent.occurrenceId,
+                  status: 'CONFIRMED',
+                  qrCodeUrl: ticket.qrImageUrl,
+                  qrToken: ticket.qrCodeData,
+                  eventTitle: currentEvent.title,
+                  location: currentEvent.location,
+                  startAt: currentEvent.startAt,
+                  endAt: currentEvent.endAt,
                 );
-              },
+                Navigator.pushNamed(
+                  context,
+                  AppRoutes.eventQrTicket,
+                  arguments: ticketReg,
+                );
+              }
+            } catch (e) {
+              if (!mounted) return;
+              AppSnackBar.showError(
+                context,
+                'Payment verification failed: $e',
+              );
+            }
+          },
+          onError: (response) {
+            if (!mounted) return;
+            _openedPaymentOrderId = null;
+            AppSnackBar.showError(
+              context,
+              'Payment was not completed. You can retry payment anytime.',
             );
           },
         );
@@ -831,50 +848,45 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       final prefill = rzPayload['prefill'] as Map<String, dynamic>? ?? {};
       final notes = rzPayload['notes'] as Map<String, dynamic>?;
 
-      GstPromptSheet.ensureGstNumber(
-        context,
-        onProceed: (effectiveGst) {
-          if (!mounted) return;
-          if (_openedPaymentOrderId == orderId) return;
-          _openedPaymentOrderId = orderId;
+      if (!mounted) return;
+      if (_openedPaymentOrderId == orderId) return;
+      _openedPaymentOrderId = orderId;
 
-          RazorpayService.instance.openCheckout(
-            key: key,
-            amount: amount,
-            name: name,
-            description: description,
-            orderId: orderId,
-            prefillName: prefill['name']?.toString(),
-            prefillEmail: prefill['email']?.toString(),
-            prefillContact: prefill['contact']?.toString(),
-            notes: notes,
-            onSuccess: (response) {
-              debugPrint(
-                '🎯 [EVENT DETAIL] Razorpay Payment Success Triggered:',
-              );
-              debugPrint('   - Reg ID: $regId');
-              debugPrint('   - Order ID: ${response.orderId ?? orderId}');
-              debugPrint('   - Payment ID: ${response.paymentId}');
-              debugPrint('   - Signature: ${response.signature}');
-              if (!mounted) return;
-              _openedPaymentOrderId = null;
-              context.read<EventDetailBloc>().add(
-                VerifyEventPaymentEvent(
-                  registrationId: regId,
-                  orderId: response.orderId ?? orderId,
-                  paymentId: response.paymentId ?? '',
-                  signature: response.signature ?? '',
-                ),
-              );
-            },
-            onError: (response) {
-              if (!mounted) return;
-              _openedPaymentOrderId = null;
-              AppSnackBar.showError(
-                context,
-                'Payment was not completed. You can retry payment anytime.',
-              );
-            },
+      RazorpayService.instance.openCheckout(
+        key: key,
+        amount: amount,
+        name: name,
+        description: description,
+        orderId: orderId,
+        prefillName: prefill['name']?.toString(),
+        prefillEmail: prefill['email']?.toString(),
+        prefillContact: prefill['contact']?.toString(),
+        notes: notes,
+        onSuccess: (response) {
+          debugPrint(
+            '🎯 [EVENT DETAIL] Razorpay Payment Success Triggered:',
+          );
+          debugPrint('   - Reg ID: $regId');
+          debugPrint('   - Order ID: ${response.orderId ?? orderId}');
+          debugPrint('   - Payment ID: ${response.paymentId}');
+          debugPrint('   - Signature: ${response.signature}');
+          if (!mounted) return;
+          _openedPaymentOrderId = null;
+          context.read<EventDetailBloc>().add(
+            VerifyEventPaymentEvent(
+              registrationId: regId,
+              orderId: response.orderId ?? orderId,
+              paymentId: response.paymentId ?? '',
+              signature: response.signature ?? '',
+            ),
+          );
+        },
+        onError: (response) {
+          if (!mounted) return;
+          _openedPaymentOrderId = null;
+          AppSnackBar.showError(
+            context,
+            'Payment was not completed. You can retry payment anytime.',
           );
         },
       );

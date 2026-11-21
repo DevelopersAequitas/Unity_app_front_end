@@ -66,7 +66,14 @@ class RegisterStep1Submitted extends RegisterEvent {
   final String? linkedInToken;
   final String? linkedInRedirectUri;
 
+  /// When true (single-step signup) the account is created right after
+  /// step-1 validation instead of moving to the business step.
+  final bool registerImmediately;
+  final String? referralCode;
+  final String? phoneVerificationToken;
+
   const RegisterStep1Submitted({
+    this.phoneVerificationToken,
     required this.firstName,
     required this.lastName,
     required this.email,
@@ -79,6 +86,8 @@ class RegisterStep1Submitted extends RegisterEvent {
     this.linkedInCode,
     this.linkedInToken,
     this.linkedInRedirectUri,
+    this.registerImmediately = false,
+    this.referralCode,
   });
 
   @override
@@ -95,6 +104,9 @@ class RegisterStep1Submitted extends RegisterEvent {
     linkedInCode,
     linkedInToken,
     linkedInRedirectUri,
+    registerImmediately,
+    referralCode,
+    phoneVerificationToken,
   ];
 }
 
