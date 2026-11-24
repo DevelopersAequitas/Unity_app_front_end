@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import '../cache/app_cache_keys.dart';
 import '../cache/cache_store.dart';
 import '../constants/api_endpoints.dart';
 import '../models/user_activity_log_model.dart';
@@ -14,7 +13,6 @@ class UserActivityService {
   static final UserActivityService instance = UserActivityService._();
 
   DioClient? _dioClient;
-  CacheStore? _cacheStore;
 
   String? _platformStr;
   String? _appVersion;
@@ -26,7 +24,6 @@ class UserActivityService {
     CacheStore? cacheStore,
   }) {
     _dioClient = dioClient;
-    _cacheStore = cacheStore;
     unawaited(_loadDeviceInfo());
   }
 
@@ -127,9 +124,9 @@ class UserActivityService {
     try {
       final payload = <String, dynamic>{
         'activity_type': activityType,
-        if (action != null) 'action': action,
-        if (description != null) 'description': description,
-        if (module != null) 'module': module,
+        'action': ?action,
+        'description': ?description,
+        'module': ?module,
         'status': status,
         if (_platformStr != null) 'platform': _platformStr,
         if (_appVersion != null) 'app_version': _appVersion,
@@ -174,7 +171,7 @@ class UserActivityService {
       userId: userId,
       properties: {
         'auth_method': authMethod,
-        if (extra != null) ...extra,
+        ...?extra,
       },
     );
   }
@@ -223,7 +220,7 @@ class UserActivityService {
       status: 'success',
       properties: {
         'screen_name': screenName,
-        if (properties != null) ...properties,
+        ...?properties,
       },
     );
   }

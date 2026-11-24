@@ -8,11 +8,13 @@ import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/services/user_activity_service.dart';
 import '../../../../core/services/user_presence_service.dart';
 import '../../../../core/utils/app_error_handler.dart';
+import '../../domain/entities/user_entity.dart';
 import '../../domain/usecases/get_cached_auth_usecase.dart';
 import '../../domain/usecases/login_with_password_usecase.dart';
 import '../../domain/usecases/logout_usecase.dart';
 import '../../domain/usecases/request_otp_usecase.dart';
 import '../../domain/usecases/request_whatsapp_otp_usecase.dart';
+import '../../domain/usecases/validate_session_usecase.dart';
 import '../../domain/usecases/verify_otp_usecase.dart';
 import '../../domain/usecases/verify_whatsapp_otp_usecase.dart';
 import 'auth_event.dart';
@@ -26,6 +28,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final LoginWithPasswordUseCase loginWithPasswordUseCase;
   final GetCachedAuthUseCase getCachedAuthUseCase;
   final LogoutUseCase logoutUseCase;
+  final ValidateSessionUseCase validateSessionUseCase;
 
   AuthBloc({
     required this.requestOtpUseCase,
@@ -35,6 +38,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required this.loginWithPasswordUseCase,
     required this.getCachedAuthUseCase,
     required this.logoutUseCase,
+    required this.validateSessionUseCase,
   }) : super(const AuthInitial()) {
     on<AuthCheckRequested>(_onCheckRequested);
     on<AuthRequestOtpSubmitted>(_onRequestOtpSubmitted);
@@ -51,20 +55,41 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoading());
     try {
       final cached = await getCachedAuthUseCase();
-      if (cached.user != null && cached.token != null) {
+      final hasToken =
+          cached.token != null && cached.token!.token.isNotEmpty;
+
+      if (hasToken) {
+        // Validate active session against server
+        final isValid = await validateSessionUseCase();
+        if (!isValid) {
+          debugPrint('🔒 [AUTH] Token expired or account deleted. Routing to login.');
+          await logoutUseCase();
+          AppEnvironment.resetToDefault();
+          UserPresenceService.instance.markOfflineAndStop();
+          emit(const AuthUnauthenticated(wasSessionExpired: true));
+          return;
+        }
+
+        final user = cached.user ??
+            UserEntity(
+              id: 'usr_active',
+              email: '',
+              name: 'Member',
+            );
+
         debugPrint('\n====================================================');
         debugPrint('🔑 [AUTH] ACTIVE SESSION TOKEN:');
         debugPrint('Bearer ${cached.token}');
         debugPrint('====================================================\n');
         AppEnvironment.adjustEnvironmentForIdentifier(
-          cached.user!.email,
-          phone: cached.user!.phone,
+          user.email,
+          phone: user.phone,
         );
         UserPresenceService.instance.markOnlineAndStart();
         LocationSyncService.instance.syncLocationIfPermitted();
         AppUpdateService.instance.syncMobileVersion();
         PushNotificationService.instance.updateFcmTokenOnRestartOrLogin();
-        emit(AuthAuthenticated(user: cached.user!, token: cached.token!));
+        emit(AuthAuthenticated(user: user, token: cached.token!));
       } else {
         AppEnvironment.resetToDefault();
         UserPresenceService.instance.markOfflineAndStop();

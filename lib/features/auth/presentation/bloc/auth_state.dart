@@ -73,7 +73,12 @@ class AuthAuthenticated extends AuthState {
 }
 
 class AuthUnauthenticated extends AuthState {
-  const AuthUnauthenticated();
+  final bool wasSessionExpired;
+
+  const AuthUnauthenticated({this.wasSessionExpired = false});
+
+  @override
+  List<Object?> get props => [wasSessionExpired];
 }
 
 class AuthError extends AuthState {

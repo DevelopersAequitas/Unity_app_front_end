@@ -25,14 +25,23 @@ class CompleteBusinessProfilePrompt {
 
   static bool isIncomplete(ProfileEntity p) {
     final company = p.companyName?.trim() ?? '';
-    return company.isEmpty || p.mainBusinessCategoryId == null;
+    final hasCategory = (p.mainBusinessCategoryId != null) ||
+        (p.mainBusinessCategory != null &&
+            p.mainBusinessCategory!.trim().isNotEmpty) ||
+        (p.businessCategory != null &&
+            p.businessCategory!.trim().isNotEmpty) ||
+        (p.businessSubCategory != null &&
+            p.businessSubCategory!.trim().isNotEmpty) ||
+        (p.isOtherCategory &&
+            (p.otherCategoryName?.trim().isNotEmpty ?? false));
+    return company.isEmpty || !hasCategory;
   }
 
   static String _snoozeKey(String userId) =>
       'business_profile_prompt_snooze_until_$userId';
 
-  static Future<void> maybeShow(BuildContext context) async {
-    final fromSignup = showAfterSignup;
+  static Future<void> maybeShow(BuildContext context, {bool force = false}) async {
+    final fromSignup = showAfterSignup || force;
     showAfterSignup = false;
     if (_shownThisSession && !fromSignup) return;
 
@@ -145,23 +154,22 @@ class _PromptSheet extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            'Welcome! Tell us about your business',
+            'Complete your business profile',
             style: AppTypography.titleMedium.copyWith(
               color: primary,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               fontSize: 18,
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            'Add your company, designation, business category and address '
-            'so peers can find you and you get better matches, referrals and '
-            'collaboration opportunities. It takes less than a minute.',
+            'Please fill in your company name and business category '
+            'so peers can find and connect with you. It takes less than a minute.',
             style: AppTypography.bodyMedium.copyWith(color: secondary),
           ),
           const SizedBox(height: 20),
           PrimaryPillButton(
-            label: 'Add business details',
+            label: 'Fill company & category',
             showArrow: true,
             onPressed: () => Navigator.of(context).pop(true),
           ),

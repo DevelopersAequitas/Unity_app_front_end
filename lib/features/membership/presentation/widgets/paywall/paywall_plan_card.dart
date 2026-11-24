@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_color.dart';
-import '../../../../../core/theme/app_typography.dart';
 import '../../../domain/entities/membership_plan_entity.dart';
 
 /// Hostinger-style luxury pricing card for Peers Pro membership.

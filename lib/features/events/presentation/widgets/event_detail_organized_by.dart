@@ -20,8 +20,8 @@ class EventDetailOrganizedBy extends StatelessWidget {
     final cardBgColor = isDark ? AppColor.darkSurface : Colors.white;
     final borderColor = isDark ? AppColor.darkBorder : const Color(0xFFE2E8F0);
 
-    final circleName = event.circle?.name ??
-        (event.circleIds.isNotEmpty ? null : null) ??
+    final circleName = event.circleName ??
+        event.circle?.name ??
         'Peers Global';
     final circleSubtitle = event.circle?.stateName?.trim().isNotEmpty == true
         ? event.circle!.stateName!
@@ -37,7 +37,7 @@ class EventDetailOrganizedBy extends StatelessWidget {
           'Organized By',
           style: TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: primaryTextColor,
           ),
         ),
@@ -75,7 +75,7 @@ class EventDetailOrganizedBy extends StatelessWidget {
                   initial,
                   style: const TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: Colors.white,
                   ),
                 ),
@@ -91,7 +91,7 @@ class EventDetailOrganizedBy extends StatelessWidget {
                       circleName,
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: primaryTextColor,
                       ),
                     ),

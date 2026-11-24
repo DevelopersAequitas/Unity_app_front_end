@@ -13,7 +13,9 @@ import '../widgets/login_header.dart';
 import '../widgets/login_title_section.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final String? initialMessage;
+
+  const LoginScreen({super.key, this.initialMessage});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -36,6 +38,15 @@ class _LoginScreenState extends State<LoginScreen> {
     _passwordController = TextEditingController();
 
     _emailController.addListener(_onEmailChanged);
+
+    if (widget.initialMessage != null &&
+        widget.initialMessage!.trim().isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          AppSnackBar.showInfo(context, widget.initialMessage!.trim());
+        }
+      });
+    }
   }
 
   @override
@@ -99,7 +110,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _onCreateAccount() {
-    Navigator.of(context).pushNamed(AppRoutes.register);
+    Navigator.of(context).pushNamed(AppRoutes.authOptions);
   }
 
   void _onStateChanged(BuildContext context, AuthState state) {

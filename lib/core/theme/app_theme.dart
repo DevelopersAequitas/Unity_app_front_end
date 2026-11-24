@@ -9,6 +9,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      fontFamily: AppTypography.fontFamily,
       scaffoldBackgroundColor: AppColor.lightBackground,
       colorScheme: const ColorScheme.light(
         primary: AppColor.primaryBlue,
@@ -29,6 +30,7 @@ class AppTheme {
             bodySmall: AppTypography.bodySmall,
             labelSmall: AppTypography.labelSmall,
           ).apply(
+            fontFamily: AppTypography.fontFamily,
             bodyColor: AppColor.lightTextPrimary,
             displayColor: AppColor.lightTextPrimary,
           ),
@@ -39,6 +41,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      fontFamily: AppTypography.fontFamily,
       scaffoldBackgroundColor: AppColor.darkBackground,
       colorScheme: const ColorScheme.dark(
         primary: AppColor.primaryBlue,
@@ -59,6 +62,7 @@ class AppTheme {
             bodySmall: AppTypography.bodySmall,
             labelSmall: AppTypography.labelSmall,
           ).apply(
+            fontFamily: AppTypography.fontFamily,
             bodyColor: AppColor.darkTextPrimary,
             displayColor: AppColor.darkTextPrimary,
           ),

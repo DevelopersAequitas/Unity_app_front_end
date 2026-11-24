@@ -11,6 +11,7 @@ import '../../features/auth/data/models/referral_validation_model.dart';
 import '../../features/auth/domain/entities/user_entity.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
+import '../../features/auth/presentation/utils/google_auth_helper.dart';
 import '../../features/auth/presentation/utils/linkedin_auth_helper.dart';
 import '../../features/events/domain/entities/event_entity.dart';
 import '../../features/profile/domain/entities/profile_entity.dart';
@@ -21,6 +22,7 @@ class DeepLinkService with WidgetsBindingObserver {
   static final DeepLinkService instance = DeepLinkService._();
 
   void Function(Uri uri)? onLinkedInCallback;
+  void Function(Uri uri)? onGoogleCallback;
   Uri? _lastHandledUri;
   DateTime? _lastHandledTime;
 
@@ -366,6 +368,21 @@ class DeepLinkService with WidgetsBindingObserver {
         onLinkedInCallback!(uri);
       } else if (code != null && code.trim().isNotEmpty) {
         LinkedInAuthHelper.processOAuthCode(context, code.trim());
+      }
+      return;
+    }
+
+    // ── Special Case: Google OAuth Deep Link Callback ──
+    final isGoogle = uri.path.contains('google') ||
+        (uri.scheme == 'peersunity' &&
+            (uri.host.contains('google') || uri.path.contains('google')));
+    if (isGoogle) {
+      debugPrint('[DeepLinkService] 🔗 Intercepted Google OAuth deep link: $uri');
+      final code = uri.queryParameters['code'];
+      if (onGoogleCallback != null) {
+        onGoogleCallback!(uri);
+      } else if (code != null && code.trim().isNotEmpty) {
+        GoogleAuthHelper.processOAuthCode(context, code.trim());
       }
       return;
     }

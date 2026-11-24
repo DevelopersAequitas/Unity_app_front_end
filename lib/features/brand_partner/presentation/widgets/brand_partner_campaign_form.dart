@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import 'brand_partner_text_field.dart';
 

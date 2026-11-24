@@ -183,8 +183,8 @@ class _ProfilePostsTabState extends State<ProfilePostsTab> {
             final isPlaceholder =
                 rawPost.author == null ||
                 authorName.isEmpty ||
-                authorName.toLowerCase() == 'peer member' ||
-                authorName.toLowerCase() == 'peers member';
+                authorName.toLowerCase() == '' ||
+                authorName.toLowerCase() == '';
             final post = (myProfile != null &&
                     (isPlaceholder ||
                         rawPost.author == null ||

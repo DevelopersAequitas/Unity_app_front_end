@@ -20,6 +20,13 @@ import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
+import '../../features/auth/presentation/screens/intro_onboarding_screen.dart';
+import '../../features/auth/presentation/screens/auth_options_screen.dart';
+import '../../features/auth/presentation/screens/manual_registration_screen.dart';
+import '../../features/auth/presentation/screens/social_registration_screen.dart';
+import '../../features/auth/presentation/screens/company_onboarding_screen.dart';
+import '../../features/auth/presentation/utils/social_auth_helper.dart';
+import 'smooth_page_route.dart';
 import '../../features/auth/presentation/screens/linkedin_complete_profile_screen.dart';
 import '../../features/auth/data/models/linkedin_profile_model.dart';
 import '../../features/auth/presentation/screens/verify_otp_screen.dart';
@@ -201,6 +208,11 @@ class AppRoutes {
 
   static const String splash = '/';
   static const String welcome = '/welcome';
+  static const String introOnboarding = '/intro-onboarding';
+  static const String authOptions = '/auth-options';
+  static const String manualRegistration = '/manual-registration';
+  static const String socialRegistration = '/social-registration';
+  static const String companyOnboarding = '/company-onboarding';
   static const String login = '/login';
   static const String verifyOtp = '/verify-otp';
   static const String register = '/register';
@@ -449,13 +461,52 @@ class AppRouter {
           settings: settings,
         );
       case AppRoutes.welcome:
-        return MaterialPageRoute(
+        return SmoothPageRoute.fade(
           builder: (_) => const WelcomeScreen(),
           settings: settings,
         );
+      case AppRoutes.introOnboarding:
+        return SmoothPageRoute.slideFade(
+          builder: (_) => const IntroOnboardingScreen(),
+          settings: settings,
+        );
+      case AppRoutes.authOptions:
+        return SmoothPageRoute.slideFade(
+          builder: (_) => const AuthOptionsScreen(),
+          settings: settings,
+        );
+      case AppRoutes.manualRegistration:
+        return SmoothPageRoute.slideFade(
+          builder: (_) => const ManualRegistrationScreen(),
+          settings: settings,
+        );
+      case AppRoutes.socialRegistration:
+        final socialUser = settings.arguments as SocialAuthUser?;
+        if (socialUser == null) {
+          return SmoothPageRoute.slideFade(
+            builder: (_) => const AuthOptionsScreen(),
+            settings: settings,
+          );
+        }
+        return SmoothPageRoute.slideFade(
+          builder: (_) => SocialRegistrationScreen(socialUser: socialUser),
+          settings: settings,
+        );
+      case AppRoutes.companyOnboarding:
+        return SmoothPageRoute.slideFade(
+          builder: (_) => const CompanyOnboardingScreen(),
+          settings: settings,
+        );
       case AppRoutes.login:
-        return MaterialPageRoute(
-          builder: (_) => const LoginScreen(),
+        String? initialMessage;
+        if (settings.arguments is Map) {
+          initialMessage =
+              (settings.arguments as Map)['message'] as String?;
+        } else if (settings.arguments is String) {
+          initialMessage = settings.arguments as String;
+        }
+        return SmoothPageRoute.slideFade(
+          builder: (_) => LoginScreen(initialMessage: initialMessage),
           settings: settings,
         );
       case AppRoutes.register:
@@ -502,7 +553,7 @@ class AppRouter {
         } else if (settings.arguments is String) {
           identifier = settings.arguments as String;
         }
-        return MaterialPageRoute(
+        return SmoothPageRoute.slideFade(
           builder: (_) =>
               VerifyOtpScreen(identifier: identifier, channel: channel),
           settings: settings,
@@ -520,7 +571,7 @@ class AppRouter {
                       map['id'])
                   ?.toString();
         }
-        return MaterialPageRoute(
+        return SmoothPageRoute.fade(
           builder: (_) => HomeScreen(highlightPostId: highlightPostId),
           settings: settings,
         );
@@ -666,11 +717,16 @@ class AppRouter {
         } else if (settings.arguments is String) {
           highlightPostId = settings.arguments as String;
         }
+        final bool promptBusinessDetails = settings.arguments is Map
+            ? ((settings.arguments as Map)['promptBusinessDetails'] == true ||
+                (settings.arguments as Map)['prompt_business_details'] == true)
+            : false;
         return MaterialPageRoute(
           builder: (_) => ProfileScreen(
             highlightMembership: highlightMembership,
             highlightPostId: highlightPostId,
             openComments: openComments,
+            promptBusinessDetails: promptBusinessDetails,
           ),
           settings: settings,
         );

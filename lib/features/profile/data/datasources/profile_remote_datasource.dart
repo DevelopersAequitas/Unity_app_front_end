@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:unity_app/core/utils/media_url_utils.dart';
+import '../../../../core/cache/app_cache_keys.dart';
+import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/dio_client.dart';
@@ -81,6 +83,31 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
               }
               if (refData['referral_link'] != null) {
                 rawMap['referral_link'] = refData['referral_link'];
+              }
+            } catch (_) {}
+          }
+
+          // If phone is missing in profile payload, fallback from local auth user
+          if (rawMap['phone'] == null ||
+              rawMap['phone'].toString().trim().isEmpty) {
+            try {
+              final authUser = await dioClient.cacheStore?.get<dynamic>(
+                    AppCacheBoxes.authBox,
+                    AppCacheKeys.authUser,
+                  ) ??
+                  await HiveCacheStore().get<dynamic>(
+                    AppCacheBoxes.authBox,
+                    AppCacheKeys.authUser,
+                  );
+              if (authUser is Map) {
+                final cachedPhone = (authUser['phone'] ??
+                        authUser['mobile'] ??
+                        authUser['phone_number'])
+                    ?.toString()
+                    .trim();
+                if (cachedPhone != null && cachedPhone.isNotEmpty) {
+                  rawMap['phone'] = cachedPhone;
+                }
               }
             } catch (_) {}
           }

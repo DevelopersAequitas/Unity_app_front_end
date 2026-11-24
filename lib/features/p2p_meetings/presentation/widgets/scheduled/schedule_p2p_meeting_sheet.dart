@@ -145,7 +145,7 @@ class _ScheduleP2pMeetingSheetState extends State<ScheduleP2pMeetingSheet> {
   void _submit() {
     final bloc = context.read<ScheduleP2pMeetingBloc>();
     if (bloc.state.selectedPeer == null) {
-      _showError('Please select a peer member');
+      _showError('Please select a peer');
       return;
     }
     if (_selectedDate == null || _selectedTime == null) {

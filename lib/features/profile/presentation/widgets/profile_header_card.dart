@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/constants/app_environment.dart';
 import '../../../../core/screens/media_preview_screen.dart';
 import '../../../../core/theme/app_color.dart';
@@ -78,6 +80,25 @@ class ProfileHeaderCard extends StatelessWidget {
 
     final introduced = profile.introducedByUser;
     final timezone = profile.timezone;
+
+    String? phone = (profile.phone != null && profile.phone!.trim().isNotEmpty)
+        ? profile.phone!.trim()
+        : null;
+    if (phone == null) {
+      try {
+        final box = Hive.box(AppCacheBoxes.authBox);
+        final userMap = box.get(AppCacheKeys.authUser);
+        if (userMap is Map) {
+          final cachedPhone = userMap['phone'] ??
+              userMap['mobile'] ??
+              userMap['phone_number'] ??
+              userMap['whatsapp'];
+          if (cachedPhone != null && cachedPhone.toString().trim().isNotEmpty) {
+            phone = cachedPhone.toString().trim();
+          }
+        }
+      } catch (_) {}
+    }
 
     return Container(
       decoration: BoxDecoration(
@@ -393,6 +414,57 @@ class ProfileHeaderCard extends StatelessWidget {
                           ),
                         ),
                       ],
+                    ],
+                  ),
+                ],
+                if (phone != null && phone.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.phone_outlined,
+                        size: 13,
+                        color: AppColor.lightTextTertiary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        phone,
+                        style: AppTypography.bodySmall.copyWith(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColor.lightTextSecondary,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8F5E9),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.check_circle,
+                              size: 10,
+                              color: Color(0xFF2E7D32),
+                            ),
+                            SizedBox(width: 3),
+                            Text(
+                              'Verified',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF2E7D32),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ],

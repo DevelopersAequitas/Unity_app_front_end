@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/cache/cache_store.dart';
+import '../../../../core/utils/media_url_utils.dart';
 import '../models/user_model.dart';
 
 abstract class AuthLocalDataSource {
@@ -66,6 +67,11 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
 
   @override
   Future<void> clearAuthData() async {
+    MediaUrlUtils.clearAuthToken();
+    try {
+      await cacheStore.delete(AppCacheBoxes.authBox, AppCacheKeys.authToken);
+      await cacheStore.delete(AppCacheBoxes.authBox, AppCacheKeys.authUser);
+    } catch (_) {}
     final boxesToClear = [
       AppCacheBoxes.authBox,
       AppCacheBoxes.profileBox,

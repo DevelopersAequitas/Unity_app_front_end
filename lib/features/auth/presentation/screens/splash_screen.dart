@@ -89,6 +89,13 @@ class _SplashScreenState extends State<SplashScreen>
     // If update check is still in progress, wait briefly
     if (_isCheckingUpdate) return;
 
+    // If animation has not completed, wait
+    if (!_animationFinished) return;
+
+    // If auth state is still resolving, wait for AuthBloc
+    final authState = context.read<AuthBloc>().state;
+    if (authState is AuthInitial || authState is AuthLoading) return;
+
     final update = _updateResult;
 
     // 1. Mandatory Force Update -> Intercept and block access (skip in debug mode for development)
@@ -123,11 +130,16 @@ class _SplashScreenState extends State<SplashScreen>
     _navigationTimer?.cancel();
 
     final authState = context.read<AuthBloc>().state;
-    final target = (authState is AuthAuthenticated)
-        ? AppRoutes.home
-        : AppRoutes.welcome;
-
-    Navigator.of(context).pushReplacementNamed(target);
+    if (authState is AuthAuthenticated) {
+      Navigator.of(context).pushReplacementNamed(AppRoutes.home);
+    } else if (authState is AuthUnauthenticated && authState.wasSessionExpired) {
+      Navigator.of(context).pushReplacementNamed(
+        AppRoutes.login,
+        arguments: {'message': 'Session expired. Please log in again.'},
+      );
+    } else {
+      Navigator.of(context).pushReplacementNamed(AppRoutes.welcome);
+    }
   }
 
   void _onAnimationLoaded(LottieComposition composition) {
@@ -149,12 +161,21 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColor.lightBackground,
-      body: ResponsiveContainer(
-        child: SplashContent(
-          animController: _animController,
-          onLoaded: _onAnimationLoaded,
+    return BlocListener<AuthBloc, AuthState>(
+      listener: (context, state) {
+        if (state is AuthAuthenticated || state is AuthUnauthenticated) {
+          if (_animationFinished && !_isCheckingUpdate) {
+            _handleNextStep();
+          }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColor.lightBackground,
+        body: ResponsiveContainer(
+          child: SplashContent(
+            animController: _animController,
+            onLoaded: _onAnimationLoaded,
+          ),
         ),
       ),
     );

@@ -38,7 +38,7 @@ class PostCommentModel extends PostCommentEntity {
             userMap['userName'] ??
             json['display_name'] ??
             json['userName'] ??
-            'Peer Member')
+            '')
         .toString();
 
     final profilePhoto = (userMap['profile_photo_url'] ??

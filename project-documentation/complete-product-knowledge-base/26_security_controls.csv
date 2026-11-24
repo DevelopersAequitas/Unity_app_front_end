@@ -1,0 +1,7 @@
+"Control ID","Category","Threat Mitigated","Implementation Mechanism","Enforcement Point","Source Reference"
+"SEC-01","Authentication","Account Takeover","Dual-Channel 6-digit OTP with 60s carrier rate limit and 3 attempts cap.","AuthRemoteDataSource & Backend Gateway","lib/features/auth/presentation/screens/verify_otp_screen.dart"
+"SEC-02","Authorization","Privilege Escalation","JWT Bearer token injected into Dio interceptors with automatic 401 clearing.","DioClient Network Layer","lib/core/network/dio_client.dart"
+"SEC-03","Data at Rest","Credential Theft","Encrypted Hive key-value storage for access tokens and user drafts.","HiveCacheStore Local Layer","lib/core/cache/hive_cache_store.dart"
+"SEC-04","Content Moderation","Explicit Media Upload","AI Image Compliance Verifier detects face visibility and flags explicit images.","aiProfileImageVerifier endpoint","lib/core/constants/api_endpoints.dart"
+"SEC-05","Abuse Prevention","Spam & Harassment","BlockPeer and ReportPost mechanisms immediately isolate abusive actors.","BlockPeerUsecase & ReportPostDialog","lib/features/peers/domain/usecases/block_peer_usecase.dart"
+"SEC-06","Integrity","False Business Claims","Mandatory invoice attachment and mutual deal confirmation for high-value deals.","AddBusinessDealForm validation","lib/features/business_deal/presentation/screens/add_business_deal_screen.dart"

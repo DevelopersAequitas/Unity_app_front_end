@@ -22,7 +22,7 @@ class SelectedPeerCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Given To (Peer Member) *',
+          'Given To (Peer) *',
           style: AppTypography.titleSmall.copyWith(
             fontWeight: FontWeight.w500,
             fontSize: 13,

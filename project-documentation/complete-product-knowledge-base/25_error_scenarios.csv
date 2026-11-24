@@ -1,0 +1,6 @@
+"Error ID","Module ID","Error Category","Trigger Event","System Detection","User Facing Message","Recovery Action","Fallback State"
+"ERR-01","MOD-27","Network Disconnection","HTTP Network Failure","Dio SocketException","No Internet Connection. Please check your data.","Offline overlay displayed; retry button reconnects.","Cached data presented from Hive"
+"ERR-02","MOD-01","Session Token Expiry","HTTP 401 Unauthorized","Dio Auth Interceptor","Session expired. Refreshing...","Silent refresh using refresh token; if failed, redirects to /login.","Navigates to LoginScreen"
+"ERR-03","MOD-04","GPS Location Disabled","Hardware Service Disabled","Geolocator serviceStatusStream","Location service disabled. Please turn on GPS.","Opens LocationPickerSheet with manual city picker fallback.","Manual city selection"
+"ERR-04","MOD-15","Pincode Non-Serviceable","Order Placement Gate","Serviceability check false","Delivery not available to this pincode.","Prompts user to enter alternative address or select chapter pickup.","Form stays on address step"
+"ERR-05","MOD-08","Agora Stream Failure","WebRTC Stream Drop","Agora onUserOffline callback","Peer disconnected. Pairing with next match...","Pauses session and moves user to lobby queue.","Returns to lobby queue"

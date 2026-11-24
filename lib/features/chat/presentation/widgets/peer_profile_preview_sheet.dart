@@ -100,6 +100,7 @@ class PeerProfilePreviewSheet extends StatefulWidget {
 class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
   ProfileEntity? _fullProfile;
   List<BadgeDetailEntity> _earnedBadges = const [];
+  // ignore: unused_field
   bool _isLoading = false;
 
   @override

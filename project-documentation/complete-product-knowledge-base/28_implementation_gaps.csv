@@ -1,0 +1,6 @@
+"Gap ID","Module ID","Feature / Area","Observed Implementation","Expected Enterprise Standard","Missing Capability","Severity"
+"GAP-01","MOD-01","WhatsApp OTP Delivery","Implemented in UI and API client","Requires active WhatsApp Business API gateway configuration on backend.","Third-party carrier delivery reliability","Medium"
+"GAP-02","MOD-07","Audio/Video Direct Call","UI Call button triggers AgoraConstants channel","Requires backend signaling server for incoming call ringing notification.","P2P Call Signaling","High"
+"GAP-03","MOD-15","Self-Pickup Points","API endpoints defined for pickup points","UI primarily defaults to home courier delivery.","Chapter Pickup Point UI Selection","Low"
+"GAP-04","MOD-21","Shorts Video Upload","Viewing Shorts feed is fully implemented","Content authoring primarily done via CreatePostScreen; direct Shorts creator camera is planned.","Dedicated Shorts Camera Creator","Medium"
+"GAP-05","MOD-14","Chatbot Audio Voice Input","Text messaging and chips fully operational","Voice microphone input icon present in UI but speech-to-text pipeline unverified.","Speech-to-Text Pipeline","Low"

@@ -23,9 +23,11 @@ class MediaUrlUtils {
 
   static String? _inMemoryToken;
   static void setAuthToken(String? token) {
-    if (token != null && token.isNotEmpty) {
-      _inMemoryToken = token;
-    }
+    _inMemoryToken = token;
+  }
+
+  static void clearAuthToken() {
+    _inMemoryToken = null;
   }
 
   /// Returns authentication headers for network image/video loaders

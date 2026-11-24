@@ -36,7 +36,7 @@ class ChatHubConversationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final otherUser = conversation.otherUser;
-    final displayName = otherUser?.displayName ?? 'Peer Member';
+    final displayName = otherUser?.displayName ?? '';
     final photoUrl = otherUser?.profilePhotoUrl;
     final lastMsg = conversation.lastMessage;
     final unread = conversation.unreadCount;

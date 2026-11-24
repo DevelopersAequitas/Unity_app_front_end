@@ -55,7 +55,7 @@ class SelectedPeerCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        selectedPeer?.displayName ?? 'Select Peer Member',
+                        selectedPeer?.displayName ?? 'Select Peer',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: selectedPeer != null ? FontWeight.w500 : FontWeight.w400,

@@ -217,6 +217,12 @@ class EventCardItem extends StatelessWidget {
                             'PENDING APPROVAL',
                             const Color(0xFFD97706),
                           ),
+                        if (event.circleLabel != null &&
+                            event.circleLabel!.isNotEmpty)
+                          _buildChip(
+                            event.circleLabel!.toUpperCase(),
+                            const Color(0xFF7C3AED),
+                          ),
                         if (event.eventCategory.trim().isNotEmpty)
                           _buildChip(
                             event.eventCategory.replaceAll('_', ' ').toUpperCase(),
@@ -249,6 +255,7 @@ class EventCardItem extends StatelessWidget {
 
   Widget _buildChip(String label, Color color) {
     return Container(
+      constraints: const BoxConstraints(maxWidth: 160),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
@@ -256,10 +263,12 @@ class EventCardItem extends StatelessWidget {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           color: color,
           fontSize: 9,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
           letterSpacing: 0.2,
         ),
       ),
