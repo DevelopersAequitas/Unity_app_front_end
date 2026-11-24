@@ -154,7 +154,7 @@ class P2pMeetingModel {
       }
     }
 
-    if (pName.isEmpty) pName = 'Peer Member';
+    if (pName.isEmpty) pName = '';
 
     var pDesignation = (targetPeer?['designation'] ?? json['peer_designation'])?.toString();
     var pCompany = (targetPeer?['company_name'] ?? targetPeer?['company'] ?? json['peer_company'])?.toString();

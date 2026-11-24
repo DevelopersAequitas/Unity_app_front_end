@@ -174,7 +174,7 @@ class _AddP2pMeetingViewState extends State<_AddP2pMeetingView> {
   Future<void> _submit(BuildContext context, AddP2pMeetingState state) async {
     if (state.selectedPeer == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a peer member')),
+        const SnackBar(content: Text('Please select a peer')),
       );
       return;
     }

@@ -45,7 +45,7 @@ class CircleClosedCategoryEntity extends Equatable {
   PeerEntity toPeerEntity() {
     return PeerEntity(
       id: (occupantUserId != null && occupantUserId!.isNotEmpty) ? occupantUserId! : id,
-      displayName: (occupantName != null && occupantName!.isNotEmpty) ? occupantName! : 'Peer Member',
+      displayName: (occupantName != null && occupantName!.isNotEmpty) ? occupantName! : '',
       profilePhotoUrl: occupantAvatarUrl,
       companyName: occupantCompany,
       designation: occupantDesignation,

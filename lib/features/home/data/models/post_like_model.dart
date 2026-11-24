@@ -36,7 +36,7 @@ class PostLikeModel extends PostLikeEntity {
             userMap['userName'] ??
             json['display_name'] ??
             json['userName'] ??
-            'Peer Member')
+            '')
         .toString();
 
     final profilePhoto = (userMap['profile_photo_url'] ??

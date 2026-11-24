@@ -10,7 +10,7 @@ class MenuHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = profile?.displayName ?? 'Peer Member';
+    final name = profile?.displayName ?? '';
     final role = profile?.designation?.isNotEmpty == true
         ? profile!.designation!
         : (profile?.companyName?.isNotEmpty == true
