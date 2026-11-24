@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'cache_store.dart';
 
@@ -7,7 +9,37 @@ class HiveCacheStore implements CacheStore {
 
   @override
   Future<void> init() async {
-    await Hive.initFlutter();
+    try {
+      await Hive.initFlutter();
+    } catch (e) {
+      debugPrint(
+        '[HiveCacheStore] Hive.initFlutter failed: $e. Falling back to direct app_flutter directory.',
+      );
+      if (!kIsWeb && Platform.isAndroid) {
+        String? dirPath;
+        final candidates = [
+          '/data/user/0/com.peers.peersunity.dev/app_flutter',
+          '/data/data/com.peers.peersunity.dev/app_flutter',
+          '/data/user/0/com.peers.peersunity/app_flutter',
+          '/data/data/com.peers.peersunity/app_flutter',
+        ];
+        for (final p in candidates) {
+          try {
+            final dir = Directory(p);
+            if (!dir.existsSync()) {
+              dir.createSync(recursive: true);
+            }
+            dirPath = dir.path;
+            break;
+          } catch (_) {}
+        }
+        if (dirPath != null) {
+          Hive.init(dirPath);
+          return;
+        }
+      }
+      rethrow;
+    }
   }
 
   Future<Box> _getBox(String boxName) async {

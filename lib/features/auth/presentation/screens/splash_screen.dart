@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lottie/lottie.dart';
@@ -97,8 +98,8 @@ class _SplashScreenState extends State<SplashScreen>
 
     final update = _updateResult;
 
-    // 1. Mandatory Force Update -> Intercept and block access
-    if (update != null && update.isForceUpdate) {
+    // 1. Mandatory Force Update -> Intercept and block access (skip in debug mode for development)
+    if (!kDebugMode && update != null && update.isForceUpdate) {
       _navigationTimer?.cancel();
       AppUpdateDialog.show(context, result: update);
       return;
