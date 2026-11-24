@@ -105,6 +105,35 @@ class EventEntity extends Equatable {
 
   final bool allowFreePeers;
 
+  bool get hasCircle =>
+      (circle != null && circle!.name.trim().isNotEmpty) ||
+      (circles.isNotEmpty && circles.any((c) => c.name.trim().isNotEmpty)) ||
+      (circleId != null && circleId!.trim().isNotEmpty);
+
+  String? get circleName {
+    if (circle != null && circle!.name.trim().isNotEmpty) {
+      return circle!.name.trim();
+    }
+    for (final c in circles) {
+      if (c.name.trim().isNotEmpty) return c.name.trim();
+    }
+    return null;
+  }
+
+  String? get circleLabel {
+    final name = circleName;
+    if (name == null || name.isEmpty) return null;
+    final otherCount = circles
+        .where((c) =>
+            c.name.trim().isNotEmpty &&
+            c.name.trim().toLowerCase() != name.toLowerCase())
+        .length;
+    if (otherCount > 0) {
+      return '$name +$otherCount';
+    }
+    return name;
+  }
+
   bool get isInPerson => mode == 'in_person';
   bool get isOnline => mode == 'online';
 

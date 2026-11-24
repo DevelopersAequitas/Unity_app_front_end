@@ -239,7 +239,7 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
     final screenSize = MediaQuery.of(context).size;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final initialWidth = fabSize.width > 54.0 ? fabSize.width : 148.0;
+    final initialWidth = fabSize.width > 54.0 ? fabSize.width : 156.0;
     const initialHeight = 54.0;
 
     final rightPadding = screenSize.width - fabOffset.dx - initialWidth;
@@ -410,9 +410,9 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
                                   softWrap: false,
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.2,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w500,
+                                    letterSpacing: -0.1,
                                   ),
                                 ),
                               ),
@@ -488,7 +488,7 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
                       ? AppColor.darkTextPrimary
                       : AppColor.lightTextPrimary,
                   fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: -0.1,
                 ),
               ),
@@ -512,7 +512,7 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
       child: Opacity(
         opacity: _isOpen ? 0.0 : 1.0,
         child: Container(
-          width: 148,
+          width: 156,
           height: 54,
           decoration: BoxDecoration(
             gradient: AppColor.brandGradient,
@@ -540,16 +540,17 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
               highlightColor: Colors.white10,
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.add_rounded, color: Colors.white, size: 28),
-                  SizedBox(width: 8),
+                  Icon(Icons.add_rounded, color: Colors.white, size: 26),
+                  SizedBox(width: 6),
                   Text(
                     'Create a Post',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.2,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: -0.1,
                     ),
                   ),
                 ],

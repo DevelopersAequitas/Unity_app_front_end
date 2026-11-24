@@ -13,8 +13,13 @@ class EventCircleModel extends EventCircleEntity {
 
   factory EventCircleModel.fromJson(Map<String, dynamic> json) {
     return EventCircleModel(
-      id: json['id']?.toString() ?? '',
-      name: json['name']?.toString() ?? '',
+      id: json['id']?.toString() ?? json['circle_id']?.toString() ?? '',
+      name: (json['name'] ??
+              json['circle_name'] ??
+              json['title'] ??
+              json['circleName'] ??
+              '')
+          .toString(),
       slug: json['slug']?.toString(),
       stateName: json['state_name']?.toString() ?? json['state']?.toString(),
     );
@@ -416,23 +421,34 @@ class EventModel extends EventEntity {
         json['online_meeting_url']?.toString() ??
         eventObj?['meeting_link']?.toString();
 
-    final circleJson =
-        json['circle'] ??
+    final circleRaw = json['circle'] ??
+        json['circle_name'] ??
+        json['circleName'] ??
         eventObj?['circle'] ??
-        (json['basic_details'] is Map ? json['basic_details']['circle'] : null);
-    final circle = circleJson is Map<String, dynamic>
-        ? EventCircleModel.fromJson(circleJson)
-        : ((json['circle_name'] != null || eventObj?['circle_name'] != null)
-              ? EventCircleModel(
-                  id: (json['circle_id'] ?? eventObj?['circle_id'] ?? '')
-                      .toString(),
-                  name: (json['circle_name'] ?? eventObj?['circle_name'] ?? '')
-                      .toString(),
-                )
-              : null);
+        eventObj?['circle_name'] ??
+        eventObj?['circleName'] ??
+        (json['basic_details'] is Map
+            ? (json['basic_details']['circle'] ??
+                json['basic_details']['circle_name'] ??
+                json['basic_details']['circleName'])
+            : null);
 
-    final circleId =
-        json['circle_id']?.toString() ??
+    EventCircleModel? circle;
+    if (circleRaw is Map) {
+      circle = EventCircleModel.fromJson(Map<String, dynamic>.from(circleRaw));
+    } else if (circleRaw is String && circleRaw.trim().isNotEmpty) {
+      circle = EventCircleModel(
+        id: (json['circle_id'] ?? eventObj?['circle_id'] ?? '').toString(),
+        name: circleRaw.trim(),
+      );
+    } else if (json['circle_name'] != null || eventObj?['circle_name'] != null) {
+      circle = EventCircleModel(
+        id: (json['circle_id'] ?? eventObj?['circle_id'] ?? '').toString(),
+        name: (json['circle_name'] ?? eventObj?['circle_name'] ?? '').toString(),
+      );
+    }
+
+    final circleId = json['circle_id']?.toString() ??
         eventObj?['circle_id']?.toString() ??
         circle?.id ??
         (json['basic_details'] is Map &&
@@ -440,8 +456,7 @@ class EventModel extends EventEntity {
             ? json['basic_details']['circle_id']?.toString()
             : null);
 
-    final circleIds =
-        (json['circle_ids'] as List<dynamic>?)
+    final circleIds = (json['circle_ids'] as List<dynamic>?)
             ?.map((e) => e.toString())
             .toList() ??
         (eventObj?['circle_ids'] as List<dynamic>?)
@@ -449,16 +464,28 @@ class EventModel extends EventEntity {
             .toList() ??
         (circleId != null && circleId.isNotEmpty ? [circleId] : <String>[]);
 
-    final circles =
-        (json['circles'] as List<dynamic>?)
-            ?.whereType<Map<String, dynamic>>()
-            .map((c) => EventCircleModel.fromJson(c))
-            .toList() ??
-        (eventObj?['circles'] as List<dynamic>?)
-            ?.whereType<Map<String, dynamic>>()
-            .map((c) => EventCircleModel.fromJson(c))
-            .toList() ??
-        (circle != null ? [circle] : <EventCircleModel>[]);
+    final circlesListRaw = (json['circles'] as List<dynamic>?) ??
+        (eventObj?['circles'] as List<dynamic>?);
+    final List<EventCircleModel> circles = [];
+    if (circlesListRaw != null) {
+      for (final item in circlesListRaw) {
+        if (item is Map) {
+          circles.add(
+            EventCircleModel.fromJson(Map<String, dynamic>.from(item)),
+          );
+        } else if (item is String && item.trim().isNotEmpty) {
+          circles.add(EventCircleModel(id: '', name: item.trim()));
+        }
+      }
+    }
+    if (circle != null &&
+        !circles.any((c) =>
+            c.name.trim().toLowerCase() == circle!.name.trim().toLowerCase())) {
+      circles.insert(0, circle);
+    }
+    if (circle == null && circles.isNotEmpty) {
+      circle = circles.first;
+    }
 
     final groupStatus =
         json['group_status']?.toString() ??

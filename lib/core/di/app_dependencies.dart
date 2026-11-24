@@ -254,6 +254,7 @@ import '../../features/auth/domain/usecases/request_otp_usecase.dart';
 import '../../features/auth/domain/usecases/request_whatsapp_otp_usecase.dart';
 import '../../features/auth/domain/usecases/save_registration_draft_usecase.dart';
 import '../../features/auth/domain/usecases/validate_referral_code_usecase.dart';
+import '../../features/auth/domain/usecases/validate_session_usecase.dart';
 import '../../features/auth/domain/usecases/verify_otp_usecase.dart';
 import '../../features/auth/domain/usecases/verify_whatsapp_otp_usecase.dart';
 import '../../features/home/data/datasources/home_local_datasource.dart';
@@ -732,6 +733,7 @@ class AppDependencies {
   final GetRegistrationDraftUseCase getRegistrationDraftUseCase;
   final ClearRegistrationDraftUseCase clearRegistrationDraftUseCase;
   final ValidateReferralCodeUseCase validateReferralCodeUseCase;
+  final ValidateSessionUseCase validateSessionUseCase;
 
   // Home UseCases
   final GetTimelineFeedUseCase getTimelineFeedUseCase;
@@ -1002,6 +1004,7 @@ class AppDependencies {
     required this.getRegistrationDraftUseCase,
     required this.clearRegistrationDraftUseCase,
     required this.validateReferralCodeUseCase,
+    required this.validateSessionUseCase,
     required this.getTimelineFeedUseCase,
     required this.getBrandPartnersUseCase,
     required this.recordBrandPartnerViewUseCase,
@@ -1856,6 +1859,7 @@ class AppDependencies {
     final validateReferralCodeUseCase = ValidateReferralCodeUseCase(
       authRepository,
     );
+    final validateSessionUseCase = ValidateSessionUseCase(authRepository);
 
     // Home UseCases
     final getTimelineFeedUseCase = GetTimelineFeedUseCase(homeRepository);
@@ -2401,6 +2405,7 @@ class AppDependencies {
       getRegistrationDraftUseCase: getRegistrationDraftUseCase,
       clearRegistrationDraftUseCase: clearRegistrationDraftUseCase,
       validateReferralCodeUseCase: validateReferralCodeUseCase,
+      validateSessionUseCase: validateSessionUseCase,
       getTimelineFeedUseCase: getTimelineFeedUseCase,
       getBrandPartnersUseCase: getBrandPartnersUseCase,
       recordBrandPartnerViewUseCase: recordBrandPartnerViewUseCase,

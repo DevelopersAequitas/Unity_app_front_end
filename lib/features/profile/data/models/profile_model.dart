@@ -497,7 +497,12 @@ class ProfileModel extends ProfileEntity {
       companyName: root['company_name']?.toString(),
       designation: root['designation']?.toString(),
       email: root['email']?.toString(),
-      phone: root['phone']?.toString(),
+      phone: (root['phone'] ??
+              root['mobile'] ??
+              root['phone_number'] ??
+              root['whatsapp'] ??
+              root['whatsapp_number'])
+          ?.toString(),
       secondaryMobile: root['secondary_mobile']?.toString(),
       gender: root['gender']?.toString(),
       dob:

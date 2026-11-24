@@ -1,0 +1,7 @@
+"Notification ID","Module ID","Trigger Event","Channel","Title Template","Body Template","Deep Link Route","Target Persona"
+"NOTIF-01","MOD-04","Inbound Connection Request","FCM & In-App Badge","New Connection Request","{peer_name} wants to connect with you on Peers.","/peer-requests","PER-03"
+"NOTIF-02","MOD-03","Ask Response Received","FCM & In-App Badge","Response to Your Ask","{peer_name} provided a lead for '{ask_title}'.","/my-asks","PER-03"
+"NOTIF-03","MOD-07","New Direct Chat Message","FCM & System Notification","Message from {sender_name}","{message_snippet}","/direct-chat","PER-03"
+"NOTIF-04","MOD-11","Business Deal Verified","FCM & In-App Celebration","Deal Closed!","{peer_name} confirmed a deal of {deal_amount} with you! +100 Coins.","/business-deals","PER-03"
+"NOTIF-05","MOD-13","Upcoming Event Reminder","FCM & Local Notification","Event Starting Soon","Your event {event_name} begins in 1 hour.","/event-detail","PER-03"
+"NOTIF-06","MOD-15","Order Status Update","FCM & SMS","Order Dispatched","Your order #{order_id} is out for delivery with {courier_name}.","/store/order-detail","PER-03"

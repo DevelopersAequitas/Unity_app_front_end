@@ -31,6 +31,23 @@ abstract class AuthRepository {
     RegisterParams params,
   );
 
+  Future<({UserEntity user, AuthTokenEntity token})> loginWithGoogle({
+    required String idToken,
+    String? accessToken,
+    String? serverAuthCode,
+    String? email,
+    String? name,
+    String? photoUrl,
+  });
+
+  Future<({UserEntity user, AuthTokenEntity token})> loginWithFacebook({
+    required String accessToken,
+    String? facebookId,
+    String? email,
+    String? name,
+    String? photoUrl,
+  });
+
   Future<List<CategoryItemEntity>> getMainCategories();
 
   Future<List<CategoryItemEntity>> getSubcategories(dynamic parentId);
@@ -46,4 +63,6 @@ abstract class AuthRepository {
   Future<({UserEntity? user, AuthTokenEntity? token})> getCachedAuth();
 
   Future<void> clearAuth();
+
+  Future<bool> validateSession();
 }

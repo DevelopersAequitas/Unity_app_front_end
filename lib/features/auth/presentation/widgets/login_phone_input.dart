@@ -59,7 +59,7 @@ class LoginPhoneInput extends StatelessWidget {
       inputFormatters: [
         FilteringTextInputFormatter.digitsOnly,
         const NoLeadingZeroFormatter(),
-        LengthLimitingTextInputFormatter(10),
+        LengthLimitingTextInputFormatter(15),
       ],
       onSubmitted: (_) => onSubmitted(),
       prefixIcon: GestureDetector(

@@ -12,7 +12,20 @@
           "package_name": "com.peers.peersunity"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1064828045029-lvmtl0qq8proo2vdsao9ov3squmlcpps.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.peers.peersunity",
+            "certificate_hash": "e92bc45e16c102d517579ce93cbb29e20a2caf5b"
+          }
+        },
+        {
+          "client_id": "1064828045029-99r9vtr9bi68mn054gege8vup25s0t0j.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1064828045029-99r9vtr9bi68mn054gege8vup25s0t0j.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1064828045029-156himnmj4pm30cf7k627e2ebusj9gn6.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.unity.fempreneur"
+              }
+            }
+          ]
         }
       }
     },
@@ -31,7 +56,20 @@
           "package_name": "com.peers.peersunity.dev"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1064828045029-q9vhovac4qapsr5n1vtdg6h858fcoetv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.peers.peersunity.dev",
+            "certificate_hash": "e92bc45e16c102d517579ce93cbb29e20a2caf5b"
+          }
+        },
+        {
+          "client_id": "1064828045029-99r9vtr9bi68mn054gege8vup25s0t0j.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g"
@@ -39,7 +77,207 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1064828045029-99r9vtr9bi68mn054gege8vup25s0t0j.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1064828045029-156himnmj4pm30cf7k627e2ebusj9gn6.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.unity.fempreneur"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1064828045029:android:d54391bd7508914d42f60c",
+        "android_client_info": {
+          "package_name": "com.unity.fempreneur"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1064828045029-99r9vtr9bi68mn054gege8vup25s0t0j.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1064828045029-99r9vtr9bi68mn054gege8vup25s0t0j.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1064828045029-156himnmj4pm30cf7k627e2ebusj9gn6.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.unity.fempreneur"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1064828045029:android:2d78eb1fabac00e542f60c",
+        "android_client_info": {
+          "package_name": "com.unity.fempreneur.dev"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1064828045029-99r9vtr9bi68mn054gege8vup25s0t0j.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1064828045029-99r9vtr9bi68mn054gege8vup25s0t0j.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1064828045029-156himnmj4pm30cf7k627e2ebusj9gn6.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.unity.fempreneur"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1064828045029:android:e3471a7941cd2e5a42f60c",
+        "android_client_info": {
+          "package_name": "com.unity.greenpreneur"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1064828045029-99r9vtr9bi68mn054gege8vup25s0t0j.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1064828045029-99r9vtr9bi68mn054gege8vup25s0t0j.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1064828045029-156himnmj4pm30cf7k627e2ebusj9gn6.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.unity.fempreneur"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1064828045029:android:185d04646d3450bd42f60c",
+        "android_client_info": {
+          "package_name": "com.unity.leadersapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1064828045029-99r9vtr9bi68mn054gege8vup25s0t0j.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1064828045029-99r9vtr9bi68mn054gege8vup25s0t0j.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1064828045029-156himnmj4pm30cf7k627e2ebusj9gn6.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.unity.fempreneur"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1064828045029:android:8069c51d5ef1e5eb42f60c",
+        "android_client_info": {
+          "package_name": "com.unity.leadersapp.dev"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1064828045029-hh8c4qevj4eqe5prn397b0vl8gp6gbkh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.unity.leadersapp.dev",
+            "certificate_hash": "e92bc45e16c102d517579ce93cbb29e20a2caf5b"
+          }
+        },
+        {
+          "client_id": "1064828045029-99r9vtr9bi68mn054gege8vup25s0t0j.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1064828045029-99r9vtr9bi68mn054gege8vup25s0t0j.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1064828045029-156himnmj4pm30cf7k627e2ebusj9gn6.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.unity.fempreneur"
+              }
+            }
+          ]
         }
       }
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 
@@ -7,6 +8,16 @@ class LoginFooter extends StatelessWidget {
   final VoidCallback? onPrivacyTap;
 
   const LoginFooter({super.key, this.onTermsTap, this.onPrivacyTap});
+
+  static const String termsUrl = 'https://peersglobal.com/terms-of-use';
+  static const String privacyUrl = 'https://peersglobal.com/privacy-policy';
+
+  Future<void> _launch(String url) async {
+    try {
+      final uri = Uri.parse(url);
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +39,7 @@ class LoginFooter extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             GestureDetector(
-              onTap: onTermsTap ?? () {},
+              onTap: onTermsTap ?? () => _launch(termsUrl),
               child: Text(
                 'Terms of Service',
                 style: AppTypography.bodySmall.copyWith(
@@ -44,7 +55,7 @@ class LoginFooter extends StatelessWidget {
               style: AppTypography.bodySmall.copyWith(color: textSecondary),
             ),
             GestureDetector(
-              onTap: onPrivacyTap ?? () {},
+              onTap: onPrivacyTap ?? () => _launch(privacyUrl),
               child: Text(
                 'Privacy Policy.',
                 style: AppTypography.bodySmall.copyWith(

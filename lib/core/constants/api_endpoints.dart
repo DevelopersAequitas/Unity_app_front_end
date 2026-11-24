@@ -48,6 +48,13 @@ class ApiEndpoints {
   static const String linkedInProfile = '/auth/linkedin/profile';
   static const String linkedInLogin = '/auth/linkedin/login';
   static const String linkedInRegister = '/auth/linkedin/register';
+  static const String googleAuthUrl = '/auth/google/url';
+  static const String googleLogin = '/auth/google/login';
+  static const String googleVerify = '/auth/google/verify';
+  static const String facebookLogin = '/auth/facebook/login';
+  static const String facebookVerify = '/auth/facebook/verify';
+  static const String firstRegistrationPaywallStatus =
+      '/user/first-registration-paywall-status';
   static const String aiSuggestCategory = '/ai/suggest-category';
   static String aiExecuteFlow(String slug) => '/ai/execute/$slug';
   static const String aiProfileImageVerifier =

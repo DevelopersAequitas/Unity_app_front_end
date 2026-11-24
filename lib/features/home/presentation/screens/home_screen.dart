@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/core/router/app_router.dart';
+import '../../../../core/utils/first_registration_paywall_manager.dart';
 import '../../../peers/presentation/bloc/peers_bloc.dart';
 import '../../../peers/presentation/bloc/peers_event.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
@@ -181,14 +182,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
 
-    // Ask users who signed up via the short form for their business details.
-    if (!_hasQueuedOrDeepLinkEvent) {
-      final fromSignup = CompleteBusinessProfilePrompt.showAfterSignup;
-      Future.delayed(Duration(milliseconds: fromSignup ? 800 : 3000), () {
-        if (mounted) CompleteBusinessProfilePrompt.maybeShow(context);
-      });
-    }
-
     // Initial fetch for Home feed & Ask flows
     final homeBloc = context.read<HomeBloc>();
     if (homeBloc.state.status == HomeFeedStatus.initial) {
@@ -226,7 +219,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
   }
 
+  Future<bool> _checkIncompleteProfileOnStartup() async {
+    if (!mounted || _shouldSuppressStartupFlows) return false;
+    try {
+      final bloc = context.read<ProfileBloc>();
+      var profile = bloc.state.profile;
+      if (profile == null) {
+        bloc.add(const ProfileFetchRequested());
+        profile = await bloc.stream
+            .map((s) => s.profile)
+            .firstWhere((p) => p != null)
+            .timeout(const Duration(seconds: 4));
+      }
+
+      if (profile != null &&
+          CompleteBusinessProfilePrompt.isIncomplete(profile)) {
+        if (!mounted) return false;
+        _hasQueuedOrDeepLinkEvent = true;
+        _floatingBadgeTimer?.cancel();
+        _autoOpenBadgeTimer?.cancel();
+        Navigator.of(context).pushNamed(
+          AppRoutes.profile,
+          arguments: {'promptBusinessDetails': true},
+        );
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   Future<void> _handleStartupFlows() async {
+    // 0. If user left registration in the middle, navigate to Profile and stop
+    final isIncomplete = await _checkIncompleteProfileOnStartup();
+    if (isIncomplete) return;
+
     // 1. Dispatch pending push notification or deep link routes
     final hasPendingEvent = await DeepLinkService.instance
         .hasPendingQueuedEvent();
@@ -267,6 +293,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
     await EventPopupService.instance.showEventPopupIfAvailable(context);
+
+    // 4. One-time post-registration paywall display for newly registered members
+    if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+      final shouldShowPaywall =
+          await FirstRegistrationPaywallManager.shouldPresentPaywall(context);
+      if (shouldShowPaywall && mounted) {
+        await FirstRegistrationPaywallManager.markPaywallPresented(context);
+        if (mounted) {
+          Navigator.of(context).pushNamed(AppRoutes.membershipPaywall);
+        }
+      }
+    }
   }
 
   Future<void> _loadReferralConfig() async {

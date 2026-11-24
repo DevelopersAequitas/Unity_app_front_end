@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../home/presentation/widgets/complete_business_profile_prompt.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_image_picker_helper.dart';
@@ -52,12 +53,14 @@ class ProfileScreen extends StatelessWidget {
   final bool highlightMembership;
   final String? highlightPostId;
   final bool openComments;
+  final bool promptBusinessDetails;
 
   const ProfileScreen({
     super.key,
     this.highlightMembership = false,
     this.highlightPostId,
     this.openComments = false,
+    this.promptBusinessDetails = false,
   });
 
   @override
@@ -72,6 +75,7 @@ class ProfileScreen extends StatelessWidget {
         highlightMembership: highlightMembership,
         highlightPostId: highlightPostId,
         openComments: openComments,
+        promptBusinessDetails: promptBusinessDetails,
       ),
     );
   }
@@ -81,11 +85,13 @@ class _ProfileView extends StatefulWidget {
   final bool highlightMembership;
   final String? highlightPostId;
   final bool openComments;
+  final bool promptBusinessDetails;
 
   const _ProfileView({
     this.highlightMembership = false,
     this.highlightPostId,
     this.openComments = false,
+    this.promptBusinessDetails = false,
   });
 
   @override
@@ -102,6 +108,13 @@ class _ProfileViewState extends State<_ProfileView> {
   void initState() {
     super.initState();
     context.read<ProfileBloc>().add(const ProfileFetchRequested());
+    if (widget.promptBusinessDetails) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          CompleteBusinessProfilePrompt.maybeShow(context, force: true);
+        }
+      });
+    }
     if (widget.highlightPostId != null && widget.highlightPostId!.isNotEmpty) {
       _selectedTab = ProfileTab.posts;
       context.read<ProfilePostsBloc>().add(const ProfilePostsRefreshRequested());

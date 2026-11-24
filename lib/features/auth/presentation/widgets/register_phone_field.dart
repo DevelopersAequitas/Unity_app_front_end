@@ -156,7 +156,7 @@ class _RegisterPhoneFieldState extends State<RegisterPhoneField> {
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
                 const NoLeadingZeroFormatter(),
-                LengthLimitingTextInputFormatter(10),
+                LengthLimitingTextInputFormatter(15),
               ],
               onTap: _triggerPhoneHintOnce,
               autofillHints: const [

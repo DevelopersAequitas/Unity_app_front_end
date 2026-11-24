@@ -172,23 +172,23 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
         final pastList = (inner['past_events'] ?? inner['past'] ?? inner['completed_events'] ?? inner['history_events'] ?? inner['previous_events']) as List<dynamic>? ?? [];
 
         final parsedToday = todayList
-            .whereType<Map<String, dynamic>>()
-            .map((e) => attachUserRegistration(EventModel.fromJson(e, defaultGroup: 'today')))
+            .whereType<Map>()
+            .map((e) => attachUserRegistration(EventModel.fromJson(Map<String, dynamic>.from(e), defaultGroup: 'today')))
             .toList();
 
         final parsedLive = liveList
-            .whereType<Map<String, dynamic>>()
-            .map((e) => attachUserRegistration(EventModel.fromJson(e, defaultGroup: 'live')))
+            .whereType<Map>()
+            .map((e) => attachUserRegistration(EventModel.fromJson(Map<String, dynamic>.from(e), defaultGroup: 'live')))
             .toList();
 
         final parsedUpcoming = upcomingList
-            .whereType<Map<String, dynamic>>()
-            .map((e) => attachUserRegistration(EventModel.fromJson(e, defaultGroup: 'upcoming')))
+            .whereType<Map>()
+            .map((e) => attachUserRegistration(EventModel.fromJson(Map<String, dynamic>.from(e), defaultGroup: 'upcoming')))
             .toList();
 
         final parsedPast = pastList
-            .whereType<Map<String, dynamic>>()
-            .map((e) => attachUserRegistration(EventModel.fromJson(e, defaultGroup: 'past')))
+            .whereType<Map>()
+            .map((e) => attachUserRegistration(EventModel.fromJson(Map<String, dynamic>.from(e), defaultGroup: 'past')))
             .toList();
 
         final allRaw = [

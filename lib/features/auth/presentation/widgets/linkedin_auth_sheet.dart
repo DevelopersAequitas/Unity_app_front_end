@@ -225,7 +225,7 @@ class _LinkedInAuthSheetState extends State<LinkedInAuthSheet> {
                       ),
                       const SizedBox(height: 1),
                       Text(
-                        'Peers Global Unity Network',
+                        'Peers Global',
                         style: TextStyle(
                           fontSize: 11.5,
                           color: isDark ? AppColor.darkTextSecondary : const Color(0xFF64748B),

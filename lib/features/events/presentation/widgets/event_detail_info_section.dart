@@ -182,6 +182,25 @@ class _EventDetailInfoSectionState extends State<EventDetailInfoSection> {
                     primary: primary,
                     secondary: secondary,
                   ),
+                if (event.circleName != null &&
+                    event.circleName!.isNotEmpty) ...[
+                  if (dateStr != null || venueStr != null)
+                    Divider(
+                      height: 1,
+                      indent: 16,
+                      endIndent: 16,
+                      color: dividerColor,
+                    ),
+                  _infoRow(
+                    icon: Icons.hub_outlined,
+                    iconColor: const Color(0xFF7C3AED),
+                    iconBg: const Color(0xFFF5F3FF),
+                    title: event.circleLabel ?? event.circleName!,
+                    subtitle: 'Associated Circle',
+                    primary: primary,
+                    secondary: secondary,
+                  ),
+                ],
                 // if (venueStr != null && attendeeStr != null)
                 //   Divider(height: 1, indent: 16, endIndent: 16, color: dividerColor),
                 // if (attendeeStr != null)

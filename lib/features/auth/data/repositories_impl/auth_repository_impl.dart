@@ -143,6 +143,74 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<({UserEntity user, AuthTokenEntity token})> loginWithGoogle({
+    required String idToken,
+    String? accessToken,
+    String? serverAuthCode,
+    String? email,
+    String? name,
+    String? photoUrl,
+  }) async {
+    final response = await remoteDataSource.loginWithGoogle(
+      idToken: idToken,
+      accessToken: accessToken,
+      serverAuthCode: serverAuthCode,
+      email: email,
+      name: name,
+      photoUrl: photoUrl,
+    );
+
+    final userModel = response.user ??
+        UserModel(
+          id: 'usr_g_${DateTime.now().millisecondsSinceEpoch}',
+          email: email ?? '',
+          name: name,
+          avatarUrl: photoUrl,
+        );
+    final tokenStr = response.token ?? 'fallback_token';
+
+    await localDataSource.saveAuthData(user: userModel, token: tokenStr);
+
+    return (
+      user: userModel.toEntity(),
+      token: AuthTokenEntity(token: tokenStr),
+    );
+  }
+
+  @override
+  Future<({UserEntity user, AuthTokenEntity token})> loginWithFacebook({
+    required String accessToken,
+    String? facebookId,
+    String? email,
+    String? name,
+    String? photoUrl,
+  }) async {
+    final response = await remoteDataSource.loginWithFacebook(
+      accessToken: accessToken,
+      facebookId: facebookId,
+      email: email,
+      name: name,
+      photoUrl: photoUrl,
+    );
+
+    final userModel = response.user ??
+        UserModel(
+          id: 'usr_fb_${DateTime.now().millisecondsSinceEpoch}',
+          email: email ?? '',
+          name: name,
+          avatarUrl: photoUrl,
+        );
+    final tokenStr = response.token ?? 'fallback_token';
+
+    await localDataSource.saveAuthData(user: userModel, token: tokenStr);
+
+    return (
+      user: userModel.toEntity(),
+      token: AuthTokenEntity(token: tokenStr),
+    );
+  }
+
+  @override
   Future<List<CategoryItemEntity>> getMainCategories() async {
     final models = await remoteDataSource.getMainBusinessCategories();
     return models.map((m) => m.toEntity()).toList();
@@ -192,5 +260,18 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> clearAuth() async {
     await localDataSource.clearAuthData();
+  }
+
+  @override
+  Future<bool> validateSession() async {
+    final cached = await localDataSource.getAuthData();
+    if (cached.token == null || cached.token!.trim().isEmpty) {
+      return false;
+    }
+    final isValid = await remoteDataSource.validateToken(cached.token!);
+    if (!isValid) {
+      await localDataSource.clearAuthData();
+    }
+    return isValid;
   }
 }

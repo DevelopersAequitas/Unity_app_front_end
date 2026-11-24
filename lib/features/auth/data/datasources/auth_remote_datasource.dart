@@ -34,6 +34,7 @@ abstract class AuthRemoteDataSource {
   });
   Future<AuthResponseModel> register(RegisterRequestModel request);
   Future<String> getLinkedInAuthUrl(String redirectUri);
+  Future<String> getGoogleAuthUrl(String redirectUri);
   Future<LinkedInProfileModel> getLinkedInProfile({
     required String code,
     required String redirectUri,
@@ -44,6 +45,27 @@ abstract class AuthRemoteDataSource {
     String? deviceToken,
     String? platform,
   });
+  Future<AuthResponseModel> loginWithGoogle({
+    required String idToken,
+    String? accessToken,
+    String? serverAuthCode,
+    String? email,
+    String? name,
+    String? photoUrl,
+    String? deviceToken,
+    String platform = 'mobile',
+  });
+  Future<AuthResponseModel> loginWithFacebook({
+    required String accessToken,
+    String? facebookId,
+    String? email,
+    String? name,
+    String? photoUrl,
+    String? deviceToken,
+    String platform = 'mobile',
+  });
+  Future<bool> checkFirstRegistrationPaywallStatus();
+  Future<void> markFirstRegistrationPaywallPresented();
   Future<AiCategorySuggestionModel?> suggestCategory({
     required String companyName,
     String? designation,
@@ -57,6 +79,7 @@ abstract class AuthRemoteDataSource {
   Future<List<CategoryItemModel>> getMainBusinessCategories();
   Future<List<CategoryItemModel>> getSubcategories(dynamic parentId);
   Future<ReferralValidationModel> validateReferralCode(String code);
+  Future<bool> validateToken(String token);
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -526,17 +549,24 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   List<CategoryItemModel> _defaultMainCategories() {
     return const [
-      CategoryItemModel(
-        id: 1,
-        name: 'Agriculture, Forestry, Fishing & Hunting',
-      ),
-      CategoryItemModel(id: 2, name: 'Manufacturing & Production'),
-      CategoryItemModel(id: 3, name: 'Information Technology & Software'),
-      CategoryItemModel(id: 4, name: 'Healthcare & Pharmaceuticals'),
-      CategoryItemModel(id: 5, name: 'Financial Services & Fintech'),
-      CategoryItemModel(id: 6, name: 'Real Estate & Construction'),
-      CategoryItemModel(id: 7, name: 'Retail & E-commerce'),
-      CategoryItemModel(id: 8, name: 'Consulting & Professional Services'),
+      CategoryItemModel(id: 1, name: 'Manufacturing & Engineering'),
+      CategoryItemModel(id: 2, name: 'Real Estate, Construction & Infrastructure'),
+      CategoryItemModel(id: 3, name: 'Technology, IT & Digital Services'),
+      CategoryItemModel(id: 4, name: 'Healthcare, Wellness & Life Sciences'),
+      CategoryItemModel(id: 5, name: 'Education, Training & Skill Development'),
+      CategoryItemModel(id: 6, name: 'Events, Fashion, Apparel & Lifestyle'),
+      CategoryItemModel(id: 7, name: 'CSR, NGOs, Impact & Nation-Building'),
+      CategoryItemModel(id: 18, name: 'Franchise & Licensing'),
+      CategoryItemModel(id: 8, name: 'Sustainable & ESG Business'),
+      CategoryItemModel(id: 9, name: 'Import, Export & Global Trade'),
+      CategoryItemModel(id: 10, name: 'Startup Founders'),
+      CategoryItemModel(id: 11, name: 'SME IPO Goal'),
+      CategoryItemModel(id: 12, name: 'Investors'),
+      CategoryItemModel(id: 13, name: 'Global Expansion (Cross-Border)'),
+      CategoryItemModel(id: 14, name: 'MSME Entrepreneurs'),
+      CategoryItemModel(id: 15, name: 'Family Business'),
+      CategoryItemModel(id: 16, name: 'Young Entrepreneurs (Below 35)'),
+      CategoryItemModel(id: 17, name: 'Leadership & Transformation'),
     ];
   }
 
@@ -609,6 +639,30 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     } catch (_) {
       return const ReferralValidationModel(valid: false);
     }
+  }
+
+  @override
+  Future<String> getGoogleAuthUrl(String redirectUri) async {
+    try {
+      final response = await _dio.get(
+        ApiEndpoints.googleAuthUrl,
+        queryParameters: {'redirect_uri': redirectUri},
+      );
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300 &&
+          response.data is Map<String, dynamic>) {
+        final resData = response.data as Map<String, dynamic>;
+        final data = resData['data'] is Map<String, dynamic>
+            ? resData['data'] as Map<String, dynamic>
+            : resData;
+        final url = data['url'] as String?;
+        if (url != null && url.isNotEmpty) {
+          return url;
+        }
+      }
+    } catch (_) {}
+    return 'https://peersunity.com/api/v1/auth/google/redirect?redirect_uri=${Uri.encodeComponent(redirectUri)}';
   }
 
   @override
@@ -719,6 +773,124 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
+  Future<AuthResponseModel> loginWithGoogle({
+    required String idToken,
+    String? accessToken,
+    String? serverAuthCode,
+    String? email,
+    String? name,
+    String? photoUrl,
+    String? deviceToken,
+    String platform = 'mobile',
+  }) async {
+    try {
+      final token = deviceToken ??
+          await PushNotificationService.instance.getDeviceToken();
+      final response = await _dio.post(
+        ApiEndpoints.googleLogin,
+        data: {
+          'id_token': idToken,
+          if (accessToken != null && accessToken.isNotEmpty)
+            'access_token': accessToken,
+          if (serverAuthCode != null && serverAuthCode.isNotEmpty)
+            'server_auth_code': serverAuthCode,
+          if (email != null && email.isNotEmpty) 'email': email,
+          if (name != null && name.isNotEmpty) 'name': name,
+          if (photoUrl != null && photoUrl.isNotEmpty) 'photo_url': photoUrl,
+          if (token != null && token.isNotEmpty) 'device_token': token,
+          'platform': platform,
+        },
+      );
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300 &&
+          response.data is Map<String, dynamic>) {
+        return AuthResponseModel.fromJson(
+          response.data as Map<String, dynamic>,
+        );
+      }
+      throw Exception('Google sign-in failed');
+    } on DioException catch (e) {
+      if (e.response?.data is Map<String, dynamic>) {
+        final resData = e.response!.data as Map<String, dynamic>;
+        final msg = resData['message'] as String?;
+        if (msg != null && msg.isNotEmpty) throw Exception(msg);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<AuthResponseModel> loginWithFacebook({
+    required String accessToken,
+    String? facebookId,
+    String? email,
+    String? name,
+    String? photoUrl,
+    String? deviceToken,
+    String platform = 'mobile',
+  }) async {
+    try {
+      final token = deviceToken ??
+          await PushNotificationService.instance.getDeviceToken();
+      final response = await _dio.post(
+        ApiEndpoints.facebookLogin,
+        data: {
+          'access_token': accessToken,
+          if (facebookId != null && facebookId.isNotEmpty)
+            'facebook_id': facebookId,
+          if (email != null && email.isNotEmpty) 'email': email,
+          if (name != null && name.isNotEmpty) 'name': name,
+          if (photoUrl != null && photoUrl.isNotEmpty) 'photo_url': photoUrl,
+          if (token != null && token.isNotEmpty) 'device_token': token,
+          'platform': platform,
+        },
+      );
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300 &&
+          response.data is Map<String, dynamic>) {
+        return AuthResponseModel.fromJson(
+          response.data as Map<String, dynamic>,
+        );
+      }
+      throw Exception('Facebook sign-in failed');
+    } on DioException catch (e) {
+      if (e.response?.data is Map<String, dynamic>) {
+        final resData = e.response!.data as Map<String, dynamic>;
+        final msg = resData['message'] as String?;
+        if (msg != null && msg.isNotEmpty) throw Exception(msg);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<bool> checkFirstRegistrationPaywallStatus() async {
+    try {
+      final response = await _dio.get(ApiEndpoints.firstRegistrationPaywallStatus);
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300 &&
+          response.data is Map<String, dynamic>) {
+        final data = response.data as Map<String, dynamic>;
+        return data['should_present_paywall'] == true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  @override
+  Future<void> markFirstRegistrationPaywallPresented() async {
+    try {
+      await _dio.post(
+        ApiEndpoints.firstRegistrationPaywallStatus,
+        data: {'presented': true},
+      );
+    } catch (_) {}
+  }
+
+  @override
   Future<AiCategorySuggestionModel?> suggestCategory({
     required String companyName,
     String? designation,
@@ -816,5 +988,64 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       if (decoded is Map<String, dynamic>) return decoded;
     } catch (_) {}
     return null;
+  }
+
+  @override
+  Future<bool> validateToken(String token) async {
+    try {
+      final response = await _dio.get(
+        ApiEndpoints.profile,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Accept': 'application/json',
+          },
+          extra: {'suppress_session_expired': true},
+          sendTimeout: const Duration(seconds: 6),
+          receiveTimeout: const Duration(seconds: 6),
+        ),
+      );
+
+      final status = response.statusCode;
+      if (status != null && status >= 200 && status < 300) {
+        final data = response.data;
+        if (data is Map) {
+          final raw = data['data'] is Map ? data['data'] as Map : data;
+          final isDeleted = raw['is_deleted'] == true ||
+              raw['deleted_at'] != null ||
+              raw['status'] == 'deleted';
+          if (isDeleted) return false;
+        }
+        return true;
+      }
+      return false;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      // 401: Unauthorized (token expired or revoked)
+      // 403: Forbidden (account deleted or unauthorized)
+      // 404: Not Found (user record deleted in database)
+      if (status == 401 || status == 403 || status == 404) {
+        return false;
+      }
+
+      final respData = e.response?.data;
+      if (respData is Map) {
+        final msg = (respData['message'] ?? respData['error'])
+                ?.toString()
+                .toLowerCase() ??
+            '';
+        if (msg.contains('unauthenticated') ||
+            msg.contains('token expired') ||
+            msg.contains('user not found') ||
+            msg.contains('account deleted')) {
+          return false;
+        }
+      }
+
+      // Preserve session for offline capability on transient connection drops
+      return true;
+    } catch (_) {
+      return true;
+    }
   }
 }

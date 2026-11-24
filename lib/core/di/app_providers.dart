@@ -665,6 +665,7 @@ class AppProviders extends StatelessWidget {
               loginWithPasswordUseCase: dependencies.loginWithPasswordUseCase,
               getCachedAuthUseCase: dependencies.getCachedAuthUseCase,
               logoutUseCase: dependencies.logoutUseCase,
+              validateSessionUseCase: dependencies.validateSessionUseCase,
             ),
           ),
           BlocProvider<RegisterBloc>(
