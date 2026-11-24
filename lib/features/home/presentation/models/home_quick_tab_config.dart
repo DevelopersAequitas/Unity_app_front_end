@@ -148,6 +148,7 @@ class HomeQuickTabConfig {
           color: Color(0xFF10B981),
           imageAsset: 'assets/images/highest_givers_3d.png',
           route: AppRoutes.referrals,
+          arguments: 'leaderboard',
         ),
         HomeQuickTabItem(
           id: 'top_contributors',
@@ -256,7 +257,7 @@ class HomeQuickTabConfig {
         ),
         HomeQuickTabItem(
           id: 'become_brand_partner',
-          title: 'Become a Partner',
+          title: 'Become a Brand Partner',
           icon: Icons.handshake_rounded,
           color: Color(0xFF2563EB),
           imageAsset: 'assets/images/brand_partner_3d.png',
@@ -328,7 +329,7 @@ class HomeQuickTabConfig {
         ),
         HomeQuickTabItem(
           id: 'entrepreneur_certificate',
-          title: 'Entrepreneur Certificate',
+          title: 'Entrepreneur Certification',
           icon: Icons.military_tech_rounded,
           color: Color(0xFFD97706),
           imageAsset: 'assets/images/entrepreneur_cert_3d.png',
@@ -336,7 +337,7 @@ class HomeQuickTabConfig {
         ),
         HomeQuickTabItem(
           id: 'leadership_certificate',
-          title: 'Leadership Certificate',
+          title: 'Leadership Certification',
           icon: Icons.verified_rounded,
           color: Color(0xFF7C3AED),
           imageAsset: 'assets/images/leadership_cert_3d.png',

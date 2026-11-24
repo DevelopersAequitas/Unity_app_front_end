@@ -174,7 +174,7 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                     );
                     AppSnackBar.showSuccess(
                       context,
-                      '${state.peer.name} blocked for Speed Networking events.',
+                      '${state.peer.name} blocked for Speed Collaboration events.',
                     );
                   },
                   onOpenBlockedPeers: () => _openBlockedPeers(context),

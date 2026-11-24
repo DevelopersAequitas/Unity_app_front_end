@@ -34,6 +34,7 @@ class _BecomeMentorScreenState extends State<BecomeMentorScreen>
   final _phoneController = TextEditingController();
   final _cityController = TextEditingController();
   final _linkedinController = TextEditingController();
+  final _remarksController = TextEditingController();
 
   @override
   void initState() {
@@ -51,16 +52,26 @@ class _BecomeMentorScreenState extends State<BecomeMentorScreen>
     }
     final p = profileState.profile!;
     if (_firstNameController.text.isEmpty) {
-      _firstNameController.text = p.firstName ?? (p.displayName.isNotEmpty ? p.displayName.split(' ').first : '');
+      _firstNameController.text =
+          p.firstName ??
+          (p.displayName.isNotEmpty ? p.displayName.split(' ').first : '');
     }
     if (_lastNameController.text.isEmpty) {
       final parts = p.displayName.trim().split(' ');
-      _lastNameController.text = p.lastName ?? (parts.length > 1 ? parts.sublist(1).join(' ') : '');
+      _lastNameController.text =
+          p.lastName ?? (parts.length > 1 ? parts.sublist(1).join(' ') : '');
     }
-    if (_emailController.text.isEmpty && p.email != null) _emailController.text = p.email!;
-    if (_phoneController.text.isEmpty && p.phone != null) _phoneController.text = p.phone!;
+    if (_emailController.text.isEmpty && p.email != null)
+      _emailController.text = p.email!;
+    if (_phoneController.text.isEmpty && p.phone != null)
+      _phoneController.text = p.phone!;
     if (_cityController.text.isEmpty) {
-      _cityController.text = p.city?.formattedLocation ?? p.city?.name ?? p.businessCity ?? p.state ?? '';
+      _cityController.text =
+          p.city?.formattedLocation ??
+          p.city?.name ??
+          p.businessCity ??
+          p.state ??
+          '';
     }
     if (_linkedinController.text.isEmpty && p.socialLinks?.linkedin != null) {
       _linkedinController.text = p.socialLinks!.linkedin!;
@@ -76,13 +87,17 @@ class _BecomeMentorScreenState extends State<BecomeMentorScreen>
     _phoneController.dispose();
     _cityController.dispose();
     _linkedinController.dispose();
+    _remarksController.dispose();
     super.dispose();
   }
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
-    if (!PaywallGateHelper.checkPro(context, message: 'Upgrade to Pro to apply as a mentor.')) {
+    if (!PaywallGateHelper.checkPro(
+      context,
+      message: 'Upgrade to Pro to apply as a mentor.',
+    )) {
       return;
     }
 
@@ -93,6 +108,9 @@ class _BecomeMentorScreenState extends State<BecomeMentorScreen>
       phone: _phoneController.text.trim(),
       city: _cityController.text.trim(),
       linkedinProfile: _linkedinController.text.trim(),
+      remarks: _remarksController.text.trim().isNotEmpty
+          ? _remarksController.text.trim()
+          : null,
     );
 
     context.read<MentorBloc>().add(SubmitMentorApplicationEvent(entity));
@@ -110,13 +128,17 @@ class _BecomeMentorScreenState extends State<BecomeMentorScreen>
         BlocListener<MentorBloc, MentorState>(
           listenWhen: (prev, curr) =>
               prev.status != curr.status &&
-              (curr.status == MentorStatus.success || curr.status == MentorStatus.error),
+              (curr.status == MentorStatus.success ||
+                  curr.status == MentorStatus.error),
           listener: (context, state) {
-            if (state.status == MentorStatus.success && state.successMessage != null) {
+            if (state.status == MentorStatus.success &&
+                state.successMessage != null) {
               AppSnackBar.showSuccess(context, state.successMessage!);
               _formKey.currentState?.reset();
+              _remarksController.clear();
               _tabController.animateTo(1);
-            } else if (state.status == MentorStatus.error && state.errorMessage != null) {
+            } else if (state.status == MentorStatus.error &&
+                state.errorMessage != null) {
               AppSnackBar.showError(context, state.errorMessage!);
             }
           },
@@ -127,7 +149,9 @@ class _BecomeMentorScreenState extends State<BecomeMentorScreen>
         appBar: AppCommonBar(
           title: 'Become a Mentor',
           showBack: Navigator.canPop(context),
-          onBackTap: Navigator.canPop(context) ? () => Navigator.pop(context) : null,
+          onBackTap: Navigator.canPop(context)
+              ? () => Navigator.pop(context)
+              : null,
         ),
         body: AppGradientBackground(
           child: ResponsiveContainer(
@@ -137,7 +161,7 @@ class _BecomeMentorScreenState extends State<BecomeMentorScreen>
                   children: [
                     HighlightSegmentedTabBar(
                       controller: _tabController,
-                      tabTitles: const ['Apply to Mentor', 'My Submissions'],
+                      tabTitles: const ['Become a Mentor', 'My Submissions'],
                     ),
                     Expanded(
                       child: TabBarView(
@@ -151,6 +175,7 @@ class _BecomeMentorScreenState extends State<BecomeMentorScreen>
                             phoneController: _phoneController,
                             cityController: _cityController,
                             linkedinController: _linkedinController,
+                            remarksController: _remarksController,
                             state: state,
                             onSubmit: _submit,
                           ),

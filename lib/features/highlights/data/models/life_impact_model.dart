@@ -38,25 +38,51 @@ class LifeImpactModel {
     this.createdAt = '',
   });
 
+  static String _sanitizeSpeedCollaboration(String input) {
+    return input.replaceAll(
+      RegExp(r'speed[_\s-]*networking', caseSensitive: false),
+      'Speed Collaboration',
+    );
+  }
+
   factory LifeImpactModel.fromJson(Map<String, dynamic> json) {
-    final titleRaw = json['title']?.toString() ??
-        json['action_label']?.toString() ??
-        json['activity_name']?.toString() ??
-        'Life Impact';
-    final descRaw = json['description']?.toString() ??
-        json['story_to_share']?.toString() ??
-        '';
-    final remarksRaw = json['remarks']?.toString() ?? '';
-    final activityTypeRaw = json['activity_type']?.toString() ??
+    final titleRaw = _sanitizeSpeedCollaboration(
+      json['title']?.toString() ??
+          json['action_label']?.toString() ??
+          json['activity_name']?.toString() ??
+          'Life Impact',
+    );
+    final descRaw = _sanitizeSpeedCollaboration(
+      json['description']?.toString() ??
+          json['story_to_share']?.toString() ??
+          '',
+    );
+    final remarksRaw = _sanitizeSpeedCollaboration(
+      json['remarks']?.toString() ?? '',
+    );
+    final activityTypeRaw =
+        json['activity_type']?.toString() ??
         json['action_key']?.toString() ??
         '';
-    final actionLabelRaw = json['action_label']?.toString() ??
-        json['category']?.toString() ??
-        '';
-    final pts = (json['impact_value'] ?? json['impact'] ?? json['points'] ?? 1) as num;
+    final actionLabelRaw = _sanitizeSpeedCollaboration(
+      json['action_label']?.toString() ?? json['category']?.toString() ?? '',
+    );
+    final pts =
+        (json['impact_value'] ?? json['impact'] ?? json['points'] ?? 1) as num;
     final impactAfter = (json['impact_after'] as num?)?.toInt() ?? 0;
     final changeType = json['change_type']?.toString() ?? 'increased';
-    final dateRaw = json['created_at']?.toString() ?? json['date']?.toString() ?? '';
+    final dateRaw =
+        json['created_at']?.toString() ?? json['date']?.toString() ?? '';
+
+    final rawDetails = json['activity_details'] is Map<String, dynamic>
+        ? Map<String, dynamic>.from(json['activity_details'] as Map)
+        : <String, dynamic>{};
+    final sanitizedDetails = rawDetails.map((k, v) {
+      if (v is String) {
+        return MapEntry(k, _sanitizeSpeedCollaboration(v));
+      }
+      return MapEntry(k, v);
+    });
 
     return LifeImpactModel(
       id: json['id']?.toString() ?? '',
@@ -70,17 +96,21 @@ class LifeImpactModel {
       description: descRaw,
       remarks: remarksRaw,
       performedBy: json['performed_by'] is Map<String, dynamic>
-          ? LifeImpactUserModel.fromJson(json['performed_by'] as Map<String, dynamic>)
+          ? LifeImpactUserModel.fromJson(
+              json['performed_by'] as Map<String, dynamic>,
+            )
           : null,
       affectedUser: json['affected_user'] is Map<String, dynamic>
-          ? LifeImpactUserModel.fromJson(json['affected_user'] as Map<String, dynamic>)
+          ? LifeImpactUserModel.fromJson(
+              json['affected_user'] as Map<String, dynamic>,
+            )
           : null,
       triggeredByUser: json['triggered_by_user'] is Map<String, dynamic>
-          ? LifeImpactUserModel.fromJson(json['triggered_by_user'] as Map<String, dynamic>)
+          ? LifeImpactUserModel.fromJson(
+              json['triggered_by_user'] as Map<String, dynamic>,
+            )
           : null,
-      activityDetails: json['activity_details'] is Map<String, dynamic>
-          ? Map<String, dynamic>.from(json['activity_details'] as Map)
-          : {},
+      activityDetails: sanitizedDetails,
       activityId: json['activity_id']?.toString(),
       createdAt: dateRaw,
     );

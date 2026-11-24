@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -29,13 +30,20 @@ class LeadershipReviewSubmitSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surfaceColor = isDark ? AppColor.darkSurface : AppColor.lightSurface;
+    final bottomInset = math.max(
+      MediaQuery.viewInsetsOf(context).bottom,
+      math.max(
+        MediaQuery.viewPaddingOf(context).bottom,
+        MediaQuery.paddingOf(context).bottom,
+      ),
+    );
 
     return Container(
       padding: EdgeInsets.only(
         left: 16,
         right: 16,
         top: 16,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        bottom: bottomInset + 16,
       ),
       decoration: BoxDecoration(
         color: surfaceColor,

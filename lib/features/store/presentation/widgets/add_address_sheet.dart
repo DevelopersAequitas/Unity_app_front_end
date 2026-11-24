@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -81,7 +82,18 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
         color: isDark ? AppColor.darkSurface : AppColor.lightSurface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      padding: EdgeInsets.only(left: 16, right: 16, top: 12, bottom: MediaQuery.of(context).viewInsets.bottom + 16),
+      padding: EdgeInsets.only(
+        left: 16,
+        right: 16,
+        top: 12,
+        bottom: math.max(
+          MediaQuery.of(context).viewInsets.bottom,
+          math.max(
+            MediaQuery.viewPaddingOf(context).bottom,
+            MediaQuery.paddingOf(context).bottom,
+          ),
+        ) + 16,
+      ),
       child: Form(
         key: _formKey,
         child: SingleChildScrollView(

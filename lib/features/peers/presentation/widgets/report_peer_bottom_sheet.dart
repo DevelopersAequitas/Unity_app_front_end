@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -48,8 +49,16 @@ class _ReportPeerBottomSheetState extends State<ReportPeerBottomSheet> {
     final primaryTextColor = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
     final secondaryTextColor = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
 
+    final bottomInset = math.max(
+      MediaQuery.viewInsetsOf(context).bottom,
+      math.max(
+        MediaQuery.viewPaddingOf(context).bottom,
+        MediaQuery.paddingOf(context).bottom,
+      ),
+    );
+
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(bottom: bottomInset),
       child: Container(
         decoration: BoxDecoration(
           color: bgColor,
@@ -57,6 +66,9 @@ class _ReportPeerBottomSheetState extends State<ReportPeerBottomSheet> {
         ),
         child: SafeArea(
           top: false,
+          minimum: EdgeInsets.only(
+            bottom: MediaQuery.viewPaddingOf(context).bottom,
+          ),
           child: ListView(
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),

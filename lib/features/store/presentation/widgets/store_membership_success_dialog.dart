@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -31,7 +32,16 @@ class StoreMembershipSuccessDialog extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(color: bg, borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
-      padding: EdgeInsets.only(left: 24, right: 24, top: 12, bottom: MediaQuery.of(context).viewInsets.bottom + 24),
+      padding: EdgeInsets.only(
+        left: 24, right: 24, top: 12,
+        bottom: math.max(
+          MediaQuery.of(context).viewInsets.bottom,
+          math.max(
+            MediaQuery.viewPaddingOf(context).bottom,
+            MediaQuery.paddingOf(context).bottom,
+          ),
+        ) + 24,
+      ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,

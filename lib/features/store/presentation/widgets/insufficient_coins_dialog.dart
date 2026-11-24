@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
@@ -50,7 +51,16 @@ class InsufficientCoinsDialog extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(color: surfaceColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(22))),
-      padding: EdgeInsets.only(left: 20, right: 20, top: 12, bottom: MediaQuery.of(context).viewInsets.bottom + 20),
+      padding: EdgeInsets.only(
+        left: 20, right: 20, top: 12,
+        bottom: math.max(
+          MediaQuery.of(context).viewInsets.bottom,
+          math.max(
+            MediaQuery.viewPaddingOf(context).bottom,
+            MediaQuery.paddingOf(context).bottom,
+          ),
+        ) + 20,
+      ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,

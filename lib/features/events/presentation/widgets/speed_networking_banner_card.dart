@@ -274,7 +274,10 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                 const SizedBox(height: 4),
                 Text(
                   event.title.isNotEmpty
-                      ? event.title
+                      ? event.title.replaceAll(
+                          RegExp(r'speed[_\s-]*networking', caseSensitive: false),
+                          'Speed Collaboration',
+                        )
                       : 'Speed Collaboration',
                   style: TextStyle(
                     fontSize: 14,
@@ -381,7 +384,10 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                 const SizedBox(height: 4),
                 Text(
                   event?.title.isNotEmpty == true
-                      ? event!.title
+                      ? event!.title.replaceAll(
+                          RegExp(r'speed[_\s-]*networking', caseSensitive: false),
+                          'Speed Collaboration',
+                        )
                       : 'Speed Collaboration',
                   style: TextStyle(
                     fontSize: 13.5,

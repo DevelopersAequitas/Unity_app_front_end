@@ -80,4 +80,6 @@ class AppColor {
   static const Color borderSubtle = lightBorder;
   static const Color background = lightScaffoldBg;
   static const Color backgroundSubtle = lightSurfaceSubtle;
+
+  static get darkCard => null;
 }

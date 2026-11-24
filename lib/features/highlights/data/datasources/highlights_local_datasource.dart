@@ -124,7 +124,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
       ),
       HighlightSectionModel(
         id: 'become_brand_partner',
-        title: 'Become a Partner',
+        title: 'Become a Brand Partner',
         category: 'Highlights',
         icon: Icons.handshake_rounded,
         accentColor: Color(0xFF2563EB),
@@ -148,7 +148,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
       ),
       HighlightSectionModel(
         id: 'leadership_certificate',
-        title: 'Leadership Certificate',
+        title: 'Leadership Certification',
         category: 'Highlights',
         icon: Icons.verified_rounded,
         accentColor: Color(0xFF7C3AED),
@@ -156,7 +156,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
       ),
       HighlightSectionModel(
         id: 'entrepreneur_certificate',
-        title: 'Entrepreneur Certificate',
+        title: 'Entrepreneur Certification',
         category: 'Highlights',
         icon: Icons.military_tech_rounded,
         accentColor: Color(0xFFD97706),

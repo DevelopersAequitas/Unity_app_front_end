@@ -139,6 +139,9 @@ class _CityPickerSheetState extends State<CityPickerSheet> {
         height: MediaQuery.of(context).size.height * 0.78,
         child: SafeArea(
           top: false,
+          minimum: EdgeInsets.only(
+            bottom: MediaQuery.viewPaddingOf(context).bottom,
+          ),
           child: Column(
             children: [
               Container(

@@ -43,6 +43,9 @@ class PeersSortBottomSheet extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 20),
       child: SafeArea(
         top: false,
+        minimum: EdgeInsets.only(
+          bottom: MediaQuery.viewPaddingOf(context).bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

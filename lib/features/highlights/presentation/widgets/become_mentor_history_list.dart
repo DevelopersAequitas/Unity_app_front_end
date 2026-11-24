@@ -116,6 +116,17 @@ class BecomeMentorHistoryList extends StatelessWidget {
                       : AppColor.lightTextSecondary,
                 ),
               ),
+              if (item.remarks != null && item.remarks!.trim().isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Remarks: ${item.remarks!}',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: isDark
+                        ? AppColor.darkTextSecondary
+                        : AppColor.lightTextSecondary,
+                  ),
+                ),
+              ],
             ],
           ),
         );

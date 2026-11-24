@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
@@ -116,7 +117,10 @@ class NearMeDirectionsSheet extends StatelessWidget {
         20,
         12,
         20,
-        20 + MediaQuery.of(context).padding.bottom,
+        20 + math.max(
+          MediaQuery.paddingOf(context).bottom,
+          MediaQuery.viewPaddingOf(context).bottom,
+        ),
       ),
       child: SafeArea(
         top: false,

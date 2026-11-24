@@ -53,9 +53,7 @@ class HighlightsNavigationHandler {
       case 'redeem_store':
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => const StoreHomeScreen(),
-          ),
+          MaterialPageRoute(builder: (_) => const StoreHomeScreen()),
         );
         break;
       case 'asks_collaboration':
@@ -133,9 +131,8 @@ class HighlightsNavigationHandler {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => const LeaderboardScreen(
-              type: LeaderboardType.impact,
-            ),
+            builder: (_) =>
+                const LeaderboardScreen(type: LeaderboardType.impact),
           ),
         );
         break;
@@ -144,9 +141,8 @@ class HighlightsNavigationHandler {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => const LeaderboardScreen(
-              type: LeaderboardType.coins,
-            ),
+            builder: (_) =>
+                const LeaderboardScreen(type: LeaderboardType.coins),
           ),
         );
         break;
@@ -240,9 +236,8 @@ class HighlightsNavigationHandler {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => LifeImpactScreen(
-              initialTabIndex: id == 'add_impact' ? 1 : 0,
-            ),
+            builder: (_) =>
+                LifeImpactScreen(initialTabIndex: id == 'add_impact' ? 1 : 0),
           ),
         );
         break;
@@ -420,7 +415,11 @@ class HighlightsNavigationHandler {
         Navigator.pushNamed(context, AppRoutes.speedNetworkingLobby);
         break;
       case 'highest_givers':
-        Navigator.pushNamed(context, AppRoutes.referrals);
+        Navigator.pushNamed(
+          context,
+          AppRoutes.referrals,
+          arguments: 'leaderboard',
+        );
         break;
       case 'top_contributors':
         Navigator.pushNamed(context, AppRoutes.leaderboard);

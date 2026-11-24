@@ -13,6 +13,7 @@ class MentorFormTab extends StatelessWidget {
   final TextEditingController phoneController;
   final TextEditingController cityController;
   final TextEditingController linkedinController;
+  final TextEditingController remarksController;
   final MentorState state;
   final VoidCallback onSubmit;
 
@@ -25,6 +26,7 @@ class MentorFormTab extends StatelessWidget {
     required this.phoneController,
     required this.cityController,
     required this.linkedinController,
+    required this.remarksController,
     required this.state,
     required this.onSubmit,
   });
@@ -53,6 +55,7 @@ class MentorFormTab extends StatelessWidget {
               phoneController: phoneController,
               cityController: cityController,
               linkedinController: linkedinController,
+              remarksController: remarksController,
             ),
             const SizedBox(height: 20),
             SizedBox(

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../features/menu/presentation/screens/submit_ticket_screen.dart';
 import '../theme/app_color.dart';
@@ -57,7 +58,8 @@ class _SupportPromptSheetState extends State<SupportPromptSheet> {
     final screen = widget.screenName ?? 'Screen';
     final userReason = _reasonController.text.trim();
 
-    final friendlyError = widget.errorMessage ??
+    final friendlyError =
+        widget.errorMessage ??
         (widget.originalError != null
             ? AppErrorHandler.toUserFriendlyMessage(widget.originalError)
             : 'Unable to load data due to connection or server response.');
@@ -74,8 +76,8 @@ class _SupportPromptSheetState extends State<SupportPromptSheet> {
 
     final File? attachmentToSend =
         (_includeScreenshot && widget.screenshotFile != null)
-            ? widget.screenshotFile
-            : null;
+        ? widget.screenshotFile
+        : null;
 
     Navigator.of(context).pop();
 
@@ -95,7 +97,13 @@ class _SupportPromptSheetState extends State<SupportPromptSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final bottomInset = math.max(
+      MediaQuery.viewInsetsOf(context).bottom,
+      math.max(
+        MediaQuery.viewPaddingOf(context).bottom,
+        MediaQuery.paddingOf(context).bottom,
+      ),
+    );
     final hasScreenshot = widget.screenshotFile != null;
 
     return Container(
@@ -162,8 +170,10 @@ class _SupportPromptSheetState extends State<SupportPromptSheet> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded,
-                      color: AppColor.lightTextTertiary),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: AppColor.lightTextTertiary,
+                  ),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -225,8 +235,8 @@ class _SupportPromptSheetState extends State<SupportPromptSheet> {
                         Text(
                           hasScreenshot
                               ? (_includeScreenshot
-                                  ? 'Screenshot attached automatically'
-                                  : 'Screenshot disabled')
+                                    ? 'Screenshot attached automatically'
+                                    : 'Screenshot disabled')
                               : 'Screen preview will be attached if available',
                           style: AppTypography.bodySmall.copyWith(
                             color: AppColor.lightTextSecondary,
@@ -282,8 +292,10 @@ class _SupportPromptSheetState extends State<SupportPromptSheet> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide:
-                      const BorderSide(color: AppColor.primaryBlue, width: 1.5),
+                  borderSide: const BorderSide(
+                    color: AppColor.primaryBlue,
+                    width: 1.5,
+                  ),
                 ),
                 contentPadding: const EdgeInsets.all(12),
               ),

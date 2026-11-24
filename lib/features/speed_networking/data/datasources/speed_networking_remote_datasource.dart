@@ -1839,6 +1839,9 @@ class SpeedNetworkingRemoteDataSourceImpl
             'peer_id': cleanPeerId,
             if (p2pMeetingId != null && p2pMeetingId.isNotEmpty)
               'p2p_meeting_id': p2pMeetingId,
+            'meeting_place': 'Speed Collaboration',
+            'place': 'Speed Collaboration',
+            'location': 'Speed Collaboration',
             'notes': cleanNotes,
             'remarks': cleanNotes,
             'meeting_notes': cleanNotes,

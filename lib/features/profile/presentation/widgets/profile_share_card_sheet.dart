@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:unity_app/features/profile/presentation/bloc/profile_bloc.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/constants/app_environment.dart';
@@ -68,7 +69,9 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
       final dioClient = context.read<DioClient>();
       final res = await dioClient.dio.get(ApiEndpoints.referralsValidate);
       final raw = res.data['data'];
-      final data = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+      final data = raw is Map
+          ? Map<String, dynamic>.from(raw)
+          : <String, dynamic>{};
       if (mounted && data.isNotEmpty) {
         setState(() {
           _loadedReferralCode = data['referral_code']?.toString();
@@ -117,37 +120,23 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
   String? get _effectiveCategory {
     final p = widget.profile;
 
-    // For peer profile: exactly matches PeerProfileHeader category fields
-    if (!widget.isOwnProfile) {
-      final peerCat =
-          p.businessSubCategory ??
-          p.businessCategory ??
-          p.mainBusinessCategory ??
-          p.businessType ??
-          (p.categories.isNotEmpty
-              ? (p.categories.first.level4 ?? p.categories.first.circleName)
-              : null) ??
-          p.otherCategoryName;
-
-      if (peerCat != null && peerCat.trim().isNotEmpty) {
-        return peerCat.trim();
-      }
-    }
-
-    // For own profile: exactly matches ProfileHeaderCard category fields
-    final ownCat =
+    final cat =
         (p.isOtherCategory ? p.otherCategoryName : null) ??
         p.businessSubCategory ??
-        p.otherCategoryName ??
-        (p.categories.isNotEmpty
-            ? (p.categories.first.level4 ?? p.categories.first.circleName)
-            : null) ??
         p.businessCategory ??
         p.mainBusinessCategory ??
-        p.businessType;
+        p.otherCategoryName ??
+        p.businessType ??
+        (p.categories.isNotEmpty
+            ? (p.categories.first.level4 ??
+                  p.categories.first.level3 ??
+                  p.categories.first.level2 ??
+                  p.categories.first.level1 ??
+                  p.categories.first.circleName)
+            : null);
 
-    if (ownCat != null && ownCat.trim().isNotEmpty) {
-      return ownCat.trim();
+    if (cat != null && cat.trim().isNotEmpty) {
+      return cat.trim();
     }
     return null;
   }
@@ -173,14 +162,16 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
       int attempts = 0;
       while ((boundary == null || boundary.debugNeedsPaint) && attempts < 10) {
         await Future.delayed(const Duration(milliseconds: 80));
-        boundary = _cardKey.currentContext?.findRenderObject()
-            as RenderRepaintBoundary?;
+        boundary =
+            _cardKey.currentContext?.findRenderObject()
+                as RenderRepaintBoundary?;
         attempts++;
       }
 
       if (boundary == null || boundary.debugNeedsPaint) {
         debugPrint(
-            '[ProfileShareCardSheet] Repaint boundary unavailable or dirty after retries');
+          '[ProfileShareCardSheet] Repaint boundary unavailable or dirty after retries',
+        );
         return null;
       }
 
@@ -189,12 +180,12 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
         image = await boundary.toImage(pixelRatio: 2.5);
       } catch (e) {
         debugPrint(
-            '[ProfileShareCardSheet] Failed to capture at 2.5x ($e), trying 2.0x');
+          '[ProfileShareCardSheet] Failed to capture at 2.5x ($e), trying 2.0x',
+        );
         image = await boundary.toImage(pixelRatio: 2.0);
       }
 
-      final byteData =
-          await image.toByteData(format: ui.ImageByteFormat.png);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       return byteData?.buffer.asUint8List();
     } catch (e) {
       debugPrint('[ProfileShareCardSheet] Error capturing card image: $e');
@@ -294,11 +285,11 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
                 children: [
                   Text(
                     widget.isOwnProfile
-                        ? 'Share My Profile Card'
-                        : 'Share Peer Profile Card',
+                        ? 'Share My Visiting Card'
+                        : 'Share Peer Visiting Card',
                     style: const TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                       color: AppColor.lightTextPrimary,
                     ),
                   ),
@@ -314,13 +305,13 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
 
               // Card Container with RepaintBoundary for high-res image sharing
               RepaintBoundary(key: _cardKey, child: _buildShareCard(context)),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
 
-              // Action Buttons
+              // Action Buttons: Copy Link + Share Card
               Row(
                 children: [
                   Expanded(
@@ -331,7 +322,7 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
                         'Copy Link',
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
@@ -362,7 +353,7 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
                         _isSharing ? 'Preparing...' : 'Share Card',
                         style: const TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       style: ElevatedButton.styleFrom(
@@ -405,270 +396,357 @@ class _ProfileShareCardSheetState extends State<ProfileShareCardSheet> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColor.lightBorder,
-          width: 0.8,
-        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+            spreadRadius: -2,
+          ),
+          BoxShadow(
+            color: AppColor.primaryBlue.withValues(alpha: 0.05),
             blurRadius: 10,
-            offset: const Offset(0, 4),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      padding: const EdgeInsets.all(16),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Profile Header Row: Avatar + Details
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColor.primaryBlue.withValues(alpha: 0.25),
-                    width: 1.5,
-                  ),
-                ),
-                child: AppAvatar(
-                  imageUrl: profile.profilePhotoUrl,
-                  name: profile.displayName,
-                  size: 50,
-                  isPro: profile.isPro,
-                  showOnlineBadge: false,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Name & Verified Badge
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            profile.displayName.toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppColor.lightTextPrimary,
-                              letterSpacing: 0.3,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (profile.isVerified) ...[
-                          const SizedBox(width: 4),
-                          const Icon(
-                            Icons.verified_rounded,
-                            size: 15,
-                            color: AppColor.primaryBlue,
-                          ),
-                        ],
-                      ],
-                    ),
-
-                    // Designation & Company
-                    if (workText.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        workText,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          color: AppColor.primaryBlue,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-
-                    // Category (From Profile Header)
-                    if (category != null && category.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ShaderMask(
-                            blendMode: BlendMode.srcIn,
-                            shaderCallback: (bounds) =>
-                                AppColor.brandGradient.createShader(
-                                  Rect.fromLTWH(
-                                    0,
-                                    0,
-                                    bounds.width,
-                                    bounds.height,
-                                  ),
-                                ),
-                            child: const Icon(
-                              Icons.sell_outlined,
-                              size: 11,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(width: 3.5),
-                          Flexible(
-                            child: AppGradientText(
-                              category,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-
-                    // Location
-                    if (locationText.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.location_on_outlined,
-                            size: 11,
-                            color: AppColor.lightTextTertiary,
-                          ),
-                          const SizedBox(width: 3),
-                          Flexible(
-                            child: Text(
-                              locationText,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w400,
-                                color: AppColor.lightTextSecondary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+          // Top Luxury Brand Accent Strip
+          Container(
+            height: 4,
+            decoration: const BoxDecoration(gradient: AppColor.brandGradient),
           ),
 
-          const SizedBox(height: 14),
-          const Divider(height: 1, thickness: 0.8, color: AppColor.lightBorder),
-          const SizedBox(height: 14),
-
-          // Big, Clean & Instantly Scannable QR Code
-          Center(
-            child: Stack(
-              alignment: Alignment.center,
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                ShaderMask(
-                  shaderCallback: (Rect bounds) {
-                    return AppColor.brandGradient.createShader(bounds);
-                  },
-                  blendMode: BlendMode.srcIn,
-                  child: QrImageView(
-                    data: _shareUrl,
-                    version: QrVersions.auto,
-                    errorCorrectionLevel: QrErrorCorrectLevel.H,
-                    size: 180.0,
-                    padding: const EdgeInsets.all(4),
-                    gapless: false,
-                    eyeStyle: const QrEyeStyle(
-                      eyeShape: QrEyeShape.square,
-                      color: Colors.black,
+                // Profile Header: Luxury Avatar + Executive Details
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Avatar with Gradient Ring & Pro Badge
+                    Container(
+                      padding: const EdgeInsets.all(2.5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: AppColor.brandGradient,
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColor.primaryBlue.withValues(alpha: 0.25),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                        ),
+                        padding: const EdgeInsets.all(1.5),
+                        child: AppAvatar(
+                          imageUrl: profile.profilePhotoUrl,
+                          name: profile.displayName,
+                          size: 54,
+                          isPro: profile.isPro,
+                          showOnlineBadge: false,
+                        ),
+                      ),
                     ),
-                    dataModuleStyle: const QrDataModuleStyle(
-                      dataModuleShape: QrDataModuleShape.circle,
-                      color: Colors.black,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Name & Verified Badge
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  profile.displayName.toUpperCase(),
+                                  style: const TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF0F172A),
+                                    letterSpacing: 0.3,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (profile.isVerified) ...[
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.verified_rounded,
+                                  size: 15,
+                                  color: AppColor.primaryBlue,
+                                ),
+                              ],
+                            ],
+                          ),
+
+                          // Designation & Company
+                          if (workText.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              workText,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColor.primaryBlue,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+
+                          // Category Badge (Visiting Card Specialty Tag)
+                          if (category != null && category.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColor.primaryBlue.withValues(
+                                  alpha: 0.08,
+                                ),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: AppColor.primaryBlue.withValues(
+                                    alpha: 0.22,
+                                  ),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ShaderMask(
+                                    blendMode: BlendMode.srcIn,
+                                    shaderCallback: (bounds) => AppColor
+                                        .brandGradient
+                                        .createShader(bounds),
+                                    child: const Icon(
+                                      Icons.sell_rounded,
+                                      size: 10,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      category,
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF1E293B),
+                                        letterSpacing: 0.2,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+
+                          // Location (City / State / Country)
+                          if (locationText.isNotEmpty) ...[
+                            const SizedBox(height: 3.5),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.location_on_outlined,
+                                  size: 11,
+                                  color: Color(0xFF64748B),
+                                ),
+                                const SizedBox(width: 3),
+                                Flexible(
+                                  child: Text(
+                                    locationText,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w400,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 14),
+
+                // Sleek Divider
+                Container(height: 1, color: const Color(0xFFF1F5F9)),
+
+                const SizedBox(height: 12),
+
+                // QR Code Connect Box
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: const Color(0xFFE2E8F0),
+                      width: 0.9,
                     ),
                   ),
-                ),
-                Container(
-                  width: 42,
-                  height: 42,
-                  padding: const EdgeInsets.all(2.5),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: AppColor.primaryBlue.withValues(alpha: 0.25),
-                      width: 1.0,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        blurRadius: 5,
-                        offset: const Offset(0, 2),
+                  child: Column(
+                    children: [
+                      Center(
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            ShaderMask(
+                              shaderCallback: (Rect bounds) {
+                                return AppColor.brandGradient.createShader(
+                                  bounds,
+                                );
+                              },
+                              blendMode: BlendMode.srcIn,
+                              child: QrImageView(
+                                data: _shareUrl,
+                                version: QrVersions.auto,
+                                errorCorrectionLevel: QrErrorCorrectLevel.H,
+                                size: 165.0,
+                                padding: const EdgeInsets.all(4),
+                                gapless: false,
+                                eyeStyle: const QrEyeStyle(
+                                  eyeShape: QrEyeShape.square,
+                                  color: Colors.black,
+                                ),
+                                dataModuleStyle: const QrDataModuleStyle(
+                                  dataModuleShape: QrDataModuleShape.circle,
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              width: 38,
+                              height: 38,
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(9),
+                                border: Border.all(
+                                  color: AppColor.primaryBlue.withValues(
+                                    alpha: 0.25,
+                                  ),
+                                  width: 1.0,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.1),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(7),
+                                child: Image.asset(
+                                  'assets/images/icon-bg.png',
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        widget.isOwnProfile
+                            ? 'Scan with any camera or QR app to connect'
+                            : 'Scan with any camera or QR app to view profile',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF64748B),
+                        ),
+                        textAlign: TextAlign.center,
                       ),
                     ],
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.asset(
-                      'assets/images/icon-bg.png',
-                      fit: BoxFit.contain,
+                ),
+
+                // Invite / Referral Code Pill
+                if (_effectiveReferralCode.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: AppColor.brandGradientLight,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: AppColor.primaryBlue.withValues(alpha: 0.35),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.qr_code_2_rounded,
+                          size: 13,
+                          color: AppColor.primaryBlue,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'INVITE CODE: $_effectiveReferralCode',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColor.primaryBlue,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                ],
+
+                const SizedBox(height: 10),
+
+                // Card Footer Tagline
+                const Text(
+                  'PEERS GLOBAL BUSINESS NETWORK • CONNECT & GROW',
+                  style: TextStyle(
+                    fontSize: 8,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF94A3B8),
+                    letterSpacing: 0.8,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 10),
-          Text(
-            AppEnvironment.appName.toUpperCase(),
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: AppColor.primaryBlue,
-              letterSpacing: 1.2,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            widget.isOwnProfile
-                ? 'Scan with any camera or QR app to connect'
-                : 'Scan with any camera or QR app to view profile',
-            style: const TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w400,
-              color: AppColor.lightTextTertiary,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          if (_effectiveReferralCode.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 5,
-              ),
-              decoration: BoxDecoration(
-                color: AppColor.primaryBlue.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: AppColor.primaryBlue.withValues(alpha: 0.25),
-                  width: 0.8,
-                ),
-              ),
-              child: Text(
-                'INVITE CODE: $_effectiveReferralCode',
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColor.primaryBlue,
-                  letterSpacing: 0.8,
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );

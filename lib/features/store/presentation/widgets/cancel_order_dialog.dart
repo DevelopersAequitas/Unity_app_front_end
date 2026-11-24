@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 
@@ -41,7 +42,13 @@ class _CancelOrderDialogState extends State<CancelOrderDialog> {
       ),
       padding: EdgeInsets.only(
         left: 20, right: 20, top: 12,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+        bottom: math.max(
+          MediaQuery.of(context).viewInsets.bottom,
+          math.max(
+            MediaQuery.viewPaddingOf(context).bottom,
+            MediaQuery.paddingOf(context).bottom,
+          ),
+        ) + 20,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

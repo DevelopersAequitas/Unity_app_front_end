@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/core/router/app_router.dart';
@@ -224,7 +225,13 @@ class _PostCommentsBottomSheetState extends State<PostCommentsBottomSheet> {
     final count = _comments.isNotEmpty
         ? _comments.length
         : widget.totalComments;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final bottomInset = math.max(
+      MediaQuery.viewInsetsOf(context).bottom,
+      math.max(
+        MediaQuery.viewPaddingOf(context).bottom,
+        MediaQuery.paddingOf(context).bottom,
+      ),
+    );
 
     return Container(
       constraints: BoxConstraints(

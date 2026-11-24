@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
@@ -105,7 +106,10 @@ class TestimonialDetailSheet extends StatelessWidget {
           16,
           12,
           16,
-          16 + MediaQuery.of(context).padding.bottom,
+          16 + math.max(
+            MediaQuery.paddingOf(context).bottom,
+            MediaQuery.viewPaddingOf(context).bottom,
+          ),
         ),
         child: Column(
         mainAxisSize: MainAxisSize.min,

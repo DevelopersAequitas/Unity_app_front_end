@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:unity_app/core/widgets/app_snack_bar.dart';
 import '../../../../core/cache/app_cache_keys.dart';
@@ -13,7 +14,8 @@ class EventRequestBottomSheet extends StatefulWidget {
   final String? initialCity;
   final FlatOpenCategoryItem? selectedCategory;
   final VoidCallback? onSelectCategory;
-  final Function(String reason, String couponCode, String referralCode) onSubmit;
+  final Function(String reason, String couponCode, String referralCode)
+  onSubmit;
   final String? title;
   final String? subtitle;
   final String? buttonLabel;
@@ -51,9 +53,12 @@ class _EventRequestBottomSheetState extends State<EventRequestBottomSheet> {
     super.initState();
     final initialRef = (widget.initialReferralCode?.trim().isNotEmpty == true)
         ? widget.initialReferralCode!.trim().toUpperCase()
-        : (DeepLinkService.instance.queuedReferralCode?.trim().isNotEmpty == true
-            ? DeepLinkService.instance.queuedReferralCode!.trim().toUpperCase()
-            : '');
+        : (DeepLinkService.instance.queuedReferralCode?.trim().isNotEmpty ==
+                  true
+              ? DeepLinkService.instance.queuedReferralCode!
+                    .trim()
+                    .toUpperCase()
+              : '');
     _referralCodeController = TextEditingController(text: initialRef);
     if (initialRef.isNotEmpty) {
       _isAutoFilledFromLink = true;
@@ -64,7 +69,8 @@ class _EventRequestBottomSheetState extends State<EventRequestBottomSheet> {
 
   Future<void> _checkCachedReferral() async {
     try {
-      final cached = await HiveCacheStore().get<String>(
+      final cached =
+          await HiveCacheStore().get<String>(
             AppCacheBoxes.authBox,
             'pending_event_referral_code',
           ) ??
@@ -117,10 +123,17 @@ class _EventRequestBottomSheetState extends State<EventRequestBottomSheet> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primary = AppColor.primaryBlue;
+    final bottomInset = math.max(
+      MediaQuery.viewInsetsOf(context).bottom,
+      math.max(
+        MediaQuery.viewPaddingOf(context).bottom,
+        MediaQuery.paddingOf(context).bottom,
+      ),
+    );
 
     return Padding(
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+        bottom: bottomInset,
       ),
       child: Container(
         decoration: BoxDecoration(
@@ -148,8 +161,8 @@ class _EventRequestBottomSheetState extends State<EventRequestBottomSheet> {
                 widget.title ??
                     (widget.isVisitor
                         ? (widget.isDirectPayment
-                            ? 'Register & Pay'
-                            : 'Register as Visitor')
+                              ? 'Register & Pay'
+                              : 'Register as Visitor')
                         : 'Request to Attend Event'),
                 style: AppTypography.titleMedium.copyWith(
                   color: isDark
@@ -309,7 +322,9 @@ class _EventRequestBottomSheetState extends State<EventRequestBottomSheet> {
                       style: AppTypography.labelSmall.copyWith(
                         color: isDark
                             ? AppColor.darkTextSecondary.withValues(alpha: 0.6)
-                            : AppColor.lightTextSecondary.withValues(alpha: 0.6),
+                            : AppColor.lightTextSecondary.withValues(
+                                alpha: 0.6,
+                              ),
                         fontSize: 11,
                       ),
                     ),
@@ -404,9 +419,9 @@ class _EventRequestBottomSheetState extends State<EventRequestBottomSheet> {
                 label: _couponController.text.trim().isNotEmpty
                     ? 'Apply & Proceed'
                     : (widget.buttonLabel ??
-                        (widget.isDirectPayment
-                            ? 'Proceed to Pay'
-                            : 'Submit Request')),
+                          (widget.isDirectPayment
+                              ? 'Proceed to Pay'
+                              : 'Submit Request')),
                 onPressed: _submit,
                 gradient: widget.isDirectPayment
                     ? const LinearGradient(

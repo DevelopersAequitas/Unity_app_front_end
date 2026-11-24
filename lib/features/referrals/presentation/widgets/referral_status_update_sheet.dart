@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -120,7 +121,10 @@ class ReferralStatusUpdateSheet extends StatelessWidget {
         left: 20,
         right: 20,
         top: 12,
-        bottom: MediaQuery.of(context).padding.bottom + 20,
+        bottom: 20 + math.max(
+          MediaQuery.paddingOf(context).bottom,
+          MediaQuery.viewPaddingOf(context).bottom,
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -192,7 +193,13 @@ class _EventFeedbackBottomSheetState extends State<EventFeedbackBottomSheet> {
         left: 20,
         right: 20,
         top: 14,
-        bottom: bottomInset > 0 ? bottomInset + 16 : 24,
+        bottom: bottomInset > 0
+            ? bottomInset + 16
+            : 24 +
+                  math.max(
+                    MediaQuery.paddingOf(context).bottom,
+                    MediaQuery.viewPaddingOf(context).bottom,
+                  ),
       ),
       child: SafeArea(
         top: false,

@@ -30,6 +30,9 @@ class CreateActionSheet extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       child: SafeArea(
         top: false,
+        minimum: EdgeInsets.only(
+          bottom: MediaQuery.viewPaddingOf(context).bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

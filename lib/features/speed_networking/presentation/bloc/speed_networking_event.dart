@@ -88,10 +88,7 @@ class RemoteVideoMutedChanged extends SpeedNetworkingEvent {
   final int uid;
   final bool isMuted;
 
-  const RemoteVideoMutedChanged({
-    required this.uid,
-    required this.isMuted,
-  });
+  const RemoteVideoMutedChanged({required this.uid, required this.isMuted});
 
   @override
   List<Object?> get props => [uid, isMuted];
@@ -148,7 +145,7 @@ class BlockAndSkipPeer extends SpeedNetworkingEvent {
 
   const BlockAndSkipPeer({
     required this.peer,
-    this.reason = 'Blocked during Speed Networking',
+    this.reason = 'Blocked during Speed Collaboration',
   });
 
   @override

@@ -32,6 +32,9 @@ class GalleryBottomNav extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
+        minimum: EdgeInsets.only(
+          bottom: MediaQuery.viewPaddingOf(context).bottom,
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(

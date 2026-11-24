@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/core/theme/app_color.dart';
@@ -33,7 +34,8 @@ class ScheduleP2pMeetingSheet extends StatefulWidget {
       builder: (ctx) => BlocProvider(
         create: (c) {
           final bloc = ScheduleP2pMeetingBloc(
-            sendP2pMeetingRequestUseCase: c.read<SendP2pMeetingRequestUseCase>(),
+            sendP2pMeetingRequestUseCase: c
+                .read<SendP2pMeetingRequestUseCase>(),
           );
           if (initialPeer != null) {
             bloc.add(ScheduleP2pMeetingPeerSelected(initialPeer));
@@ -49,7 +51,8 @@ class ScheduleP2pMeetingSheet extends StatefulWidget {
   }
 
   @override
-  State<ScheduleP2pMeetingSheet> createState() => _ScheduleP2pMeetingSheetState();
+  State<ScheduleP2pMeetingSheet> createState() =>
+      _ScheduleP2pMeetingSheetState();
 }
 
 class _ScheduleP2pMeetingSheetState extends State<ScheduleP2pMeetingSheet> {
@@ -72,7 +75,9 @@ class _ScheduleP2pMeetingSheetState extends State<ScheduleP2pMeetingSheet> {
       actionName: 'schedule a 1-to-1 meeting with',
     );
     if (peer != null && mounted) {
-      context.read<ScheduleP2pMeetingBloc>().add(ScheduleP2pMeetingPeerSelected(peer));
+      context.read<ScheduleP2pMeetingBloc>().add(
+        ScheduleP2pMeetingPeerSelected(peer),
+      );
     }
   }
 
@@ -120,7 +125,9 @@ class _ScheduleP2pMeetingSheetState extends State<ScheduleP2pMeetingSheet> {
     });
     final localDateTime = DateTime(d.year, d.month, d.day, t.hour, t.minute);
     final utcFormatted = AppDateFormatter.toUtcString(localDateTime);
-    context.read<ScheduleP2pMeetingBloc>().add(ScheduleP2pMeetingDateTimeChanged(utcFormatted));
+    context.read<ScheduleP2pMeetingBloc>().add(
+      ScheduleP2pMeetingDateTimeChanged(utcFormatted),
+    );
   }
 
   String _formatDisplayDateTime() {
@@ -146,7 +153,7 @@ class _ScheduleP2pMeetingSheetState extends State<ScheduleP2pMeetingSheet> {
       return;
     }
     if (_placeCtrl.text.trim().isEmpty) {
-      _showError('Please enter a meeting place');
+      _showError('Please enter a meeting place or link');
       return;
     }
 
@@ -166,18 +173,26 @@ class _ScheduleP2pMeetingSheetState extends State<ScheduleP2pMeetingSheet> {
         if (state.status == ScheduleP2pMeetingStatus.success) {
           Navigator.pop(context);
           widget.onSuccess();
-        } else if (state.status == ScheduleP2pMeetingStatus.failure && state.errorMessage != null) {
+        } else if (state.status == ScheduleP2pMeetingStatus.failure &&
+            state.errorMessage != null) {
           _showError(state.errorMessage!);
         }
       },
       builder: (context, state) {
         final isLoading = state.status == ScheduleP2pMeetingStatus.submitting;
+        final bottomInset = math.max(
+          MediaQuery.viewInsetsOf(context).bottom,
+          math.max(
+            MediaQuery.viewPaddingOf(context).bottom,
+            MediaQuery.paddingOf(context).bottom,
+          ),
+        );
         return Container(
           padding: EdgeInsets.only(
             left: 20,
             right: 20,
             top: 20,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+            bottom: bottomInset + 20,
           ),
           decoration: const BoxDecoration(
             color: Colors.white,
@@ -223,14 +238,17 @@ class _ScheduleP2pMeetingSheetState extends State<ScheduleP2pMeetingSheet> {
                 const SizedBox(height: 16),
                 _PickerTile(
                   icon: Icons.person_outline,
-                  label: state.selectedPeer?.displayName ?? 'Select Peer Member',
+                  label:
+                      state.selectedPeer?.displayName ?? 'Select Peer Member',
                   isSelected: state.selectedPeer != null,
                   onTap: _pickPeer,
                 ),
                 const SizedBox(height: 12),
                 _PickerTile(
                   icon: Icons.calendar_today_outlined,
-                  label: _selectedDate == null ? 'Select Date & Time' : _formatDisplayDateTime(),
+                  label: _selectedDate == null
+                      ? 'Select Date & Time'
+                      : _formatDisplayDateTime(),
                   isSelected: _selectedDate != null,
                   onTap: _pickDateTime,
                 ),
@@ -238,6 +256,7 @@ class _ScheduleP2pMeetingSheetState extends State<ScheduleP2pMeetingSheet> {
                 P2pMeetingLocationField(
                   controller: _placeCtrl,
                   initialType: 'In-Person',
+                  isScheduling: true,
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -260,7 +279,10 @@ class _ScheduleP2pMeetingSheetState extends State<ScheduleP2pMeetingSheet> {
                     ),
                     filled: true,
                     fillColor: AppColor.lightSurface,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: const BorderSide(color: AppColor.lightBorder),
@@ -271,7 +293,10 @@ class _ScheduleP2pMeetingSheetState extends State<ScheduleP2pMeetingSheet> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColor.primaryPink, width: 1.2),
+                      borderSide: const BorderSide(
+                        color: AppColor.primaryPink,
+                        width: 1.2,
+                      ),
                     ),
                   ),
                 ),
@@ -296,13 +321,18 @@ class _ScheduleP2pMeetingSheetState extends State<ScheduleP2pMeetingSheet> {
                       backgroundColor: Colors.transparent,
                       shadowColor: Colors.transparent,
                       elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                     child: isLoading
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
                         : const Text(
                             'Send Invitation',
@@ -344,9 +374,13 @@ class _PickerTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: isSelected ? AppColor.badgePinkBg.withValues(alpha: 0.35) : AppColor.lightSurface,
+          color: isSelected
+              ? AppColor.badgePinkBg.withValues(alpha: 0.35)
+              : AppColor.lightSurface,
           border: Border.all(
-            color: isSelected ? AppColor.primaryPink.withValues(alpha: 0.5) : AppColor.lightBorder,
+            color: isSelected
+                ? AppColor.primaryPink.withValues(alpha: 0.5)
+                : AppColor.lightBorder,
           ),
           borderRadius: BorderRadius.circular(10),
         ),
@@ -355,7 +389,9 @@ class _PickerTile extends StatelessWidget {
             Icon(
               icon,
               size: 20,
-              color: isSelected ? AppColor.primaryPink : AppColor.lightTextSecondary,
+              color: isSelected
+                  ? AppColor.primaryPink
+                  : AppColor.lightTextSecondary,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -363,7 +399,9 @@ class _PickerTile extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 14,
-                  color: isSelected ? AppColor.lightTextPrimary : AppColor.lightTextSecondary,
+                  color: isSelected
+                      ? AppColor.lightTextPrimary
+                      : AppColor.lightTextSecondary,
                   fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
                 ),
               ),
@@ -371,7 +409,9 @@ class _PickerTile extends StatelessWidget {
             Icon(
               Icons.chevron_right,
               size: 18,
-              color: isSelected ? AppColor.primaryPink : AppColor.lightTextSecondary,
+              color: isSelected
+                  ? AppColor.primaryPink
+                  : AppColor.lightTextSecondary,
             ),
           ],
         ),

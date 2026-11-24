@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/app_environment.dart';
@@ -231,7 +232,11 @@ class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
                 20,
                 12,
                 20,
-                18 + MediaQuery.of(context).padding.bottom,
+                18 +
+                    math.max(
+                      MediaQuery.paddingOf(context).bottom,
+                      MediaQuery.viewPaddingOf(context).bottom,
+                    ),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

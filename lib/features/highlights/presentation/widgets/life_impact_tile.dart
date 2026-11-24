@@ -21,10 +21,20 @@ class LifeImpactTile extends StatelessWidget {
     );
   }
 
+  static String _sanitize(String text) {
+    return text.replaceAll(
+      RegExp(r'speed[_\s-]*networking', caseSensitive: false),
+      'Speed Collaboration',
+    );
+  }
+
   String _getDisplayTitle() {
     switch (item.activityType) {
       case 'p2p_meeting':
         return 'P2P Meeting';
+      case 'speed_networking':
+      case 'speed_collaboration':
+        return 'Speed Collaboration';
       case 'business_deal':
         return 'Business Deal';
       case 'referral':
@@ -34,7 +44,10 @@ class LifeImpactTile extends StatelessWidget {
       case 'admin_adjustment':
         return 'Admin Adjustment';
       default:
-        return item.actionLabel.isNotEmpty ? item.actionLabel : item.activityType;
+        final raw = item.actionLabel.isNotEmpty
+            ? item.actionLabel
+            : item.activityType;
+        return _sanitize(raw);
     }
   }
 
@@ -42,6 +55,9 @@ class LifeImpactTile extends StatelessWidget {
     switch (item.activityType) {
       case 'p2p_meeting':
         return Icons.people_outline_rounded;
+      case 'speed_networking':
+      case 'speed_collaboration':
+        return Icons.bolt_rounded;
       case 'business_deal':
         return Icons.trending_up_rounded;
       case 'referral':
@@ -60,8 +76,12 @@ class LifeImpactTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final secondaryColor = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
-    final primaryColor = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final secondaryColor = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
+    final primaryColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
     final surfaceColor = isDark ? AppColor.darkSurface : AppColor.lightSurface;
     final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
 
@@ -98,7 +118,11 @@ class LifeImpactTile extends StatelessWidget {
                   width: 0.5,
                 ),
               ),
-              child: Icon(_getActivityIcon(), size: 18, color: AppColor.primaryBlue),
+              child: Icon(
+                _getActivityIcon(),
+                size: 18,
+                color: AppColor.primaryBlue,
+              ),
             ),
             const SizedBox(width: 10),
             // Content
@@ -124,7 +148,10 @@ class LifeImpactTile extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColor.primaryBlue,
                           borderRadius: BorderRadius.circular(999),
@@ -143,7 +170,7 @@ class LifeImpactTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   // Sub-description from server
                   Text(
-                    item.title,
+                    _sanitize(item.title),
                     style: AppTypography.bodySmall.copyWith(
                       color: secondaryColor,
                       fontSize: 11,
@@ -155,7 +182,11 @@ class LifeImpactTile extends StatelessWidget {
                   // Bottom info row
                   Row(
                     children: [
-                      Icon(Icons.calendar_today_rounded, size: 10, color: secondaryColor),
+                      Icon(
+                        Icons.calendar_today_rounded,
+                        size: 10,
+                        color: secondaryColor,
+                      ),
                       const SizedBox(width: 3),
                       Text(
                         _formatDate(item.createdAt),
@@ -164,7 +195,7 @@ class LifeImpactTile extends StatelessWidget {
                           fontSize: 10,
                         ),
                       ),
-                      if (item.performedBy != null) ...[ 
+                      if (item.performedBy != null) ...[
                         Container(
                           width: 3,
                           height: 3,
@@ -174,7 +205,11 @@ class LifeImpactTile extends StatelessWidget {
                             color: secondaryColor.withValues(alpha: 0.5),
                           ),
                         ),
-                        Icon(Icons.person_outline_rounded, size: 10, color: secondaryColor),
+                        Icon(
+                          Icons.person_outline_rounded,
+                          size: 10,
+                          color: secondaryColor,
+                        ),
                         const SizedBox(width: 3),
                         Flexible(
                           child: Text(

@@ -6,6 +6,7 @@ class MentorSubmissionEntity {
   final String phone;
   final String city;
   final String linkedinProfile;
+  final String? remarks;
   final String? status;
   final DateTime? createdAt;
 
@@ -17,6 +18,7 @@ class MentorSubmissionEntity {
     required this.phone,
     required this.city,
     required this.linkedinProfile,
+    this.remarks,
     this.status,
     this.createdAt,
   });

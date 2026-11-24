@@ -143,6 +143,9 @@ class PostOptionsBottomSheet extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
+        minimum: EdgeInsets.only(
+          bottom: MediaQuery.viewPaddingOf(context).bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

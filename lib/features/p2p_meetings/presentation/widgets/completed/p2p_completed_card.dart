@@ -77,8 +77,16 @@ class P2pCompletedCard extends StatelessWidget {
     final company = meeting.peerCompany?.trim() ?? '';
     final city = meeting.peerLocation?.trim() ?? '';
     final category = meeting.peerCategory?.trim() ?? '';
-    final location = meeting.meetingPlace?.trim() ?? '';
-    final remarks = meeting.remarks?.trim() ?? '';
+    final rawLocation = meeting.meetingPlace?.trim() ?? '';
+    final location = rawLocation.replaceAll(
+      RegExp(r'speed[_\s-]*networking', caseSensitive: false),
+      'Speed Collaboration',
+    );
+    final rawRemarks = meeting.remarks?.trim() ?? '';
+    final remarks = rawRemarks.replaceAll(
+      RegExp(r'speed[_\s-]*networking', caseSensitive: false),
+      'Speed Collaboration',
+    );
     final hasMedia = meeting.mediaUrls.isNotEmpty;
 
     final subLine = [

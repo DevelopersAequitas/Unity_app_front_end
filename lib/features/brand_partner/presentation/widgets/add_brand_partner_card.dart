@@ -86,7 +86,7 @@ class AddBrandPartnerCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      'Become a Partner',
+                      'Become Brand Partner',
                       style: AppTypography.labelSmall.copyWith(
                         color: AppColor.white,
                         fontWeight: FontWeight.w500,

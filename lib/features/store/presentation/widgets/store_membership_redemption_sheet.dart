@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_color.dart';
@@ -167,7 +168,13 @@ class _StoreMembershipRedemptionSheetState
                 20,
                 12,
                 20,
-                MediaQuery.of(context).viewInsets.bottom + 24,
+                math.max(
+                  MediaQuery.of(context).viewInsets.bottom,
+                  math.max(
+                    MediaQuery.viewPaddingOf(context).bottom,
+                    MediaQuery.paddingOf(context).bottom,
+                  ),
+                ) + 24,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

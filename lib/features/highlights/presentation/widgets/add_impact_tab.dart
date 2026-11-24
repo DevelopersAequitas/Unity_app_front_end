@@ -288,8 +288,15 @@ class _AddImpactTabState extends State<AddImpactTab> {
     final actions = widget.state.actions;
 
     // Helper to get display label from "key|||label" or plain string
-    String labelOf(String entry) =>
-        entry.contains('|||') ? entry.split('|||').last.trim() : entry;
+    String labelOf(String entry) {
+      final raw = entry.contains('|||')
+          ? entry.split('|||').last.trim()
+          : entry;
+      return raw.replaceAll(
+        RegExp(r'speed[_\s-]*networking', caseSensitive: false),
+        'Speed Collaboration',
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -38,6 +38,9 @@ class P2pMeetingsBottomNav extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
+        minimum: EdgeInsets.only(
+          bottom: MediaQuery.viewPaddingOf(context).bottom,
+        ),
         child: SizedBox(
           height: 60,
           child: Row(

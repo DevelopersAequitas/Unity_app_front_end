@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
@@ -124,7 +125,9 @@ class BusinessDealDetailSheet extends StatelessWidget {
     } else if (amount >= 100000) {
       return '₹${(amount / 100000).toStringAsFixed(2)} Lakh';
     }
-    final formatted = amount.toStringAsFixed(0).replaceAllMapped(
+    final formatted = amount
+        .toStringAsFixed(0)
+        .replaceAllMapped(
           RegExp(r'(\d+?)(?=(\d\d)+(\d)(?!\d))'),
           (m) => '${m[1]},',
         );
@@ -157,7 +160,11 @@ class BusinessDealDetailSheet extends StatelessWidget {
           16,
           12,
           16,
-          16 + MediaQuery.of(context).padding.bottom,
+          16 +
+              math.max(
+                MediaQuery.paddingOf(context).bottom,
+                MediaQuery.viewPaddingOf(context).bottom,
+              ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -195,8 +202,10 @@ class BusinessDealDetailSheet extends StatelessWidget {
                     color: AppColor.primaryBlue,
                   ),
                   padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints(minWidth: 32, minHeight: 32),
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
                   onPressed: () => _onShare(context),
                 ),
               ],
@@ -231,13 +240,13 @@ class BusinessDealDetailSheet extends StatelessWidget {
                                     Flexible(
                                       child: Text(
                                         deal.peerName.toUpperCase(),
-                                        style:
-                                            AppTypography.titleMedium.copyWith(
-                                          fontWeight: FontWeight.w500,
-                                          fontSize: 14,
-                                          letterSpacing: 0.3,
-                                          color: AppColor.lightTextPrimary,
-                                        ),
+                                        style: AppTypography.titleMedium
+                                            .copyWith(
+                                              fontWeight: FontWeight.w500,
+                                              fontSize: 14,
+                                              letterSpacing: 0.3,
+                                              color: AppColor.lightTextPrimary,
+                                            ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -251,8 +260,9 @@ class BusinessDealDetailSheet extends StatelessWidget {
                                         ),
                                         decoration: BoxDecoration(
                                           gradient: AppColor.brandGradient,
-                                          borderRadius:
-                                              BorderRadius.circular(4),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
                                         ),
                                         child: const Text(
                                           'PRO',
@@ -281,12 +291,12 @@ class BusinessDealDetailSheet extends StatelessWidget {
                                       const SizedBox(width: 2),
                                       Text(
                                         city,
-                                        style:
-                                            AppTypography.labelSmall.copyWith(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w400,
-                                          color: AppColor.lightTextTertiary,
-                                        ),
+                                        style: AppTypography.labelSmall
+                                            .copyWith(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w400,
+                                              color: AppColor.lightTextTertiary,
+                                            ),
                                       ),
                                     ],
                                   ),
@@ -339,7 +349,9 @@ class BusinessDealDetailSheet extends StatelessWidget {
                         ),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: const Color(0xFF10B981).withValues(alpha: 0.25),
+                          color: const Color(
+                            0xFF10B981,
+                          ).withValues(alpha: 0.25),
                         ),
                       ),
                       child: Column(
@@ -364,10 +376,12 @@ class BusinessDealDetailSheet extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: isNew
-                                      ? const Color(0xFF10B981)
-                                          .withValues(alpha: 0.15)
-                                      : const Color(0xFF6366F1)
-                                          .withValues(alpha: 0.15),
+                                      ? const Color(
+                                          0xFF10B981,
+                                        ).withValues(alpha: 0.15)
+                                      : const Color(
+                                          0xFF6366F1,
+                                        ).withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -473,8 +487,9 @@ class BusinessDealDetailSheet extends StatelessWidget {
                                   height: 100,
                                   decoration: BoxDecoration(
                                     color: AppColor.lightBackground,
-                                    border:
-                                        Border.all(color: AppColor.lightBorder),
+                                    border: Border.all(
+                                      color: AppColor.lightBorder,
+                                    ),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Stack(
@@ -486,11 +501,12 @@ class BusinessDealDetailSheet extends StatelessWidget {
                                         errorBuilder:
                                             (context, error, stackTrace) =>
                                                 const Center(
-                                          child: Icon(
-                                            Icons.broken_image_outlined,
-                                            color: AppColor.lightTextTertiary,
-                                          ),
-                                        ),
+                                                  child: Icon(
+                                                    Icons.broken_image_outlined,
+                                                    color: AppColor
+                                                        .lightTextTertiary,
+                                                  ),
+                                                ),
                                       ),
                                       Positioned(
                                         bottom: 4,

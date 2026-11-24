@@ -8,6 +8,7 @@ class BecomeMentorFormFields extends StatelessWidget {
   final TextEditingController phoneController;
   final TextEditingController cityController;
   final TextEditingController linkedinController;
+  final TextEditingController remarksController;
 
   const BecomeMentorFormFields({
     super.key,
@@ -17,6 +18,7 @@ class BecomeMentorFormFields extends StatelessWidget {
     required this.phoneController,
     required this.cityController,
     required this.linkedinController,
+    required this.remarksController,
   });
 
   @override
@@ -79,6 +81,13 @@ class BecomeMentorFormFields extends StatelessWidget {
           hint: 'https://linkedin.com/in/...',
           keyboardType: TextInputType.url,
           validator: (v) => (v == null || v.trim().isEmpty) ? 'LinkedIn profile is required' : null,
+        ),
+        const SizedBox(height: 12),
+        HighlightTextField(
+          controller: remarksController,
+          label: 'Remarks (Optional)',
+          hint: 'Add any remarks or expertise details...',
+          maxLines: 3,
         ),
       ],
     );

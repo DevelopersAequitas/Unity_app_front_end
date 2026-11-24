@@ -125,4 +125,30 @@ class MediaUrlUtils {
 
     return '$baseDomain/$raw';
   }
+
+  /// Extracts a high-quality YouTube thumbnail if the URL is a YouTube link.
+  static String? getYouTubeThumbnail(String? url) {
+    if (url == null || url.trim().isEmpty) return null;
+    final regExp = RegExp(
+      r'(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})',
+      caseSensitive: false,
+    );
+    final match = regExp.firstMatch(url.trim());
+    final id = match?.group(1);
+    return id != null ? 'https://img.youtube.com/vi/$id/hqdefault.jpg' : null;
+  }
+
+  /// Checks whether a media URL points to a video file or streaming service.
+  static bool isVideoUrl(String? url) {
+    if (url == null) return false;
+    final lower = url.trim().toLowerCase();
+    return lower.endsWith('.mp4') ||
+        lower.endsWith('.mov') ||
+        lower.endsWith('.webm') ||
+        lower.endsWith('.mkv') ||
+        lower.endsWith('.avi') ||
+        lower.contains('.mp4?') ||
+        lower.contains('youtube.com') ||
+        lower.contains('youtu.be');
+  }
 }

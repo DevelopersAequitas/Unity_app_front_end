@@ -72,6 +72,11 @@ class GratitudeScriptFilterHelper {
         lower.contains('dummy peer') ||
         lower.contains('test peer') ||
         lower.contains('unknown peer') ||
+        lower == 'unknown' ||
+        lower.startsWith('unknown ') ||
+        lower == 'null' ||
+        lower == 'undefined' ||
+        lower == 'n/a' ||
         lower.contains('peer a and peer b') ||
         lower.contains('[placeholder]') ||
         lower == 'placeholder' ||

@@ -192,6 +192,9 @@ class _SignupPhoneOtpSheetState extends State<SignupPhoneOtpSheet> {
 
     return SafeArea(
       top: false,
+      minimum: EdgeInsets.only(
+        bottom: MediaQuery.viewPaddingOf(context).bottom,
+      ),
       child: Container(
         padding: EdgeInsets.fromLTRB(
           22,

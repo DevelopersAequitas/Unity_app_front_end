@@ -48,6 +48,14 @@ class P2pMeetingModel {
     this.isInitiatedByMe = false,
   });
 
+  static String? _sanitizeSpeedCollaboration(String? input) {
+    if (input == null) return null;
+    return input.replaceAll(
+      RegExp(r'speed[_\s-]*networking', caseSensitive: false),
+      'Speed Collaboration',
+    );
+  }
+
   factory P2pMeetingModel.fromJson(
     Map<String, dynamic> json, {
     String? currentUserId,
@@ -229,8 +237,12 @@ class P2pMeetingModel {
       isPeerPro: pIsPro,
       isPeerOnline: pIsOnline,
       meetingDate: (json['meeting_date'] ?? json['date'])?.toString(),
-      meetingPlace: (json['meeting_place'] ?? json['place'] ?? json['location'])?.toString(),
-      remarks: (json['remarks'] ?? json['meeting_title'] ?? json['notes'] ?? json['description'])?.toString(),
+      meetingPlace: _sanitizeSpeedCollaboration(
+        (json['meeting_place'] ?? json['place'] ?? json['location'])?.toString(),
+      ),
+      remarks: _sanitizeSpeedCollaboration(
+        (json['remarks'] ?? json['meeting_title'] ?? json['notes'] ?? json['description'])?.toString(),
+      ),
       mediaUrls: mediaList,
       coinsEarned: coins,
       impactEarned: impact,

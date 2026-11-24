@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
@@ -52,24 +53,29 @@ class AskHelpOptionsBottomSheet extends StatelessWidget {
     final creator = raw['creator'] is Map
         ? raw['creator'] as Map<String, dynamic>
         : (raw['user'] is Map ? raw['user'] as Map<String, dynamic> : null);
-    final creatorId = creator?['id']?.toString() ??
+    final creatorId =
+        creator?['id']?.toString() ??
         raw['creator_id']?.toString() ??
         raw['user_id']?.toString() ??
         '';
-    final creatorName = creator?['name']?.toString() ??
+    final creatorName =
+        creator?['name']?.toString() ??
         creator?['display_name']?.toString() ??
         raw['creator_name']?.toString() ??
         raw['author_name']?.toString() ??
         'Peer';
-    final creatorDesignation = creator?['designation']?.toString() ??
+    final creatorDesignation =
+        creator?['designation']?.toString() ??
         creator?['company_name']?.toString() ??
         raw['creator_designation']?.toString() ??
         '';
-    final creatorCity = creator?['city']?.toString() ??
+    final creatorCity =
+        creator?['city']?.toString() ??
         creator?['location']?.toString() ??
         raw['creator_city']?.toString() ??
         '';
-    final typeCode = raw['type_code']?.toString() ??
+    final typeCode =
+        raw['type_code']?.toString() ??
         raw['type']?.toString() ??
         item.typeName.toLowerCase().replaceAll(' ', '_');
 
@@ -112,11 +118,7 @@ class AskHelpOptionsBottomSheet extends StatelessWidget {
       code: item.typeName.toLowerCase().replaceAll(' ', '_'),
       name: item.typeName.isNotEmpty ? item.typeName : 'General',
     );
-    return AskSubmissionEntity(
-      flow: flow,
-      type: type,
-      goal: item.title,
-    );
+    return AskSubmissionEntity(flow: flow, type: type, goal: item.title);
   }
 
   void _onHelpDirectly(BuildContext context) {
@@ -126,11 +128,7 @@ class AskHelpOptionsBottomSheet extends StatelessWidget {
 
     Navigator.of(context).pushNamed(
       isHelp ? AppRoutes.askHelpResponse : AppRoutes.askExpressInterest,
-      arguments: {
-        'peer': peer,
-        'submission': submission,
-        'askId': item.id,
-      },
+      arguments: {'peer': peer, 'submission': submission, 'askId': item.id},
     );
   }
 
@@ -138,11 +136,7 @@ class AskHelpOptionsBottomSheet extends StatelessWidget {
     Navigator.of(context).pop();
     Navigator.of(context).pushNamed(
       AppRoutes.askReferralContact,
-      arguments: {
-        'askId': item.id,
-        'peer': peer,
-        'submission': submission,
-      },
+      arguments: {'askId': item.id, 'peer': peer, 'submission': submission},
     );
   }
 
@@ -173,15 +167,23 @@ class AskHelpOptionsBottomSheet extends StatelessWidget {
       builder: (modalCtx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
+            final bottomInset = math.max(
+              MediaQuery.of(ctx).viewInsets.bottom,
+              math.max(
+                MediaQuery.viewPaddingOf(ctx).bottom,
+                MediaQuery.paddingOf(ctx).bottom,
+              ),
+            );
             return Padding(
               padding: EdgeInsets.only(
-                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+                bottom: bottomInset,
               ),
               child: Container(
                 decoration: BoxDecoration(
                   color: cardBg,
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(20)),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(20),
+                  ),
                 ),
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                 child: Column(
@@ -287,7 +289,9 @@ class AskHelpOptionsBottomSheet extends StatelessWidget {
                       decoration: InputDecoration(
                         hintText: 'Add a brief endorsement note...',
                         hintStyle: const TextStyle(
-                            fontSize: 13, color: Color(0xFF94A3B8)),
+                          fontSize: 13,
+                          color: Color(0xFF94A3B8),
+                        ),
                         filled: true,
                         fillColor: isDark
                             ? const Color(0xFF0F172A)
@@ -326,28 +330,29 @@ class AskHelpOptionsBottomSheet extends StatelessWidget {
                           onPressed: () {
                             final note = noteController.text.trim();
                             context.read<AskResponseBloc>().add(
-                                  AskResponseSubmitRequested(
-                                    askId: item.id,
-                                    responseType: 'can_introduce_peer',
-                                    message: note.isNotEmpty
-                                        ? note
-                                        : 'Introduced peer: ${selectedPeer.displayName}',
-                                    timeline: 'immediate',
-                                    extraData: {
-                                      'introduced_user_id': selectedPeer.id,
-                                      'introduced_peer_name':
-                                          selectedPeer.displayName,
-                                      if (note.isNotEmpty) 'note': note,
-                                    },
-                                  ),
-                                );
+                              AskResponseSubmitRequested(
+                                askId: item.id,
+                                responseType: 'can_introduce_peer',
+                                message: note.isNotEmpty
+                                    ? note
+                                    : 'Introduced peer: ${selectedPeer.displayName}',
+                                timeline: 'immediate',
+                                extraData: {
+                                  'introduced_user_id': selectedPeer.id,
+                                  'introduced_peer_name':
+                                      selectedPeer.displayName,
+                                  if (note.isNotEmpty) 'note': note,
+                                },
+                              ),
+                            );
                             Navigator.of(modalCtx).pop();
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
                                   'Introduced ${selectedPeer.displayName} successfully!',
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.w600),
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                                 backgroundColor: AppColor.primaryBlue,
                                 duration: const Duration(seconds: 2),
@@ -504,7 +509,8 @@ class AskHelpOptionsBottomSheet extends StatelessWidget {
                 end: Alignment.bottomRight,
               ),
               title: 'I can introduce a peer',
-              subtitle: 'Recommend an active member from the Peers Unity network',
+              subtitle:
+                  'Recommend an active member from the Peers Unity network',
               badgeText: 'Community',
               badgeColor: const Color(0xFF6366F1),
               isDark: isDark,
@@ -527,10 +533,16 @@ class AskHelpOptionsBottomSheet extends StatelessWidget {
     required bool isDark,
     required VoidCallback onTap,
   }) {
-    final cardBg = isDark ? AppColor.darkSurfaceSubtle : const Color(0xFFF8FAFC);
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final cardBg = isDark
+        ? AppColor.darkSurfaceSubtle
+        : const Color(0xFFF8FAFC);
+    final borderColor = isDark
+        ? const Color(0xFF334155)
+        : const Color(0xFFE2E8F0);
     final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
-    final subtitleColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final subtitleColor = isDark
+        ? const Color(0xFF94A3B8)
+        : const Color(0xFF64748B);
 
     return InkWell(
       onTap: onTap,
@@ -582,7 +594,9 @@ class AskHelpOptionsBottomSheet extends StatelessWidget {
                       const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6.5, vertical: 2),
+                          horizontal: 6.5,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: badgeColor.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(6),
@@ -613,9 +627,7 @@ class AskHelpOptionsBottomSheet extends StatelessWidget {
             Icon(
               Icons.chevron_right_rounded,
               size: 20,
-              color: isDark
-                  ? const Color(0xFF64748B)
-                  : const Color(0xFF94A3B8),
+              color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
             ),
           ],
         ),

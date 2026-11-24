@@ -32,10 +32,12 @@ class SpeedNetworkingBlockConfirmDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dialogBg = isDark ? AppColor.darkSurface : AppColor.white;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return AlertDialog(
       backgroundColor: dialogBg,
@@ -68,7 +70,7 @@ class SpeedNetworkingBlockConfirmDialog extends StatelessWidget {
         ],
       ),
       content: Text(
-        'You will skip $peerName immediately and never be matched with them in current or future Speed Collaboration events.\n\nThis block only applies to Speed Networking events and does not block them anywhere else in the app.',
+        'You will skip $peerName immediately and never be matched with them in current or future Speed Collaboration events.\n\nThis block only applies to Speed Collaboration events and does not block them anywhere else in the app.',
         style: TextStyle(
           fontSize: 13.5,
           fontWeight: FontWeight.w400,
@@ -81,10 +83,7 @@ class SpeedNetworkingBlockConfirmDialog extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(
             'Cancel',
-            style: TextStyle(
-              fontWeight: FontWeight.w500,
-              color: textSecondary,
-            ),
+            style: TextStyle(fontWeight: FontWeight.w500, color: textSecondary),
           ),
         ),
         ElevatedButton(

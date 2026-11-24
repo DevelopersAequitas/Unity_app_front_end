@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_compress/video_compress.dart';
@@ -46,7 +47,9 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
         code.contains('feedback') ||
         label.contains('video') ||
         label.contains('feedback') ||
-        widget.activity.fields.any((f) => f.type == 'video' || f.key.contains('video'));
+        widget.activity.fields.any(
+          (f) => f.type == 'video' || f.key.contains('video'),
+        );
   }
 
   @override
@@ -62,7 +65,9 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
     if (_isVideoActivity && !_controllers.containsKey('video_link')) {
       _controllers['video_link'] = TextEditingController();
     }
-    if (_controllers.isEmpty && _dates.isEmpty && widget.activity.fields.isEmpty) {
+    if (_controllers.isEmpty &&
+        _dates.isEmpty &&
+        widget.activity.fields.isEmpty) {
       _controllers['description'] = TextEditingController();
     }
   }
@@ -106,7 +111,8 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
             field.key.contains('proof') ||
             field.key.contains('file')) {
           final hasFile = _attachedFile != null;
-          final hasLink = _controllers['video_link']?.text.trim().isNotEmpty == true ||
+          final hasLink =
+              _controllers['video_link']?.text.trim().isNotEmpty == true ||
               _controllers[field.key]?.text.trim().isNotEmpty == true;
           if (!hasFile && !hasLink) {
             newErrors[field.key] = _isVideoActivity
@@ -124,9 +130,11 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
 
     if (_isVideoActivity) {
       final hasFile = _attachedFile != null;
-      final hasLink = _controllers['video_link']?.text.trim().isNotEmpty == true;
+      final hasLink =
+          _controllers['video_link']?.text.trim().isNotEmpty == true;
       if (!hasFile && !hasLink) {
-        newErrors['video_attachment'] = 'Please attach a feedback video (max 60s) or provide a video link.';
+        newErrors['video_attachment'] =
+            'Please attach a feedback video (max 60s) or provide a video link.';
       }
     }
 
@@ -149,7 +157,10 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
 
   String _formatDisplayDate(DateTime d) => AppDateFormatter.format(d);
 
-  Future<void> _pickMedia({required bool isVideo, bool fromCamera = false}) async {
+  Future<void> _pickMedia({
+    required bool isVideo,
+    bool fromCamera = false,
+  }) async {
     final picker = ImagePicker();
     try {
       if (isVideo) {
@@ -173,7 +184,10 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
       }
     } catch (e) {
       if (mounted) {
-        AppSnackBar.showError(context, 'Unable to pick file. Please try again.');
+        AppSnackBar.showError(
+          context,
+          'Unable to pick file. Please try again.',
+        );
       }
     }
   }
@@ -266,7 +280,9 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
           final endSecond = (currentStart + 60).clamp(0, totalSeconds);
           return AlertDialog(
             backgroundColor: AppColor.lightSurface,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
             title: Row(
               children: [
                 Container(
@@ -275,10 +291,17 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
                     color: AppColor.primaryBlue.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.cut_rounded, color: AppColor.primaryBlue, size: 20),
+                  child: const Icon(
+                    Icons.cut_rounded,
+                    color: AppColor.primaryBlue,
+                    size: 20,
+                  ),
                 ),
                 const SizedBox(width: 10),
-                const Text('Trim Video to 60s', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                const Text(
+                  'Trim Video to 60s',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
               ],
             ),
             content: Column(
@@ -287,11 +310,16 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
               children: [
                 Text(
                   'Your video is $totalSeconds seconds long. The maximum allowed limit is 60 seconds. Choose which portion to upload:',
-                  style: AppTypography.bodySmall.copyWith(color: AppColor.lightTextSecondary),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColor.lightTextSecondary,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColor.lightBackground,
                     borderRadius: BorderRadius.circular(8),
@@ -303,7 +331,10 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
                       Text('Selected Range:', style: AppTypography.labelSmall),
                       Text(
                         '${currentStart}s — ${endSecond}s (60 sec)',
-                        style: const TextStyle(fontWeight: FontWeight.w600, color: AppColor.primaryBlue),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: AppColor.primaryBlue,
+                        ),
                       ),
                     ],
                   ),
@@ -324,8 +355,20 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Start (0s)', style: TextStyle(fontSize: 11, color: AppColor.lightTextTertiary)),
-                      Text('End (${totalSeconds}s)', style: const TextStyle(fontSize: 11, color: AppColor.lightTextTertiary)),
+                      const Text(
+                        'Start (0s)',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColor.lightTextTertiary,
+                        ),
+                      ),
+                      Text(
+                        'End (${totalSeconds}s)',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColor.lightTextTertiary,
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -373,10 +416,19 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
                       color: AppColor.primaryBlue.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.videocam_rounded, color: AppColor.primaryBlue, size: 22),
+                    child: const Icon(
+                      Icons.videocam_rounded,
+                      color: AppColor.primaryBlue,
+                      size: 22,
+                    ),
                   ),
-                  title: const Text('Choose Video from Gallery (Max 60s)', style: TextStyle(fontWeight: FontWeight.w500)),
-                  subtitle: const Text('Select a recorded video to compress & upload'),
+                  title: const Text(
+                    'Choose Video from Gallery (Max 60s)',
+                    style: TextStyle(fontWeight: FontWeight.w500),
+                  ),
+                  subtitle: const Text(
+                    'Select a recorded video to compress & upload',
+                  ),
                   onTap: () {
                     Navigator.pop(ctx);
                     _pickMedia(isVideo: true, fromCamera: false);
@@ -389,9 +441,16 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
                       color: const Color(0xFF10B981).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.camera_rounded, color: Color(0xFF10B981), size: 22),
+                    child: const Icon(
+                      Icons.camera_rounded,
+                      color: Color(0xFF10B981),
+                      size: 22,
+                    ),
                   ),
-                  title: const Text('Record Video with Camera', style: TextStyle(fontWeight: FontWeight.w500)),
+                  title: const Text(
+                    'Record Video with Camera',
+                    style: TextStyle(fontWeight: FontWeight.w500),
+                  ),
                   subtitle: const Text('Record a new video on your camera'),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -406,10 +465,19 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
                       color: AppColor.primaryBlue.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.image_rounded, color: AppColor.primaryBlue, size: 22),
+                    child: const Icon(
+                      Icons.image_rounded,
+                      color: AppColor.primaryBlue,
+                      size: 22,
+                    ),
                   ),
-                  title: const Text('Choose Photo / Document', style: TextStyle(fontWeight: FontWeight.w500)),
-                  subtitle: const Text('Select an image or payment receipt from gallery'),
+                  title: const Text(
+                    'Choose Photo / Document',
+                    style: TextStyle(fontWeight: FontWeight.w500),
+                  ),
+                  subtitle: const Text(
+                    'Select an image or payment receipt from gallery',
+                  ),
                   onTap: () {
                     Navigator.pop(ctx);
                     _pickMedia(isVideo: false, fromCamera: false);
@@ -422,9 +490,16 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
                       color: const Color(0xFF10B981).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.camera_alt_rounded, color: Color(0xFF10B981), size: 22),
+                    child: const Icon(
+                      Icons.camera_alt_rounded,
+                      color: Color(0xFF10B981),
+                      size: 22,
+                    ),
                   ),
-                  title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w500)),
+                  title: const Text(
+                    'Take Photo with Camera',
+                    style: TextStyle(fontWeight: FontWeight.w500),
+                  ),
                   subtitle: const Text('Capture a picture of receipt / proof'),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -442,7 +517,13 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final bottomInset = math.max(
+      MediaQuery.viewInsetsOf(context).bottom,
+      math.max(
+        MediaQuery.viewPaddingOf(context).bottom,
+        MediaQuery.paddingOf(context).bottom,
+      ),
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -472,7 +553,9 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
                 Expanded(
                   child: Text(
                     widget.activity.label,
-                    style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w500),
+                    style: AppTypography.titleMedium.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
                 IconButton(
@@ -486,7 +569,9 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
               Text(
                 widget.activity.description,
                 style: AppTypography.bodySmall.copyWith(
-                  color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+                  color: isDark
+                      ? AppColor.darkTextSecondary
+                      : AppColor.lightTextSecondary,
                 ),
               ),
             ],
@@ -503,11 +588,13 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
               ),
             ] else
               ...widget.activity.fields.map((field) {
-                final isFileField = field.type == 'file' ||
+                final isFileField =
+                    field.type == 'file' ||
                     field.type == 'video' ||
                     field.key.contains('proof') ||
                     field.key.contains('file');
-                final errorText = _errors[field.key] ??
+                final errorText =
+                    _errors[field.key] ??
                     (isFileField ? _errors['video_attachment'] : null);
 
                 return Padding(
@@ -519,7 +606,13 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
                         children: [
                           Text(field.label, style: AppTypography.labelSmall),
                           if (field.required)
-                            const Text(' *', style: TextStyle(color: AppColor.error, fontSize: 12)),
+                            const Text(
+                              ' *',
+                              style: TextStyle(
+                                color: AppColor.error,
+                                fontSize: 12,
+                              ),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 4),
@@ -546,17 +639,21 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
                             field.key,
                             () => TextEditingController(),
                           ),
-                          hintText: field.placeholder ?? 'Enter ${field.label.toLowerCase()}',
+                          hintText:
+                              field.placeholder ??
+                              'Enter ${field.label.toLowerCase()}',
                           isDark: isDark,
                           fieldKey: field.key,
                           errorText: errorText,
                           keyboardType: field.type == 'url'
                               ? TextInputType.url
-                              : (field.type == 'phone' || field.key.contains('mobile')
-                                  ? TextInputType.phone
-                                  : (field.type == 'email' || field.key.contains('email')
-                                      ? TextInputType.emailAddress
-                                      : TextInputType.text)),
+                              : (field.type == 'phone' ||
+                                        field.key.contains('mobile')
+                                    ? TextInputType.phone
+                                    : (field.type == 'email' ||
+                                              field.key.contains('email')
+                                          ? TextInputType.emailAddress
+                                          : TextInputType.text)),
                         ),
                     ],
                   ),
@@ -566,12 +663,16 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  Text('Video Link / URL (Optional if file attached)', style: AppTypography.labelSmall),
+                  Text(
+                    'Video Link / URL (Optional if file attached)',
+                    style: AppTypography.labelSmall,
+                  ),
                 ],
               ),
               const SizedBox(height: 4),
               _buildTextField(
-                controller: _controllers['video_link'] ??= TextEditingController(),
+                controller: _controllers['video_link'] ??=
+                    TextEditingController(),
                 hintText: 'e.g. https://youtube.com/watch?v=... or Drive link',
                 isDark: isDark,
                 fieldKey: 'video_link',
@@ -586,9 +687,15 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
               child: ElevatedButton(
                 onPressed: _isProcessingVideo ? null : _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _isProcessingVideo ? AppColor.primaryBlue.withValues(alpha: 0.6) : AppColor.primaryBlue,
-                  disabledBackgroundColor: AppColor.primaryBlue.withValues(alpha: 0.5),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  backgroundColor: _isProcessingVideo
+                      ? AppColor.primaryBlue.withValues(alpha: 0.6)
+                      : AppColor.primaryBlue,
+                  disabledBackgroundColor: AppColor.primaryBlue.withValues(
+                    alpha: 0.5,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 child: _isProcessingVideo
                     ? Row(
@@ -597,18 +704,29 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
                           SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
                           ),
                           SizedBox(width: 10),
                           Text(
                             'Compressing & Uploading Video...',
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500, fontSize: 13),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 13,
+                            ),
                           ),
                         ],
                       )
                     : const Text(
                         'Submit Claim Request',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500, fontSize: 14),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 14,
+                        ),
                       ),
               ),
             ),
@@ -654,10 +772,15 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
             decoration: InputDecoration(
               hintText: hintText,
               hintStyle: AppTypography.bodySmall.copyWith(
-                color: isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary,
+                color: isDark
+                    ? AppColor.darkTextSecondary
+                    : AppColor.lightTextSecondary,
               ),
               border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
             ),
           ),
         ),
@@ -666,12 +789,20 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
             padding: const EdgeInsets.only(top: 4, left: 4),
             child: Row(
               children: [
-                const Icon(Icons.error_outline_rounded, size: 12, color: AppColor.error),
+                const Icon(
+                  Icons.error_outline_rounded,
+                  size: 12,
+                  color: AppColor.error,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     errorText,
-                    style: const TextStyle(color: AppColor.error, fontSize: 11, fontWeight: FontWeight.w500),
+                    style: const TextStyle(
+                      color: AppColor.error,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
@@ -721,7 +852,11 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(displayDate, style: AppTypography.bodyMedium),
-                const Icon(Icons.calendar_today_outlined, size: 16, color: AppColor.primaryBlue),
+                const Icon(
+                  Icons.calendar_today_outlined,
+                  size: 16,
+                  color: AppColor.primaryBlue,
+                ),
               ],
             ),
           ),
@@ -731,12 +866,20 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
             padding: const EdgeInsets.only(top: 4, left: 4),
             child: Row(
               children: [
-                const Icon(Icons.error_outline_rounded, size: 12, color: AppColor.error),
+                const Icon(
+                  Icons.error_outline_rounded,
+                  size: 12,
+                  color: AppColor.error,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     errorText,
-                    style: const TextStyle(color: AppColor.error, fontSize: 11, fontWeight: FontWeight.w500),
+                    style: const TextStyle(
+                      color: AppColor.error,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
@@ -760,14 +903,19 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF1E212B) : const Color(0xFFF3F4F6),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColor.primaryBlue.withValues(alpha: 0.4)),
+          border: Border.all(
+            color: AppColor.primaryBlue.withValues(alpha: 0.4),
+          ),
         ),
         child: Row(
           children: [
             const SizedBox(
               width: 18,
               height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: AppColor.primaryBlue),
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColor.primaryBlue,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -790,12 +938,16 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF1E212B) : const Color(0xFFF3F4F6),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: isDark ? AppColor.darkBorder : AppColor.lightBorder),
+          border: Border.all(
+            color: isDark ? AppColor.darkBorder : AppColor.lightBorder,
+          ),
         ),
         child: Row(
           children: [
             Icon(
-              _isVideoFile ? Icons.videocam_rounded : Icons.check_circle_rounded,
+              _isVideoFile
+                  ? Icons.videocam_rounded
+                  : Icons.check_circle_rounded,
               size: 18,
               color: const Color(0xFF059669),
             ),
@@ -851,7 +1003,9 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
-                  _isVideoActivity ? Icons.video_library_rounded : Icons.attach_file_rounded,
+                  _isVideoActivity
+                      ? Icons.video_library_rounded
+                      : Icons.attach_file_rounded,
                   size: 16,
                   color: hasError ? AppColor.error : AppColor.primaryBlue,
                 ),
@@ -874,12 +1028,20 @@ class _ClaimActivityBottomSheetState extends State<ClaimActivityBottomSheet> {
             padding: const EdgeInsets.only(top: 4, left: 4),
             child: Row(
               children: [
-                const Icon(Icons.error_outline_rounded, size: 12, color: AppColor.error),
+                const Icon(
+                  Icons.error_outline_rounded,
+                  size: 12,
+                  color: AppColor.error,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     errorText,
-                    style: const TextStyle(color: AppColor.error, fontSize: 11, fontWeight: FontWeight.w500),
+                    style: const TextStyle(
+                      color: AppColor.error,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],

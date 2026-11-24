@@ -59,7 +59,10 @@ class ProfileIntroducedPeersCard extends StatelessWidget {
                     child: IntroducedPeerTile(
                       peer: peer,
                       margin: EdgeInsets.zero,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 7,
+                      ),
                     ),
                   ),
                 ),
@@ -81,7 +84,11 @@ class ProfileIntroducedPeersCard extends StatelessWidget {
   Widget _buildHeader(BuildContext context, int count) {
     return Row(
       children: [
-        const Icon(Icons.people_alt_outlined, size: 18, color: AppColor.primaryBlue),
+        const Icon(
+          Icons.people_alt_outlined,
+          size: 18,
+          color: AppColor.primaryBlue,
+        ),
         const SizedBox(width: 6),
         Text(
           'Introduced Peers',
@@ -124,7 +131,11 @@ class ProfileIntroducedPeersCard extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.add_rounded, size: 14, color: AppColor.primaryBlue),
+                const Icon(
+                  Icons.add_rounded,
+                  size: 14,
+                  color: AppColor.primaryBlue,
+                ),
                 const SizedBox(width: 3),
                 Text(
                   'Add More',
@@ -143,6 +154,7 @@ class ProfileIntroducedPeersCard extends StatelessWidget {
   }
 
   Widget _buildViewMoreButton(BuildContext context, int totalCount) {
+    final remaining = totalCount - 3;
     return InkWell(
       onTap: () => _navigateToMyIntroductions(context),
       borderRadius: BorderRadius.circular(8),
@@ -161,7 +173,7 @@ class ProfileIntroducedPeersCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              totalCount > 3 ? 'View More ($totalCount)' : 'View All',
+              totalCount > 3 ? 'View More (+$remaining)' : 'View All',
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/theme/app_typography.dart';
@@ -37,7 +38,8 @@ class BuildCirclePickerSheet<T> extends StatefulWidget {
   }
 
   @override
-  State<BuildCirclePickerSheet<T>> createState() => _BuildCirclePickerSheetState<T>();
+  State<BuildCirclePickerSheet<T>> createState() =>
+      _BuildCirclePickerSheetState<T>();
 }
 
 class _BuildCirclePickerSheetState<T> extends State<BuildCirclePickerSheet<T>> {
@@ -47,7 +49,10 @@ class _BuildCirclePickerSheetState<T> extends State<BuildCirclePickerSheet<T>> {
   Widget build(BuildContext context) {
     final filtered = widget.items.where((it) {
       if (_query.trim().isEmpty) return true;
-      return widget.itemLabel(it).toLowerCase().contains(_query.trim().toLowerCase());
+      return widget
+          .itemLabel(it)
+          .toLowerCase()
+          .contains(_query.trim().toLowerCase());
     }).toList();
 
     final viewInsets = MediaQuery.of(context).viewInsets;
@@ -66,7 +71,11 @@ class _BuildCirclePickerSheetState<T> extends State<BuildCirclePickerSheet<T>> {
           16,
           12,
           16,
-          MediaQuery.of(context).padding.bottom + 16,
+          math.max(
+                MediaQuery.of(context).padding.bottom,
+                MediaQuery.of(context).viewPadding.bottom,
+              ) +
+              16,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -107,8 +116,11 @@ class _BuildCirclePickerSheetState<T> extends State<BuildCirclePickerSheet<T>> {
                 decoration: InputDecoration(
                   hintText: 'Search...',
                   isDense: true,
-                  prefixIcon: const Icon(Icons.search,
-                      size: 18, color: AppColor.lightTextSecondary),
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    size: 18,
+                    color: AppColor.lightTextSecondary,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(color: AppColor.lightBorder),
@@ -116,7 +128,9 @@ class _BuildCirclePickerSheetState<T> extends State<BuildCirclePickerSheet<T>> {
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                        color: AppColor.primaryBlue, width: 1.5),
+                      color: AppColor.primaryBlue,
+                      width: 1.5,
+                    ),
                   ),
                 ),
               ),
@@ -135,22 +149,28 @@ class _BuildCirclePickerSheetState<T> extends State<BuildCirclePickerSheet<T>> {
                   return ListTile(
                     dense: true,
                     contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 2),
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
                     title: Text(
                       label,
                       style: AppTypography.bodySmall.copyWith(
                         color: isSelected
                             ? AppColor.primaryBlue
                             : AppColor.lightTextPrimary,
-                        fontWeight:
-                            isSelected ? FontWeight.w600 : FontWeight.normal,
+                        fontWeight: isSelected
+                            ? FontWeight.w600
+                            : FontWeight.normal,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     trailing: isSelected
-                        ? const Icon(Icons.check_circle,
-                            size: 20, color: AppColor.primaryBlue)
+                        ? const Icon(
+                            Icons.check_circle,
+                            size: 20,
+                            color: AppColor.primaryBlue,
+                          )
                         : null,
                     onTap: () => Navigator.pop(context, item),
                   );
@@ -163,4 +183,3 @@ class _BuildCirclePickerSheetState<T> extends State<BuildCirclePickerSheet<T>> {
     );
   }
 }
-

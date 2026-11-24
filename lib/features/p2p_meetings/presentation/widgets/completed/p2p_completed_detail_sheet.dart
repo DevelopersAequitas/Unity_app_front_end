@@ -64,6 +64,10 @@ class P2pCompletedDetailSheet extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: SafeArea(
+        top: false,
+        minimum: EdgeInsets.only(
+          bottom: MediaQuery.viewPaddingOf(context).bottom,
+        ),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -171,7 +175,10 @@ class P2pCompletedDetailSheet extends StatelessWidget {
                 _DetailRow(
                   icon: Icons.location_on_outlined,
                   label: 'Location / Venue',
-                  value: meeting.meetingPlace!,
+                  value: meeting.meetingPlace!.replaceAll(
+                    RegExp(r'speed[_\s-]*networking', caseSensitive: false),
+                    'Speed Collaboration',
+                  ),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -179,7 +186,10 @@ class P2pCompletedDetailSheet extends StatelessWidget {
                 _DetailRow(
                   icon: Icons.notes_outlined,
                   label: 'Meeting Discussion & Takeaways',
-                  value: meeting.remarks!,
+                  value: meeting.remarks!.replaceAll(
+                    RegExp(r'speed[_\s-]*networking', caseSensitive: false),
+                    'Speed Collaboration',
+                  ),
                 ),
                 const SizedBox(height: 12),
               ],

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 
@@ -38,7 +39,10 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                 20,
                 12,
                 20,
-                20 + MediaQuery.of(context).padding.bottom,
+                20 + math.max(
+                  MediaQuery.paddingOf(context).bottom,
+                  MediaQuery.viewPaddingOf(context).bottom,
+                ),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

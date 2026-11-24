@@ -49,6 +49,9 @@ class EntrepreneurCertificationBottomNav extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
+        minimum: EdgeInsets.only(
+          bottom: MediaQuery.viewPaddingOf(context).bottom,
+        ),
         child: SizedBox(
           height: 64,
           child: Row(

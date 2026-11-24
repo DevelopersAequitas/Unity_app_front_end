@@ -35,6 +35,9 @@ class LifeImpactBottomNav extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
+        minimum: EdgeInsets.only(
+          bottom: MediaQuery.viewPaddingOf(context).bottom,
+        ),
         child: SizedBox(
           height: 60,
           child: Row(
@@ -42,8 +45,8 @@ class LifeImpactBottomNav extends StatelessWidget {
               Expanded(
                 child: _buildNavItem(
                   label: 'My Impact Score',
-                  icon: Icons.auto_awesome_rounded,
-                  unselectedIcon: Icons.auto_awesome_outlined,
+                  icon: Icons.volunteer_activism_rounded,
+                  unselectedIcon: Icons.volunteer_activism_outlined,
                   isSelected: activeIndex == 0,
                   onTap: () => onIndexChanged(0),
                 ),
@@ -81,15 +84,16 @@ class LifeImpactBottomNav extends StatelessWidget {
           children: [
             ShaderMask(
               blendMode: BlendMode.srcIn,
-              shaderCallback: (bounds) => (isSelected
-                      ? AppColor.brandGradient
-                      : const LinearGradient(
-                          colors: [
-                            AppColor.lightTextTertiary,
-                            AppColor.lightTextTertiary,
-                          ],
-                        ))
-                  .createShader(bounds),
+              shaderCallback: (bounds) =>
+                  (isSelected
+                          ? AppColor.brandGradient
+                          : const LinearGradient(
+                              colors: [
+                                AppColor.lightTextTertiary,
+                                AppColor.lightTextTertiary,
+                              ],
+                            ))
+                      .createShader(bounds),
               child: Icon(isSelected ? icon : unselectedIcon, size: 22),
             ),
             const SizedBox(height: 3),

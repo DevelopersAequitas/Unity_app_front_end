@@ -33,6 +33,9 @@ class ChatActionBottomSheet extends StatelessWidget {
       borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
+        minimum: EdgeInsets.only(
+          bottom: MediaQuery.viewPaddingOf(context).bottom,
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14),
           child: Column(

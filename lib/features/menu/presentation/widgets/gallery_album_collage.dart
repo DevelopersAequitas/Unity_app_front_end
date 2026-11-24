@@ -7,11 +7,13 @@ import '../../../../core/utils/media_url_utils.dart';
 class GalleryAlbumCollage extends StatelessWidget {
   final List<String> images;
   final int totalPhotos;
+  final bool isVideo;
 
   const GalleryAlbumCollage({
     super.key,
     required this.images,
     required this.totalPhotos,
+    this.isVideo = false,
   });
 
   @override
@@ -84,6 +86,38 @@ class GalleryAlbumCollage extends StatelessWidget {
     } else if (images.length == 1) {
       return _buildTile(images[0]);
     }
+
+    if (isVideo) {
+      return Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
+          ),
+        ),
+        child: Center(
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.35),
+                width: 1.5,
+              ),
+            ),
+            child: const Icon(
+              Icons.play_arrow_rounded,
+              size: 28,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      );
+    }
+
     return Container(
       color: AppColor.lightSurfaceSubtle,
       child: const Center(

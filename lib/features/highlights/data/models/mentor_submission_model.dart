@@ -10,6 +10,7 @@ class MentorSubmissionModel extends MentorSubmissionEntity {
     required super.phone,
     required super.city,
     required super.linkedinProfile,
+    super.remarks,
     super.status,
     super.createdAt,
   });
@@ -29,6 +30,7 @@ class MentorSubmissionModel extends MentorSubmissionEntity {
               json['linkedin_profile_url'] ??
               '')
           .toString(),
+      remarks: json['remarks']?.toString() ?? json['remark']?.toString(),
       status: json['status']?.toString(),
       createdAt: parsedDate,
     );
@@ -43,6 +45,7 @@ class MentorSubmissionModel extends MentorSubmissionEntity {
       phone: entity.phone,
       city: entity.city,
       linkedinProfile: entity.linkedinProfile,
+      remarks: entity.remarks,
       status: entity.status,
       createdAt: entity.createdAt,
     );
@@ -58,6 +61,10 @@ class MentorSubmissionModel extends MentorSubmissionEntity {
       'linkedin_profile': linkedinProfile,
       'linkedin_url': linkedinProfile,
       'linkedin_profile_url': linkedinProfile,
+      if (remarks != null && remarks!.trim().isNotEmpty) ...{
+        'remarks': remarks!.trim(),
+        'remark': remarks!.trim(),
+      },
     };
   }
 }

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/theme/app_typography.dart';
@@ -101,12 +102,19 @@ class _P2pRescheduleModalState extends State<P2pRescheduleModal> {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = math.max(
+      MediaQuery.viewInsetsOf(context).bottom,
+      math.max(
+        MediaQuery.viewPaddingOf(context).bottom,
+        MediaQuery.paddingOf(context).bottom,
+      ),
+    );
     return Container(
       padding: EdgeInsets.only(
         left: 20,
         right: 20,
         top: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+        bottom: bottomInset + 20,
       ),
       decoration: const BoxDecoration(
         color: AppColor.lightSurface,
@@ -179,6 +187,7 @@ class _P2pRescheduleModalState extends State<P2pRescheduleModal> {
                         widget.currentPlace.toLowerCase().contains('http')
                     ? 'Virtual'
                     : 'In-Person',
+                isScheduling: true,
               ),
               const SizedBox(height: 14),
               TextField(

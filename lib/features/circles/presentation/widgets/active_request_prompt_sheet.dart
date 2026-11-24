@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -54,13 +55,16 @@ class ActiveRequestPromptSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColor.darkSurface : AppColor.lightSurface;
-    final primaryText =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final secondaryText =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final primaryText = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final secondaryText = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     final req = request;
-    final isMember = isJoined ||
+    final isMember =
+        isJoined ||
         joinedCircle != null ||
         (req != null && (req.isMember || req.isApproved || req.isPaid));
     final isPaymentRequired = !isMember && (req?.isPaymentRequired ?? false);
@@ -82,8 +86,8 @@ class ActiveRequestPromptSheet extends StatelessWidget {
       status = req != null && req.statusLabel.isNotEmpty
           ? req.statusLabel
           : (req?.displayStatus.isNotEmpty ?? false
-              ? req!.displayStatus
-              : 'Pending');
+                ? req!.displayStatus
+                : 'Pending');
       statusColor = AppColor.primaryBlue;
       statusBgColor = AppColor.primaryBlue.withValues(alpha: 0.12);
     }
@@ -121,7 +125,11 @@ class ActiveRequestPromptSheet extends StatelessWidget {
         20,
         12,
         20,
-        24 + MediaQuery.of(context).padding.bottom,
+        24 +
+            math.max(
+              MediaQuery.paddingOf(context).bottom,
+              MediaQuery.viewPaddingOf(context).bottom,
+            ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

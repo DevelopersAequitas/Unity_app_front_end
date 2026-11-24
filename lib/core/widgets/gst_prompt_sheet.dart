@@ -229,6 +229,9 @@ class _GstPromptSheetState extends State<GstPromptSheet> {
 
     return SafeArea(
       top: false,
+      minimum: EdgeInsets.only(
+        bottom: MediaQuery.viewPaddingOf(context).bottom,
+      ),
       child: Container(
         padding: EdgeInsets.fromLTRB(22, 14, 22, 22 + bottomInset),
         decoration: BoxDecoration(

@@ -81,6 +81,7 @@ class GalleryAlbumCard extends StatelessWidget {
                     child: GalleryAlbumCollage(
                       images: validPreviews,
                       totalPhotos: isVideoAlbum ? videoCount : photoCount,
+                      isVideo: isVideoAlbum,
                     ),
                   ),
                   if (isVideoAlbum)

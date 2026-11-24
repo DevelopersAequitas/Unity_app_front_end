@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../features/peers/domain/entities/peer_entity.dart';
@@ -40,7 +41,8 @@ class CommonPeerSelectorSheet extends StatefulWidget {
     String? actionName,
     String? customRestrictionMessage,
   }) {
-    final allPeersUseCase = getAllPeersUseCase ?? context.read<GetAllPeersUseCase>();
+    final allPeersUseCase =
+        getAllPeersUseCase ?? context.read<GetAllPeersUseCase>();
     GetMyConnectionsUseCase? myConnUseCase = getMyConnectionsUseCase;
     if (myConnUseCase == null) {
       try {
@@ -66,7 +68,8 @@ class CommonPeerSelectorSheet extends StatefulWidget {
   }
 
   @override
-  State<CommonPeerSelectorSheet> createState() => _CommonPeerSelectorSheetState();
+  State<CommonPeerSelectorSheet> createState() =>
+      _CommonPeerSelectorSheetState();
 }
 
 class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
@@ -167,21 +170,25 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
       // 1. Fetch connected peers if available
       if (widget.getMyConnectionsUseCase != null) {
         futures.add(
-          widget.getMyConnectionsUseCase!(
-            page: 1,
-            limit: 30,
-            search: query.isNotEmpty ? query : null,
-          ).catchError((_) => <PeerEntity>[]),
+          widget
+              .getMyConnectionsUseCase!(
+                page: 1,
+                limit: 30,
+                search: query.isNotEmpty ? query : null,
+              )
+              .catchError((_) => <PeerEntity>[]),
         );
       }
 
       // 2. Fetch all members
       futures.add(
-        widget.getAllPeersUseCase(
-          page: 1,
-          limit: _limit,
-          search: query.isNotEmpty ? query : null,
-        ).catchError((_) => <PeerEntity>[]),
+        widget
+            .getAllPeersUseCase(
+              page: 1,
+              limit: _limit,
+              search: query.isNotEmpty ? query : null,
+            )
+            .catchError((_) => <PeerEntity>[]),
       );
 
       final resultsLists = await Future.wait(futures);
@@ -237,12 +244,17 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
 
       if (mounted) {
         final existingIds = _allLoadedPeers.map((p) => p.id).toSet();
-        final newUnique = filtered.where((p) => !existingIds.contains(p.id)).toList();
+        final newUnique = filtered
+            .where((p) => !existingIds.contains(p.id))
+            .toList();
 
         setState(() {
           _currentPage = nextPage;
           _allLoadedPeers.addAll(newUnique);
-          _displayedPeers = _cleanAndDeduplicate([..._displayedPeers, ...newUnique]);
+          _displayedPeers = _cleanAndDeduplicate([
+            ..._displayedPeers,
+            ...newUnique,
+          ]);
           _isLoadingMore = false;
           _hasMore = results.length >= _limit;
         });
@@ -260,7 +272,9 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
     // Instant local filtering for zero lag
     final query = value.trim();
     if (query.isNotEmpty) {
-      final localMatches = _allLoadedPeers.where((p) => _matchesSearch(p, query)).toList();
+      final localMatches = _allLoadedPeers
+          .where((p) => _matchesSearch(p, query))
+          .toList();
       setState(() {
         _displayedPeers = localMatches;
       });
@@ -279,7 +293,13 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final bottomInset = math.max(
+      MediaQuery.viewInsetsOf(context).bottom,
+      math.max(
+        MediaQuery.viewPaddingOf(context).bottom,
+        MediaQuery.paddingOf(context).bottom,
+      ),
+    );
     final height = MediaQuery.of(context).size.height * 0.82;
 
     return Material(
@@ -385,9 +405,7 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
             const SizedBox(height: 12),
 
             // Body List
-            Expanded(
-              child: _buildContent(),
-            ),
+            Expanded(child: _buildContent()),
           ],
         ),
       ),
@@ -475,8 +493,8 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
         }
 
         final peer = _displayedPeers[index];
-        final isSelected = widget.selectedPeerId != null &&
-            widget.selectedPeerId == peer.id;
+        final isSelected =
+            widget.selectedPeerId != null && widget.selectedPeerId == peer.id;
 
         return _buildPeerCardItem(peer, isSelected);
       },
@@ -681,8 +699,13 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
                           blendMode: BlendMode.srcIn,
                           shaderCallback: (bounds) =>
                               AppColor.brandGradient.createShader(
-                            Rect.fromLTWH(0, 0, bounds.width, bounds.height),
-                          ),
+                                Rect.fromLTWH(
+                                  0,
+                                  0,
+                                  bounds.width,
+                                  bounds.height,
+                                ),
+                              ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -761,14 +784,18 @@ class _CommonPeerSelectorSheetState extends State<CommonPeerSelectorSheet> {
   void _showNonProRestrictionDialog(BuildContext context, PeerEntity peer) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surfaceColor = isDark ? AppColor.darkSurface : AppColor.lightSurface;
-    final primaryTextColor =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final secondaryTextColor =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final primaryTextColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final secondaryTextColor = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     final action = widget.actionName ?? 'perform activities with';
     final customMsg = widget.customRestrictionMessage;
-    final displayName = peer.displayName.isNotEmpty ? peer.displayName : 'this peer';
+    final displayName = peer.displayName.isNotEmpty
+        ? peer.displayName
+        : 'this peer';
 
     showDialog(
       context: context,
