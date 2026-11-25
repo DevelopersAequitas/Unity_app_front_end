@@ -15,10 +15,18 @@ class RecommendPeerRemoteDataSourceImpl
 
   @override
   Future<void> submitPeerRecommendation(PeerRecommendationModel model) async {
-    await dioClient.dio.post(
+    final response = await dioClient.dio.post(
       ApiEndpoints.recommendPeer,
       data: model.toJson(),
     );
+    final data = response.data;
+    if (data is Map) {
+      final success = data['success'] ?? data['status'];
+      if (success == false || success == 'false' || success == 'error') {
+        final msg = data['message'] ?? data['error'] ?? 'Failed to submit recommendation';
+        throw Exception(msg.toString());
+      }
+    }
   }
 
   @override

@@ -106,11 +106,11 @@ class _MenuScreenState extends State<MenuScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                BlocBuilder<ProfileBloc, ProfileState>(
-                  builder: (context, profileState) =>
-                      MenuHeaderCard(profile: profileState.profile),
-                ),
-                const SizedBox(height: 24),
+                // BlocBuilder<ProfileBloc, ProfileState>(
+                //   builder: (context, profileState) =>
+                //       MenuHeaderCard(profile: profileState.profile),
+                // ),
+                // const SizedBox(height: 24),
                 MenuSectionCard(
                   title: 'COMMUNITY & EVENTS',
                   children: [

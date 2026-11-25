@@ -133,43 +133,77 @@ class PeerRecommendationModel extends PeerRecommendationEntity {
     final effectiveCategory = mainCategoryName ?? peerCategory;
     final effectiveSubcategory = subCategoryName;
 
+    final parsedMainId = mainCategoryId is int
+        ? mainCategoryId
+        : int.tryParse(mainCategoryId?.toString() ?? '');
+
+    final parsedSubId = subCategoryId is int
+        ? subCategoryId
+        : int.tryParse(subCategoryId?.toString() ?? '');
+
+    final parsedCircleId = circleId != null && circleId!.isNotEmpty
+        ? (int.tryParse(circleId!) ?? circleId)
+        : null;
+
     return {
       'peer_name': peerName,
+      'name': peerName,
       'peer_mobile': peerMobile,
-      if (peerEmail != null && peerEmail!.isNotEmpty) 'peer_email': peerEmail,
+      'mobile': peerMobile,
+      'phone': peerMobile,
+      if (peerEmail != null && peerEmail!.isNotEmpty) ...{
+        'peer_email': peerEmail,
+        'email': peerEmail,
+      },
       if (peerCityCountry != null && peerCityCountry!.isNotEmpty) ...{
         'peer_city': peerCityCountry,
         'peer_city_country': peerCityCountry,
+        'city': peerCityCountry,
       },
-      if (peerBusiness != null && peerBusiness!.isNotEmpty)
+      if (peerBusiness != null && peerBusiness!.isNotEmpty) ...{
         'peer_business': peerBusiness,
+        'business': peerBusiness,
+        'company': peerBusiness,
+      },
       if (effectiveCategory != null && effectiveCategory.isNotEmpty) ...{
         'main_business_category': effectiveCategory,
         'main_category': effectiveCategory,
         'peer_category': effectiveCategory,
         'category': effectiveCategory,
       },
-      if (mainCategoryId != null) ...{
-        'main_business_category_id': mainCategoryId,
-        'main_category_id': mainCategoryId,
+      if (parsedMainId != null) ...{
+        'main_business_category_id': parsedMainId,
+        'main_category_id': parsedMainId,
+        'category_id': parsedMainId,
       },
       if (effectiveSubcategory != null && effectiveSubcategory.isNotEmpty) ...{
         'business_subcategory': effectiveSubcategory,
         'subcategory': effectiveSubcategory,
         'peer_subcategory': effectiveSubcategory,
       },
-      if (subCategoryId != null) ...{
-        'business_subcategory_id': subCategoryId,
-        'subcategory_id': subCategoryId,
+      if (parsedSubId != null) ...{
+        'business_subcategory_id': parsedSubId,
+        'subcategory_id': parsedSubId,
+        'sub_category_id': parsedSubId,
+      } else if (effectiveSubcategory != null && effectiveSubcategory.isNotEmpty) ...{
+        'other_subcategory': effectiveSubcategory,
+        'other_business_subcategory': effectiveSubcategory,
       },
       if (peerIndustry != null && peerIndustry!.isNotEmpty)
         'peer_industry': peerIndustry,
       'how_well_known': howWellKnown,
-      'is_aware': isAware,
-      if (whyValuable != null && whyValuable!.isNotEmpty)
+      'how_known': howWellKnown,
+      'is_aware': isAware ? 1 : 0,
+      'isAware': isAware,
+      if (whyValuable != null && whyValuable!.isNotEmpty) ...{
         'why_valuable': whyValuable,
-      if (note != null && note!.isNotEmpty) 'note': note,
-      if (circleId != null && circleId!.isNotEmpty) 'circle_id': circleId,
+        'whyValuable': whyValuable,
+      },
+      if (note != null && note!.isNotEmpty) ...{
+        'note': note,
+        'notes': note,
+      },
+      if (parsedCircleId != null) 'circle_id': parsedCircleId,
       if (circleName != null && circleName!.isNotEmpty)
         'circle_name': circleName,
     };

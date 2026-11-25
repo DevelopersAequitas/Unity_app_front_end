@@ -10,6 +10,9 @@ class MenuHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Commented out - card disabled as requested
+    return const SizedBox.shrink();
+    /*
     final name = profile?.displayName ?? '';
     final role = profile?.designation?.isNotEmpty == true
         ? profile!.designation!
@@ -83,6 +86,7 @@ class MenuHeaderCard extends StatelessWidget {
         ],
       ),
     );
+    */
   }
 
   Widget _buildInitials(String name) {

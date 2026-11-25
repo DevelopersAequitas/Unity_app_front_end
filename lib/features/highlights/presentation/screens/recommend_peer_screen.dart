@@ -458,6 +458,14 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
       return;
     }
 
+    if (_isOtherCategory && _otherCategoryController.text.trim().isEmpty) {
+      AppSnackBar.showError(
+        context,
+        'Please specify the category name for "Other".',
+      );
+      return;
+    }
+
     final subCategoryEffective = _isOtherCategory
         ? (_otherCategoryController.text.trim().isNotEmpty
               ? _otherCategoryController.text.trim()
@@ -539,8 +547,43 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
                 _clearForm();
                 setState(() => _currentIndex = 1);
                 _tabController.animateTo(1);
-              } else if (state.errorMessage != null) {
-                AppSnackBar.showError(context, state.errorMessage!);
+              } else if (state.errorMessage != null &&
+                  state.errorMessage!.isNotEmpty &&
+                  state.status == RecommendPeerStatus.failure) {
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: AppColor.error,
+                    behavior: SnackBarBehavior.floating,
+                    duration: const Duration(seconds: 6),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    margin: const EdgeInsets.all(16),
+                    content: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.error_outline_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            state.errorMessage!,
+                            maxLines: 6,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
               }
             },
             builder: (context, state) {
@@ -626,6 +669,52 @@ class _RecommendPeerScreenState extends State<RecommendPeerScreen>
                               initialCircleName: widget.initialCircleName,
                               initialCategory: widget.initialCategory,
                             ),
+                            if (state.errorMessage != null &&
+                                state.errorMessage!.isNotEmpty &&
+                                state.status == RecommendPeerStatus.failure) ...[
+                              const SizedBox(height: 16),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: AppColor.error.withValues(alpha: 0.08),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppColor.error.withValues(alpha: 0.35),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.error_outline_rounded,
+                                          color: AppColor.error,
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          'Recommendation Failed',
+                                          style: AppTypography.labelLarge.copyWith(
+                                            color: AppColor.error,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    SelectableText(
+                                      state.errorMessage!,
+                                      style: AppTypography.bodySmall.copyWith(
+                                        color: AppColor.lightTextPrimary,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 24),
                             SizedBox(
                               width: double.infinity,
