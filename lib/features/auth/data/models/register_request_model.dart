@@ -117,10 +117,15 @@ class RegisterRequestModel {
     );
   }
 
-  Map<String, dynamic> toLinkedInJson({String? deviceToken, String platform = 'mobile'}) {
+  Map<String, dynamic> toLinkedInJson({
+    String? deviceToken,
+    String platform = 'mobile',
+  }) {
     final digits = phone.replaceAll(RegExp(r'\D'), '');
     final hasPhone = digits.length >= 7;
-    final cleanPhone = hasPhone ? (phone.startsWith('+') ? phone : '+$phone') : null;
+    final cleanPhone = hasPhone
+        ? (phone.startsWith('+') ? phone : '+$phone')
+        : null;
     final map = <String, dynamic>{
       if (linkedInToken != null && linkedInToken!.isNotEmpty)
         'token': linkedInToken,
@@ -131,7 +136,8 @@ class RegisterRequestModel {
       'company_name': companyName,
       'platform': platform,
     };
-    final photoUrl = profilePhotoUrl ??
+    final photoUrl =
+        profilePhotoUrl ??
         ((profilePhotoId != null && profilePhotoId!.startsWith('http'))
             ? profilePhotoId
             : null);
@@ -185,7 +191,7 @@ class RegisterRequestModel {
     if (phoneVerificationToken != null &&
         phoneVerificationToken!.trim().isNotEmpty) {
       map['phone_verification_token'] = phoneVerificationToken;
-      map['phone_verified'] = true;
+      map['phone_verified'] = 1;
     }
     if (companyName.trim().isNotEmpty) {
       map['company_name'] = companyName;
@@ -234,7 +240,8 @@ class RegisterRequestModel {
     }
 
     final photo = profilePhotoId;
-    final isLocalPhoto = photo != null &&
+    final isLocalPhoto =
+        photo != null &&
         (photo.startsWith('/') ||
             photo.contains(RegExp(r'^[A-Za-z]:[\\/]')) ||
             photo.contains('cache') ||

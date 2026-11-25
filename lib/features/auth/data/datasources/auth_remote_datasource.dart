@@ -242,11 +242,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       return AuthResponseModel(
         success: true,
         message: 'Login successful',
-        user: UserModel(
-          id: 'user_12345',
-          phone: phone,
-          name: 'User',
-        ),
+        user: UserModel(id: 'user_12345', phone: phone, name: 'User'),
         token: 'sample_jwt_token_${DateTime.now().millisecondsSinceEpoch}',
       );
     } catch (e) {
@@ -300,8 +296,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<AuthResponseModel> register(RegisterRequestModel request) async {
     try {
       if (request.isLinkedIn) {
-        final pushToken =
-            await PushNotificationService.instance.getDeviceToken();
+        final pushToken = await PushNotificationService.instance
+            .getDeviceToken();
         final linkedInPayload = request.toLinkedInJson(
           deviceToken: pushToken,
           platform: Platform.isIOS ? 'ios' : 'android',
@@ -335,7 +331,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
       dynamic payload;
       final photoPath = request.profilePhotoId;
-      final isLocalFile = photoPath != null &&
+      final isLocalFile =
+          photoPath != null &&
           photoPath.isNotEmpty &&
           (photoPath.startsWith('/') ||
               photoPath.contains(RegExp(r'^[A-Za-z]:[\\/]')) ||
@@ -355,7 +352,21 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         }
         map.remove('profile_photo_id');
         map.remove('profile_photo_file_id');
-        final formData = FormData.fromMap(map);
+
+        // In multipart/form-data, Dio converts boolean true to string "true".
+        // Laravel's boolean validator accepts [true, false, 0, 1, '0', '1'],
+        // rejecting string "true" with "The phone verified field must be true or false."
+        // Converting all booleans to 1 or 0 ensures Laravel accepts multipart form data.
+        final formMap = <String, dynamic>{};
+        map.forEach((key, value) {
+          if (value is bool) {
+            formMap[key] = value ? 1 : 0;
+          } else {
+            formMap[key] = value;
+          }
+        });
+
+        final formData = FormData.fromMap(formMap);
         final fileName = photoPath.split('/').last.split('\\').last;
         formData.files.add(
           MapEntry(
@@ -382,12 +393,11 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       debugPrint('📦 Payload: ${payload is FormData ? map : payload}');
       debugPrint('====================================================\n');
 
-      final response = await _dio.post(
-        ApiEndpoints.register,
-        data: payload,
-      );
+      final response = await _dio.post(ApiEndpoints.register, data: payload);
 
-      debugPrint('✅ [USER REGISTRATION RESPONSE]: ${response.statusCode} -> ${response.data}');
+      debugPrint(
+        '✅ [USER REGISTRATION RESPONSE]: ${response.statusCode} -> ${response.data}',
+      );
 
       if (response.statusCode != null &&
           response.statusCode! >= 200 &&
@@ -487,7 +497,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
             final l2 = node['level2_categories'];
             final l3 = node['level3_categories'];
             final l4 = node['level4_categories'];
-            final children = node['children'] ?? node['sub_categories'] ?? node['items'];
+            final children =
+                node['children'] ?? node['sub_categories'] ?? node['items'];
 
             if (l4 is List && l4.isNotEmpty) {
               for (final item in l4) {
@@ -550,7 +561,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   List<CategoryItemModel> _defaultMainCategories() {
     return const [
       CategoryItemModel(id: 1, name: 'Manufacturing & Engineering'),
-      CategoryItemModel(id: 2, name: 'Real Estate, Construction & Infrastructure'),
+      CategoryItemModel(
+        id: 2,
+        name: 'Real Estate, Construction & Infrastructure',
+      ),
       CategoryItemModel(id: 3, name: 'Technology, IT & Digital Services'),
       CategoryItemModel(id: 4, name: 'Healthcare, Wellness & Life Sciences'),
       CategoryItemModel(id: 5, name: 'Education, Training & Skill Development'),
@@ -704,10 +718,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     try {
       final response = await _dio.post(
         ApiEndpoints.linkedInProfile,
-        data: {
-          'code': code,
-          'redirect_uri': redirectUri,
-        },
+        data: {'code': code, 'redirect_uri': redirectUri},
       );
       if (response.statusCode != null &&
           response.statusCode! >= 200 &&
@@ -742,7 +753,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     String? platform,
   }) async {
     try {
-      final token = deviceToken ??
+      final token =
+          deviceToken ??
           await PushNotificationService.instance.getDeviceToken();
       final response = await _dio.post(
         ApiEndpoints.linkedInLogin,
@@ -784,7 +796,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     String platform = 'mobile',
   }) async {
     try {
-      final token = deviceToken ??
+      final token =
+          deviceToken ??
           await PushNotificationService.instance.getDeviceToken();
       final response = await _dio.post(
         ApiEndpoints.googleLogin,
@@ -831,7 +844,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     String platform = 'mobile',
   }) async {
     try {
-      final token = deviceToken ??
+      final token =
+          deviceToken ??
           await PushNotificationService.instance.getDeviceToken();
       final response = await _dio.post(
         ApiEndpoints.facebookLogin,
@@ -868,7 +882,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<bool> checkFirstRegistrationPaywallStatus() async {
     try {
-      final response = await _dio.get(ApiEndpoints.firstRegistrationPaywallStatus);
+      final response = await _dio.get(
+        ApiEndpoints.firstRegistrationPaywallStatus,
+      );
       if (response.statusCode != null &&
           response.statusCode! >= 200 &&
           response.statusCode! < 300 &&
@@ -921,12 +937,16 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           response.data != null) {
         final parsed = _parseCategorySuggestionData(response.data);
         if (parsed != null) {
-          debugPrint('✨ [PG GENIE] Matched from dynamic AI Prompt Flow: ${parsed.mainCategoryName} (id: ${parsed.mainCategoryId})');
+          debugPrint(
+            '✨ [PG GENIE] Matched from dynamic AI Prompt Flow: ${parsed.mainCategoryName} (id: ${parsed.mainCategoryId})',
+          );
           return parsed;
         }
       }
     } catch (e) {
-      debugPrint('ℹ️ [PG GENIE] Flow /ai/execute/suggest_business_category fallback: $e');
+      debugPrint(
+        'ℹ️ [PG GENIE] Flow /ai/execute/suggest_business_category fallback: $e',
+      );
     }
 
     // 2. Fallback to built-in /ai/suggest-category endpoint
@@ -949,11 +969,14 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     return null;
   }
 
-  AiCategorySuggestionModel? _parseCategorySuggestionData(dynamic responseData) {
+  AiCategorySuggestionModel? _parseCategorySuggestionData(
+    dynamic responseData,
+  ) {
     try {
       Map<String, dynamic>? jsonMap;
       if (responseData is Map<String, dynamic>) {
-        final dynamic cand = responseData['data'] ??
+        final dynamic cand =
+            responseData['data'] ??
             responseData['result'] ??
             responseData['response'] ??
             responseData['output'] ??
@@ -1011,7 +1034,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         final data = response.data;
         if (data is Map) {
           final raw = data['data'] is Map ? data['data'] as Map : data;
-          final isDeleted = raw['is_deleted'] == true ||
+          final isDeleted =
+              raw['is_deleted'] == true ||
               raw['deleted_at'] != null ||
               raw['status'] == 'deleted';
           if (isDeleted) return false;
@@ -1030,7 +1054,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
       final respData = e.response?.data;
       if (respData is Map) {
-        final msg = (respData['message'] ?? respData['error'])
+        final msg =
+            (respData['message'] ?? respData['error'])
                 ?.toString()
                 .toLowerCase() ??
             '';

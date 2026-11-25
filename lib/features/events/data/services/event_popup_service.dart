@@ -1,10 +1,14 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/utils/app_date_formatter.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../models/ad_model.dart';
 import '../models/event_popup_model.dart';
 import '../../presentation/widgets/event_popup_bottom_sheet.dart';
@@ -122,9 +126,60 @@ class EventPopupService {
     return false;
   }
 
+  /// Retrieves the current user's city from active ProfileBloc or Hive cache.
+  Future<String?> getUserCity(BuildContext context) async {
+    // 1. Try in-memory ProfileBloc
+    try {
+      final profile = context.read<ProfileBloc?>()?.state.profile;
+      final cityName =
+          profile?.city?.name?.trim() ?? profile?.businessCity?.trim();
+      if (cityName != null && cityName.isNotEmpty) {
+        return cityName;
+      }
+    } catch (_) {}
+
+    // 2. Try cached profile from Hive
+    try {
+      final box = Hive.isBoxOpen(AppCacheBoxes.authBox)
+          ? Hive.box(AppCacheBoxes.authBox)
+          : await Hive.openBox(AppCacheBoxes.authBox);
+
+      final rawProfile = box.get(AppCacheKeys.userProfile);
+      if (rawProfile is String && rawProfile.isNotEmpty) {
+        final map = jsonDecode(rawProfile);
+        if (map is Map) {
+          final cityObj = map['city'];
+          if (cityObj is Map && cityObj['name'] != null) {
+            final name = cityObj['name'].toString().trim();
+            if (name.isNotEmpty) return name;
+          } else if (cityObj is String && cityObj.trim().isNotEmpty) {
+            return cityObj.trim();
+          }
+          final bCity = map['business_city']?.toString().trim();
+          if (bCity != null && bCity.isNotEmpty) return bCity;
+        }
+      }
+
+      // 3. Try cached authUser from Hive
+      final rawUser = box.get(AppCacheKeys.authUser);
+      if (rawUser is Map) {
+        final c = (rawUser['city'] ?? rawUser['city_name'])?.toString().trim();
+        if (c != null && c.isNotEmpty) return c;
+      } else if (rawUser is String && rawUser.isNotEmpty) {
+        final map = jsonDecode(rawUser);
+        if (map is Map) {
+          final c = (map['city'] ?? map['city_name'])?.toString().trim();
+          if (c != null && c.isNotEmpty) return c;
+        }
+      }
+    } catch (_) {}
+
+    return null;
+  }
+
   /// Automatically displays the popup on Home Screen.
-  /// 1. Tries active events first, rotating across restarts.
-  /// 2. If no active events exist, falls back to rotating Ads.
+  /// 1. Tries active events matching the user's city first, rotating across restarts.
+  /// 2. If no active events exist for the user's city, falls back to rotating Ads.
   Future<void> showEventPopupIfAvailable(
     BuildContext context, {
     bool force = false,
@@ -146,16 +201,31 @@ class EventPopupService {
       final activePopups =
           popups.where((p) => p.showPopup && !isPopupExpired(p)).toList();
 
-      if (activePopups.isNotEmpty) {
+      // Filter events by the current user's city
+      final userCity = await getUserCity(context);
+      debugPrint('[EventPopupService] User city detected: "$userCity"');
+
+      final List<EventPopupModel> cityPopups;
+      if (userCity != null && userCity.isNotEmpty) {
+        cityPopups =
+            activePopups.where((p) => p.matchesCity(userCity)).toList();
+        debugPrint(
+          '[EventPopupService] Total active events: ${activePopups.length}, matching city "$userCity": ${cityPopups.length}',
+        );
+      } else {
+        cityPopups = activePopups;
+      }
+
+      if (cityPopups.isNotEmpty) {
         final lastIndex = (box.get(_eventCycleKey) as int?) ?? -1;
-        final nextIndex = (lastIndex + 1) % activePopups.length;
+        final nextIndex = (lastIndex + 1) % cityPopups.length;
         await box.put(_eventCycleKey, nextIndex);
 
-        final popupToShow = activePopups[nextIndex];
+        final popupToShow = cityPopups[nextIndex];
         _hasShownThisSession = true;
 
         debugPrint(
-          '[EventPopupService] Showing event popup [$nextIndex/${activePopups.length}]: ${popupToShow.eventName}',
+          '[EventPopupService] Showing event popup for "$userCity" [$nextIndex/${cityPopups.length}]: ${popupToShow.eventName}',
         );
 
         if (!context.mounted) return;
