@@ -7,7 +7,9 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
 import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/app_gradient_text.dart';
+import '../../../business_deal/presentation/widgets/business_deal_success_sheet.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
+import '../../../profile/presentation/bloc/profile_event.dart';
 import '../../domain/entities/referral_entity.dart';
 import '../bloc/referrals_bloc.dart';
 import '../bloc/referrals_event.dart';
@@ -103,6 +105,22 @@ class ReferralCard extends StatelessWidget {
               statusId: 4,
               statusName: 'Got Business',
             ));
+            if (context.mounted) {
+              try {
+                context.read<ProfileBloc>().add(const ProfileRefreshRequested());
+              } catch (_) {}
+              if (result is Map && result['success'] == true) {
+                final coins = result['coinsEarned'] as int?;
+                final impact = result['impactEarned'] as int?;
+                BusinessDealSuccessSheet.show(
+                  context,
+                  coinsEarned: coins,
+                  impactEarned: impact,
+                  onDone: () => Navigator.pop(context),
+                  onAddAnother: () => Navigator.pop(context),
+                );
+              }
+            }
           }
         } else if (statusId == 5 || cleanName.contains('got things done') || cleanName.contains('testimonial')) {
           final result = await Navigator.pushNamed(

@@ -266,11 +266,22 @@ class ReferralsBloc extends Bloc<ReferralsEvent, ReferralsState> {
     ));
 
     try {
-      await updateReferralStatusUseCase(
+      final updatedResult = await updateReferralStatusUseCase(
         id: event.referralId,
         statusId: event.statusId,
       );
-      emit(state.copyWith(isUpdatingStatus: false));
+      final finalReceived = state.receivedReferrals
+          .map((item) => item.id == event.referralId ? updatedResult : item)
+          .toList();
+      final finalGiven = state.givenReferrals
+          .map((item) => item.id == event.referralId ? updatedResult : item)
+          .toList();
+
+      emit(state.copyWith(
+        isUpdatingStatus: false,
+        receivedReferrals: finalReceived,
+        givenReferrals: finalGiven,
+      ));
       add(const ReferralsFetchStatsRequested());
     } catch (e) {
       emit(state.copyWith(

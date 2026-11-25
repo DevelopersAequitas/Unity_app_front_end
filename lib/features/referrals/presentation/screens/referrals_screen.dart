@@ -38,17 +38,22 @@ class ReferralsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (ctx) {
-        final bloc = ReferralsBloc(
-          getReceivedReferralsUseCase: ctx.read<GetReceivedReferralsUseCase>(),
-          getGivenReferralsUseCase: ctx.read<GetGivenReferralsUseCase>(),
-          getReferralsStatsUseCase: ctx.read<GetReferralsStatsUseCase>(),
-          getReferralStatusesUseCase: ctx.read<GetReferralStatusesUseCase>(),
-          updateReferralStatusUseCase: ctx.read<UpdateReferralStatusUseCase>(),
-          getReferralsLeaderboardUseCase: ctx.read<GetReferralsLeaderboardUseCase>(),
-        )
-          ..add(const ReferralsFetchStatsRequested())
-          ..add(const ReferralsStatusesFetchRequested())
-          ..add(ReferralsTabChanged(initialTab));
+        final bloc =
+            ReferralsBloc(
+                getReceivedReferralsUseCase: ctx
+                    .read<GetReceivedReferralsUseCase>(),
+                getGivenReferralsUseCase: ctx.read<GetGivenReferralsUseCase>(),
+                getReferralsStatsUseCase: ctx.read<GetReferralsStatsUseCase>(),
+                getReferralStatusesUseCase: ctx
+                    .read<GetReferralStatusesUseCase>(),
+                updateReferralStatusUseCase: ctx
+                    .read<UpdateReferralStatusUseCase>(),
+                getReferralsLeaderboardUseCase: ctx
+                    .read<GetReferralsLeaderboardUseCase>(),
+              )
+              ..add(const ReferralsFetchStatsRequested())
+              ..add(const ReferralsStatusesFetchRequested())
+              ..add(ReferralsTabChanged(initialTab));
         return bloc;
       },
       child: _ReferralsView(isModal: isModal),
@@ -76,7 +81,8 @@ class _ReferralsViewState extends State<_ReferralsView> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       final bloc = context.read<ReferralsBloc>();
       if (bloc.state.activeTab == ReferralTab.received) {
         bloc.add(const ReferralsLoadMoreReceivedRequested());
@@ -103,22 +109,59 @@ class _ReferralsViewState extends State<_ReferralsView> {
 
     if (result is Map && result['success'] == true) {
       final createdReferral = result['referral'];
-      final coins = (result['coinsEarned'] as int?) ??
-          (createdReferral is ReferralEntity ? createdReferral.coinsEarned : null);
-      final impact = (result['impactEarned'] as int?) ??
-          (createdReferral is ReferralEntity ? createdReferral.impactEarned : null);
+      final rawStatusName =
+          (createdReferral is ReferralEntity
+                  ? createdReferral.statusName
+                  : result['statusName'])
+              ?.toString()
+              .trim()
+              .toLowerCase() ??
+          'pending';
+      final rawStatusId = createdReferral is ReferralEntity
+          ? createdReferral.statusId
+          : (result['statusId'] as int?);
 
-      context.read<ReferralsBloc>().add(const ReferralsTabChanged(ReferralTab.given));
+      final isApproved =
+          rawStatusId == 3 ||
+          rawStatusId == 4 ||
+          rawStatusName.contains('got business') ||
+          rawStatusName.contains('got the business') ||
+          rawStatusName.contains('approved') ||
+          rawStatusName.contains('converted');
+
+      // Condition: Do not award or show coins / impact until referral is converted to business
+      final isPending = (result['isPending'] == true) || !isApproved;
+      final coins = !isPending
+          ? ((result['coinsEarned'] as int?) ??
+                (createdReferral is ReferralEntity
+                    ? createdReferral.coinsEarned
+                    : null))
+          : null;
+      final impact = !isPending
+          ? ((result['impactEarned'] as int?) ??
+                (createdReferral is ReferralEntity
+                    ? createdReferral.impactEarned
+                    : null))
+          : null;
+
+      context.read<ReferralsBloc>().add(
+        const ReferralsTabChanged(ReferralTab.given),
+      );
       if (createdReferral is ReferralEntity) {
-        context.read<ReferralsBloc>().add(ReferralCreatedLocally(createdReferral));
+        context.read<ReferralsBloc>().add(
+          ReferralCreatedLocally(createdReferral),
+        );
       }
-      context.read<ReferralsBloc>().add(const ReferralsFetchGivenRequested(forceRefresh: true));
+      context.read<ReferralsBloc>().add(
+        const ReferralsFetchGivenRequested(forceRefresh: true),
+      );
 
       if (mounted) {
         ReferralSuccessSheet.show(
           context,
           coinsEarned: coins,
           impactEarned: impact,
+          isPending: isPending,
           onDone: () => Navigator.pop(context),
           onAddAnother: () {
             Navigator.pop(context);
@@ -155,7 +198,9 @@ class _ReferralsViewState extends State<_ReferralsView> {
           return ChoiceChip(
             label: Text(label),
             selected: isSelected,
-            onSelected: (_) => context.read<ReferralsBloc>().add(ReferralsStatusFilterChanged(val)),
+            onSelected: (_) => context.read<ReferralsBloc>().add(
+              ReferralsStatusFilterChanged(val),
+            ),
             labelStyle: TextStyle(
               fontSize: 11.5,
               fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
@@ -182,7 +227,9 @@ class _ReferralsViewState extends State<_ReferralsView> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark ? AppColor.darkBackground : AppColor.lightBackground,
+      backgroundColor: isDark
+          ? AppColor.darkBackground
+          : AppColor.lightBackground,
       appBar: AppCommonBar(
         title: 'Referrals',
         showBack: Navigator.canPop(context),
@@ -191,7 +238,8 @@ class _ReferralsViewState extends State<_ReferralsView> {
         searchController: _searchController,
         searchHint: 'Search referral name, peer, city, phone...',
         onSearchTap: () => setState(() => _isSearching = true),
-        onSearchChanged: (q) => context.read<ReferralsBloc>().add(ReferralsSearchChanged(q)),
+        onSearchChanged: (q) =>
+            context.read<ReferralsBloc>().add(ReferralsSearchChanged(q)),
         onSearchClose: () {
           _searchController.clear();
           context.read<ReferralsBloc>().add(const ReferralsSearchChanged(''));
@@ -201,7 +249,9 @@ class _ReferralsViewState extends State<_ReferralsView> {
         showProfile: false,
         showChat: false,
         onProfileTap: () => Navigator.pushNamed(context, AppRoutes.profile),
-        onBackTap: Navigator.canPop(context) ? () => Navigator.pop(context) : null,
+        onBackTap: Navigator.canPop(context)
+            ? () => Navigator.pop(context)
+            : null,
       ),
       body: SafeArea(
         top: false,
@@ -213,7 +263,8 @@ class _ReferralsViewState extends State<_ReferralsView> {
 
               return Column(
                 children: [
-                  if (activeTab != ReferralTab.leaderboard) _buildStatusFilterBar(context, state),
+                  if (activeTab != ReferralTab.leaderboard)
+                    _buildStatusFilterBar(context, state),
                   Expanded(
                     child: activeTab == ReferralTab.leaderboard
                         ? const ReferralLeaderboardView()
@@ -254,9 +305,11 @@ class _ReferralsViewState extends State<_ReferralsView> {
       return ReferralErrorView(
         onRetry: () {
           final isRec = activeTab == ReferralTab.received;
-          context.read<ReferralsBloc>().add(isRec
-              ? const ReferralsFetchReceivedRequested(forceRefresh: true)
-              : const ReferralsFetchGivenRequested(forceRefresh: true));
+          context.read<ReferralsBloc>().add(
+            isRec
+                ? const ReferralsFetchReceivedRequested(forceRefresh: true)
+                : const ReferralsFetchGivenRequested(forceRefresh: true),
+          );
         },
       );
     }
@@ -275,9 +328,11 @@ class _ReferralsViewState extends State<_ReferralsView> {
       isLoadingMore: state.isLoadingMore,
       onRefresh: () async {
         final isRec = activeTab == ReferralTab.received;
-        context.read<ReferralsBloc>().add(isRec
-            ? const ReferralsFetchReceivedRequested(forceRefresh: true)
-            : const ReferralsFetchGivenRequested(forceRefresh: true));
+        context.read<ReferralsBloc>().add(
+          isRec
+              ? const ReferralsFetchReceivedRequested(forceRefresh: true)
+              : const ReferralsFetchGivenRequested(forceRefresh: true),
+        );
       },
     );
   }

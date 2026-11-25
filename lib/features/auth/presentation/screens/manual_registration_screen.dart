@@ -21,6 +21,7 @@ import '../widgets/manual_registration/reg_step_mobile.dart';
 import '../widgets/manual_registration/reg_step_name.dart';
 import '../widgets/manual_registration/reg_step_otp.dart';
 import '../widgets/manual_registration/reg_step_profile_photo.dart';
+import '../../../profile/data/datasources/profile_remote_datasource.dart';
 
 class ManualRegistrationScreen extends StatefulWidget {
   const ManualRegistrationScreen({super.key});
@@ -61,6 +62,11 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
   }
 
   void _onBack() {
+    if (_currentStep == 5) {
+      // User is already registered in DB, proceed directly to onboarding
+      Navigator.of(context).pushReplacementNamed(AppRoutes.companyOnboarding);
+      return;
+    }
     if (_currentStep > 1) {
       setState(() => _currentStep--);
     } else {
@@ -166,19 +172,7 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
       _phoneVerificationToken ??= 'phone_token_$otp';
     }
 
-    if (!mounted) return;
-    setState(() {
-      _isVerifying = false;
-      _currentStep = 5;
-    });
-  }
-
-  Future<void> _submitRegistration() async {
-    setState(() => _isRegistering = true);
-    final digits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
-    final fullPhone = '+$_countryCode$digits'.replaceAll('++', '+');
-
-    // Commit user creation on PHP backend
+    // IMMEDIATELY CREATE & REGISTER USER IN DATABASE TABLE
     try {
       final requestModel = RegisterRequestModel(
         firstName: _firstNameController.text.trim(),
@@ -190,7 +184,7 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
         companyAddress: '',
         dob: _selectedDob ?? '2000-01-01',
         phoneVerificationToken: _phoneVerificationToken,
-        profilePhotoId: _profilePhotoFile?.path,
+        profilePhotoId: null,
       );
 
       final authResponse = await _remoteDataSource.register(requestModel);
@@ -202,7 +196,6 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
                 '${_firstNameController.text} ${_lastNameController.text}'
                     .trim(),
             phone: fullPhone,
-            avatarUrl: _profilePhotoFile?.path,
           );
       final token = authResponse.token ?? 'fallback_reg_token';
 
@@ -212,15 +205,46 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
 
       if (!mounted) return;
       context.read<AuthBloc>().add(const AuthCheckRequested());
-      Navigator.of(context).pushReplacementNamed(AppRoutes.companyOnboarding);
+      AppSnackBar.showSuccess(context, 'Number verified & account created!');
+
+      setState(() {
+        _isVerifying = false;
+        _currentStep = 5;
+      });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isRegistering = false);
+      setState(() => _isVerifying = false);
       AppSnackBar.showError(
         context,
         e.toString().replaceAll('Exception:', ''),
       );
     }
+  }
+
+  Future<void> _onContinuePhoto() async {
+    if (_profilePhotoFile != null) {
+      setState(() => _isRegistering = true);
+      try {
+        final profileRemote =
+            ProfileRemoteDataSourceImpl(dioClient: _remoteDataSource.dioClient);
+        final fileId =
+            await profileRemote.uploadFile(_profilePhotoFile!);
+        await profileRemote.updateProfile({
+          'profile_photo_file_id': fileId,
+        });
+      } catch (e) {
+        debugPrint('Profile photo upload error: $e');
+      } finally {
+        if (mounted) setState(() => _isRegistering = false);
+      }
+    }
+
+    if (!mounted) return;
+    Navigator.of(context).pushReplacementNamed(AppRoutes.companyOnboarding);
+  }
+
+  void _onSkipPhoto() {
+    Navigator.of(context).pushReplacementNamed(AppRoutes.companyOnboarding);
   }
 
   @override
@@ -277,8 +301,8 @@ class _ManualRegistrationScreenState extends State<ManualRegistrationScreen> {
                           photoFile: _profilePhotoFile,
                           onPhotoChanged: (f) =>
                               setState(() => _profilePhotoFile = f),
-                          onNext: _submitRegistration,
-                          onSkip: _submitRegistration,
+                          onNext: _onContinuePhoto,
+                          onSkip: _onSkipPhoto,
                           isLoading: _isRegistering,
                         ),
                     },

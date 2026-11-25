@@ -82,8 +82,9 @@ class _SpeedNetworkingLobbyScreenState
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
 
     return BlocProvider<SpeedNetworkingLobbyBloc>.value(
       value: _lobbyBloc,
@@ -100,8 +101,7 @@ class _SpeedNetworkingLobbyScreenState
             showProfile: false,
           ),
           body: SafeArea(
-            child: BlocBuilder<SpeedNetworkingLobbyBloc,
-                SpeedNetworkingLobbyState>(
+            child: BlocBuilder<SpeedNetworkingLobbyBloc, SpeedNetworkingLobbyState>(
               bloc: _lobbyBloc,
               builder: (context, state) {
                 if (state is SpeedNetworkingLobbyLoading ||
@@ -167,10 +167,12 @@ class _SpeedNetworkingLobbyScreenState
 
   Widget _buildEmptyView(BuildContext context, {required String message}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return Center(
       child: Padding(
@@ -232,22 +234,15 @@ class _SpeedNetworkingLobbyScreenState
     );
   }
 
-  String _formatShortTime(DateTime dt) {
-    final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-    final minute = dt.minute.toString().padLeft(2, '0');
-    final ampm = dt.hour >= 12 ? 'PM' : 'AM';
-    return '$hour:$minute $ampm';
-  }
-
   Widget _buildContent(SpeedNetworkingEventEntity event) {
     final isCircleRestricted = event.circleRestricted && !event.canJoin;
     final isPaymentNeeded =
         (event.paymentRequired || event.isPaidEvent) && !event.userHasPaid;
     final isEnded = event.isEndedByTimeOrStatus;
-    final scheduledTime = event.startDateTime;
     final isUpcoming = !isEnded && !event.isStartedByTime;
-    final isRegistered =
-        event.isPaidEvent ? (event.isRegistered && event.userHasPaid) : event.isRegistered;
+    final isRegistered = event.isPaidEvent
+        ? (event.isRegistered && event.userHasPaid)
+        : event.isRegistered;
     bool isButtonEnabled = !isEnded && event.actionButtonEnabled;
     String helperText = event.actionButtonHelperText ?? '';
 
@@ -270,25 +265,19 @@ class _SpeedNetworkingLobbyScreenState
       isButtonEnabled = true;
     } else if (isUpcoming) {
       if (isPaymentNeeded) {
-        buttonLabel = scheduledTime != null
-            ? 'Pre-Register (${_formatShortTime(scheduledTime)})'
-            : 'Pre-Register';
+        buttonLabel = 'Register Now';
         buttonIcon = Icons.how_to_reg_rounded;
         isButtonEnabled = true;
         helperText =
             'Pre-register now to secure your spot for this Speed Collaboration.';
       } else if (isRegistered) {
-        buttonLabel = scheduledTime != null
-            ? 'Registered (${_formatShortTime(scheduledTime)})'
-            : 'Registered';
+        buttonLabel = 'Registered';
         buttonIcon = Icons.check_circle_outline_rounded;
         isButtonEnabled = false;
         helperText =
             'You are registered for this Speed Collaboration. Direct join unlocks when live.';
       } else {
-        buttonLabel = scheduledTime != null
-            ? 'Register (${_formatShortTime(scheduledTime)})'
-            : 'Register';
+        buttonLabel = 'Register Now';
         buttonIcon = Icons.how_to_reg_rounded;
         helperText =
             'Pre-register now to receive a notification and join when Speed Collaboration goes live.';
@@ -313,8 +302,9 @@ class _SpeedNetworkingLobbyScreenState
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return Column(
       children: [
@@ -342,8 +332,7 @@ class _SpeedNetworkingLobbyScreenState
                 iconData: buttonIcon,
                 height: 48,
                 isLoading: _isJoining || _isVerifyingPayment,
-                onPressed:
-                    isButtonEnabled ? () => _handleJoinTap(event) : null,
+                onPressed: isButtonEnabled ? () => _handleJoinTap(event) : null,
               ),
               if (helperText.isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -423,15 +412,19 @@ class _SpeedNetworkingLobbyScreenState
         if (rz == null &&
             (data['razorpay_order_id'] != null || data['order_id'] != null)) {
           rz = <String, dynamic>{
-            'order_id':
-                (data['razorpay_order_id'] ?? data['order_id']).toString(),
-            if (data['razorpay_key'] != null || data['key_id'] != null || data['key'] != null)
-              'key_id': (data['razorpay_key'] ?? data['key_id'] ?? data['key']).toString(),
+            'order_id': (data['razorpay_order_id'] ?? data['order_id'])
+                .toString(),
+            if (data['razorpay_key'] != null ||
+                data['key_id'] != null ||
+                data['key'] != null)
+              'key_id': (data['razorpay_key'] ?? data['key_id'] ?? data['key'])
+                  .toString(),
             if (data['amount'] != null) 'amount': data['amount'],
           };
         }
 
-        final needsPay = data['requires_payment'] == true ||
+        final needsPay =
+            data['requires_payment'] == true ||
             data['payment_required'] == true ||
             data['status']?.toString().toLowerCase() == 'pending_payment' ||
             (event.isPaidEvent && !event.userHasPaid);
@@ -487,8 +480,9 @@ class _SpeedNetworkingLobbyScreenState
     }
 
     try {
-      final match =
-          await AppDependencies.instance.joinSpeedNetworkingUseCase(event.id);
+      final match = await AppDependencies.instance.joinSpeedNetworkingUseCase(
+        event.id,
+      );
 
       if (!mounted) return;
 
@@ -549,7 +543,9 @@ class _SpeedNetworkingLobbyScreenState
     if (!gstChecked) {
       final gstResult = await GstPromptSheet.ensureBeforePayment(
         context,
-        amount: (rz['amount'] as num?) ?? (event.ticketPrice > 0 ? event.ticketPrice : null),
+        amount:
+            (rz['amount'] as num?) ??
+            (event.ticketPrice > 0 ? event.ticketPrice : null),
       );
       if (!gstResult.proceed || !mounted) return;
     }
@@ -558,7 +554,8 @@ class _SpeedNetworkingLobbyScreenState
     final orderId = rz['order_id']?.toString() ?? '';
     final amount = (rz['amount'] as num?) ?? (event.ticketPrice * 100).toInt();
     final name = rz['name']?.toString() ?? 'Peers Global Unity';
-    final desc = rz['description']?.toString() ??
+    final desc =
+        rz['description']?.toString() ??
         'Speed Collaboration Event Fee - ${event.title}';
 
     final profile = context.read<ProfileBloc>().state.profile;
@@ -600,13 +597,13 @@ class _SpeedNetworkingLobbyScreenState
     setState(() => _isVerifyingPayment = true);
 
     try {
-      final ok =
-          await AppDependencies.instance.verifySpeedNetworkingPaymentUseCase(
-        eventId: event.id,
-        razorpayOrderId: response.orderId ?? defaultOrderId,
-        razorpayPaymentId: response.paymentId ?? '',
-        razorpaySignature: response.signature ?? '',
-      );
+      final ok = await AppDependencies.instance
+          .verifySpeedNetworkingPaymentUseCase(
+            eventId: event.id,
+            razorpayOrderId: response.orderId ?? defaultOrderId,
+            razorpayPaymentId: response.paymentId ?? '',
+            razorpaySignature: response.signature ?? '',
+          );
 
       if (!mounted) return;
       setState(() => _isVerifyingPayment = false);

@@ -1,6 +1,11 @@
+import 'package:unity_app/features/home/domain/entities/post_comment_entity.dart';
+import 'package:unity_app/features/home/domain/entities/post_like_entity.dart';
+
 import '../../../../core/utils/media_url_utils.dart';
 import '../../domain/entities/timeline_item_entity.dart';
 import '../../domain/entities/timeline_media_entity.dart';
+import 'post_comment_model.dart';
+import 'post_like_model.dart';
 import 'timeline_author_model.dart';
 import 'timeline_collaboration_model.dart';
 import 'timeline_impact_model.dart';
@@ -27,6 +32,11 @@ class TimelineItemModel {
   final TimelineCollaborationModel? acceptedBy;
   final TimelineImpactModel? impact;
   final Map<String, dynamic>? askData;
+  final List<PostCommentModel> latestComments;
+  final List<PostLikeModel> recentLikes;
+  final String? previewLikerName;
+  final String? previewCommentUser;
+  final String? previewCommentText;
 
   const TimelineItemModel({
     required this.id,
@@ -48,6 +58,11 @@ class TimelineItemModel {
     this.acceptedBy,
     this.impact,
     this.askData,
+    this.latestComments = const [],
+    this.recentLikes = const [],
+    this.previewLikerName,
+    this.previewCommentUser,
+    this.previewCommentText,
   });
 
   factory TimelineItemModel.fromJson(Map<String, dynamic> json) {
@@ -196,6 +211,71 @@ class TimelineItemModel {
       );
     }
 
+    // ── Safe Latest Comments ──
+    final List<PostCommentModel> parsedLatestComments = [];
+    final rawComments =
+        json['latest_comments'] ??
+        json['recent_comments'] ??
+        json['top_comments'] ??
+        json['comments_preview'];
+    if (rawComments is List) {
+      for (final c in rawComments) {
+        if (c is Map) {
+          parsedLatestComments.add(
+            PostCommentModel.fromJson(Map<String, dynamic>.from(c)),
+          );
+        }
+      }
+    } else if (rawComments is Map) {
+      parsedLatestComments.add(
+        PostCommentModel.fromJson(Map<String, dynamic>.from(rawComments)),
+      );
+    }
+
+    // ── Safe Recent Likes ──
+    final List<PostLikeModel> parsedRecentLikes = [];
+    final rawLikes =
+        json['recent_likes'] ??
+        json['latest_likes'] ??
+        json['liked_by_users'] ??
+        json['likes_preview'];
+    if (rawLikes is List) {
+      for (final l in rawLikes) {
+        if (l is Map) {
+          parsedRecentLikes.add(
+            PostLikeModel.fromJson(Map<String, dynamic>.from(l)),
+          );
+        }
+      }
+    } else if (rawLikes is Map) {
+      parsedRecentLikes.add(
+        PostLikeModel.fromJson(Map<String, dynamic>.from(rawLikes)),
+      );
+    }
+
+    final previewLikerName =
+        json['preview_liker_name']?.toString() ??
+        json['latest_liker_name']?.toString() ??
+        json['first_liker_name']?.toString() ??
+        (parsedRecentLikes.isNotEmpty
+            ? parsedRecentLikes.first.displayName
+            : null);
+
+    final previewCommentUser =
+        json['preview_comment_user']?.toString() ??
+        json['latest_comment_user']?.toString() ??
+        (parsedLatestComments.isNotEmpty
+            ? parsedLatestComments.first.displayName
+            : null);
+
+    final previewCommentText =
+        json['preview_comment_text']?.toString() ??
+        json['latest_comment_text']?.toString() ??
+        json['top_comment_text']?.toString() ??
+        (parsedLatestComments.isNotEmpty
+            ? parsedLatestComments.first.content
+            : null);
+
     return TimelineItemModel(
       id: (json['id'] ?? '').toString(),
       type: (json['type'] ?? json['source_type'] ?? 'post').toString(),
@@ -286,6 +366,11 @@ class TimelineItemModel {
           ? TimelineImpactModel.fromJson(impactMap)
           : null,
       askData: askMap,
+      latestComments: parsedLatestComments,
+      recentLikes: parsedRecentLikes,
+      previewLikerName: previewLikerName,
+      previewCommentUser: previewCommentUser,
+      previewCommentText: previewCommentText,
     );
   }
 
@@ -310,6 +395,13 @@ class TimelineItemModel {
       acceptedBy: acceptedBy?.toEntity(),
       impact: impact?.toEntity(),
       askData: askData,
+      latestComments: latestComments
+          .map((m) => m as PostCommentEntity)
+          .toList(),
+      recentLikes: recentLikes.map((m) => m as PostLikeEntity).toList(),
+      previewLikerName: previewLikerName,
+      previewCommentUser: previewCommentUser,
+      previewCommentText: previewCommentText,
     );
   }
 }

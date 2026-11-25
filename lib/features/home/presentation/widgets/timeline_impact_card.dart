@@ -5,6 +5,7 @@ import 'mention_text_view.dart';
 import 'post_options_bottom_sheet.dart';
 import 'timeline_author_row.dart';
 import 'timeline_interaction_bar.dart';
+import 'timeline_post_engagement_section.dart';
 
 class TimelineImpactCard extends StatelessWidget {
   final TimelineItemEntity item;
@@ -29,8 +30,12 @@ class TimelineImpactCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryTextColor = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final secondaryTextColor = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final primaryTextColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final secondaryTextColor = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
     final impact = item.impact;
 
     return Container(
@@ -59,7 +64,9 @@ class TimelineImpactCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColor.primaryBlue.withValues(alpha: isDark ? 0.12 : 0.06),
+              color: AppColor.primaryBlue.withValues(
+                alpha: isDark ? 0.12 : 0.06,
+              ),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: AppColor.primaryBlue.withValues(alpha: 0.2),
@@ -80,9 +87,13 @@ class TimelineImpactCard extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    if (impact?.lifeImpacted != null && impact!.lifeImpacted > 0)
+                    if (impact?.lifeImpacted != null &&
+                        impact!.lifeImpacted > 0)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColor.primaryBlue.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(12),
@@ -117,21 +128,36 @@ class TimelineImpactCard extends StatelessWidget {
                     children: [
                       Text(
                         'Impacted Peer: ',
-                        style: TextStyle(color: secondaryTextColor, fontSize: 10.5, fontWeight: FontWeight.w400),
+                        style: TextStyle(
+                          color: secondaryTextColor,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w400,
+                        ),
                       ),
                       GestureDetector(
                         onTap: () {
                           if (impact?.impactedPeerId?.isNotEmpty == true) {
-                            Navigator.pushNamed(context, '/peer-profile', arguments: impact!.impactedPeerId);
+                            Navigator.pushNamed(
+                              context,
+                              '/peer-profile',
+                              arguments: impact!.impactedPeerId,
+                            );
                           }
                         },
                         child: ShaderMask(
                           blendMode: BlendMode.srcIn,
-                          shaderCallback: (bounds) => AppColor.brandGradient.createShader(
-                            Rect.fromLTWH(0, 0, bounds.width, bounds.height),
-                          ),
+                          shaderCallback: (bounds) =>
+                              AppColor.brandGradient.createShader(
+                                Rect.fromLTWH(
+                                  0,
+                                  0,
+                                  bounds.width,
+                                  bounds.height,
+                                ),
+                              ),
                           child: Text(
-                            (impact?.impactedPeerDisplayName ?? '').toUpperCase(),
+                            (impact?.impactedPeerDisplayName ?? '')
+                                .toUpperCase(),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 10.5,
@@ -146,7 +172,7 @@ class TimelineImpactCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           TimelineInteractionBar(
             likesCount: item.likesCount,
             commentsCount: item.commentsCount,
@@ -158,6 +184,12 @@ class TimelineImpactCard extends StatelessWidget {
             onCommentTap: onCommentTap,
             onSaveTap: onSaveTap,
             onShareTap: onShareTap,
+          ),
+          const SizedBox(height: 6),
+          TimelinePostEngagementSection(
+            item: item,
+            onLikesCountTap: onLikesCountTap,
+            onCommentTap: onCommentTap,
           ),
         ],
       ),

@@ -7,6 +7,7 @@ import 'post_options_bottom_sheet.dart';
 import 'timeline_author_row.dart';
 import 'timeline_interaction_bar.dart';
 import 'timeline_media_viewer.dart';
+import 'timeline_post_engagement_section.dart';
 import '../utils/genie_celebration_helper.dart';
 
 class TimelineStandardCard extends StatefulWidget {
@@ -49,8 +50,9 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryTextColor =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
+    final primaryTextColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
     final item = widget.item;
     final hasMedia = item.media.isNotEmpty;
     final genieCelebration = GenieCelebrationHelper.detect(item);
@@ -128,7 +130,9 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                                   itemBuilder: (context, index) {
                                     return TimelineMediaViewer(
                                       media: item.media[index],
-                                      autoPlay: widget.autoPlay && index == _currentMediaIndex,
+                                      autoPlay:
+                                          widget.autoPlay &&
+                                          index == _currentMediaIndex,
                                       onDoubleTap: _handleDoubleTapLike,
                                     );
                                   },
@@ -139,7 +143,10 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                               top: 10,
                               right: 14,
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.black.withValues(alpha: 0.65),
                                   borderRadius: BorderRadius.circular(12),
@@ -161,7 +168,9 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                                 children: List.generate(
                                   item.media.length,
                                   (i) => Container(
-                                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 2.5,
+                                    ),
                                     width: _currentMediaIndex == i ? 7 : 5,
                                     height: _currentMediaIndex == i ? 7 : 5,
                                     decoration: BoxDecoration(
@@ -215,12 +224,9 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
             ),
           ),
           if (genieCelebration != null)
-            GenieAutoWishBar(
-              item: item,
-              celebration: genieCelebration,
-            ),
+            GenieAutoWishBar(item: item, celebration: genieCelebration),
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
             child: TimelineInteractionBar(
               likesCount: item.likesCount,
               commentsCount: item.commentsCount,
@@ -234,9 +240,16 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
               onShareTap: widget.onShareTap,
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+            child: TimelinePostEngagementSection(
+              item: item,
+              onLikesCountTap: widget.onLikesCountTap,
+              onCommentTap: widget.onCommentTap,
+            ),
+          ),
         ],
       ),
     );
   }
 }
-

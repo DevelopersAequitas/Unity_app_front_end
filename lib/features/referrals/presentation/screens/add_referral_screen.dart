@@ -101,19 +101,27 @@ class _AddReferralViewState extends State<_AddReferralView> {
       }
       if (result.company != null && result.company!.isNotEmpty) {
         _companyController.text = result.company!;
-        context.read<AddReferralBloc>().add(AddReferralCompanyChanged(result.company!));
+        context.read<AddReferralBloc>().add(
+          AddReferralCompanyChanged(result.company!),
+        );
       }
       if (result.phone.isNotEmpty) {
         _phoneController.text = result.phone;
-        context.read<AddReferralBloc>().add(AddReferralPhoneChanged(result.phone));
+        context.read<AddReferralBloc>().add(
+          AddReferralPhoneChanged(result.phone),
+        );
       }
       if (result.email != null && result.email!.isNotEmpty) {
         _emailController.text = result.email!;
-        context.read<AddReferralBloc>().add(AddReferralEmailChanged(result.email!));
+        context.read<AddReferralBloc>().add(
+          AddReferralEmailChanged(result.email!),
+        );
       }
       if (result.address != null && result.address!.isNotEmpty) {
         _addressController.text = result.address!;
-        context.read<AddReferralBloc>().add(AddReferralAddressChanged(result.address!));
+        context.read<AddReferralBloc>().add(
+          AddReferralAddressChanged(result.address!),
+        );
       }
     }
   }
@@ -160,11 +168,23 @@ class _AddReferralViewState extends State<_AddReferralView> {
               state.errorMessage != null) {
             AppSnackBar.showError(context, state.errorMessage!);
           } else if (state.status == AddReferralStatus.success) {
+            final referral = state.createdReferral;
+            final statusName =
+                referral?.statusName.trim().toLowerCase() ?? 'pending';
+            final isApproved =
+                referral?.statusId == 3 ||
+                referral?.statusId == 4 ||
+                statusName.contains('got business') ||
+                statusName.contains('got the business') ||
+                statusName.contains('approved') ||
+                statusName.contains('converted');
+
             Navigator.pop(context, {
               'success': true,
-              'referral': state.createdReferral,
-              'coinsEarned': state.createdReferral?.coinsEarned,
-              'impactEarned': state.createdReferral?.impactEarned,
+              'referral': referral,
+              'coinsEarned': isApproved ? referral?.coinsEarned : null,
+              'impactEarned': isApproved ? referral?.impactEarned : null,
+              'isPending': !isApproved,
             });
           }
         },
@@ -181,7 +201,8 @@ class _AddReferralViewState extends State<_AddReferralView> {
                   SelectedPeerCard(
                     peer: state.selectedPeer,
                     onTapSelect: () => _openPeerSelector(context),
-                    onClear: () => bloc.add(const AddReferralPeerSelected(null)),
+                    onClear: () =>
+                        bloc.add(const AddReferralPeerSelected(null)),
                   ),
                   const SizedBox(height: 16),
                   ReferralTypeSelector(
@@ -191,7 +212,8 @@ class _AddReferralViewState extends State<_AddReferralView> {
                   const SizedBox(height: 16),
                   HotValueSelector(
                     hotValue: state.hotValue,
-                    onHotValueChanged: (v) => bloc.add(AddReferralHotValueChanged(v)),
+                    onHotValueChanged: (v) =>
+                        bloc.add(AddReferralHotValueChanged(v)),
                   ),
                   const SizedBox(height: 16),
                   ReferralDatePickerField(
@@ -205,7 +227,8 @@ class _AddReferralViewState extends State<_AddReferralView> {
                     controller: _referralOfController,
                     companyController: _companyController,
                     onChanged: (v) => bloc.add(AddReferralOfChanged(v)),
-                    onCompanyChanged: (v) => bloc.add(AddReferralCompanyChanged(v)),
+                    onCompanyChanged: (v) =>
+                        bloc.add(AddReferralCompanyChanged(v)),
                   ),
                   const SizedBox(height: 16),
                   ReferralContactInputs(
@@ -214,7 +237,8 @@ class _AddReferralViewState extends State<_AddReferralView> {
                     addressController: _addressController,
                     onPhoneChanged: (v) => bloc.add(AddReferralPhoneChanged(v)),
                     onEmailChanged: (v) => bloc.add(AddReferralEmailChanged(v)),
-                    onAddressChanged: (v) => bloc.add(AddReferralAddressChanged(v)),
+                    onAddressChanged: (v) =>
+                        bloc.add(AddReferralAddressChanged(v)),
                     onPickContact: _pickFromContacts,
                   ),
                   const SizedBox(height: 16),
@@ -230,10 +254,16 @@ class _AddReferralViewState extends State<_AddReferralView> {
                       onPressed: isSubmitting || !state.isValid
                           ? null
                           : () {
-                              if (!PaywallGateHelper.checkPro(context, message: 'Upgrade to Pro to give referrals.')) {
+                              if (!PaywallGateHelper.checkPro(
+                                context,
+                                message: 'Upgrade to Pro to give referrals.',
+                              )) {
                                 return;
                               }
-                              if (!OfflineGuard.check(context, actionName: 'give referrals')) {
+                              if (!OfflineGuard.check(
+                                context,
+                                actionName: 'give referrals',
+                              )) {
                                 return;
                               }
                               bloc.add(const AddReferralSubmitted());
@@ -241,8 +271,8 @@ class _AddReferralViewState extends State<_AddReferralView> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColor.primaryBlue,
                         foregroundColor: AppColor.white,
-                        disabledBackgroundColor:
-                            AppColor.primaryBlue.withValues(alpha: 0.4),
+                        disabledBackgroundColor: AppColor.primaryBlue
+                            .withValues(alpha: 0.4),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(24),
                         ),

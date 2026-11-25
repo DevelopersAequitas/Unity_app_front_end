@@ -1,4 +1,6 @@
 import 'package:equatable/equatable.dart';
+import 'post_comment_entity.dart';
+import 'post_like_entity.dart';
 import 'timeline_author_entity.dart';
 import 'timeline_collaboration_entity.dart';
 import 'timeline_impact_entity.dart';
@@ -27,6 +29,11 @@ class TimelineItemEntity extends Equatable {
   final TimelineCollaborationEntity? acceptedBy;
   final TimelineImpactEntity? impact;
   final Map<String, dynamic>? askData;
+  final List<PostCommentEntity> latestComments;
+  final List<PostLikeEntity> recentLikes;
+  final String? previewLikerName;
+  final String? previewCommentUser;
+  final String? previewCommentText;
 
   const TimelineItemEntity({
     required this.id,
@@ -48,6 +55,11 @@ class TimelineItemEntity extends Equatable {
     this.acceptedBy,
     this.impact,
     this.askData,
+    this.latestComments = const [],
+    this.recentLikes = const [],
+    this.previewLikerName,
+    this.previewCommentUser,
+    this.previewCommentText,
   });
 
   TimelineItemType get resolvedType {
@@ -82,6 +94,11 @@ class TimelineItemEntity extends Equatable {
     List<TimelineMentionEntity>? mentions,
     TimelineAuthorEntity? author,
     Map<String, dynamic>? askData,
+    List<PostCommentEntity>? latestComments,
+    List<PostLikeEntity>? recentLikes,
+    String? previewLikerName,
+    String? previewCommentUser,
+    String? previewCommentText,
   }) {
     return TimelineItemEntity(
       id: id,
@@ -103,6 +120,11 @@ class TimelineItemEntity extends Equatable {
       acceptedBy: acceptedBy,
       impact: impact,
       askData: askData ?? this.askData,
+      latestComments: latestComments ?? this.latestComments,
+      recentLikes: recentLikes ?? this.recentLikes,
+      previewLikerName: previewLikerName ?? this.previewLikerName,
+      previewCommentUser: previewCommentUser ?? this.previewCommentUser,
+      previewCommentText: previewCommentText ?? this.previewCommentText,
     );
   }
 
@@ -127,5 +149,10 @@ class TimelineItemEntity extends Equatable {
     acceptedBy,
     impact,
     askData,
+    latestComments,
+    recentLikes,
+    previewLikerName,
+    previewCommentUser,
+    previewCommentText,
   ];
 }

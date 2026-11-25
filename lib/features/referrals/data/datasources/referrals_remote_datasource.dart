@@ -171,6 +171,15 @@ class ReferralsRemoteDataSourceImpl implements ReferralsRemoteDataSource {
         final itemData = (data['data'] is Map<String, dynamic>)
             ? Map<String, dynamic>.from(data['data'] as Map<String, dynamic>)
             : Map<String, dynamic>.from(data);
+        if (data['coins'] != null && itemData['coins'] == null) {
+          itemData['coins'] = data['coins'];
+        }
+        if (data['impacts'] != null && itemData['impacts'] == null) {
+          itemData['impacts'] = data['impacts'];
+        }
+        if (data['life_impact'] != null && itemData['life_impact'] == null) {
+          itemData['life_impact'] = data['life_impact'];
+        }
         return ReferralModel.fromJson(itemData);
       }
       throw Exception('Failed to update referral status');

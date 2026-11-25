@@ -5,7 +5,7 @@ import 'mention_text_view.dart';
 import 'post_options_bottom_sheet.dart';
 import 'timeline_author_row.dart';
 import 'timeline_interaction_bar.dart';
-
+import 'timeline_post_engagement_section.dart';
 
 class TimelineCollaborationCard extends StatelessWidget {
   final TimelineItemEntity item;
@@ -30,8 +30,12 @@ class TimelineCollaborationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryTextColor = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final secondaryTextColor = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final primaryTextColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final secondaryTextColor = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
     final collab = item.acceptedBy;
 
     final subInfo = [
@@ -78,7 +82,9 @@ class TimelineCollaborationCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColor.primaryBlue.withValues(alpha: isDark ? 0.12 : 0.06),
+              color: AppColor.primaryBlue.withValues(
+                alpha: isDark ? 0.12 : 0.06,
+              ),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: AppColor.primaryBlue.withValues(alpha: 0.2),
@@ -100,7 +106,11 @@ class TimelineCollaborationCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.handshake_outlined, size: 16, color: AppColor.primaryBlue),
+                      const Icon(
+                        Icons.handshake_outlined,
+                        size: 16,
+                        color: AppColor.primaryBlue,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
@@ -132,7 +142,7 @@ class TimelineCollaborationCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           TimelineInteractionBar(
             likesCount: item.likesCount,
             commentsCount: item.commentsCount,
@@ -144,6 +154,12 @@ class TimelineCollaborationCard extends StatelessWidget {
             onCommentTap: onCommentTap,
             onSaveTap: onSaveTap,
             onShareTap: onShareTap,
+          ),
+          const SizedBox(height: 6),
+          TimelinePostEngagementSection(
+            item: item,
+            onLikesCountTap: onLikesCountTap,
+            onCommentTap: onCommentTap,
           ),
         ],
       ),

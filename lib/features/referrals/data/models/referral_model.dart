@@ -222,6 +222,21 @@ class ReferralModel extends ReferralEntity {
       impactEarned = int.tryParse(json['impacts'].toString());
     }
 
+    // Condition: Do NOT award or increment coins or impact while referral is pending
+    // Coins and life impact are only awarded once converted to business / approved.
+    final cleanStatusLower = statusName.trim().toLowerCase();
+    final bool isApprovedOrBusiness = statusId == 3 ||
+        statusId == 4 ||
+        cleanStatusLower.contains('got business') ||
+        cleanStatusLower.contains('got the business') ||
+        cleanStatusLower.contains('approved') ||
+        cleanStatusLower.contains('converted');
+
+    if (!isApprovedOrBusiness) {
+      coinsEarned = null;
+      impactEarned = null;
+    }
+
     return ReferralModel(
       id: (json['id'] ?? '').toString(),
       fromUserId: fromUserId,

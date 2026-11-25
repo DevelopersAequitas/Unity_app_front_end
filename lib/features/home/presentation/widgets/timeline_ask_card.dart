@@ -12,6 +12,7 @@ import 'mention_text_view.dart';
 import 'post_options_bottom_sheet.dart';
 import 'timeline_author_row.dart';
 import 'timeline_interaction_bar.dart';
+import 'timeline_post_engagement_section.dart';
 
 class TimelineAskCard extends StatefulWidget {
   final TimelineItemEntity item;
@@ -355,7 +356,7 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
                 ),
               ),
             ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           TimelineInteractionBar(
             likesCount: widget.item.likesCount,
             commentsCount: widget.item.commentsCount,
@@ -367,6 +368,12 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
             onCommentTap: widget.onCommentTap,
             onSaveTap: widget.onSaveTap,
             onShareTap: widget.onShareTap,
+          ),
+          const SizedBox(height: 6),
+          TimelinePostEngagementSection(
+            item: widget.item,
+            onLikesCountTap: widget.onLikesCountTap,
+            onCommentTap: widget.onCommentTap,
           ),
         ],
       ),
