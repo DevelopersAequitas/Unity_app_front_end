@@ -25,6 +25,11 @@ class SocialAuthButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Facebook option temporarily commented out / disabled
+    if (label.toLowerCase().contains('facebook')) {
+      return const SizedBox.shrink();
+    }
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final defaultBg = isDark ? AppColor.darkSurface : Colors.white;
     final defaultText =

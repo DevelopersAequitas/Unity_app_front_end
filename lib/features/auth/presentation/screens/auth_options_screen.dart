@@ -217,18 +217,18 @@ class _AuthOptionsScreenState extends State<AuthOptionsScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // 2. Facebook
-                  SocialAuthButton(
-                    label: 'Continue with Facebook',
-                    icon: SvgPicture.asset(
-                      'assets/icons-svg/facebook_logo.svg',
-                      width: 24,
-                      height: 24,
-                    ),
-                    isLoading: _isFacebookLoading,
-                    onPressed: _isAnyLoading ? null : _handleFacebookSignIn,
-                  ),
-                  const SizedBox(height: 14),
+                  // 2. Facebook (Commented out)
+                  // SocialAuthButton(
+                  //   label: 'Continue with Facebook',
+                  //   icon: SvgPicture.asset(
+                  //     'assets/icons-svg/facebook_logo.svg',
+                  //     width: 24,
+                  //     height: 24,
+                  //   ),
+                  //   isLoading: _isFacebookLoading,
+                  //   onPressed: _isAnyLoading ? null : _handleFacebookSignIn,
+                  // ),
+                  // const SizedBox(height: 14),
 
                   // 3. LinkedIn
                   SocialAuthButton(
