@@ -1,0 +1,28 @@
+# Flutter & Dart dependencies & builds
+.dart_tool/
+.pub-cache/
+.pub/
+build/
+*.g.dart
+*.freezed.dart
+*.mocks.dart
+
+# Android build & cache
+android/.gradle/
+android/app/build/
+android/build/
+android/captures/
+**/*.apk
+**/*.aab
+
+# Platform-specific ephemeral files
+ios/Pods/
+ios/.symlinks/
+windows/flutter/ephemeral/
+linux/flutter/ephemeral/
+macos/Flutter/ephemeral/
+
+# Git and logs
+.git/
+*.log
+*.lock

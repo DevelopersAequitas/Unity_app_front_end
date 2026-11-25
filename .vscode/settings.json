@@ -1,10 +1,9 @@
 {
-    "dart.analyzerVmAdditionalArgs": [
-        "--max-old-space-size=4096"
-    ],
     "dart.analysisExcludedFolders": [
         "build",
         ".dart_tool",
+        "android/.gradle",
+        "ios/Pods",
         "android",
         "ios",
         "windows",
@@ -13,9 +12,30 @@
         "web"
     ],
     "files.watcherExclude": {
+        "**/.git/objects/**": true,
+        "**/.git/subtree-cache/**": true,
+        "**/node_modules/**": true,
+        "**/.dart_tool/**": true,
+        "**/.pub-cache/**": true,
+        "**/build/**": true,
+        "**/android/.gradle/**": true,
+        "**/android/app/build/**": true,
+        "**/android/**": true,
+        "**/ios/Pods/**": true,
+        "**/ios/**": true
+    },
+    "search.exclude": {
         "**/build/**": true,
         "**/.dart_tool/**": true,
-        "**/android/**": true,
-        "**/ios/**": true
-    }
+        "**/.pub-cache/**": true,
+        "**/android/.gradle/**": true,
+        "**/android/app/build/**": true,
+        "**/ios/Pods/**": true,
+        "**/*.g.dart": true,
+        "**/*.freezed.dart": true
+    },
+    "dart.analyzeAngularTemplates": false,
+    "dart.previewFlutterUiGuides": false,
+    "editor.codeLens": false,
+    "window.restoreWindows": "one"
 }
