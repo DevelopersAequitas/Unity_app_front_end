@@ -13,6 +13,7 @@ class SubmitSpeedNetworkingMatchActionUseCase {
     String? channelId,
     String? matchId,
     String? reason,
+    String? idempotencyKey,
   }) {
     return repository.submitMatchAction(
       eventId: eventId,
@@ -21,6 +22,7 @@ class SubmitSpeedNetworkingMatchActionUseCase {
       channelId: channelId,
       matchId: matchId,
       reason: reason,
+      idempotencyKey: idempotencyKey,
     );
   }
 }

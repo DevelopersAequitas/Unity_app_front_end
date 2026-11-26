@@ -31,6 +31,15 @@ class SpeedNetworkingMatchEntity extends Equatable {
   final String peerDecision;
   final bool bothAccepted;
   final int previewDurationSeconds;
+  final DateTime? callStartedAt;
+  final DateTime? callExpiresAt;
+  final DateTime? previewExpiresAt;
+  final DateTime? serverTime;
+  final bool isRecycledSkip;
+  final int skipCount;
+  final int maxSkipLimit;
+  final String? nextStep;
+  final bool isPaused;
 
   const SpeedNetworkingMatchEntity({
     required this.eventId,
@@ -62,6 +71,15 @@ class SpeedNetworkingMatchEntity extends Equatable {
     this.peerDecision = 'pending',
     this.bothAccepted = false,
     this.previewDurationSeconds = 15,
+    this.callStartedAt,
+    this.callExpiresAt,
+    this.previewExpiresAt,
+    this.serverTime,
+    this.isRecycledSkip = false,
+    this.skipCount = 0,
+    this.maxSkipLimit = 2,
+    this.nextStep,
+    this.isPaused = false,
   });
 
   @override
@@ -95,5 +113,14 @@ class SpeedNetworkingMatchEntity extends Equatable {
         peerDecision,
         bothAccepted,
         previewDurationSeconds,
+        callStartedAt,
+        callExpiresAt,
+        previewExpiresAt,
+        serverTime,
+        isRecycledSkip,
+        skipCount,
+        maxSkipLimit,
+        nextStep,
+        isPaused,
       ];
 }

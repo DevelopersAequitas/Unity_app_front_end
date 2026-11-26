@@ -206,10 +206,10 @@ class _TimelineAskCardState extends State<TimelineAskCard> {
             mentions: widget.item.mentions,
             maxLines: 4,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 12.5,
               fontWeight: FontWeight.w500,
               color: primaryTextColor,
-              height: 1.35,
+              height: 1.4,
             ),
           ),
           if (metaSegments.isNotEmpty && !isFulfilled) ...[

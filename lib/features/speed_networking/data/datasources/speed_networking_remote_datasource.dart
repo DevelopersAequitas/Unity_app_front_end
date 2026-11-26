@@ -36,6 +36,7 @@ abstract class SpeedNetworkingRemoteDataSource {
     String? channelId,
     String? matchId,
     String? reason,
+    String? idempotencyKey,
   });
   Future<List<PeerProfileModel>> getBlockedPeers();
   Future<void> blockPeer({
@@ -587,7 +588,9 @@ class SpeedNetworkingRemoteDataSourceImpl
 
     final normalizedMatchStatus = match.matchStatus.toLowerCase().trim();
     final isConfirmedInCall =
-        match.bothAccepted &&
+        (match.bothAccepted ||
+            normalizedMatchStatus == 'in_call' ||
+            normalizedMatchStatus == 'connected') &&
         !match.isWaiting &&
         normalizedMatchStatus != 'preview' &&
         !_skippedStatusValues.contains(normalizedMatchStatus) &&
@@ -1382,6 +1385,7 @@ class SpeedNetworkingRemoteDataSourceImpl
     String? channelId,
     String? matchId,
     String? reason,
+    String? idempotencyKey,
   }) async {
     final normalizedAction = action.toLowerCase().trim();
     if (normalizedAction == 'skip' || normalizedAction == 'block') {
@@ -1390,9 +1394,13 @@ class SpeedNetworkingRemoteDataSourceImpl
     }
 
     try {
+      final resolvedKey = (idempotencyKey != null && idempotencyKey.isNotEmpty)
+          ? idempotencyKey
+          : '${eventId}_${matchId ?? channelId ?? peerId}_$normalizedAction';
       final body = <String, dynamic>{
         'action': action,
         'peer_id': peerId,
+        'idempotency_key': resolvedKey,
         if (channelId != null && channelId.isNotEmpty) 'channel_id': channelId,
         if (matchId != null && matchId.isNotEmpty) 'match_id': matchId,
         if (reason != null && reason.isNotEmpty) 'reason': reason,
@@ -1400,6 +1408,7 @@ class SpeedNetworkingRemoteDataSourceImpl
       final response = await dioClient.dio.post(
         ApiEndpoints.speedNetworkingMatchAction(eventId),
         data: body,
+        options: Options(headers: {'Idempotency-Key': resolvedKey}),
       );
       if (response.data is Map<String, dynamic>) {
         final json = response.data as Map<String, dynamic>;
@@ -1419,10 +1428,15 @@ class SpeedNetworkingRemoteDataSourceImpl
           if (normalizedAction == 'skip' || normalizedAction == 'block') {
             return match;
           }
-          if (normalizedAction == 'connect' &&
-              match.bothAccepted &&
+          final statusLower = match.matchStatus.toLowerCase().trim();
+          if ((normalizedAction == 'connect' ||
+                  statusLower == 'in_call' ||
+                  statusLower == 'connected') &&
+              (match.bothAccepted ||
+                  statusLower == 'in_call' ||
+                  statusLower == 'connected') &&
               !match.isWaiting &&
-              match.matchStatus.toLowerCase().trim() != 'preview') {
+              statusLower != 'preview') {
             await _markPeerConnectedForEvent(eventId, peerId);
           }
           await _upsertSessionHistoryFromMatch(
@@ -1610,6 +1624,7 @@ class SpeedNetworkingRemoteDataSourceImpl
         metaMap,
       );
     } catch (_) {}
+    PeersEventBus.instance.emit(PeerBlockedEvent(peerId: cleanId));
   }
 
   @override
@@ -1651,6 +1666,7 @@ class SpeedNetworkingRemoteDataSourceImpl
         ApiEndpoints.speedNetworkingUnblockPeer(cleanId),
       );
     } catch (_) {}
+    PeersEventBus.instance.emit(PeerUnblockedEvent(peerId: cleanId));
   }
 
   @override

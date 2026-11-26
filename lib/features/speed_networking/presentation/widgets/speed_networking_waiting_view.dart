@@ -2,10 +2,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../app/app_config.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/responsive_container.dart';
 
 class SpeedNetworkingWaitingView extends StatefulWidget {
   final int attendeesCount;
+  final int? peersInMeetingsCount;
+  final int? availablePeersCount;
+  final bool isPaused;
   final String message;
   final VoidCallback onLeave;
   final VoidCallback? onOpenBlockedPeers;
@@ -13,6 +17,9 @@ class SpeedNetworkingWaitingView extends StatefulWidget {
   const SpeedNetworkingWaitingView({
     super.key,
     required this.attendeesCount,
+    this.peersInMeetingsCount,
+    this.availablePeersCount,
+    this.isPaused = false,
     required this.message,
     required this.onLeave,
     this.onOpenBlockedPeers,
@@ -65,16 +72,23 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
     final textSecondary = isDark
         ? AppColor.darkTextSecondary
         : AppColor.lightTextSecondary;
+    final borderColor = isDark ? AppColor.darkBorder : AppColor.lightBorder;
+    final surfaceColor = isDark ? AppColor.darkSurface : AppColor.white;
 
     final logoPath = AppConfig.isInitialized
         ? AppConfig.current.logoPath
         : 'assets/logo/peers_global_logo.png';
 
+    final int displayInMeetingsCount =
+        widget.peersInMeetingsCount ?? widget.attendeesCount;
+    final String countHeadline = displayInMeetingsCount == 1
+        ? 'Peer is currently in a meeting'
+        : 'Peers are currently in meetings';
+
     return Container(
       width: double.infinity,
       height: double.infinity,
       decoration: BoxDecoration(
-        // Clean signature app background gradient without any muddy red wash
         gradient: isDark ? AppColor.darkBgGradient : AppColor.lightBgGradient,
       ),
       child: SafeArea(
@@ -88,7 +102,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
 
                 // Peers Global Branded Header Tag
                 Container(
@@ -97,14 +111,9 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: isDark ? AppColor.darkSurface : AppColor.white,
+                    color: surfaceColor,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: isDark
-                          ? AppColor.darkBorder
-                          : AppColor.lightBorder,
-                      width: 1,
-                    ),
+                    border: Border.all(color: borderColor, width: 1),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(
@@ -118,7 +127,6 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Live Red Indicator
                       AnimatedBuilder(
                         animation: _breathController,
                         builder: (context, _) {
@@ -144,16 +152,19 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                         },
                       ),
                       const SizedBox(width: 8),
-                      ShaderMask(
-                        shaderCallback: (bounds) =>
-                            AppColor.brandGradient.createShader(bounds),
-                        child: const Text(
-                          'PEERS GLOBAL • SPEED COLLABORATION',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: AppColor.white,
-                            letterSpacing: 0.8,
+                      Flexible(
+                        child: ShaderMask(
+                          shaderCallback: (bounds) =>
+                              AppColor.brandGradient.createShader(bounds),
+                          child: const Text(
+                            'PEERS GLOBAL • SPEED COLLABORATION',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: AppColor.white,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                       ),
@@ -161,16 +172,131 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                   ),
                 ),
 
-                const SizedBox(height: 38),
+                const SizedBox(height: 22),
+
+                if (widget.isPaused) ...[
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 11,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColor.warning.withValues(
+                        alpha: isDark ? 0.16 : 0.10,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColor.warning.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.pause_circle_outline_rounded,
+                          size: 18,
+                          color: AppColor.warning,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Session paused by host — matchmaking will resume shortly',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              color: textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                // Prominent Backend-Driven Live Participant Count Card
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 18,
+                  ),
+                  decoration: BoxDecoration(
+                    color: surfaceColor,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: borderColor, width: 1),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColor.primaryBlue.withValues(
+                          alpha: isDark ? 0.14 : 0.06,
+                        ),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ShaderMask(
+                        shaderCallback: (bounds) =>
+                            AppColor.brandGradient.createShader(bounds),
+                        child: Text(
+                          '$displayInMeetingsCount',
+                          style: AppTypography.displayLarge.copyWith(
+                            fontSize: 44,
+                            height: 1.05,
+                            fontWeight: FontWeight.w500,
+                            color: AppColor.white,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        countHeadline,
+                        style: AppTypography.titleSmall.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: textPrimary,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          if (widget.availablePeersCount != null)
+                            _StatusChip(
+                              icon: Icons.person_outline_rounded,
+                              label:
+                                  '${widget.availablePeersCount} available now',
+                              color: AppColor.primaryBlue,
+                              isDark: isDark,
+                            ),
+                          _StatusChip(
+                            icon: Icons.radar_rounded,
+                            label: 'Your status: Searching for a match',
+                            color: AppColor.success,
+                            isDark: isDark,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 24),
 
                 // Animated Peers Global Radar & Logo Section
                 SizedBox(
-                  width: 220,
-                  height: 220,
+                  width: 190,
+                  height: 190,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      // Outer Pulsing Ripple Waves
                       ...List.generate(3, (index) {
                         return AnimatedBuilder(
                           animation: _pulseController,
@@ -178,7 +304,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                             final waveOffset = index * 0.333;
                             final progress =
                                 (_pulseController.value + waveOffset) % 1.0;
-                            final size = 90.0 + (progress * 125.0);
+                            final size = 80.0 + (progress * 105.0);
                             final opacity =
                                 (1.0 - progress).clamp(0.0, 1.0) * 0.45;
 
@@ -209,16 +335,14 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                           },
                         );
                       }),
-
-                      // Rotating Gradient Ring
                       AnimatedBuilder(
                         animation: _rotateController,
                         builder: (context, _) {
                           return Transform.rotate(
                             angle: _rotateController.value * 2 * math.pi,
                             child: Container(
-                              width: 106,
-                              height: 106,
+                              width: 96,
+                              height: 96,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 gradient: SweepGradient(
@@ -236,8 +360,6 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                           );
                         },
                       ),
-
-                      // Central White Badge with Peers Global Logo & Breathing Scale
                       AnimatedBuilder(
                         animation: _breathController,
                         builder: (context, _) {
@@ -245,9 +367,9 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                           return Transform.scale(
                             scale: scale,
                             child: Container(
-                              width: 92,
-                              height: 92,
-                              padding: const EdgeInsets.all(16),
+                              width: 82,
+                              height: 82,
+                              padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: AppColor.white,
@@ -259,7 +381,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                                           (_breathController.value * 0.2),
                                     ),
                                     blurRadius:
-                                        20 + (_breathController.value * 10),
+                                        18 + (_breathController.value * 8),
                                     spreadRadius: 2,
                                     offset: const Offset(0, 4),
                                   ),
@@ -281,11 +403,10 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                   ),
                 ),
 
-                const SizedBox(height: 28),
+                const SizedBox(height: 22),
 
-                // Title
                 Text(
-                  'Finding Your Next Match',
+                  'Finding your next match',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w500,
@@ -295,15 +416,14 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                   textAlign: TextAlign.center,
                 ),
 
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
 
-                // Dynamic Status Message from backend
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Text(
                     widget.message.isNotEmpty
                         ? widget.message
-                        : 'Looking for an available peer to collaborate with...',
+                        : "We're looking for an available peer so you can continue building meaningful connections.",
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,
@@ -314,7 +434,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                   ),
                 ),
 
-                const SizedBox(height: 36),
+                const SizedBox(height: 28),
 
                 if (widget.onOpenBlockedPeers != null) ...[
                   TextButton.icon(
@@ -336,7 +456,6 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                   const SizedBox(height: 8),
                 ],
 
-                // Leave Waiting Room Button (High Contrast, Solid Surface, No Blending)
                 Material(
                   color: Colors.transparent,
                   child: InkWell(
@@ -347,7 +466,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                       height: 48,
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       decoration: BoxDecoration(
-                        color: isDark ? AppColor.darkSurface : AppColor.white,
+                        color: surfaceColor,
                         borderRadius: BorderRadius.circular(28),
                         border: Border.all(
                           color: isDark
@@ -410,6 +529,49 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final bool isDark;
+
+  const _StatusChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isDark ? 0.16 : 0.08),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

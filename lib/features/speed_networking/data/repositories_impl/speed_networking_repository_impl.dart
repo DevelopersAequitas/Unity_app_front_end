@@ -83,6 +83,7 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
     String? channelId,
     String? matchId,
     String? reason,
+    String? idempotencyKey,
   }) async {
     final model = await remoteDataSource.submitMatchAction(
       eventId: eventId,
@@ -91,6 +92,7 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       channelId: channelId,
       matchId: matchId,
       reason: reason,
+      idempotencyKey: idempotencyKey,
     );
     if (model == null) return null;
     return _mapMatchModelToEntity(model);
@@ -256,6 +258,15 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       peerDecision: model.peerDecision,
       bothAccepted: model.bothAccepted,
       previewDurationSeconds: model.previewDurationSeconds,
+      callStartedAt: model.callStartedAt,
+      callExpiresAt: model.callExpiresAt,
+      previewExpiresAt: model.previewExpiresAt,
+      serverTime: model.serverTime,
+      isRecycledSkip: model.isRecycledSkip,
+      skipCount: model.skipCount,
+      maxSkipLimit: model.maxSkipLimit,
+      nextStep: model.nextStep,
+      isPaused: model.isPaused,
       interactedPeers: model.interactedPeers
           .map(_mapPeerProfileModelToEntity)
           .toList(),
@@ -290,7 +301,11 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
   ) {
     return SpeedNetworkingHeartbeatEntity(
       activeAttendeesCount: model.activeAttendeesCount,
+      peersInMeetingsCount: model.peersInMeetingsCount,
+      availablePeersCount: model.availablePeersCount,
+      serverTime: model.serverTime,
       hasActiveMatch: model.hasActiveMatch,
+      isPaused: model.isPaused,
       lastHeartbeatAt: model.lastHeartbeatAt,
       match: model.match != null ? _mapMatchModelToEntity(model.match!) : null,
       incomingMatchPeer: model.incomingMatchPeer != null

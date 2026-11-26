@@ -30,6 +30,15 @@ class SpeedNetworkingMatchModel {
   final String peerDecision;
   final bool bothAccepted;
   final int previewDurationSeconds;
+  final DateTime? callStartedAt;
+  final DateTime? callExpiresAt;
+  final DateTime? previewExpiresAt;
+  final DateTime? serverTime;
+  final bool isRecycledSkip;
+  final int skipCount;
+  final int maxSkipLimit;
+  final String? nextStep;
+  final bool isPaused;
 
   SpeedNetworkingMatchModel({
     required this.eventId,
@@ -61,6 +70,15 @@ class SpeedNetworkingMatchModel {
     this.peerDecision = 'pending',
     this.bothAccepted = false,
     this.previewDurationSeconds = 15,
+    this.callStartedAt,
+    this.callExpiresAt,
+    this.previewExpiresAt,
+    this.serverTime,
+    this.isRecycledSkip = false,
+    this.skipCount = 0,
+    this.maxSkipLimit = 2,
+    this.nextStep,
+    this.isPaused = false,
   });
 
   factory SpeedNetworkingMatchModel.fromJson(Map<String, dynamic> json) {
@@ -122,6 +140,34 @@ class SpeedNetworkingMatchModel {
         _parseInt(data['preview_duration_seconds']) ??
             _parseInt(json['preview_duration_seconds']) ??
             15;
+    final callStartedAt = _parseDateTime(
+      data['call_started_at'] ?? json['call_started_at'],
+    );
+    final callExpiresAt = _parseDateTime(
+      data['call_expires_at'] ??
+          data['expires_at'] ??
+          json['call_expires_at'] ??
+          json['expires_at'],
+    );
+    final previewExpiresAt = _parseDateTime(
+      data['preview_expires_at'] ?? json['preview_expires_at'],
+    );
+    final serverTime = _parseDateTime(
+      data['server_time'] ??
+          data['server_timestamp'] ??
+          json['server_time'] ??
+          json['server_timestamp'],
+    );
+    final isRecycledSkip =
+        data['is_recycled_skip'] == true || json['is_recycled_skip'] == true;
+    final skipCount =
+        _parseInt(data['skip_count']) ?? _parseInt(json['skip_count']) ?? 0;
+    final maxSkipLimit =
+        _parseInt(data['max_skip_limit']) ??
+            _parseInt(json['max_skip_limit']) ??
+            2;
+    final nextStep = (data['next_step'] ?? json['next_step'])?.toString();
+    final isPaused = data['is_paused'] == true || json['is_paused'] == true;
 
     Map<String, dynamic>? rzPayload;
     if (data['razorpay'] is Map<String, dynamic>) {
@@ -155,8 +201,10 @@ class SpeedNetworkingMatchModel {
           0,
       roundDurationSeconds:
           _parseInt(data['round_duration_seconds']) ??
+              _parseInt(data['meeting_duration_seconds']) ??
               _parseInt(json['round_duration_seconds']) ??
-              180,
+              _parseInt(json['meeting_duration_seconds']) ??
+              0,
       breakDurationSeconds:
           _parseInt(data['break_duration_seconds']) ??
               _parseInt(json['break_duration_seconds']) ??
@@ -213,6 +261,15 @@ class SpeedNetworkingMatchModel {
       peerDecision: peerDecision,
       bothAccepted: bothAccepted,
       previewDurationSeconds: previewDurationSeconds,
+      callStartedAt: callStartedAt,
+      callExpiresAt: callExpiresAt,
+      previewExpiresAt: previewExpiresAt,
+      serverTime: serverTime,
+      isRecycledSkip: isRecycledSkip,
+      skipCount: skipCount,
+      maxSkipLimit: maxSkipLimit,
+      nextStep: nextStep,
+      isPaused: isPaused,
       interactedPeers: () {
         final raw = data['interacted_peers'] ??
             data['peers_met'] ??
@@ -236,6 +293,13 @@ class SpeedNetworkingMatchModel {
     if (value == null) return null;
     if (value is int) return value;
     return int.tryParse(value.toString());
+  }
+
+  static DateTime? _parseDateTime(dynamic value) {
+    if (value == null) return null;
+    final s = value.toString().trim();
+    if (s.isEmpty) return null;
+    return DateTime.tryParse(s)?.toUtc();
   }
 
   Map<String, dynamic> toJson() {
@@ -268,6 +332,18 @@ class SpeedNetworkingMatchModel {
       'peer_decision': peerDecision,
       'both_accepted': bothAccepted,
       'preview_duration_seconds': previewDurationSeconds,
+      if (callStartedAt != null)
+        'call_started_at': callStartedAt!.toIso8601String(),
+      if (callExpiresAt != null)
+        'call_expires_at': callExpiresAt!.toIso8601String(),
+      if (previewExpiresAt != null)
+        'preview_expires_at': previewExpiresAt!.toIso8601String(),
+      if (serverTime != null) 'server_time': serverTime!.toIso8601String(),
+      'is_recycled_skip': isRecycledSkip,
+      'skip_count': skipCount,
+      'max_skip_limit': maxSkipLimit,
+      if (nextStep != null) 'next_step': nextStep,
+      'is_paused': isPaused,
     };
   }
 }

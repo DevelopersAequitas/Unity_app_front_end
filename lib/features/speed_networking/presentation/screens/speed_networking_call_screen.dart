@@ -16,9 +16,9 @@ import '../widgets/speed_networking_active_viewport.dart';
 import '../widgets/speed_networking_blocked_peers_sheet.dart';
 import '../widgets/speed_networking_call_loading_view.dart';
 import '../widgets/speed_networking_completed_view.dart';
-// import '../widgets/speed_networking_break_view.dart';
 import '../widgets/speed_networking_leave_sheet.dart';
 import '../widgets/speed_networking_match_preview_view.dart';
+import '../widgets/speed_networking_next_peer_view.dart';
 import '../widgets/speed_networking_payment_pending_view.dart';
 import '../widgets/speed_networking_restricted_view.dart';
 import '../widgets/speed_networking_round_finished_view.dart';
@@ -41,17 +41,22 @@ class SpeedNetworkingCallScreen extends StatefulWidget {
 
 class _SpeedNetworkingCallScreenState extends State<SpeedNetworkingCallScreen>
     with WidgetsBindingObserver {
+  late final SpeedNetworkingBloc _bloc;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _keepScreenAwake(true);
+    _bloc = AppDependencies.speedNetworkingBloc
+      ..add(JoinSpeedNetworkingSession(widget.eventId));
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _keepScreenAwake(true);
+      _bloc.add(const AppLifecycleResumed());
     }
   }
 
@@ -69,15 +74,14 @@ class _SpeedNetworkingCallScreenState extends State<SpeedNetworkingCallScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _keepScreenAwake(false);
+    _bloc.close();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) =>
-          AppDependencies.speedNetworkingBloc
-            ..add(JoinSpeedNetworkingSession(widget.eventId)),
+    return BlocProvider<SpeedNetworkingBloc>.value(
+      value: _bloc,
       child: _SpeedNetworkingCallView(
         eventId: widget.eventId,
         eventTitle: widget.eventTitle,
@@ -105,7 +109,8 @@ class _SpeedNetworkingCallView extends StatelessWidget {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
           final currentState = context.read<SpeedNetworkingBloc>().state;
-          if (currentState is SpeedNetworkingCompleted) {
+          if (currentState is SpeedNetworkingCompleted ||
+              currentState is SpeedNetworkingMeetingLeft) {
             Navigator.of(context).pop();
             return;
           }
@@ -122,17 +127,46 @@ class _SpeedNetworkingCallView extends StatelessWidget {
               try {
                 WakelockPlus.enable();
               } catch (_) {}
+              if (state is SpeedNetworkingMeetingLeft) {
+                Navigator.of(context).pop();
+                return;
+              }
               if (state is SpeedNetworkingPaymentRequired) {
                 _triggerPayment(context, state);
               }
-              if (state is SpeedNetworkingLoading &&
-                  state.message.contains('skipped')) {
-                AppSnackBar.showInfo(context, state.message);
+              if (state is SpeedNetworkingBlockProcessing &&
+                  state.peer.name.isNotEmpty) {
+                AppSnackBar.showSuccess(
+                  context,
+                  '${state.peer.name} blocked for Speed Collaboration events.',
+                );
+              }
+              if (state is SpeedNetworkingNextPeerRequired &&
+                  state.reason == NextPeerRequiredReason.blocked &&
+                  (state.previousPeerName?.isNotEmpty ?? false) &&
+                  !state.isSearching &&
+                  state.errorMessage == null &&
+                  !state.noPeersAvailable) {
+                AppSnackBar.showSuccess(
+                  context,
+                  '${state.previousPeerName} blocked for Speed Collaboration events.',
+                );
               }
             },
             builder: (context, state) {
               if (state is SpeedNetworkingLoading) {
                 return SpeedNetworkingCallLoadingView(message: state.message);
+              }
+              if (state is SpeedNetworkingSkipProcessing) {
+                return SpeedNetworkingCallLoadingView(message: state.message);
+              }
+              if (state is SpeedNetworkingBlockProcessing) {
+                return SpeedNetworkingCallLoadingView(message: state.message);
+              }
+              if (state is SpeedNetworkingMeetingLeft) {
+                return const SpeedNetworkingCallLoadingView(
+                  message: 'Leaving session...',
+                );
               }
               if (state is SpeedNetworkingPaymentRequired) {
                 return SpeedNetworkingPaymentPendingView(
@@ -148,9 +182,26 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   onBack: () => Navigator.of(context).pop(),
                 );
               }
+              if (state is SpeedNetworkingNextPeerRequired) {
+                return SpeedNetworkingNextPeerView(
+                  reason: state.reason,
+                  previousPeerName: state.previousPeerName,
+                  noPeersAvailable: state.noPeersAvailable,
+                  errorMessage: state.errorMessage,
+                  isSearching: state.isSearching,
+                  onFindNextPeer: () => context
+                      .read<SpeedNetworkingBloc>()
+                      .add(const NextMatchRequested()),
+                  onOpenBlockedPeers: () => _openBlockedPeers(context),
+                  onLeave: () => _confirmLeave(context),
+                );
+              }
               if (state is SpeedNetworkingWaitingRoom) {
                 return SpeedNetworkingWaitingView(
                   attendeesCount: state.activeAttendeesCount,
+                  peersInMeetingsCount: state.peersInMeetingsCount,
+                  availablePeersCount: state.availablePeersCount,
+                  isPaused: state.isPaused,
                   message: state.message,
                   onOpenBlockedPeers: () => _openBlockedPeers(context),
                   onLeave: () => _confirmLeave(context),
@@ -162,21 +213,16 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   secondsRemaining: state.secondsRemaining,
                   isAcceptedByMe: state.isAcceptedByMe,
                   peerAccepted: state.peerAccepted,
+                  isConnecting: state.isConnecting,
                   onAccept: () => context.read<SpeedNetworkingBloc>().add(
                     const AcceptMatchedPeer(),
                   ),
                   onDecline: () => context.read<SpeedNetworkingBloc>().add(
                     const DeclineMatchedPeer(),
                   ),
-                  onBlock: () {
-                    context.read<SpeedNetworkingBloc>().add(
-                      BlockAndSkipPeer(peer: state.peer),
-                    );
-                    AppSnackBar.showSuccess(
-                      context,
-                      '${state.peer.name} blocked for Speed Collaboration events.',
-                    );
-                  },
+                  onBlock: () => context.read<SpeedNetworkingBloc>().add(
+                    BlockAndSkipPeer(peer: state.peer),
+                  ),
                   onOpenBlockedPeers: () => _openBlockedPeers(context),
                   onLeave: () => _confirmLeave(context),
                 );
@@ -195,7 +241,7 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                     const SwitchCameraDevice(),
                   ),
                   onNextPeer: () => context.read<SpeedNetworkingBloc>().add(
-                    const RoundEnded(),
+                    const NextPeerDuringCallRequested(),
                   ),
                   onLeave: () => _confirmLeave(context),
                 );
@@ -214,29 +260,12 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   onLeave: () => _confirmLeave(context),
                 );
               }
-              /* Commented out break flow for now
-              if (state is SpeedNetworkingOnBreak) {
-                return SpeedNetworkingBreakView(
-                  secondsRemaining: state.secondsRemaining,
-                  totalDurationSeconds: state.totalDurationSeconds,
-                  incomingPeer: state.incomingPeer,
-                  onResumeEarly: () => context.read<SpeedNetworkingBloc>().add(
-                    const EndBreakEarly(),
-                  ),
-                  onAcceptIncoming: () => context
-                      .read<SpeedNetworkingBloc>()
-                      .add(const AcceptIncomingMatch()),
-                  onDeclineIncoming: () => context
-                      .read<SpeedNetworkingBloc>()
-                      .add(const DeclineIncomingMatch()),
-                  onLeave: () => _confirmLeave(context),
-                );
-              }
-              */
               if (state is SpeedNetworkingOnBreak) {
                 return SpeedNetworkingWaitingView(
                   attendeesCount: 0,
-                  message: 'Waiting for next available peer...',
+                  peersInMeetingsCount: 0,
+                  message:
+                      "We're looking for an available peer so you can continue building meaningful connections.",
                   onOpenBlockedPeers: () => _openBlockedPeers(context),
                   onLeave: () => _confirmLeave(context),
                 );
@@ -248,6 +277,11 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   message: state.message,
                   roundsCompleted: state.roundsCompleted,
                   interactedPeers: state.interactedPeers,
+                  isLoadingSummary: state.isLoadingSummary,
+                  summaryError: state.summaryError,
+                  onRetrySummary: () => context
+                      .read<SpeedNetworkingBloc>()
+                      .add(const RetrySummaryRequested()),
                   onExit: () => Navigator.of(context).pop(),
                 );
               }
@@ -292,7 +326,7 @@ class _SpeedNetworkingCallView extends StatelessWidget {
         RazorpayService.instance.openCheckout(
           key: key,
           amount: amount,
-          name: p['name']?.toString() ?? 'Peers Global Unity',
+          name: p['name']?.toString() ?? 'Peers Global',
           description:
               p['description']?.toString() ??
               'Speed Collaboration Event Fee - $eventTitle',
@@ -340,12 +374,21 @@ class _SpeedNetworkingCallView extends StatelessWidget {
   }
 
   void _confirmLeave(BuildContext context) {
-    SpeedNetworkingLeaveBottomSheet.show(context).then((confirmed) {
-      if (confirmed == true && context.mounted) {
-        context.read<SpeedNetworkingBloc>().add(
-          const LeaveSpeedNetworkingSession(),
-        );
-        Navigator.of(context).pop();
+    SpeedNetworkingLeaveBottomSheet.show(context).then((action) {
+      if (!context.mounted || action == null) return;
+      switch (action) {
+        case SpeedNetworkingLeaveAction.leaveSession:
+          context.read<SpeedNetworkingBloc>().add(
+            const LeaveSpeedNetworkingSession(showSummary: false),
+          );
+          break;
+        case SpeedNetworkingLeaveAction.viewSummary:
+          context.read<SpeedNetworkingBloc>().add(
+            const LeaveSpeedNetworkingSession(showSummary: true),
+          );
+          break;
+        case SpeedNetworkingLeaveAction.close:
+          break;
       }
     });
   }

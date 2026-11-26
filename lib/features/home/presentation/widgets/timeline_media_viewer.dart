@@ -7,22 +7,19 @@ import '../../../../core/theme/app_color.dart';
 import '../../../../core/utils/media_url_utils.dart';
 import '../../domain/entities/timeline_media_entity.dart';
 
-/// In-feed media widget that renders a 4:5 image or an Instagram-style
-/// auto-playing muted inline video.
-///
-/// Video playback behavior:
-/// - Lazy: Only initializes and plays when the video is >= 60% visible on screen.
-/// - Auto-pauses immediately when scrolled away (< 40% visible) or when the tab is inactive.
-/// - Releases resources cleanly to prevent main-thread jank and dropped frames.
+/// In-feed media widget that auto-sizes to each image/video's natural dimensions
+/// and plays muted inline video when >= 60% visible in the viewport.
 class TimelineMediaViewer extends StatefulWidget {
   final TimelineMediaEntity media;
   final bool autoPlay;
+  final bool fillParent;
   final VoidCallback? onDoubleTap;
 
   const TimelineMediaViewer({
     super.key,
     required this.media,
     this.autoPlay = true,
+    this.fillParent = false,
     this.onDoubleTap,
   });
 
@@ -40,8 +37,6 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
   @override
   void initState() {
     super.initState();
-    // Do NOT initialize ExoPlayer eagerly in initState.
-    // Wait until VisibilityDetector reports that this item is in the viewport!
   }
 
   @override
@@ -56,6 +51,15 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
     }
   }
 
+  double? _knownAspectRatio() {
+    final w = widget.media.width;
+    final h = widget.media.height;
+    if (w != null && h != null && w > 0 && h > 0) {
+      return (w / h).clamp(0.55, 2.4).toDouble();
+    }
+    return null;
+  }
+
   void _handleVisibilityChange(double fraction) {
     _visibleFraction = fraction;
     if (!mounted || !widget.media.isVideo) return;
@@ -63,7 +67,10 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
     if (fraction >= 0.6) {
       if (_controller == null && !_isInitializing && !_videoError) {
         _initVideo();
-      } else if (_controller != null && _videoReady && widget.autoPlay && !_controller!.value.isPlaying) {
+      } else if (_controller != null &&
+          _videoReady &&
+          widget.autoPlay &&
+          !_controller!.value.isPlaying) {
         _controller!.play();
       }
     } else if (fraction < 0.4) {
@@ -74,7 +81,9 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
   }
 
   Future<void> _initVideo() async {
-    if (_isInitializing || _controller != null || widget.media.url.isEmpty) return;
+    if (_isInitializing || _controller != null || widget.media.url.isEmpty) {
+      return;
+    }
     _isInitializing = true;
     try {
       final controller = VideoPlayerController.networkUrl(
@@ -88,8 +97,8 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
         return;
       }
       controller.setLooping(true);
-      controller.setVolume(0); // muted in feed
-      
+      controller.setVolume(0);
+
       if (_visibleFraction >= 0.6 && widget.autoPlay) {
         controller.play();
       }
@@ -133,21 +142,30 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
 
   @override
   Widget build(BuildContext context) {
+    final Widget body;
+    if (widget.media.isVideo) {
+      final double videoAspectRatio;
+      if (_videoReady &&
+          _controller != null &&
+          _controller!.value.aspectRatio > 0) {
+        videoAspectRatio =
+            _controller!.value.aspectRatio.clamp(0.55, 2.2).toDouble();
+      } else {
+        videoAspectRatio = _knownAspectRatio() ?? (16 / 9);
+      }
+      body = widget.fillParent
+          ? _buildVideo()
+          : AspectRatio(aspectRatio: videoAspectRatio, child: _buildVideo());
+    } else {
+      body = _buildImage(context);
+    }
+
     final mediaContent = GestureDetector(
       onTap: _openPreview,
       onDoubleTap: widget.onDoubleTap,
       child: SizedBox(
         width: double.infinity,
-        child: Container(
-          color: Colors.black,
-          child: ClipRect(
-            clipBehavior: Clip.hardEdge,
-            child: AspectRatio(
-              aspectRatio: 4 / 5,
-              child: widget.media.isVideo ? _buildVideo() : _buildImage(),
-            ),
-          ),
-        ),
+        child: ClipRect(clipBehavior: Clip.hardEdge, child: body),
       ),
     );
 
@@ -163,23 +181,70 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
     return mediaContent;
   }
 
-  Widget _buildImage() {
-    if (widget.media.url.isEmpty) return _errorBox();
-    return Container(
-      color: Colors.black,
-      width: double.infinity,
-      height: double.infinity,
-      alignment: Alignment.center,
+  Widget _buildImage(BuildContext context) {
+    if (widget.media.url.isEmpty) {
+      return SizedBox(height: 200, child: _errorBox(context));
+    }
+
+    if (widget.fillParent) {
+      return SizedBox.expand(
+        child: Hero(
+          tag: 'timeline_media_${widget.media.url}',
+          child: CachedNetworkImage(
+            imageUrl: widget.media.url,
+            httpHeaders: MediaUrlUtils.authHeaders,
+            fit: BoxFit.contain,
+            alignment: Alignment.center,
+            memCacheWidth: 1080,
+            placeholder: (_, _) => _loadingBox(context),
+            errorWidget: (_, _, _) => _errorBox(context),
+          ),
+        ),
+      );
+    }
+
+    final knownRatio = _knownAspectRatio();
+    if (knownRatio != null) {
+      return AspectRatio(
+        aspectRatio: knownRatio,
+        child: Hero(
+          tag: 'timeline_media_${widget.media.url}',
+          child: CachedNetworkImage(
+            imageUrl: widget.media.url,
+            httpHeaders: MediaUrlUtils.authHeaders,
+            width: double.infinity,
+            fit: BoxFit.cover,
+            alignment: Alignment.center,
+            memCacheWidth: 1080,
+            placeholder: (_, _) => _loadingBox(context),
+            errorWidget: (_, _, _) => _errorBox(context),
+          ),
+        ),
+      );
+    }
+
+    // No pre-supplied dimensions: size naturally to full width & intrinsic aspect ratio.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 560),
       child: Hero(
         tag: 'timeline_media_${widget.media.url}',
         child: CachedNetworkImage(
           imageUrl: widget.media.url,
           httpHeaders: MediaUrlUtils.authHeaders,
-          fit: BoxFit.contain,
+          width: double.infinity,
+          fit: BoxFit.fitWidth,
           alignment: Alignment.center,
           memCacheWidth: 1080,
-          placeholder: (_, _) => _loadingBox(),
-          errorWidget: (_, _, _) => _errorBox(),
+          placeholder: (_, _) => SizedBox(
+            height: 220,
+            width: double.infinity,
+            child: _loadingBox(context),
+          ),
+          errorWidget: (_, _, _) => SizedBox(
+            height: 220,
+            width: double.infinity,
+            child: _errorBox(context),
+          ),
         ),
       ),
     );
@@ -215,11 +280,10 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
                   : AspectRatio(
                       aspectRatio: _controller!.value.aspectRatio > 0
                           ? _controller!.value.aspectRatio
-                          : 4 / 5,
+                          : 16 / 9,
                       child: VideoPlayer(_controller!),
                     ),
             ),
-            // Play icon hint overlay (muted indicator)
             Positioned(
               bottom: 10,
               right: 10,
@@ -236,7 +300,6 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
                 ),
               ),
             ),
-            // Tap-to-expand hint
             Positioned(
               top: 10,
               right: 10,
@@ -340,9 +403,10 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
     );
   }
 
-  Widget _loadingBox() {
+  Widget _loadingBox(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      color: Colors.black,
+      color: isDark ? AppColor.darkSurfaceSubtle : AppColor.lightSurfaceSubtle,
       child: const Center(
         child: SizedBox(
           width: 24,
@@ -356,9 +420,10 @@ class _TimelineMediaViewerState extends State<TimelineMediaViewer> {
     );
   }
 
-  Widget _errorBox() {
+  Widget _errorBox(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      color: Colors.black,
+      color: isDark ? AppColor.darkSurfaceSubtle : AppColor.lightSurfaceSubtle,
       child: const Center(
         child: Icon(
           Icons.broken_image_outlined,

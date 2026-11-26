@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/events/peers_event_bus.dart';
 import '../../domain/entities/peer_profile_entity.dart';
 import '../../domain/usecases/block_speed_networking_peer_usecase.dart';
 import '../../domain/usecases/get_speed_networking_blocked_peers_usecase.dart';
@@ -62,6 +64,7 @@ class SpeedNetworkingBlockedPeersBloc
   final GetSpeedNetworkingBlockedPeersUseCase getBlockedPeersUseCase;
   final UnblockSpeedNetworkingPeerUseCase unblockPeerUseCase;
   final BlockSpeedNetworkingPeerUseCase? blockPeerUseCase;
+  StreamSubscription<PeerBusEvent>? _busSubscription;
 
   SpeedNetworkingBlockedPeersBloc({
     required this.getBlockedPeersUseCase,
@@ -72,6 +75,18 @@ class SpeedNetworkingBlockedPeersBloc
     on<UnblockSinglePeer>(_onUnblockSingle);
     on<UnblockAllPeers>(_onUnblockAll);
     on<BlockSelectedPeers>(_onBlockSelected);
+
+    _busSubscription = PeersEventBus.instance.stream.listen((event) {
+      if (event is PeerBlockedEvent || event is PeerUnblockedEvent) {
+        add(const LoadBlockedPeers());
+      }
+    });
+  }
+
+  @override
+  Future<void> close() {
+    _busSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> _onLoad(

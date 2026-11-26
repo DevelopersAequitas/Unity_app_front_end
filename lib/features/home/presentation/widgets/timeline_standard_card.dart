@@ -47,6 +47,15 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
     }
   }
 
+  double _resolveCarouselAspectRatio(TimelineItemEntity item) {
+    for (final m in item.media) {
+      if (m.width != null && m.height != null && m.width! > 0 && m.height! > 0) {
+        return (m.width! / m.height!).clamp(0.6, 1.9).toDouble();
+      }
+    }
+    return 1.0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -97,7 +106,7 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                           text: item.contentText,
                           mentions: item.mentions,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w400,
                             height: 1.45,
                             color: primaryTextColor,
@@ -106,7 +115,7 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                       ),
                     ],
                     if (hasMedia) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       if (item.media.length == 1)
                         TimelineMediaViewer(
                           media: item.media.first,
@@ -118,10 +127,14 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                           alignment: Alignment.bottomCenter,
                           children: [
                             Container(
-                              color: Colors.black,
+                              color: item.media.any((m) => m.isVideo)
+                                  ? Colors.black
+                                  : (isDark
+                                        ? AppColor.darkSurfaceSubtle
+                                        : AppColor.lightSurfaceSubtle),
                               width: double.infinity,
                               child: AspectRatio(
-                                aspectRatio: 4 / 5,
+                                aspectRatio: _resolveCarouselAspectRatio(item),
                                 child: PageView.builder(
                                   itemCount: item.media.length,
                                   onPageChanged: (idx) {
@@ -133,6 +146,7 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                                       autoPlay:
                                           widget.autoPlay &&
                                           index == _currentMediaIndex,
+                                      fillParent: true,
                                       onDoubleTap: _handleDoubleTapLike,
                                     );
                                   },
@@ -156,7 +170,7 @@ class _TimelineStandardCardState extends State<TimelineStandardCard> {
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),

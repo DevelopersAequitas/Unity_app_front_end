@@ -204,18 +204,18 @@ class _AuthOptionsScreenState extends State<AuthOptionsScreen> {
                   ),
                   const Spacer(),
 
-                  // 1. Google
-                  SocialAuthButton(
-                    label: 'Continue with Google',
-                    icon: SvgPicture.asset(
-                      'assets/icons-svg/google_logo.svg',
-                      width: 22,
-                      height: 22,
-                    ),
-                    isLoading: _isGoogleLoading,
-                    onPressed: _isAnyLoading ? null : _handleGoogleSignIn,
-                  ),
-                  const SizedBox(height: 14),
+                  // 1. Google (Commented out for Shorebird patch compatibility)
+                  // SocialAuthButton(
+                  //   label: 'Continue with Google',
+                  //   icon: SvgPicture.asset(
+                  //     'assets/icons-svg/google_logo.svg',
+                  //     width: 22,
+                  //     height: 22,
+                  //   ),
+                  //   isLoading: _isGoogleLoading,
+                  //   onPressed: _isAnyLoading ? null : _handleGoogleSignIn,
+                  // ),
+                  // const SizedBox(height: 14),
 
                   // 2. Facebook (Commented out)
                   // SocialAuthButton(

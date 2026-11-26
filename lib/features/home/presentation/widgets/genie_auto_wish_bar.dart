@@ -216,6 +216,9 @@ class _GenieAutoWishBarState extends State<GenieAutoWishBar> {
 
   @override
   Widget build(BuildContext context) {
+    if (!GenieCelebrationHelper.isWithinWishWindow(widget.item)) {
+      return const SizedBox.shrink();
+    }
     if (GenieCelebrationHelper.isCurrentUser(
       context,
       widget.celebration.targetUserId,

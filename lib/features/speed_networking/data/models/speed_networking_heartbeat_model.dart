@@ -3,14 +3,22 @@ import 'speed_networking_match_model.dart';
 
 class SpeedNetworkingHeartbeatModel {
   final int activeAttendeesCount;
+  final int? peersInMeetingsCount;
+  final int? availablePeersCount;
+  final DateTime? serverTime;
   final bool hasActiveMatch;
+  final bool isPaused;
   final String lastHeartbeatAt;
   final SpeedNetworkingMatchModel? match;
   final PeerProfileModel? incomingMatchPeer;
 
   const SpeedNetworkingHeartbeatModel({
     required this.activeAttendeesCount,
+    this.peersInMeetingsCount,
+    this.availablePeersCount,
+    this.serverTime,
     required this.hasActiveMatch,
+    this.isPaused = false,
     required this.lastHeartbeatAt,
     this.match,
     this.incomingMatchPeer,
@@ -24,6 +32,25 @@ class SpeedNetworkingHeartbeatModel {
     final count = _parseInt(data['active_attendees_count']) ??
         _parseInt(json['active_attendees_count']) ??
         0;
+    final peersInMeetings =
+        _parseInt(data['peers_in_meetings_count']) ??
+        _parseInt(data['in_call_count']) ??
+        _parseInt(data['active_meeting_participants_count']) ??
+        _parseInt(data['participants_in_meetings_count']) ??
+        _parseInt(json['peers_in_meetings_count']) ??
+        _parseInt(json['in_call_count']);
+    final availablePeers =
+        _parseInt(data['available_peers_count']) ??
+        _parseInt(data['waiting_peers_count']) ??
+        _parseInt(data['searching_peers_count']) ??
+        _parseInt(json['available_peers_count']) ??
+        _parseInt(json['waiting_peers_count']);
+    final serverTime = _parseDateTime(
+      data['server_time'] ??
+          json['server_time'] ??
+          data['last_heartbeat_at'] ??
+          json['last_heartbeat_at'],
+    );
 
     final hasMatchFields = (data['channel_id'] != null &&
             data['channel_id'].toString().isNotEmpty) ||
@@ -81,10 +108,15 @@ class SpeedNetworkingHeartbeatModel {
 
     final lastHeartbeat = data['last_heartbeat_at']?.toString() ??
         DateTime.now().toIso8601String();
+    final isPaused = data['is_paused'] == true || json['is_paused'] == true;
 
     return SpeedNetworkingHeartbeatModel(
       activeAttendeesCount: count,
+      peersInMeetingsCount: peersInMeetings,
+      availablePeersCount: availablePeers,
+      serverTime: serverTime,
       hasActiveMatch: hasMatch,
+      isPaused: isPaused,
       lastHeartbeatAt: lastHeartbeat,
       match: matchModel,
       incomingMatchPeer: incomingPeer,
@@ -97,9 +129,21 @@ class SpeedNetworkingHeartbeatModel {
     return int.tryParse(value.toString());
   }
 
+  static DateTime? _parseDateTime(dynamic value) {
+    if (value == null) return null;
+    final s = value.toString().trim();
+    if (s.isEmpty) return null;
+    return DateTime.tryParse(s)?.toUtc();
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'active_attendees_count': activeAttendeesCount,
+      if (peersInMeetingsCount != null)
+        'peers_in_meetings_count': peersInMeetingsCount,
+      if (availablePeersCount != null)
+        'available_peers_count': availablePeersCount,
+      if (serverTime != null) 'server_time': serverTime!.toIso8601String(),
       'has_active_match': hasActiveMatch,
       'last_heartbeat_at': lastHeartbeatAt,
       'match': match?.toJson(),

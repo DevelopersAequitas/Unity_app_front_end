@@ -117,7 +117,8 @@ class TimelineImpactCard extends StatelessWidget {
                     maxLines: 4,
                     style: TextStyle(
                       color: primaryTextColor,
-                      fontSize: 11.5,
+                      fontSize: 12.5,
+                      height: 1.4,
                       fontWeight: FontWeight.w500,
                     ),
                   ),

@@ -321,10 +321,26 @@ class GenieCelebrationHelper {
     return null;
   }
 
+  static const Duration wishVisibilityWindow = Duration(hours: 48);
+
+  /// Returns `true` when [item.createdAt] parses to a valid timestamp whose age
+  /// does not exceed 48 hours.
+  static bool isWithinWishWindow(TimelineItemEntity item, {DateTime? now}) {
+    final raw = item.createdAt.trim();
+    if (raw.isEmpty) return false;
+    final parsed =
+        DateTime.tryParse(raw) ?? AppDateFormatter.parseFlexible(raw);
+    if (parsed == null) return false;
+    final age = (now ?? DateTime.now()).toUtc().difference(parsed.toUtc());
+    return age <= wishVisibilityWindow;
+  }
+
   /// Returns [GenieCelebrationInfo] if [item] is a Peers Global Genie birthday
-  /// or anniversary creative post; otherwise returns `null`.
+  /// or anniversary creative post within the 48-hour wish window; otherwise
+  /// returns `null`.
   static GenieCelebrationInfo? detect(TimelineItemEntity item) {
     if (!_isPeersGlobalGeniePost(item)) return null;
+    if (!isWithinWishWindow(item)) return null;
 
     final type = _detectCelebrationType(item);
     if (type == null) return null;

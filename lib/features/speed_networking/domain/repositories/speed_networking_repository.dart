@@ -28,6 +28,7 @@ abstract class SpeedNetworkingRepository {
     String? channelId,
     String? matchId,
     String? reason,
+    String? idempotencyKey,
   });
   Future<List<PeerProfileEntity>> getBlockedPeers();
   Future<void> blockPeer({

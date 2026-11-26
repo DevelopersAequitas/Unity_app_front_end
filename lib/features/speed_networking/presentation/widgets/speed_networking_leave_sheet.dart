@@ -2,14 +2,20 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 
+enum SpeedNetworkingLeaveAction {
+  leaveSession,
+  viewSummary,
+  close,
+}
+
 class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
   const SpeedNetworkingLeaveBottomSheet({super.key});
 
-  static Future<bool?> show(BuildContext context) {
-    return showModalBottomSheet<bool>(
+  static Future<SpeedNetworkingLeaveAction?> show(BuildContext context) {
+    return showModalBottomSheet<SpeedNetworkingLeaveAction>(
       context: context,
       backgroundColor: Colors.transparent,
-      isScrollControlled: false,
+      isScrollControlled: true,
       builder: (_) => const SpeedNetworkingLeaveBottomSheet(),
     );
   }
@@ -34,20 +40,20 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: SafeArea(
             top: false,
-            child: Padding(
+            child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
                 20,
                 12,
                 20,
-                20 + math.max(
-                  MediaQuery.paddingOf(context).bottom,
-                  MediaQuery.viewPaddingOf(context).bottom,
-                ),
+                20 +
+                    math.max(
+                      MediaQuery.paddingOf(context).bottom,
+                      MediaQuery.viewPaddingOf(context).bottom,
+                    ),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Drag Handle
                   Container(
                     width: 38,
                     height: 4.5,
@@ -58,12 +64,10 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
-                  const SizedBox(height: 18),
-
-                  // Peers Crimson Exit Icon Badge
+                  const SizedBox(height: 14),
                   Container(
-                    width: 52,
-                    height: 52,
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
                       color: AppColor.primaryPink.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
@@ -76,13 +80,11 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                       child: Icon(
                         Icons.logout_rounded,
                         color: AppColor.primaryPink,
-                        size: 24,
+                        size: 22,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
-
-                  // Title
+                  const SizedBox(height: 12),
                   Text(
                     'Leave Speed Collaboration?',
                     style: TextStyle(
@@ -93,13 +95,11 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 8),
-
-                  // Subtitle / Description
+                  const SizedBox(height: 6),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Text(
-                      'Are you sure you want to leave this Speed Collaboration? You will be disconnected and removed from the matching pool.',
+                      'You can leave immediately, view your collaboration summary right now, or return to your session.',
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w400,
@@ -109,83 +109,101 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                       textAlign: TextAlign.center,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 18),
 
-                  // Action Buttons
-                  Row(
-                    children: [
-                      // Cancel / Stay Button
-                      Expanded(
-                        child: SizedBox(
-                          height: 46,
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.of(context).pop(false),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: textPrimary,
-                              side: BorderSide(
-                                color: isDark
-                                    ? const Color(0xFF3B4354)
-                                    : const Color(0xFFCBD5E1),
-                                width: 1.2,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              padding: EdgeInsets.zero,
-                            ),
-                            child: Text(
-                              'Stay',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: textPrimary,
-                              ),
-                            ),
-                          ),
+                  // 1. Leave Session
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: FilledButton.icon(
+                      onPressed: () => Navigator.of(
+                        context,
+                      ).pop(SpeedNetworkingLeaveAction.leaveSession),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColor.primaryPink,
+                        foregroundColor: AppColor.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      const SizedBox(width: 12),
-
-                      // Confirm Leave Button
-                      Expanded(
-                        child: SizedBox(
-                          height: 46,
-                          child: FilledButton(
-                            onPressed: () => Navigator.of(context).pop(true),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColor.primaryPink,
-                              foregroundColor: AppColor.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              padding: EdgeInsets.zero,
-                            ),
-                            child: const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.exit_to_app_rounded,
-                                  size: 16,
-                                  color: AppColor.white,
-                                ),
-                                SizedBox(width: 6),
-                                Text(
-                                  'Leave',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                    color: AppColor.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                      icon: const Icon(Icons.exit_to_app_rounded, size: 18),
+                      label: const Text(
+                        'Leave Session',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColor.white,
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 10),
+
+                  // 2. View Summary
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      onPressed: () => Navigator.of(
+                        context,
+                      ).pop(SpeedNetworkingLeaveAction.viewSummary),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColor.primaryBlue,
+                        backgroundColor: AppColor.primaryBlue.withValues(
+                          alpha: isDark ? 0.14 : 0.06,
+                        ),
+                        side: BorderSide(
+                          color: AppColor.primaryBlue.withValues(alpha: 0.45),
+                          width: 1.2,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(Icons.summarize_outlined, size: 18),
+                      label: const Text(
+                        'View Summary',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColor.primaryBlue,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // 3. Close
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(
+                        context,
+                      ).pop(SpeedNetworkingLeaveAction.close),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: textPrimary,
+                        side: BorderSide(
+                          color: isDark
+                              ? const Color(0xFF3B4354)
+                              : const Color(0xFFCBD5E1),
+                          width: 1.2,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Text(
+                        'Close',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w500,
+                          color: textPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

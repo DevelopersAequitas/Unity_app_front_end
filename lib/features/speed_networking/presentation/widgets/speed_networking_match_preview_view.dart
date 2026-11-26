@@ -13,6 +13,7 @@ class SpeedNetworkingMatchPreviewView extends StatelessWidget {
   final int secondsRemaining;
   final bool isAcceptedByMe;
   final bool peerAccepted;
+  final bool isConnecting;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
   final VoidCallback onBlock;
@@ -25,6 +26,7 @@ class SpeedNetworkingMatchPreviewView extends StatelessWidget {
     required this.secondsRemaining,
     this.isAcceptedByMe = false,
     this.peerAccepted = false,
+    this.isConnecting = false,
     required this.onAccept,
     required this.onDecline,
     required this.onBlock,
@@ -80,9 +82,18 @@ class SpeedNetworkingMatchPreviewView extends StatelessWidget {
                     if (!isAcceptedByMe) ...[
                       _GlowingContinueButton(
                         secondsRemaining: secondsRemaining,
-                        onPressed: onAccept,
+                        onPressed: isConnecting ? null : onAccept,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Auto-connects in ${secondsRemaining}s unless skipped',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: textSecondary,
+                          fontWeight: FontWeight.w400,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 10),
                     ] else ...[
                       _WaitingStatusBanner(
                         peerName: peer.name,
@@ -326,7 +337,7 @@ class _HeaderActionButton extends StatelessWidget {
 
 class _GlowingContinueButton extends StatefulWidget {
   final int secondsRemaining;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   const _GlowingContinueButton({
     required this.secondsRemaining,
@@ -399,10 +410,12 @@ class _GlowingContinueButtonState extends State<_GlowingContinueButton>
               label: 'Continue',
               iconData: Icons.videocam_rounded,
               height: 50,
-              onPressed: () {
-                HapticFeedback.mediumImpact();
-                widget.onPressed();
-              },
+              onPressed: widget.onPressed == null
+                  ? null
+                  : () {
+                      HapticFeedback.mediumImpact();
+                      widget.onPressed!();
+                    },
             ),
           ),
         );
@@ -459,7 +472,7 @@ class _WaitingStatusBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Waiting for $peerName to continue... (${secondsRemaining}s)',
+                  'Waiting for $peerName... auto-connects in ${secondsRemaining}s',
                   style: AppTypography.bodySmall.copyWith(color: textSecondary),
                 ),
               ],

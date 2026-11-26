@@ -4,6 +4,7 @@ import '../../../../core/theme/app_color.dart';
 class SpeedNetworkingCallControls extends StatelessWidget {
   final bool isMicMuted;
   final bool isVideoDisabled;
+  final bool isNextPeerLoading;
   final VoidCallback onToggleMic;
   final VoidCallback onToggleVideo;
   final VoidCallback onSwitchCamera;
@@ -13,6 +14,7 @@ class SpeedNetworkingCallControls extends StatelessWidget {
     super.key,
     required this.isMicMuted,
     required this.isVideoDisabled,
+    this.isNextPeerLoading = false,
     required this.onToggleMic,
     required this.onToggleVideo,
     required this.onSwitchCamera,
@@ -51,20 +53,33 @@ class SpeedNetworkingCallControls extends StatelessWidget {
           ),
           const SizedBox(width: 16),
           ElevatedButton.icon(
-            onPressed: onNextPeer,
+            onPressed: isNextPeerLoading ? null : onNextPeer,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColor.primaryBlue,
               foregroundColor: AppColor.white,
+              disabledBackgroundColor: AppColor.primaryBlue.withValues(
+                alpha: 0.55,
+              ),
+              disabledForegroundColor: AppColor.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
               ),
             ),
-            icon: const Icon(Icons.skip_next_rounded, size: 20),
-            label: const Text(
-              'Next Peer',
-              style: TextStyle(
+            icon: isNextPeerLoading
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColor.white,
+                    ),
+                  )
+                : const Icon(Icons.skip_next_rounded, size: 20),
+            label: Text(
+              isNextPeerLoading ? 'Advancing...' : 'Next Peer',
+              style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
               ),

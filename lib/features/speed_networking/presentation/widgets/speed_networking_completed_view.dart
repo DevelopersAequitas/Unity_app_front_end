@@ -27,6 +27,9 @@ class SpeedNetworkingCompletedView extends StatelessWidget {
   final String message;
   final int roundsCompleted;
   final List<PeerProfileEntity> interactedPeers;
+  final bool isLoadingSummary;
+  final String? summaryError;
+  final VoidCallback? onRetrySummary;
   final VoidCallback onExit;
   final GetMemberProfileUseCase? getMemberProfileUseCase;
   final SaveSpeedNetworkingMeetingNotesUseCase? saveMeetingNotesUseCase;
@@ -41,6 +44,9 @@ class SpeedNetworkingCompletedView extends StatelessWidget {
     required this.message,
     required this.roundsCompleted,
     this.interactedPeers = const [],
+    this.isLoadingSummary = false,
+    this.summaryError,
+    this.onRetrySummary,
     required this.onExit,
     this.getMemberProfileUseCase,
     this.saveMeetingNotesUseCase,
@@ -134,7 +140,53 @@ class SpeedNetworkingCompletedView extends StatelessWidget {
                         const SizedBox(height: 12),
                         Text('Peers Joined (${peers.length})', style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w500, color: textPrimary)),
                         const SizedBox(height: 8),
-                        if (peers.isEmpty)
+                        if (isLoadingSummary && peers.isEmpty)
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(24),
+                            decoration: BoxDecoration(
+                              color: isDark ? AppColor.darkSurface : AppColor.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: isDark ? AppColor.darkBorder : AppColor.lightBorder),
+                            ),
+                            child: Column(
+                              children: [
+                                const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColor.primaryBlue),
+                                ),
+                                const SizedBox(height: 12),
+                                Text('Loading your meeting summary...', textAlign: TextAlign.center, style: AppTypography.bodyLarge.copyWith(color: textSecondary)),
+                              ],
+                            ),
+                          )
+                        else if (summaryError != null && peers.isEmpty)
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: isDark ? AppColor.darkSurface : AppColor.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: isDark ? AppColor.darkBorder : AppColor.lightBorder),
+                            ),
+                            child: Column(
+                              children: [
+                                const Icon(Icons.error_outline_rounded, size: 24, color: AppColor.error),
+                                const SizedBox(height: 8),
+                                Text(summaryError!, textAlign: TextAlign.center, style: AppTypography.bodyLarge.copyWith(color: textSecondary)),
+                                if (onRetrySummary != null) ...[
+                                  const SizedBox(height: 12),
+                                  OutlinedButton.icon(
+                                    onPressed: onRetrySummary,
+                                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                                    label: const Text('Retry Summary'),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          )
+                        else if (peers.isEmpty)
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(20),

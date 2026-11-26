@@ -97,53 +97,66 @@ class _TimelineInteractionBarState extends State<TimelineInteractionBar> {
     final defaultColor = isDark
         ? AppColor.darkTextSecondary
         : AppColor.lightTextSecondary;
+    final dividerColor = isDark
+        ? AppColor.darkBorder.withValues(alpha: 0.6)
+        : AppColor.lightBorder.withValues(alpha: 0.7);
 
-    return Row(
-      children: [
-        _InteractionButton(
-          icon: _isLiked
-              ? Icons.favorite_rounded
-              : Icons.favorite_border_rounded,
-          count: _likesCount,
-          activeColor: AppColor.primaryPink,
-          defaultColor: defaultColor,
-          isActive: _isLiked,
-          iconSize: 20,
-          onTap: _handleLikeTap,
-          onCountTap: widget.onLikesCountTap ?? _handleLikeTap,
-        ),
-        const SizedBox(width: 16),
-        _InteractionButton(
-          icon: Icons.chat_bubble_outline_rounded,
-          count: _commentsCount,
-          activeColor: AppColor.primaryBlue,
-          defaultColor: defaultColor,
-          isActive: false,
-          iconSize: 20,
-          onTap: _handleCommentTap,
-        ),
-        const Spacer(),
-        _InteractionButton(
-          icon: _isSaved
-              ? Icons.bookmark_rounded
-              : Icons.bookmark_border_rounded,
-          count: _savesCount > 0 ? _savesCount : null,
-          activeColor: AppColor.primaryBlue,
-          defaultColor: defaultColor,
-          isActive: _isSaved,
-          iconSize: 20,
-          onTap: _handleSaveTap,
-        ),
-        const SizedBox(width: 8),
-        InkWell(
-          onTap: widget.onShareTap,
-          borderRadius: BorderRadius.circular(20),
-          child: Padding(
-            padding: const EdgeInsets.all(6),
-            child: Icon(Icons.share_outlined, size: 20, color: defaultColor),
+    return Container(
+      padding: const EdgeInsets.only(top: 6, bottom: 2),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: dividerColor, width: 0.8)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _InteractionButton(
+            icon: _isLiked
+                ? Icons.favorite_rounded
+                : Icons.favorite_border_rounded,
+            count: _likesCount,
+            activeColor: AppColor.primaryPink,
+            defaultColor: defaultColor,
+            isActive: _isLiked,
+            iconSize: 24,
+            iconPadding: const EdgeInsets.fromLTRB(0, 6, 4, 6),
+            onTap: _handleLikeTap,
+            onCountTap: widget.onLikesCountTap ?? _handleLikeTap,
           ),
-        ),
-      ],
+          const SizedBox(width: 18),
+          _InteractionButton(
+            icon: Icons.chat_bubble_outline_rounded,
+            count: _commentsCount,
+            activeColor: AppColor.primaryBlue,
+            defaultColor: defaultColor,
+            isActive: false,
+            iconSize: 24,
+            iconPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            onTap: _handleCommentTap,
+          ),
+          const Spacer(),
+          _InteractionButton(
+            icon: _isSaved
+                ? Icons.bookmark_rounded
+                : Icons.bookmark_border_rounded,
+            count: _savesCount,
+            activeColor: AppColor.primaryBlue,
+            defaultColor: defaultColor,
+            isActive: _isSaved,
+            iconSize: 24,
+            iconPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            onTap: _handleSaveTap,
+          ),
+          const SizedBox(width: 12),
+          InkWell(
+            onTap: widget.onShareTap,
+            borderRadius: BorderRadius.circular(20),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(4, 6, 0, 6),
+              child: Icon(Icons.share_outlined, size: 24, color: defaultColor),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -155,6 +168,7 @@ class _InteractionButton extends StatelessWidget {
   final Color defaultColor;
   final bool isActive;
   final double iconSize;
+  final EdgeInsetsGeometry iconPadding;
   final VoidCallback? onTap;
   final VoidCallback? onCountTap;
 
@@ -164,7 +178,8 @@ class _InteractionButton extends StatelessWidget {
     required this.activeColor,
     required this.defaultColor,
     required this.isActive,
-    this.iconSize = 22,
+    this.iconSize = 24,
+    this.iconPadding = const EdgeInsets.all(5),
     this.onTap,
     this.onCountTap,
   });
@@ -174,12 +189,13 @@ class _InteractionButton extends StatelessWidget {
     final color = isActive ? activeColor : defaultColor;
     return Row(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
           child: Padding(
-            padding: const EdgeInsets.all(5),
+            padding: iconPadding,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
               transitionBuilder: (child, animation) =>
@@ -193,13 +209,12 @@ class _InteractionButton extends StatelessWidget {
             ),
           ),
         ),
-        if (count != null && count! > 0) ...[
-          const SizedBox(width: 3),
+        if (count != null && count! > 0)
           InkWell(
             onTap: onCountTap ?? onTap,
             borderRadius: BorderRadius.circular(8),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
                 transitionBuilder: (child, animation) =>
@@ -210,13 +225,12 @@ class _InteractionButton extends StatelessWidget {
                   style: TextStyle(
                     color: color,
                     fontWeight: FontWeight.w500,
-                    fontSize: 13,
+                    fontSize: 13.5,
                   ),
                 ),
               ),
             ),
           ),
-        ],
       ],
     );
   }

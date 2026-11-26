@@ -70,7 +70,7 @@ class TimelineCollaborationCard extends StatelessWidget {
               text: item.contentText,
               mentions: item.mentions,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w400,
                 height: 1.45,
                 color: primaryTextColor,

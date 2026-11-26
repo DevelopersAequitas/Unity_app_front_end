@@ -46,8 +46,27 @@ class NextMatchRequested extends SpeedNetworkingEvent {
   const NextMatchRequested();
 }
 
+/// Dispatched when the user taps "Next Peer" during an active call (Scenario A:
+/// advance directly to the next peer without showing the Find Next Peer CTA screen).
+class NextPeerDuringCallRequested extends SpeedNetworkingEvent {
+  const NextPeerDuringCallRequested();
+}
+
 class LeaveSpeedNetworkingSession extends SpeedNetworkingEvent {
-  const LeaveSpeedNetworkingSession();
+  final bool showSummary;
+
+  const LeaveSpeedNetworkingSession({this.showSummary = false});
+
+  @override
+  List<Object?> get props => [showSummary];
+}
+
+class RetrySummaryRequested extends SpeedNetworkingEvent {
+  const RetrySummaryRequested();
+}
+
+class AppLifecycleResumed extends SpeedNetworkingEvent {
+  const AppLifecycleResumed();
 }
 
 class ToggleMicrophone extends SpeedNetworkingEvent {
@@ -95,7 +114,12 @@ class RemoteVideoMutedChanged extends SpeedNetworkingEvent {
 }
 
 class RoundEnded extends SpeedNetworkingEvent {
-  const RoundEnded();
+  final bool expiredNaturally;
+
+  const RoundEnded({this.expiredNaturally = false});
+
+  @override
+  List<Object?> get props => [expiredNaturally];
 }
 
 class StartBreak extends SpeedNetworkingEvent {

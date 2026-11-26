@@ -65,14 +65,18 @@ class TimelineAuthorRow extends StatelessWidget {
               ),
             ),
             if (onMoreTap != null)
-              GestureDetector(
+              InkWell(
                 onTap: onMoreTap,
+                borderRadius: BorderRadius.circular(18),
                 child: Padding(
-                  padding: const EdgeInsets.only(left: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
                   child: Icon(
                     Icons.more_horiz_rounded,
-                    size: 18,
-                    color: secondaryTextColor,
+                    size: 23,
+                    color: primaryTextColor.withValues(alpha: 0.78),
                   ),
                 ),
               ),

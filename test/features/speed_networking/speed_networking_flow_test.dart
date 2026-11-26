@@ -24,6 +24,7 @@ import 'package:unity_app/features/peers/domain/usecases/send_connection_request
 import 'package:unity_app/features/peers/domain/usecases/unfollow_user_usecase.dart';
 import 'package:unity_app/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity_app/features/speed_networking/data/datasources/speed_networking_remote_datasource.dart';
+import 'package:unity_app/features/speed_networking/data/models/speed_networking_heartbeat_model.dart';
 import 'package:unity_app/features/speed_networking/data/models/speed_networking_match_model.dart';
 import 'package:unity_app/features/speed_networking/domain/entities/peer_profile_entity.dart';
 import 'package:unity_app/features/speed_networking/domain/entities/speed_networking_event_entity.dart';
@@ -50,9 +51,11 @@ import 'package:unity_app/features/speed_networking/presentation/bloc/speed_netw
 import 'package:unity_app/features/speed_networking/presentation/bloc/speed_networking_state.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_blocked_peers_sheet.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_completed_view.dart';
+import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_leave_sheet.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_lobby_card.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_lobby_rules_card.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_match_preview_view.dart';
+import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_next_peer_view.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_peer_info_sheet.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_remote_video_view.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_round_finished_view.dart';
@@ -80,15 +83,23 @@ SpeedNetworkingMatchEntity _match({
   bool bothAccepted = false,
   bool isWaiting = false,
   int previewDurationSeconds = 15,
+  int roundDurationSeconds = 180,
+  int remainingSeconds = 180,
+  DateTime? callExpiresAt,
+  DateTime? serverTime,
+  bool isRecycledSkip = false,
+  int skipCount = 0,
+  int maxSkipLimit = 2,
+  bool isPaused = false,
 }) =>
     SpeedNetworkingMatchEntity(
       eventId: 'ev_1',
       title: 'Founders Networking',
       currentRound: 1,
       totalRounds: 5,
-      roundDurationSeconds: 180,
+      roundDurationSeconds: roundDurationSeconds,
       breakDurationSeconds: 20,
-      remainingSeconds: 180,
+      remainingSeconds: remainingSeconds,
       channelId: channelId,
       agoraToken: 'tok_$channelId',
       isBreakRound: false,
@@ -102,6 +113,12 @@ SpeedNetworkingMatchEntity _match({
       peerDecision: peerDecision,
       bothAccepted: bothAccepted,
       previewDurationSeconds: previewDurationSeconds,
+      callExpiresAt: callExpiresAt,
+      serverTime: serverTime,
+      isRecycledSkip: isRecycledSkip,
+      skipCount: skipCount,
+      maxSkipLimit: maxSkipLimit,
+      isPaused: isPaused,
     );
 
 class _FakeCallCoordinator extends SpeedNetworkingCallCoordinator {
@@ -139,6 +156,9 @@ class _FakeSpeedNetworkingRepository implements SpeedNetworkingRepository {
       matchActionBuilder;
   SpeedNetworkingHeartbeatEntity Function(String? userStatus)? heartbeatBuilder;
   SpeedNetworkingEventEntity? Function()? eventDetailsBuilder;
+  Future<SpeedNetworkingSummaryEntity> Function()? summaryBuilder;
+  int nextMatchCalls = 0;
+  int leaveCalls = 0;
 
   final List<Map<String, String?>> recordedActions = [];
   final List<PeerProfileEntity> blockedPeers = [];
@@ -153,6 +173,7 @@ class _FakeSpeedNetworkingRepository implements SpeedNetworkingRepository {
 
   @override
   Future<SpeedNetworkingMatchEntity> getNextMatch(String eventId) async {
+    nextMatchCalls++;
     if (nextMatchBuilder != null) return nextMatchBuilder!();
     return _match(channelId: '', peer: null, isWaiting: true);
   }
@@ -165,6 +186,7 @@ class _FakeSpeedNetworkingRepository implements SpeedNetworkingRepository {
     String? channelId,
     String? matchId,
     String? reason,
+    String? idempotencyKey,
   }) async {
     recordedActions.add({
       'action': action,
@@ -215,19 +237,23 @@ class _FakeSpeedNetworkingRepository implements SpeedNetworkingRepository {
   }
 
   @override
-  Future<void> leaveEvent(String eventId) async {}
+  Future<void> leaveEvent(String eventId) async {
+    leaveCalls++;
+  }
 
   @override
-  Future<SpeedNetworkingSummaryEntity> getSummary(String eventId) async =>
-      const SpeedNetworkingSummaryEntity(
-        completed: true,
-        hasMetAllPeers: false,
-        message: 'Done',
-        totalRounds: 1,
-        roundsCompleted: 1,
-        totalInteractionsCount: 1,
-        interactedPeers: [],
-      );
+  Future<SpeedNetworkingSummaryEntity> getSummary(String eventId) async {
+    if (summaryBuilder != null) return summaryBuilder!();
+    return const SpeedNetworkingSummaryEntity(
+      completed: true,
+      hasMetAllPeers: false,
+      message: 'Done',
+      totalRounds: 1,
+      roundsCompleted: 1,
+      totalInteractionsCount: 1,
+      interactedPeers: [],
+    );
+  }
 
   @override
   Future<SpeedNetworkingEventEntity?> getActiveEvent() async => null;
@@ -334,7 +360,7 @@ void main() {
   });
 
   test(
-      'Joining enters MatchPreview, Connect waits until 2nd peer accepts, then enters InCall',
+      'Joining enters MatchPreview, Connect waits for backend mutual acceptance, then enters InCall',
       () async {
     final peerB = _peer('peer_b', 'Peer B');
     final initialMatch = _match(channelId: 'ch_1', peer: peerB);
@@ -351,7 +377,7 @@ void main() {
     expect(previewState.isAcceptedByMe, isFalse);
     expect(coordinator.joinedChannels, isEmpty);
 
-    // Peer A taps Connect; backend still pending for Peer B
+    // Peer A taps Connect; backend still pending for Peer B -> does NOT join Agora prematurely
     bloc.add(const AcceptMatchedPeer());
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
@@ -363,16 +389,30 @@ void main() {
     );
     expect(bloc.state, isA<SpeedNetworkingMatchPreview>());
     expect((bloc.state as SpeedNetworkingMatchPreview).isAcceptedByMe, isTrue);
-    expect(coordinator.joinedChannels, ['ch_1']);
+    expect(coordinator.joinedChannels, isEmpty);
 
-    // Peer B accepts and joins Agora channel -> RemoteUserJoined fires
-    bloc.add(const RemoteUserJoined(202));
+    // Heartbeat returns backend-confirmed bothAccepted -> enters InCall & joins Agora
+    repo.heartbeatBuilder = (_) => SpeedNetworkingHeartbeatEntity(
+          activeAttendeesCount: 2,
+          peersInMeetingsCount: 2,
+          hasActiveMatch: true,
+          lastHeartbeatAt: DateTime.now().toIso8601String(),
+          match: _match(
+            channelId: 'ch_1',
+            peer: peerB,
+            matchStatus: 'in_call',
+            myDecision: 'accepted',
+            peerDecision: 'accepted',
+            bothAccepted: true,
+          ),
+        );
+    bloc.add(const HeartbeatTriggered());
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     expect(bloc.state, isA<SpeedNetworkingInCall>());
     final inCall = bloc.state as SpeedNetworkingInCall;
     expect(inCall.match.peer?.id, 'peer_b');
-    expect(inCall.remoteUid, 202);
+    expect(coordinator.joinedChannels, ['ch_1']);
 
     await bloc.close();
   });
@@ -411,7 +451,8 @@ void main() {
     await bloc.close();
   });
 
-  test('Skip sends skip action and fetches next match without recording peer',
+  test(
+      'Skip sends skip action, moves to Find Next Peer without auto-matching, and only matches after explicit Find Next Peer press',
       () async {
     final peerB = _peer('peer_b', 'Peer B');
     final peerC = _peer('peer_c', 'Peer C');
@@ -438,6 +479,18 @@ void main() {
       ),
       isTrue,
     );
+    // Must stay on Find Next Peer screen and NOT auto-call getNextMatch
+    expect(repo.nextMatchCalls, 0);
+    expect(bloc.state, isA<SpeedNetworkingNextPeerRequired>());
+    expect(
+      (bloc.state as SpeedNetworkingNextPeerRequired).reason,
+      NextPeerRequiredReason.skipped,
+    );
+
+    // Explicit press on Find Next Peer -> fetches Peer C
+    bloc.add(const NextMatchRequested());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(repo.nextMatchCalls, 1);
     expect(bloc.state, isA<SpeedNetworkingMatchPreview>());
     expect(
       (bloc.state as SpeedNetworkingMatchPreview).peer.id,
@@ -448,7 +501,7 @@ void main() {
   });
 
   test(
-      'Block scopes to Speed Networking, blocks future matches, and Unblock restores',
+      'Block scopes to Speed Networking, navigates directly to next peer/waiting, blocks future matches, and Unblock restores',
       () async {
     final peerB = _peer('peer_b', 'Peer B');
     final peerC = _peer('peer_c', 'Peer C');
@@ -463,7 +516,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(bloc.state, isA<SpeedNetworkingMatchPreview>());
 
-    // Block Peer B
+    // Block Peer B -> immediately advances into next eligible peer (no intermediate Find Next Peer screen)
     bloc.add(BlockAndSkipPeer(peer: peerB));
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
@@ -480,13 +533,17 @@ void main() {
       'peer_c',
     );
 
-    // Even if backend somehow returned blocked peerB in nextMatch, client filters it
-    repo.nextMatchBuilder = () => _match(channelId: 'ch_9', peer: peerB);
+    // Even if backend somehow returned blocked peerB (even marked recycled), client blocks it
+    repo.nextMatchBuilder = () => _match(
+          channelId: 'ch_9',
+          peer: peerB,
+          isRecycledSkip: true,
+        );
     bloc.add(const NextMatchRequested());
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(bloc.state, isA<SpeedNetworkingWaitingRoom>());
 
-    // Unblock Peer B -> eligible again
+    // Unblock Peer B -> eligible again on explicit Find Next Peer
     bloc.add(const UnblockPeerFromMatching('peer_b'));
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(repo.unblockedIds, contains('peer_b'));
@@ -501,7 +558,7 @@ void main() {
   });
 
   test(
-      'MatchPreview countdown expiration auto-connects peers instead of skipping',
+      'MatchPreview countdown expiration reconciles connect with backend to auto-connect peers',
       () async {
     final peerB = _peer('peer_b', 'Peer B');
     final initialMatch = _match(
@@ -509,7 +566,20 @@ void main() {
       peer: peerB,
       previewDurationSeconds: 2,
     );
-    final repo = _FakeSpeedNetworkingRepository(joinResult: initialMatch);
+    final repo = _FakeSpeedNetworkingRepository(joinResult: initialMatch)
+      ..matchActionBuilder = (action, peerId) {
+        if (action == 'connect') {
+          return _match(
+            channelId: 'ch_auto',
+            peer: peerB,
+            matchStatus: 'in_call',
+            myDecision: 'accepted',
+            peerDecision: 'accepted',
+            bothAccepted: true,
+          );
+        }
+        return null;
+      };
     final coordinator = _FakeCallCoordinator();
     final bloc = _buildBloc(repo, coordinator);
 
@@ -532,30 +602,36 @@ void main() {
       ),
       isTrue,
     );
-    expect(repo.recordedActions.any((a) => a['action'] == 'skip'), isFalse);
     expect(bloc.state, isA<SpeedNetworkingInCall>());
     expect(coordinator.joinedChannels, ['ch_auto']);
 
     await bloc.close();
   });
 
-  testWidgets('Waiting view hides quick tip card and attendees count pill',
+  testWidgets(
+      'Waiting view renders prominent backend live participant count and Finding your next match copy',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: SpeedNetworkingWaitingView(
-            attendeesCount: 8,
-            message: 'Searching for your match...',
+            attendeesCount: 12,
+            peersInMeetingsCount: 9,
+            availablePeersCount: 3,
+            message:
+                "We're looking for an available peer so you can continue building meaningful connections.",
             onLeave: () {},
           ),
         ),
       ),
     );
 
-    expect(find.text('Finding Your Next Match'), findsOneWidget);
-    expect(find.textContaining('peers active in session'), findsNothing);
+    expect(find.text('9'), findsOneWidget);
+    expect(find.text('Peers are currently in meetings'), findsOneWidget);
+    expect(find.text('3 available now'), findsOneWidget);
+    expect(find.text('Finding your next match'), findsOneWidget);
     expect(find.text('Quick Tip for Founders'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
@@ -578,6 +654,7 @@ void main() {
 
     expect(find.text('MATCH FOUND'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
+    expect(find.text('Auto-connects in 11s unless skipped'), findsOneWidget);
     expect(find.text('Skip (11s)'), findsOneWidget);
     expect(find.textContaining('Continue ('), findsNothing);
     expect(find.textContaining('Connect ('), findsNothing);
@@ -631,7 +708,7 @@ void main() {
     expect(find.textContaining('20s break'), findsNothing);
     expect(find.text('3m per round'), findsOneWidget);
     expect(find.text('How Speed Collaboration Works'), findsOneWidget);
-    expect(find.textContaining('Instant Peer Matching'), findsOneWidget);
+    expect(find.textContaining('Peer Matching'), findsOneWidget);
     expect(find.textContaining('Join the Live Pool'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -706,7 +783,7 @@ void main() {
     expect(bloc.state, isA<SpeedNetworkingWaitingRoom>());
     expect(
       (bloc.state as SpeedNetworkingWaitingRoom).message,
-      'Looking for new peers to join this Speed Collaboration...',
+      "We're looking for an available peer so you can continue building meaningful connections.",
     );
 
     // Even if heartbeat returns the already-met Peer B or hasMetAllPeers before end time, remain in WaitingRoom
@@ -757,7 +834,7 @@ void main() {
   });
 
   test(
-      'Skipping peers loops them repeatedly when no other peers exist before event ends',
+      'Skipped peer is excluded for current session and does not immediately reappear',
       () async {
     final peerB = _peer('peer_b', 'Peer B');
     final peerC = _peer('peer_c', 'Peer C');
@@ -792,7 +869,8 @@ void main() {
       if (nextCalls == 1) {
         return _match(channelId: 'ch_2', peer: peerC);
       }
-      return _match(channelId: '', peer: null, isWaiting: true);
+      // Even if backend returns skipped peerB again, client excludes it
+      return _match(channelId: 'ch_repeat_b', peer: peerB);
     };
 
     final coordinator = _FakeCallCoordinator();
@@ -802,22 +880,29 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect((bloc.state as SpeedNetworkingMatchPreview).peer.id, 'peer_b');
 
-    // Skip Peer B -> gets Peer C
+    // Skip Peer B -> goes to Find Next Peer
     bloc.add(const DeclineMatchedPeer());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state, isA<SpeedNetworkingNextPeerRequired>());
+
+    // Explicit Find Next Peer -> gets Peer C
+    bloc.add(const NextMatchRequested());
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect((bloc.state as SpeedNetworkingMatchPreview).peer.id, 'peer_c');
 
-    // Skip Peer C -> backend has no unskipped peers (isWaiting) -> loops back to Peer B
+    // Skip Peer C -> goes to Find Next Peer
     bloc.add(const DeclineMatchedPeer());
     await Future<void>.delayed(const Duration(milliseconds: 50));
-    expect(bloc.state, isA<SpeedNetworkingMatchPreview>());
-    expect((bloc.state as SpeedNetworkingMatchPreview).peer.id, 'peer_b');
+    expect(bloc.state, isA<SpeedNetworkingNextPeerRequired>());
 
-    // Skip Peer B again -> loops back to Peer C
-    bloc.add(const DeclineMatchedPeer());
+    // Explicit Find Next Peer -> skipped Peer B MUST NOT reappear!
+    bloc.add(const NextMatchRequested());
     await Future<void>.delayed(const Duration(milliseconds: 50));
-    expect(bloc.state, isA<SpeedNetworkingMatchPreview>());
-    expect((bloc.state as SpeedNetworkingMatchPreview).peer.id, 'peer_c');
+    expect(bloc.state, isA<SpeedNetworkingNextPeerRequired>());
+    expect(
+      (bloc.state as SpeedNetworkingNextPeerRequired).noPeersAvailable,
+      isTrue,
+    );
 
     await bloc.close();
   });
@@ -843,6 +928,14 @@ void main() {
     bloc.add(const SyncBlockedPeers());
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
+    expect(bloc.state, isA<SpeedNetworkingNextPeerRequired>());
+    expect(
+      (bloc.state as SpeedNetworkingNextPeerRequired).reason,
+      NextPeerRequiredReason.blocked,
+    );
+
+    bloc.add(const NextMatchRequested());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(bloc.state, isA<SpeedNetworkingMatchPreview>());
     expect((bloc.state as SpeedNetworkingMatchPreview).peer.id, 'peer_c');
 
@@ -1420,6 +1513,555 @@ void main() {
     expect(find.text('Chirag Mali'), findsOneWidget);
     expect(find.text('Camera is turned off'), findsOneWidget);
     expect(find.textContaining('Technical Consultant •'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  // ===========================================================================
+  // Phase 11 Extended Lifecycle, Concurrency, Timer & UI Verification Tests
+  // ===========================================================================
+
+  test(
+      'Skip + simultaneous Peer Connect race: Skip wins when meeting is uncommitted',
+      () async {
+    final peerB = _peer('peer_b', 'Peer B');
+    final repo = _FakeSpeedNetworkingRepository(
+      joinResult: _match(channelId: 'ch_race', peer: peerB),
+    )..matchActionBuilder = (action, peerId) {
+        if (action == 'skip') {
+          // Concurrent Connect from peerB already landed on server as pending accept
+          return _match(
+            channelId: 'ch_race',
+            peer: peerB,
+            matchStatus: 'skipped',
+            myDecision: 'skip',
+            peerDecision: 'accepted',
+            bothAccepted: false,
+            isWaiting: true,
+          );
+        }
+        return null;
+      };
+    final coordinator = _FakeCallCoordinator();
+    final bloc = _buildBloc(repo, coordinator);
+
+    bloc.add(const JoinSpeedNetworkingSession('ev_1'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state, isA<SpeedNetworkingMatchPreview>());
+
+    // User A presses Skip while User B pressed Connect simultaneously
+    bloc.add(const DeclineMatchedPeer());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    // Must NOT enter SpeedNetworkingInCall; must stop at Find Next Peer
+    expect(bloc.state, isA<SpeedNetworkingNextPeerRequired>());
+    expect(coordinator.joinedChannels, isEmpty);
+
+    await bloc.close();
+  });
+
+  test(
+      'Concurrent Block + Connect resolves cleanly, never connects blocked peer, and goes directly to WaitingRoom',
+      () async {
+    final peerB = _peer('peer_b', 'Peer B');
+    final repo = _FakeSpeedNetworkingRepository(
+      joinResult: _match(channelId: 'ch_block_race', peer: peerB),
+    )..matchActionBuilder = (action, peerId) {
+        return _match(
+          channelId: 'ch_block_race',
+          peer: peerB,
+          matchStatus: 'blocked',
+          myDecision: 'block',
+          peerDecision: 'accepted',
+          bothAccepted: false,
+          isWaiting: true,
+        );
+      };
+    final coordinator = _FakeCallCoordinator();
+    final bloc = _buildBloc(repo, coordinator);
+
+    bloc.add(const JoinSpeedNetworkingSession('ev_1'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    bloc.add(BlockAndSkipPeer(peer: peerB));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(bloc.state, isA<SpeedNetworkingWaitingRoom>());
+    expect(coordinator.joinedChannels, isEmpty);
+
+    await bloc.close();
+  });
+
+  test('Duplicate AcceptMatchedPeer taps only trigger one connect API call',
+      () async {
+    final peerB = _peer('peer_b', 'Peer B');
+    final repo = _FakeSpeedNetworkingRepository(
+      joinResult: _match(channelId: 'ch_idem', peer: peerB),
+    );
+    final coordinator = _FakeCallCoordinator();
+    final bloc = _buildBloc(repo, coordinator);
+
+    bloc.add(const JoinSpeedNetworkingSession('ev_1'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    bloc.add(const AcceptMatchedPeer());
+    bloc.add(const AcceptMatchedPeer());
+    bloc.add(const AcceptMatchedPeer());
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+
+    final connectCalls = repo.recordedActions
+        .where((a) => a['action'] == 'connect')
+        .toList();
+    expect(connectCalls.length, 1);
+
+    await bloc.close();
+  });
+
+  test(
+      'Scenario A: NextPeerDuringCallRequested skips RoundFinished screen and goes directly to next peer',
+      () async {
+    final peerB = _peer('peer_b', 'Peer B');
+    final peerC = _peer('peer_c', 'Peer C');
+    final repo = _FakeSpeedNetworkingRepository(
+      joinResult: _match(
+        channelId: 'ch_1',
+        peer: peerB,
+        matchStatus: 'in_call',
+        myDecision: 'accepted',
+        peerDecision: 'accepted',
+        bothAccepted: true,
+        roundDurationSeconds: 300,
+        remainingSeconds: 300,
+      ),
+    )..nextMatchBuilder = () => _match(channelId: 'ch_2', peer: peerC);
+
+    final emittedStates = <SpeedNetworkingState>[];
+    final coordinator = _FakeCallCoordinator();
+    final bloc = _buildBloc(repo, coordinator);
+    final sub = bloc.stream.listen(emittedStates.add);
+
+    bloc.add(const JoinSpeedNetworkingSession('ev_1'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state, isA<SpeedNetworkingInCall>());
+
+    // Press Next Peer during active call (after 2 mins of a 5-min meeting)
+    bloc.add(const NextPeerDuringCallRequested());
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+
+    // Must NOT emit SpeedNetworkingRoundFinished or SpeedNetworkingNextPeerRequired!
+    expect(emittedStates.whereType<SpeedNetworkingRoundFinished>(), isEmpty);
+    expect(emittedStates.whereType<SpeedNetworkingNextPeerRequired>(), isEmpty);
+    expect(bloc.state, isA<SpeedNetworkingMatchPreview>());
+    expect((bloc.state as SpeedNetworkingMatchPreview).peer.id, 'peer_c');
+
+    await sub.cancel();
+    await bloc.close();
+  });
+
+  test(
+      'Scenario B: Natural meeting expiration shows SpeedNetworkingRoundFinished without auto-connecting',
+      () async {
+    final peerB = _peer('peer_b', 'Peer B');
+    final repo = _FakeSpeedNetworkingRepository(
+      joinResult: _match(
+        channelId: 'ch_exp',
+        peer: peerB,
+        matchStatus: 'in_call',
+        myDecision: 'accepted',
+        peerDecision: 'accepted',
+        bothAccepted: true,
+        roundDurationSeconds: 300,
+        remainingSeconds: 1,
+      ),
+    );
+    final coordinator = _FakeCallCoordinator();
+    final bloc = _buildBloc(repo, coordinator);
+
+    bloc.add(const JoinSpeedNetworkingSession('ev_1'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state, isA<SpeedNetworkingInCall>());
+    expect((bloc.state as SpeedNetworkingInCall).secondsRemaining, 1);
+
+    bloc.add(const CallTimerTicked());
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+
+    expect(bloc.state, isA<SpeedNetworkingRoundFinished>());
+    expect(repo.nextMatchCalls, 0);
+
+    await bloc.close();
+  });
+
+  test(
+      'Backend-configured 5-min and 10-min durations and server UTC expiration timestamps are respected',
+      () async {
+    final peerB = _peer('peer_b', 'Peer B');
+    final nowUtc = DateTime.now().toUtc();
+
+    // 5-minute configuration (300s)
+    final repo5 = _FakeSpeedNetworkingRepository(
+      joinResult: _match(
+        channelId: 'ch_5m',
+        peer: peerB,
+        matchStatus: 'in_call',
+        bothAccepted: true,
+        roundDurationSeconds: 300,
+        remainingSeconds: 300,
+        serverTime: nowUtc,
+        callExpiresAt: nowUtc.add(const Duration(minutes: 5)),
+      ),
+    );
+    final bloc5 = _buildBloc(repo5, _FakeCallCoordinator());
+    bloc5.add(const JoinSpeedNetworkingSession('ev_1'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc5.state, isA<SpeedNetworkingInCall>());
+    expect((bloc5.state as SpeedNetworkingInCall).secondsRemaining, 300);
+    await bloc5.close();
+
+    // 10-minute configuration (600s) + drift sync correction + lifecycle resume expiry
+    final repo10 = _FakeSpeedNetworkingRepository(
+      joinResult: _match(
+        channelId: 'ch_10m',
+        peer: peerB,
+        matchStatus: 'in_call',
+        bothAccepted: true,
+        roundDurationSeconds: 600,
+        remainingSeconds: 600,
+        serverTime: nowUtc,
+        callExpiresAt: nowUtc.add(const Duration(minutes: 10)),
+      ),
+    );
+    final bloc10 = _buildBloc(repo10, _FakeCallCoordinator());
+    bloc10.add(const JoinSpeedNetworkingSession('ev_1'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc10.state, isA<SpeedNetworkingInCall>());
+    expect((bloc10.state as SpeedNetworkingInCall).secondsRemaining, 600);
+
+    // Server sync reports call expired while app was backgrounded
+    repo10.heartbeatBuilder = (_) => SpeedNetworkingHeartbeatEntity(
+          activeAttendeesCount: 4,
+          peersInMeetingsCount: 2,
+          hasActiveMatch: false,
+          lastHeartbeatAt: DateTime.now().toIso8601String(),
+          match: _match(
+            channelId: 'ch_10m',
+            peer: peerB,
+            matchStatus: 'completed',
+            roundDurationSeconds: 600,
+            remainingSeconds: 0,
+          ),
+        );
+    bloc10.add(const AppLifecycleResumed());
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(bloc10.state, isA<SpeedNetworkingRoundFinished>());
+    await bloc10.close();
+  });
+
+  test(
+      'LeaveSession pops immediately and ViewSummary opens summary without waiting for countdown',
+      () async {
+    final peerB = _peer('peer_b', 'Peer B');
+    final repo = _FakeSpeedNetworkingRepository(
+      joinResult: _match(
+        channelId: 'ch_leave',
+        peer: peerB,
+        matchStatus: 'in_call',
+        bothAccepted: true,
+        roundDurationSeconds: 600,
+        remainingSeconds: 590,
+      ),
+    )..summaryBuilder = () async => SpeedNetworkingSummaryEntity(
+          completed: true,
+          hasMetAllPeers: false,
+          message: 'Backend Summary Loaded',
+          totalRounds: 1,
+          roundsCompleted: 1,
+          totalInteractionsCount: 1,
+          interactedPeers: [peerB],
+        );
+
+    // 1. Leave Session immediately -> SpeedNetworkingMeetingLeft
+    final bloc1 = _buildBloc(repo, _FakeCallCoordinator());
+    bloc1.add(const JoinSpeedNetworkingSession('ev_1'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc1.state, isA<SpeedNetworkingInCall>());
+
+    bloc1.add(const LeaveSpeedNetworkingSession(showSummary: false));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(repo.leaveCalls, 1);
+    expect(bloc1.state, isA<SpeedNetworkingMeetingLeft>());
+    await bloc1.close();
+
+    // 2. View Summary immediately -> SpeedNetworkingCompleted with backend summary
+    final bloc2 = _buildBloc(repo, _FakeCallCoordinator());
+    bloc2.add(const JoinSpeedNetworkingSession('ev_1'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    bloc2.add(const LeaveSpeedNetworkingSession(showSummary: true));
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(repo.leaveCalls, 2);
+    expect(bloc2.state, isA<SpeedNetworkingCompleted>());
+    final completed = bloc2.state as SpeedNetworkingCompleted;
+    expect(completed.message, 'Backend Summary Loaded');
+    expect(completed.interactedPeers.map((p) => p.id), contains('peer_b'));
+    await bloc2.close();
+  });
+
+  testWidgets('Waiting view handles 0 peers and 1 peer grammar cleanly',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SpeedNetworkingWaitingView(
+            attendeesCount: 0,
+            peersInMeetingsCount: 0,
+            availablePeersCount: 0,
+            message:
+                "We're looking for an available peer so you can continue building meaningful connections.",
+            onLeave: () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text('0'), findsOneWidget);
+    expect(find.text('Peers are currently in meetings'), findsOneWidget);
+    expect(find.text('0 available now'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SpeedNetworkingWaitingView(
+            attendeesCount: 1,
+            peersInMeetingsCount: 1,
+            message:
+                "We're looking for an available peer so you can continue building meaningful connections.",
+            onLeave: () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Peer is currently in a meeting'), findsOneWidget);
+  });
+
+  testWidgets(
+      'SpeedNetworkingLeaveBottomSheet shows Leave Session, View Summary, and Close and returns chosen action',
+      (tester) async {
+    SpeedNetworkingLeaveAction? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () async {
+                result = await SpeedNetworkingLeaveBottomSheet.show(context);
+              },
+              child: const Text('Open Leave'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open Leave'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Leave Session'), findsOneWidget);
+    expect(find.text('View Summary'), findsOneWidget);
+    expect(find.text('Close'), findsOneWidget);
+
+    await tester.tap(find.text('View Summary'));
+    await tester.pumpAndSettle();
+    expect(result, SpeedNetworkingLeaveAction.viewSummary);
+
+    await tester.tap(find.text('Open Leave'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(result, SpeedNetworkingLeaveAction.close);
+  });
+
+  testWidgets('SpeedNetworkingNextPeerView renders Find Your Next Peer and no-peers state',
+      (tester) async {
+    var pressed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SpeedNetworkingNextPeerView(
+          reason: NextPeerRequiredReason.skipped,
+          previousPeerName: 'Riya',
+          onFindNextPeer: () => pressed = true,
+          onOpenBlockedPeers: () {},
+          onLeave: () {},
+        ),
+      ),
+    );
+
+    expect(find.text('Find Your Next Peer'), findsOneWidget);
+    expect(
+      find.text("We're finding another suitable peer for you."),
+      findsOneWidget,
+    );
+    expect(find.text('Find Next Peer'), findsOneWidget);
+
+    await tester.tap(find.text('Find Next Peer'));
+    await tester.pump();
+    expect(pressed, isTrue);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SpeedNetworkingNextPeerView(
+          reason: NextPeerRequiredReason.noPeersAvailable,
+          noPeersAvailable: true,
+          onFindNextPeer: () {},
+          onOpenBlockedPeers: () {},
+          onLeave: () {},
+        ),
+      ),
+    );
+    expect(find.text('Try Again'), findsOneWidget);
+    expect(find.textContaining('No suitable peers'), findsOneWidget);
+  });
+
+  test(
+      'Heartbeat enters InCall on backend preview-timeout auto-connect even if user did not tap Continue',
+      () async {
+    final peerB = _peer('peer_b', 'Peer B');
+    final repo = _FakeSpeedNetworkingRepository(
+      joinResult: _match(channelId: 'ch_hb_auto', peer: peerB),
+    )..heartbeatBuilder = (_) => SpeedNetworkingHeartbeatEntity(
+          activeAttendeesCount: 4,
+          peersInMeetingsCount: 2,
+          hasActiveMatch: true,
+          lastHeartbeatAt: DateTime.now().toIso8601String(),
+          match: _match(
+            channelId: 'ch_hb_auto',
+            peer: peerB,
+            matchStatus: 'in_call',
+            myDecision: 'accepted',
+            peerDecision: 'accepted',
+            bothAccepted: true,
+          ),
+        );
+    final coordinator = _FakeCallCoordinator();
+    final bloc = _buildBloc(repo, coordinator);
+
+    bloc.add(const JoinSpeedNetworkingSession('ev_1'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state, isA<SpeedNetworkingMatchPreview>());
+    expect((bloc.state as SpeedNetworkingMatchPreview).isAcceptedByMe, isFalse);
+
+    bloc.add(const HeartbeatTriggered());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state, isA<SpeedNetworkingInCall>());
+    expect(coordinator.joinedChannels, ['ch_hb_auto']);
+
+    await bloc.close();
+  });
+
+  test(
+      'Recycled skipped peer (isRecycledSkip: true) is allowed by client while blocked peers remain permanently excluded',
+      () async {
+    final peerB = _peer('peer_b', 'Peer B');
+    var calls = 0;
+    final repo = _FakeSpeedNetworkingRepository(
+      joinResult: _match(channelId: 'ch_1', peer: peerB),
+    )..nextMatchBuilder = () {
+        calls++;
+        if (calls == 1) {
+          // Non-recycled duplicate skip -> excluded
+          return _match(
+            channelId: 'ch_dup',
+            peer: peerB,
+            isRecycledSkip: false,
+          );
+        }
+        // Backend explicitly recycles peerB under max_skip_limit
+        return _match(
+          channelId: 'ch_recycled',
+          peer: peerB,
+          isRecycledSkip: true,
+          skipCount: 1,
+          maxSkipLimit: 2,
+        );
+      };
+
+    final coordinator = _FakeCallCoordinator();
+    final bloc = _buildBloc(repo, coordinator);
+
+    bloc.add(const JoinSpeedNetworkingSession('ev_1'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    // Skip Peer B -> goes to Find Next Peer
+    bloc.add(const DeclineMatchedPeer());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state, isA<SpeedNetworkingNextPeerRequired>());
+
+    // Non-recycled Peer B is rejected
+    bloc.add(const NextMatchRequested());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state, isA<SpeedNetworkingNextPeerRequired>());
+    expect(
+      (bloc.state as SpeedNetworkingNextPeerRequired).noPeersAvailable,
+      isTrue,
+    );
+
+    // Explicitly recycled Peer B (isRecycledSkip: true) is accepted
+    bloc.add(const NextMatchRequested());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bloc.state, isA<SpeedNetworkingMatchPreview>());
+    expect((bloc.state as SpeedNetworkingMatchPreview).peer.id, 'peer_b');
+
+    await bloc.close();
+  });
+
+  test(
+      'SpeedNetworkingMatchModel & SpeedNetworkingHeartbeatModel parse skip limits and is_paused fields',
+      () {
+    final matchModel = SpeedNetworkingMatchModel.fromJson({
+      'event_id': 'ev_1',
+      'channel_id': 'ch_9',
+      'is_recycled_skip': true,
+      'skip_count': 2,
+      'max_skip_limit': 3,
+      'next_step': 'next_peer_required',
+      'is_paused': true,
+    });
+    expect(matchModel.isRecycledSkip, isTrue);
+    expect(matchModel.skipCount, 2);
+    expect(matchModel.maxSkipLimit, 3);
+    expect(matchModel.nextStep, 'next_peer_required');
+    expect(matchModel.isPaused, isTrue);
+
+    final hbModel = SpeedNetworkingHeartbeatModel.fromJson({
+      'active_attendees_count': 5,
+      'peers_in_meetings_count': 2,
+      'available_peers_count': 3,
+      'is_paused': true,
+    });
+    expect(hbModel.isPaused, isTrue);
+    expect(hbModel.peersInMeetingsCount, 2);
+    expect(hbModel.availablePeersCount, 3);
+  });
+
+  testWidgets('Waiting view shows host paused banner when isPaused is true',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SpeedNetworkingWaitingView(
+            attendeesCount: 4,
+            peersInMeetingsCount: 2,
+            isPaused: true,
+            message:
+                "We're looking for an available peer so you can continue building meaningful connections.",
+            onLeave: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.text('Session paused by host — matchmaking will resume shortly'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }

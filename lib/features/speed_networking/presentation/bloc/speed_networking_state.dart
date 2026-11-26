@@ -19,20 +19,132 @@ class SpeedNetworkingLoading extends SpeedNetworkingState {
   List<Object?> get props => [message];
 }
 
+enum NextPeerRequiredReason {
+  skipped,
+  blocked,
+  peerSkipped,
+  suggestionExpired,
+  peerDidNotRespond,
+  noPeersAvailable,
+}
+
 class SpeedNetworkingWaitingRoom extends SpeedNetworkingState {
   final String eventId;
   final String title;
   final int activeAttendeesCount;
+  final int peersInMeetingsCount;
+  final int? availablePeersCount;
+  final bool isLoadingCount;
+  final bool isPaused;
   final String message;
 
   const SpeedNetworkingWaitingRoom({
     required this.eventId,
     required this.title,
     required this.activeAttendeesCount,
+    this.peersInMeetingsCount = 0,
+    this.availablePeersCount,
+    this.isLoadingCount = false,
+    this.isPaused = false,
     required this.message,
   });
   @override
-  List<Object?> get props => [eventId, title, activeAttendeesCount, message];
+  List<Object?> get props => [
+        eventId,
+        title,
+        activeAttendeesCount,
+        peersInMeetingsCount,
+        availablePeersCount,
+        isLoadingCount,
+        isPaused,
+        message,
+      ];
+}
+
+class SpeedNetworkingSkipProcessing extends SpeedNetworkingState {
+  final String eventId;
+  final PeerProfileEntity peer;
+  final String message;
+
+  const SpeedNetworkingSkipProcessing({
+    required this.eventId,
+    required this.peer,
+    this.message = 'Skipping peer...',
+  });
+
+  @override
+  List<Object?> get props => [eventId, peer, message];
+}
+
+class SpeedNetworkingBlockProcessing extends SpeedNetworkingState {
+  final String eventId;
+  final PeerProfileEntity peer;
+  final String message;
+
+  const SpeedNetworkingBlockProcessing({
+    required this.eventId,
+    required this.peer,
+    this.message = 'Blocking peer...',
+  });
+
+  @override
+  List<Object?> get props => [eventId, peer, message];
+}
+
+class SpeedNetworkingNextPeerRequired extends SpeedNetworkingState {
+  final String eventId;
+  final NextPeerRequiredReason reason;
+  final String? previousPeerName;
+  final bool noPeersAvailable;
+  final String? errorMessage;
+  final bool isSearching;
+
+  const SpeedNetworkingNextPeerRequired({
+    required this.eventId,
+    required this.reason,
+    this.previousPeerName,
+    this.noPeersAvailable = false,
+    this.errorMessage,
+    this.isSearching = false,
+  });
+
+  SpeedNetworkingNextPeerRequired copyWith({
+    String? eventId,
+    NextPeerRequiredReason? reason,
+    String? previousPeerName,
+    bool? noPeersAvailable,
+    String? errorMessage,
+    bool clearError = false,
+    bool? isSearching,
+  }) {
+    return SpeedNetworkingNextPeerRequired(
+      eventId: eventId ?? this.eventId,
+      reason: reason ?? this.reason,
+      previousPeerName: previousPeerName ?? this.previousPeerName,
+      noPeersAvailable: noPeersAvailable ?? this.noPeersAvailable,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      isSearching: isSearching ?? this.isSearching,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        eventId,
+        reason,
+        previousPeerName,
+        noPeersAvailable,
+        errorMessage,
+        isSearching,
+      ];
+}
+
+class SpeedNetworkingMeetingLeft extends SpeedNetworkingState {
+  final String eventId;
+
+  const SpeedNetworkingMeetingLeft({required this.eventId});
+
+  @override
+  List<Object?> get props => [eventId];
 }
 
 class SpeedNetworkingPaymentRequired extends SpeedNetworkingState {
@@ -70,6 +182,7 @@ class SpeedNetworkingMatchPreview extends SpeedNetworkingState {
   final int secondsRemaining;
   final bool isAcceptedByMe;
   final bool peerAccepted;
+  final bool isConnecting;
 
   const SpeedNetworkingMatchPreview({
     required this.eventId,
@@ -78,6 +191,7 @@ class SpeedNetworkingMatchPreview extends SpeedNetworkingState {
     required this.secondsRemaining,
     this.isAcceptedByMe = false,
     this.peerAccepted = false,
+    this.isConnecting = false,
   });
 
   SpeedNetworkingMatchPreview copyWith({
@@ -87,6 +201,7 @@ class SpeedNetworkingMatchPreview extends SpeedNetworkingState {
     int? secondsRemaining,
     bool? isAcceptedByMe,
     bool? peerAccepted,
+    bool? isConnecting,
   }) {
     return SpeedNetworkingMatchPreview(
       eventId: eventId ?? this.eventId,
@@ -95,6 +210,7 @@ class SpeedNetworkingMatchPreview extends SpeedNetworkingState {
       secondsRemaining: secondsRemaining ?? this.secondsRemaining,
       isAcceptedByMe: isAcceptedByMe ?? this.isAcceptedByMe,
       peerAccepted: peerAccepted ?? this.peerAccepted,
+      isConnecting: isConnecting ?? this.isConnecting,
     );
   }
 
@@ -106,6 +222,7 @@ class SpeedNetworkingMatchPreview extends SpeedNetworkingState {
         secondsRemaining,
         isAcceptedByMe,
         peerAccepted,
+        isConnecting,
       ];
 }
 
@@ -118,6 +235,8 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
   final bool isFrontCamera;
   final int? remoteUid;
   final bool isRemoteVideoMuted;
+  final bool isLeavingOrAdvancing;
+  final DateTime? callExpiresAt;
 
   const SpeedNetworkingInCall({
     required this.eventId,
@@ -128,6 +247,8 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
     this.isFrontCamera = true,
     this.remoteUid,
     this.isRemoteVideoMuted = false,
+    this.isLeavingOrAdvancing = false,
+    this.callExpiresAt,
   });
 
   SpeedNetworkingInCall copyWith({
@@ -139,6 +260,8 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
     bool? isFrontCamera,
     int? remoteUid,
     bool? isRemoteVideoMuted,
+    bool? isLeavingOrAdvancing,
+    DateTime? callExpiresAt,
     bool clearRemoteUid = false,
   }) {
     return SpeedNetworkingInCall(
@@ -150,6 +273,8 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
       isFrontCamera: isFrontCamera ?? this.isFrontCamera,
       remoteUid: clearRemoteUid ? null : (remoteUid ?? this.remoteUid),
       isRemoteVideoMuted: isRemoteVideoMuted ?? this.isRemoteVideoMuted,
+      isLeavingOrAdvancing: isLeavingOrAdvancing ?? this.isLeavingOrAdvancing,
+      callExpiresAt: callExpiresAt ?? this.callExpiresAt,
     );
   }
 
@@ -163,6 +288,8 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
         isFrontCamera,
         remoteUid,
         isRemoteVideoMuted,
+        isLeavingOrAdvancing,
+        callExpiresAt,
       ];
 }
 
@@ -238,12 +365,16 @@ class SpeedNetworkingCompleted extends SpeedNetworkingState {
   final String message;
   final int roundsCompleted;
   final List<PeerProfileEntity> interactedPeers;
+  final bool isLoadingSummary;
+  final String? summaryError;
 
   const SpeedNetworkingCompleted({
     required this.eventId,
     required this.message,
     required this.roundsCompleted,
     this.interactedPeers = const [],
+    this.isLoadingSummary = false,
+    this.summaryError,
   });
   @override
   List<Object?> get props => [
@@ -251,6 +382,8 @@ class SpeedNetworkingCompleted extends SpeedNetworkingState {
         message,
         roundsCompleted,
         interactedPeers,
+        isLoadingSummary,
+        summaryError,
       ];
 }
 

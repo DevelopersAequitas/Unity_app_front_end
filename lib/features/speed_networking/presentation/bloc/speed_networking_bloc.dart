@@ -42,20 +42,23 @@ class SpeedNetworkingBloc
   final SpeedNetworkingTimerManager _timers = SpeedNetworkingTimerManager();
   final Map<String, PeerProfileEntity> _accumulatedPeers = {};
   final Set<String> _blockedPeerIds = {};
-  final List<SpeedNetworkingMatchEntity> _skippedMatchesQueue = [];
+  final Set<String> _sessionSkippedPeerIds = {};
+  final Set<String> _lockedExcludedChannelIds = {};
   final Set<String> _connectedChannelIds = {};
   final Map<String, DateTime> _debouncedChannelExpirations = {};
 
   String _eventId = '';
   bool _agoraInitialized = false;
-  bool _isLoopedFallbackPreview = false;
   String? _activeAgoraChannelId;
   int? _currentRemoteUid;
   SpeedNetworkingEventEntity? _eventDetails;
   DateTime? _lastEventDetailsFetchAt;
   DateTime? _activeCallStartedAt;
+  DateTime? _activeCallExpiresAt;
   int _activeCallInitialSeconds = 0;
   int _activeCallTickSeconds = 0;
+  bool _isActionInFlight = false;
+  bool _isNextMatchInFlight = false;
 
   SpeedNetworkingBloc({
     required this.joinUseCase,
@@ -89,7 +92,10 @@ class SpeedNetworkingBloc
     on<UnblockPeerFromMatching>(_onUnblockPeerFromMatching);
     on<SyncBlockedPeers>(_onSyncBlockedPeers);
     on<NextMatchRequested>(_onNextMatch);
+    on<NextPeerDuringCallRequested>(_onNextPeerDuringCall);
     on<LeaveSpeedNetworkingSession>(_onLeave);
+    on<RetrySummaryRequested>(_onRetrySummary);
+    on<AppLifecycleResumed>(_onAppLifecycleResumed);
     on<ToggleMicrophone>((_, emit) async {
       if (state is SpeedNetworkingInCall) {
         emit(await coordinator.toggleMicState(state as SpeedNetworkingInCall));
@@ -144,9 +150,37 @@ class SpeedNetworkingBloc
     _activeAgoraChannelId = null;
     _currentRemoteUid = null;
     _activeCallStartedAt = null;
+    _activeCallExpiresAt = null;
     _activeCallInitialSeconds = 0;
     _activeCallTickSeconds = 0;
     await coordinator.leave();
+  }
+
+  bool _isMatchExcluded(SpeedNetworkingMatchEntity m) {
+    if (m.channelId.isNotEmpty &&
+        _lockedExcludedChannelIds.contains(m.channelId)) {
+      return true;
+    }
+    final debouncedUntil = m.channelId.isNotEmpty
+        ? _debouncedChannelExpirations[m.channelId]
+        : null;
+    if (debouncedUntil != null && DateTime.now().isBefore(debouncedUntil)) {
+      return true;
+    }
+    final peerId = m.peer?.id ?? '';
+    if (peerId.isNotEmpty) {
+      if (_blockedPeerIds.contains(peerId)) {
+        return true;
+      }
+      if (_sessionSkippedPeerIds.contains(peerId) && !m.isRecycledSkip) {
+        return true;
+      }
+      if (_accumulatedPeers.containsKey(peerId) &&
+          !_connectedChannelIds.contains(m.channelId)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   void _finalizeActiveCallDuration(
@@ -190,20 +224,8 @@ class SpeedNetworkingBloc
     Emitter<SpeedNetworkingState> emit,
   ) async {
     _currentRemoteUid = e.uid;
-    if (state is SpeedNetworkingMatchPreview) {
-      final cur = state as SpeedNetworkingMatchPreview;
-      if (cur.isAcceptedByMe) {
-        _timers.stopPreviewCountdown();
-        if (cur.peer.id.isNotEmpty) {
-          _accumulatedPeers[cur.peer.id] = cur.peer;
-        }
-        if (cur.match.channelId.isNotEmpty) {
-          _connectedChannelIds.add(cur.match.channelId);
-        }
-        await _connectToCall(cur.match, emit, remoteUid: e.uid);
-        return;
-      }
-    }
+    // Never transition from MatchPreview to InCall solely on Agora callback.
+    // Meeting establishment must be authoritatively confirmed by backend.
     if (state is SpeedNetworkingInCall) {
       emit(
         (state as SpeedNetworkingInCall).copyWith(
@@ -219,28 +241,6 @@ class SpeedNetworkingBloc
     Emitter<SpeedNetworkingState> emit,
   ) async {
     _currentRemoteUid = null;
-    if (state is SpeedNetworkingMatchPreview) {
-      final cur = state as SpeedNetworkingMatchPreview;
-      if (cur.isAcceptedByMe) {
-        _timers.stopPreviewCountdown();
-        _timers.stopAll();
-        if (cur.match.channelId.isNotEmpty) {
-          _debouncedChannelExpirations[cur.match.channelId] =
-              DateTime.now().add(const Duration(seconds: 5));
-        }
-        if (cur.peer.id.isNotEmpty) {
-          _accumulatedPeers.remove(cur.peer.id);
-        }
-        await _leaveAgoraChannel();
-        emit(
-          SpeedNetworkingLoading(
-            message: '${cur.peer.name} skipped. Finding next peer...',
-          ),
-        );
-        add(const NextMatchRequested());
-      }
-      return;
-    }
     if (state is SpeedNetworkingInCall) {
       _finalizeActiveCallDuration(state as SpeedNetworkingInCall);
       emit(
@@ -249,7 +249,7 @@ class SpeedNetworkingBloc
           isRemoteVideoMuted: false,
         ),
       );
-      add(const RoundEnded());
+      add(const RoundEnded(expiredNaturally: false));
     }
   }
 
@@ -275,6 +275,7 @@ class SpeedNetworkingBloc
     required String fallbackMessage,
     required int initialRounds,
     required List<PeerProfileEntity> localPeers,
+    bool showLoadingFirst = false,
   }) async {
     final filteredLocal =
         localPeers.where((p) => !_blockedPeerIds.contains(p.id)).toList();
@@ -285,6 +286,7 @@ class SpeedNetworkingBloc
         roundsCompleted:
             initialRounds > 0 ? initialRounds : filteredLocal.length,
         interactedPeers: filteredLocal,
+        isLoadingSummary: showLoadingFirst,
       ),
     );
     try {
@@ -323,9 +325,26 @@ class SpeedNetworkingBloc
               : fallbackMessage,
           roundsCompleted: rounds,
           interactedPeers: mergedPeers,
+          isLoadingSummary: false,
         ),
       );
-    } catch (_) {}
+    } catch (err) {
+      if (showLoadingFirst) {
+        emit(
+          SpeedNetworkingCompleted(
+            eventId: _eventId,
+            message: fallbackMessage,
+            roundsCompleted:
+                initialRounds > 0 ? initialRounds : filteredLocal.length,
+            interactedPeers: filteredLocal,
+            isLoadingSummary: false,
+            summaryError: filteredLocal.isEmpty
+                ? 'Unable to load meeting summary from server. Please retry.'
+                : null,
+          ),
+        );
+      }
+    }
   }
 
   bool _isTerminalEventStatus(SpeedNetworkingEventEntity details) {
@@ -385,79 +404,32 @@ class SpeedNetworkingBloc
     return false;
   }
 
-  SpeedNetworkingMatchEntity _resetMatchForPreviewLoop(
-    SpeedNetworkingMatchEntity m,
-  ) {
-    return SpeedNetworkingMatchEntity(
-      eventId: m.eventId,
-      title: m.title,
-      currentRound: m.currentRound,
-      totalRounds: m.totalRounds,
-      roundDurationSeconds: m.roundDurationSeconds,
-      breakDurationSeconds: m.breakDurationSeconds,
-      remainingSeconds: m.remainingSeconds,
-      channelId: m.channelId,
-      agoraToken: m.agoraToken,
-      agoraAppId: m.agoraAppId,
-      isBreakRound: false,
-      isWaiting: false,
-      hasMetAllPeers: false,
-      completed: false,
-      message: m.message,
-      peer: m.peer,
-      status: 'success',
-      requiresPayment: false,
-      canJoin: true,
-      circleRestricted: false,
-      registrationId: m.registrationId,
-      razorpayPayload: null,
-      interactedPeers: m.interactedPeers,
-      matchId: m.matchId,
-      matchStatus: 'preview',
-      myDecision: 'pending',
-      peerDecision: 'pending',
-      bothAccepted: false,
-      previewDurationSeconds: m.previewDurationSeconds > 0
-          ? m.previewDurationSeconds
-          : defaultMatchPreviewSeconds,
-    );
-  }
-
-  void _enqueueSkippedMatch(SpeedNetworkingMatchEntity match) {
-    final peerId = match.peer?.id ?? '';
-    if (peerId.isEmpty ||
-        _blockedPeerIds.contains(peerId) ||
-        _accumulatedPeers.containsKey(peerId)) {
-      return;
-    }
-    _skippedMatchesQueue.removeWhere((m) => m.peer?.id == peerId);
-    _skippedMatchesQueue.add(_resetMatchForPreviewLoop(match));
-  }
-
-  SpeedNetworkingMatchEntity? _dequeueNextSkippedMatch() {
-    _skippedMatchesQueue.removeWhere((m) {
-      final id = m.peer?.id ?? '';
-      return id.isEmpty ||
-          _blockedPeerIds.contains(id) ||
-          _accumulatedPeers.containsKey(id);
-    });
-    if (_skippedMatchesQueue.isEmpty) return null;
-    return _resetMatchForPreviewLoop(_skippedMatchesQueue.removeAt(0));
-  }
-
   void _enterWaitingRoomForNextPeer(
     Emitter<SpeedNetworkingState> emit, {
     String title = 'Speed Collaboration',
+    int peersInMeetingsCount = 0,
+    int activeAttendeesCount = 0,
+    int? availablePeersCount,
+    bool isPaused = false,
+    String? message,
   }) {
     emit(
       SpeedNetworkingWaitingRoom(
         eventId: _eventId,
         title: title.isNotEmpty ? title : 'Speed Collaboration',
-        activeAttendeesCount: 0,
-        message: 'Looking for new peers to join this Speed Collaboration...',
+        activeAttendeesCount: activeAttendeesCount,
+        peersInMeetingsCount: peersInMeetingsCount,
+        availablePeersCount: availablePeersCount,
+        isPaused: isPaused,
+        message: (message != null && message.isNotEmpty)
+            ? message
+            : "We're looking for an available peer so you can continue building meaningful connections.",
       ),
     );
-    _timers.startHeartbeat(() => add(const HeartbeatTriggered()));
+    _timers.startHeartbeat(
+      () => add(const HeartbeatTriggered()),
+      fireImmediately: true,
+    );
   }
 
   Future<void> _onJoin(
@@ -466,17 +438,20 @@ class SpeedNetworkingBloc
   ) async {
     _eventId = e.eventId;
     _accumulatedPeers.clear();
-    _skippedMatchesQueue.clear();
+    _sessionSkippedPeerIds.clear();
+    _lockedExcludedChannelIds.clear();
     _connectedChannelIds.clear();
     _debouncedChannelExpirations.clear();
     _currentRemoteUid = null;
     _activeAgoraChannelId = null;
-    _isLoopedFallbackPreview = false;
     _eventDetails = null;
     _lastEventDetailsFetchAt = null;
     _activeCallStartedAt = null;
+    _activeCallExpiresAt = null;
     _activeCallInitialSeconds = 0;
     _activeCallTickSeconds = 0;
+    _isActionInFlight = false;
+    _isNextMatchInFlight = false;
 
     emit(const SpeedNetworkingLoading(message: 'Joining Speed Collaboration...'));
     try {
@@ -533,10 +508,9 @@ class SpeedNetworkingBloc
   Future<void> _handleMatch(
     SpeedNetworkingMatchEntity m,
     Emitter<SpeedNetworkingState> emit, {
-    bool fromSkippedLoop = false,
+    bool fromManualFindNext = false,
   }) async {
     _timers.stopAll();
-    _isLoopedFallbackPreview = fromSkippedLoop;
     if (m.requiresPayment && m.razorpayPayload != null) {
       emit(
         SpeedNetworkingPaymentRequired(
@@ -561,13 +535,6 @@ class SpeedNetworkingBloc
       await _leaveAgoraChannel();
       final eventEnded = await _isEventEndedNow(match: m);
       if (!eventEnded) {
-        if (!fromSkippedLoop) {
-          final looped = _dequeueNextSkippedMatch();
-          if (looped != null) {
-            await _handleMatch(looped, emit, fromSkippedLoop: true);
-            return;
-          }
-        }
         _enterWaitingRoomForNextPeer(emit, title: m.title);
         return;
       }
@@ -586,13 +553,8 @@ class SpeedNetworkingBloc
     if (!m.isWaiting && !m.isBreakRound && m.channelId.isNotEmpty) {
       if (m.peer != null && m.peer!.id.isNotEmpty) {
         final peerId = m.peer!.id;
-        final debouncedUntil = _debouncedChannelExpirations[m.channelId];
-        final isDebounced =
-            !fromSkippedLoop &&
-            debouncedUntil != null &&
-            DateTime.now().isBefore(debouncedUntil);
 
-        if (_blockedPeerIds.contains(peerId) || isDebounced) {
+        if (_isMatchExcluded(m)) {
           if (_blockedPeerIds.contains(peerId)) {
             unawaited(
               submitMatchActionUseCase(
@@ -605,27 +567,29 @@ class SpeedNetworkingBloc
             );
           }
           await _leaveAgoraChannel();
-          final looped = _dequeueNextSkippedMatch();
-          if (looped != null) {
-            await _handleMatch(looped, emit, fromSkippedLoop: true);
-            return;
+          if (fromManualFindNext) {
+            emit(
+              SpeedNetworkingNextPeerRequired(
+                eventId: _eventId,
+                reason: NextPeerRequiredReason.noPeersAvailable,
+                noPeersAvailable: true,
+              ),
+            );
+          } else {
+            _enterWaitingRoomForNextPeer(emit, title: m.title);
           }
-          _enterWaitingRoomForNextPeer(emit, title: m.title);
           return;
         }
 
-        if (_accumulatedPeers.containsKey(peerId) &&
-            !_connectedChannelIds.contains(m.channelId)) {
-          await _leaveAgoraChannel();
-          _enterWaitingRoomForNextPeer(emit, title: m.title);
-          return;
+        if (m.isRecycledSkip) {
+          _sessionSkippedPeerIds.remove(peerId);
         }
 
         if (m.bothAccepted ||
             m.matchStatus == 'in_call' ||
             m.matchStatus == 'connected' ||
             _connectedChannelIds.contains(m.channelId)) {
-          _isLoopedFallbackPreview = false;
+          _sessionSkippedPeerIds.remove(peerId);
           _accumulatedPeers[peerId] = m.peer!;
           _connectedChannelIds.add(m.channelId);
           await _connectToCall(m, emit, remoteUid: _currentRemoteUid);
@@ -633,10 +597,16 @@ class SpeedNetworkingBloc
         }
 
         await _leaveAgoraChannel();
-        _skippedMatchesQueue.removeWhere((x) => x.peer?.id == peerId);
-        final previewDuration = m.previewDurationSeconds > 0
+
+        int previewDuration = m.previewDurationSeconds > 0
             ? m.previewDurationSeconds
             : defaultMatchPreviewSeconds;
+        if (m.previewExpiresAt != null) {
+          final refNow = m.serverTime ?? DateTime.now().toUtc();
+          final diff = m.previewExpiresAt!.difference(refNow).inSeconds;
+          previewDuration = diff > 0 ? diff : 1;
+        }
+
         emit(
           SpeedNetworkingMatchPreview(
             eventId: _eventId,
@@ -654,45 +624,57 @@ class SpeedNetworkingBloc
           () => add(const HeartbeatTriggered()),
           intervalSeconds: 1,
         );
-        if (m.myDecision == 'accepted') {
-          try {
-            await _joinAgoraChannel(m);
-          } catch (_) {}
-        }
         return;
       }
 
-      await _connectToCall(m, emit, remoteUid: _currentRemoteUid);
-      return;
+      if (m.bothAccepted ||
+          m.matchStatus == 'in_call' ||
+          m.matchStatus == 'connected') {
+        await _connectToCall(m, emit, remoteUid: _currentRemoteUid);
+        return;
+      }
     }
 
     await _leaveAgoraChannel();
-    if (!m.isBreakRound && !fromSkippedLoop) {
-      final eventEnded = await _isEventEndedNow(match: m);
-      if (!eventEnded) {
-        final looped = _dequeueNextSkippedMatch();
-        if (looped != null) {
-          await _handleMatch(looped, emit, fromSkippedLoop: true);
-          return;
-        }
-      }
-    }
-    emit(
-      SpeedNetworkingWaitingRoom(
-        eventId: _eventId,
+    if (fromManualFindNext && m.isWaiting) {
+      _enterWaitingRoomForNextPeer(
+        emit,
         title: m.title,
-        activeAttendeesCount: 0,
-        message: m.message?.isNotEmpty == true
-            ? m.message!
-            : (m.isBreakRound
-                  ? 'Break between rounds...'
-                  : 'Waiting for next available peer...'),
-      ),
+        isPaused: m.isPaused,
+        message: m.message,
+      );
+      return;
+    }
+    _enterWaitingRoomForNextPeer(
+      emit,
+      title: m.title,
+      isPaused: m.isPaused,
+      message: m.isBreakRound ? 'Break between rounds...' : m.message,
     );
-    _timers.startHeartbeat(
-      () => add(const HeartbeatTriggered()),
-      fireImmediately: true,
-    );
+  }
+
+  int _resolveMeetingDurationSeconds(SpeedNetworkingMatchEntity m) {
+    if (m.roundDurationSeconds > 0) return m.roundDurationSeconds;
+    if (_eventDetails != null && _eventDetails!.roundDurationSeconds > 0) {
+      return _eventDetails!.roundDurationSeconds;
+    }
+    return 0;
+  }
+
+  int _resolveInitialCallSeconds(SpeedNetworkingMatchEntity m) {
+    final configuredDuration = _resolveMeetingDurationSeconds(m);
+    if (m.callExpiresAt != null) {
+      final refNow = m.serverTime ?? DateTime.now().toUtc();
+      final serverRemaining = m.callExpiresAt!.difference(refNow).inSeconds;
+      if (configuredDuration > 0) {
+        return serverRemaining.clamp(0, configuredDuration);
+      }
+      return math.max(0, serverRemaining);
+    }
+    if (m.remainingSeconds > 0) {
+      return m.remainingSeconds;
+    }
+    return configuredDuration;
   }
 
   Future<void> _connectToCall(
@@ -701,15 +683,40 @@ class SpeedNetworkingBloc
     int? remoteUid,
   }) async {
     _timers.stopAll();
-    final s = m.remainingSeconds > 0
-        ? m.remainingSeconds
-        : (m.roundDurationSeconds > 0 ? m.roundDurationSeconds : 180);
+    final configuredDuration = _resolveMeetingDurationSeconds(m);
+    final s = _resolveInitialCallSeconds(m);
+
+    if (s <= 0 && (configuredDuration > 0 || m.callExpiresAt != null)) {
+      // Server-authoritative timestamp says meeting already expired.
+      await _leaveAgoraChannel();
+      if (m.channelId.isNotEmpty) {
+        _connectedChannelIds.remove(m.channelId);
+      }
+      final allPeers = _buildInteractedPeers(m);
+      emit(
+        SpeedNetworkingRoundFinished(
+          eventId: _eventId,
+          lastMetPeer: m.peer,
+          currentRound: m.currentRound > 0 ? m.currentRound : allPeers.length,
+          totalRounds: m.totalRounds,
+          interactedPeers: allPeers,
+        ),
+      );
+      return;
+    }
+
+    final initialSeconds = s > 0 ? s : configuredDuration;
     _activeCallStartedAt = DateTime.now();
-    _activeCallInitialSeconds = s;
+    _activeCallExpiresAt = initialSeconds > 0
+        ? DateTime.now().add(Duration(seconds: initialSeconds))
+        : null;
+    _activeCallInitialSeconds = initialSeconds;
     _activeCallTickSeconds = 0;
+
     if (m.peer != null &&
         m.peer!.id.isNotEmpty &&
         !_blockedPeerIds.contains(m.peer!.id)) {
+      _sessionSkippedPeerIds.remove(m.peer!.id);
       final prevDuration = math.max(
         _accumulatedPeers[m.peer!.id]?.interactionDurationSeconds ?? 0,
         m.peer!.interactionDurationSeconds,
@@ -726,8 +733,9 @@ class SpeedNetworkingBloc
       SpeedNetworkingInCall(
         eventId: _eventId,
         match: m,
-        secondsRemaining: s,
+        secondsRemaining: initialSeconds,
         remoteUid: remoteUid ?? _currentRemoteUid,
+        callExpiresAt: m.callExpiresAt ?? _activeCallExpiresAt,
       ),
     );
     _timers.startCallCountdown(() => add(const CallTimerTicked()));
@@ -743,34 +751,39 @@ class SpeedNetworkingBloc
       m.matchStatus == 'blocked' ||
       m.matchStatus == 'declined' ||
       m.matchStatus == 'cancelled' ||
+      m.matchStatus == 'expired' ||
       m.peerDecision == 'skip' ||
       m.peerDecision == 'block';
 
   Future<void> _handleSkippedPreviewMatch(
     SpeedNetworkingMatchPreview cur,
     Emitter<SpeedNetworkingState> emit, {
-    bool isBlocked = false,
+    required NextPeerRequiredReason reason,
   }) async {
     _timers.stopPreviewCountdown();
     _timers.stopAll();
-    _isLoopedFallbackPreview = false;
     if (cur.match.channelId.isNotEmpty) {
+      _lockedExcludedChannelIds.add(cur.match.channelId);
       _debouncedChannelExpirations[cur.match.channelId] =
-          DateTime.now().add(const Duration(seconds: 5));
+          DateTime.now().add(const Duration(seconds: 30));
     }
     if (cur.peer.id.isNotEmpty) {
       _accumulatedPeers.remove(cur.peer.id);
-      if (!isBlocked) {
-        _enqueueSkippedMatch(cur.match);
+      if (reason == NextPeerRequiredReason.blocked) {
+        _blockedPeerIds.add(cur.peer.id);
+      } else if (reason == NextPeerRequiredReason.skipped ||
+          reason == NextPeerRequiredReason.peerSkipped) {
+        _sessionSkippedPeerIds.add(cur.peer.id);
       }
     }
     await _leaveAgoraChannel();
     emit(
-      SpeedNetworkingLoading(
-        message: '${cur.peer.name} skipped. Finding next peer...',
+      SpeedNetworkingNextPeerRequired(
+        eventId: _eventId,
+        reason: reason,
+        previousPeerName: cur.peer.name,
       ),
     );
-    add(const NextMatchRequested());
   }
 
   Future<void> _onAcceptMatchedPeer(
@@ -779,22 +792,33 @@ class SpeedNetworkingBloc
   ) async {
     if (state is! SpeedNetworkingMatchPreview) return;
     final cur = state as SpeedNetworkingMatchPreview;
-    if (cur.isAcceptedByMe) return;
+    if (cur.isAcceptedByMe || cur.isConnecting || _isActionInFlight) return;
+    if (_isMatchExcluded(cur.match)) return;
 
-    _isLoopedFallbackPreview = false;
-    emit(cur.copyWith(isAcceptedByMe: true));
+    _isActionInFlight = true;
+    emit(cur.copyWith(isAcceptedByMe: true, isConnecting: true));
 
-    final updatedMatch = await submitMatchActionUseCase(
-      eventId: _eventId,
-      action: 'connect',
-      peerId: cur.peer.id,
-      channelId: cur.match.channelId,
-      matchId: cur.match.matchId,
-    );
+    SpeedNetworkingMatchEntity? updatedMatch;
+    try {
+      updatedMatch = await submitMatchActionUseCase(
+        eventId: _eventId,
+        action: 'connect',
+        peerId: cur.peer.id,
+        channelId: cur.match.channelId,
+        matchId: cur.match.matchId,
+      );
+    } catch (_) {
+      updatedMatch = null;
+    } finally {
+      _isActionInFlight = false;
+    }
 
     if (state is! SpeedNetworkingMatchPreview) return;
     final latest = state as SpeedNetworkingMatchPreview;
-    if (latest.match.channelId != cur.match.channelId) return;
+    if (latest.match.channelId != cur.match.channelId ||
+        _lockedExcludedChannelIds.contains(cur.match.channelId)) {
+      return;
+    }
 
     if (updatedMatch != null) {
       if (updatedMatch.completed || updatedMatch.hasMetAllPeers) {
@@ -807,7 +831,16 @@ class SpeedNetworkingBloc
         final peerBlocked =
             updatedMatch.matchStatus == 'blocked' ||
             updatedMatch.peerDecision == 'block';
-        await _handleSkippedPreviewMatch(cur, emit, isBlocked: peerBlocked);
+        final isExpired = updatedMatch.matchStatus == 'expired';
+        await _handleSkippedPreviewMatch(
+          cur,
+          emit,
+          reason: peerBlocked
+              ? NextPeerRequiredReason.blocked
+              : (isExpired
+                  ? NextPeerRequiredReason.suggestionExpired
+                  : NextPeerRequiredReason.peerSkipped),
+        );
         return;
       }
       if (updatedMatch.bothAccepted ||
@@ -817,26 +850,15 @@ class SpeedNetworkingBloc
         await _connectToCall(updatedMatch, emit, remoteUid: _currentRemoteUid);
         return;
       }
-      if (updatedMatch.peerDecision == 'accepted') {
-        emit(latest.copyWith(peerAccepted: true, match: updatedMatch));
-      }
-    }
-
-    try {
-      await _joinAgoraChannel(cur.match);
-    } catch (_) {}
-
-    if (state is SpeedNetworkingMatchPreview && _currentRemoteUid != null) {
-      final afterJoin = state as SpeedNetworkingMatchPreview;
-      if (afterJoin.isAcceptedByMe &&
-          afterJoin.match.channelId == cur.match.channelId) {
-        _timers.stopPreviewCountdown();
-        await _connectToCall(
-          afterJoin.match,
-          emit,
-          remoteUid: _currentRemoteUid,
-        );
-      }
+      emit(
+        latest.copyWith(
+          isConnecting: false,
+          peerAccepted: updatedMatch.peerDecision == 'accepted',
+          match: updatedMatch,
+        ),
+      );
+    } else {
+      emit(latest.copyWith(isConnecting: false));
     }
   }
 
@@ -846,38 +868,68 @@ class SpeedNetworkingBloc
   ) async {
     if (state is! SpeedNetworkingMatchPreview) return;
     final cur = state as SpeedNetworkingMatchPreview;
+    if (_isActionInFlight) return;
+    _isActionInFlight = true;
+
     _timers.stopPreviewCountdown();
     _timers.stopAll();
-    _isLoopedFallbackPreview = false;
+    if (cur.match.channelId.isNotEmpty) {
+      _lockedExcludedChannelIds.add(cur.match.channelId);
+      _debouncedChannelExpirations[cur.match.channelId] =
+          DateTime.now().add(const Duration(seconds: 30));
+    }
     if (cur.peer.id.isNotEmpty) {
+      _sessionSkippedPeerIds.add(cur.peer.id);
       _accumulatedPeers.remove(cur.peer.id);
-      _enqueueSkippedMatch(cur.match);
     }
-    if (cur.isAcceptedByMe || _activeAgoraChannelId != null) {
-      await _leaveAgoraChannel();
-    }
-    emit(const SpeedNetworkingLoading(message: 'Finding next peer...'));
 
-    final actionResult = await submitMatchActionUseCase(
-      eventId: _eventId,
-      action: 'skip',
-      peerId: cur.peer.id,
-      channelId: cur.match.channelId,
-      matchId: cur.match.matchId,
+    emit(
+      SpeedNetworkingSkipProcessing(
+        eventId: _eventId,
+        peer: cur.peer,
+        message: 'Skipping ${cur.peer.name}...',
+      ),
     );
 
-    if (actionResult != null &&
-        !actionResult.isWaiting &&
-        !actionResult.completed &&
-        !actionResult.hasMetAllPeers &&
-        actionResult.channelId.isNotEmpty &&
-        actionResult.channelId != cur.match.channelId &&
-        !(actionResult.peer != null &&
-            _blockedPeerIds.contains(actionResult.peer!.id))) {
-      await _handleMatch(actionResult, emit);
-      return;
+    try {
+      if (cur.isAcceptedByMe || _activeAgoraChannelId != null) {
+        await _leaveAgoraChannel();
+      }
+
+      final actionResult = await submitMatchActionUseCase(
+        eventId: _eventId,
+        action: 'skip',
+        peerId: cur.peer.id,
+        channelId: cur.match.channelId,
+        matchId: cur.match.matchId,
+      );
+
+      // Conflict check: only if backend reports the meeting was already atomically
+      // established with BOTH accepted BEFORE this skip arrived.
+      if (actionResult != null &&
+          (actionResult.bothAccepted ||
+              actionResult.matchStatus == 'in_call' ||
+              actionResult.matchStatus == 'connected') &&
+          actionResult.myDecision == 'accepted' &&
+          actionResult.peerDecision == 'accepted') {
+        _lockedExcludedChannelIds.remove(cur.match.channelId);
+        _sessionSkippedPeerIds.remove(cur.peer.id);
+        await _connectToCall(actionResult, emit, remoteUid: _currentRemoteUid);
+        return;
+      }
+    } catch (_) {
+      // Proceed cleanly to Find Next Peer screen even on offline/timeout.
+    } finally {
+      _isActionInFlight = false;
     }
-    add(const NextMatchRequested());
+
+    emit(
+      SpeedNetworkingNextPeerRequired(
+        eventId: _eventId,
+        reason: NextPeerRequiredReason.skipped,
+        previousPeerName: cur.peer.name,
+      ),
+    );
   }
 
   Future<void> _onMatchPreviewTimerTick(
@@ -891,53 +943,93 @@ class SpeedNetworkingBloc
       return;
     }
 
+    // Countdown expired without user pressing Skip or Block -> reconcile
+    // auto-connect with backend instead of discarding the match.
     _timers.stopPreviewCountdown();
-    _timers.stopAll();
-    _isLoopedFallbackPreview = false;
-    final alreadyAccepted = cur.isAcceptedByMe;
-    emit(cur.copyWith(secondsRemaining: 0, isAcceptedByMe: true));
+    emit(
+      cur.copyWith(
+        secondsRemaining: 0,
+        isAcceptedByMe: true,
+        isConnecting: true,
+      ),
+    );
 
-    SpeedNetworkingMatchEntity? actionResult;
-    if (!alreadyAccepted) {
-      actionResult = await submitMatchActionUseCase(
+    SpeedNetworkingMatchEntity? updatedMatch;
+    try {
+      updatedMatch = await submitMatchActionUseCase(
         eventId: _eventId,
         action: 'connect',
         peerId: cur.peer.id,
         channelId: cur.match.channelId,
         matchId: cur.match.matchId,
       );
+    } catch (_) {
+      updatedMatch = null;
     }
 
     if (state is! SpeedNetworkingMatchPreview) return;
     final latest = state as SpeedNetworkingMatchPreview;
-    if (latest.match.channelId != cur.match.channelId) return;
-
-    if (actionResult != null) {
-      if (actionResult.completed || actionResult.hasMetAllPeers) {
-        await _leaveAgoraChannel();
-        await _handleMatch(actionResult, emit);
-        return;
-      }
-      if (_isMatchEndedOrSkippedByPeer(actionResult)) {
-        final peerBlocked =
-            actionResult.matchStatus == 'blocked' ||
-            actionResult.peerDecision == 'block';
-        await _handleSkippedPreviewMatch(cur, emit, isBlocked: peerBlocked);
-        return;
-      }
+    if (latest.match.channelId != cur.match.channelId ||
+        _lockedExcludedChannelIds.contains(cur.match.channelId)) {
+      return;
     }
 
-    await _connectToCall(
-      actionResult ?? latest.match,
-      emit,
-      remoteUid: _currentRemoteUid,
-    );
+    if (updatedMatch != null) {
+      if (updatedMatch.completed || updatedMatch.hasMetAllPeers) {
+        await _leaveAgoraChannel();
+        await _handleMatch(updatedMatch, emit);
+        return;
+      }
+      if (_isMatchEndedOrSkippedByPeer(updatedMatch)) {
+        final peerBlocked =
+            updatedMatch.matchStatus == 'blocked' ||
+            updatedMatch.peerDecision == 'block';
+        final isExpired = updatedMatch.matchStatus == 'expired';
+        await _handleSkippedPreviewMatch(
+          cur,
+          emit,
+          reason: peerBlocked
+              ? NextPeerRequiredReason.blocked
+              : (isExpired
+                  ? NextPeerRequiredReason.suggestionExpired
+                  : NextPeerRequiredReason.peerSkipped),
+        );
+        return;
+      }
+      if (updatedMatch.bothAccepted ||
+          updatedMatch.matchStatus == 'in_call' ||
+          updatedMatch.matchStatus == 'connected') {
+        await _connectToCall(updatedMatch, emit, remoteUid: _currentRemoteUid);
+        return;
+      }
+      emit(
+        latest.copyWith(
+          secondsRemaining: 0,
+          isAcceptedByMe: true,
+          isConnecting: false,
+          peerAccepted: updatedMatch.peerDecision == 'accepted',
+          match: updatedMatch,
+        ),
+      );
+    } else {
+      emit(
+        latest.copyWith(
+          secondsRemaining: 0,
+          isAcceptedByMe: true,
+          isConnecting: false,
+        ),
+      );
+    }
+    add(const HeartbeatTriggered());
   }
 
   Future<void> _onBlockAndSkipPeer(
     BlockAndSkipPeer e,
     Emitter<SpeedNetworkingState> emit,
   ) async {
+    if (_isActionInFlight) return;
+    _isActionInFlight = true;
+
     String? channelId;
     String? matchId;
     if (state is SpeedNetworkingMatchPreview) {
@@ -952,37 +1044,54 @@ class SpeedNetworkingBloc
 
     _timers.stopPreviewCountdown();
     _timers.stopAll();
-    _isLoopedFallbackPreview = false;
-    await _leaveAgoraChannel();
 
     if (e.peer.id.isNotEmpty) {
       _blockedPeerIds.add(e.peer.id);
+      _sessionSkippedPeerIds.remove(e.peer.id);
       _accumulatedPeers.remove(e.peer.id);
-      _skippedMatchesQueue.removeWhere((m) => m.peer?.id == e.peer.id);
-      if (channelId != null && channelId.isNotEmpty) {
-        _debouncedChannelExpirations[channelId] =
-            DateTime.now().add(const Duration(seconds: 10));
-      }
-      try {
-        await blockSpeedNetworkingPeerUseCase(
-          peerId: e.peer.id,
-          eventId: _eventId,
-          reason: e.reason,
-          peerProfile: e.peer,
-        );
-      } catch (_) {}
-      await submitMatchActionUseCase(
-        eventId: _eventId,
-        action: 'block',
-        peerId: e.peer.id,
-        channelId: channelId,
-        matchId: matchId,
-        reason: e.reason,
-      );
+    }
+    if (channelId != null && channelId.isNotEmpty) {
+      _lockedExcludedChannelIds.add(channelId);
+      _debouncedChannelExpirations[channelId] =
+          DateTime.now().add(const Duration(seconds: 30));
     }
 
-    emit(const SpeedNetworkingLoading(message: 'Finding next peer...'));
-    add(const NextMatchRequested());
+    emit(
+      SpeedNetworkingBlockProcessing(
+        eventId: _eventId,
+        peer: e.peer,
+        message: 'Blocking ${e.peer.name}...',
+      ),
+    );
+
+    try {
+      await _leaveAgoraChannel();
+      if (e.peer.id.isNotEmpty) {
+        try {
+          await blockSpeedNetworkingPeerUseCase(
+            peerId: e.peer.id,
+            eventId: _eventId,
+            reason: e.reason,
+            peerProfile: e.peer,
+          );
+        } catch (_) {}
+        try {
+          await submitMatchActionUseCase(
+            eventId: _eventId,
+            action: 'block',
+            peerId: e.peer.id,
+            channelId: channelId,
+            matchId: matchId,
+            reason: e.reason,
+          );
+        } catch (_) {}
+      }
+    } finally {
+      _isActionInFlight = false;
+    }
+
+    // Block navigates directly into Finding/Waiting for the next peer.
+    await _fetchNextMatch(emit, fromManualFindNext: false);
   }
 
   Future<void> _onUnblockPeerFromMatching(
@@ -1006,15 +1115,23 @@ class SpeedNetworkingBloc
         ..addAll(blocked.map((p) => p.id).where((id) => id.isNotEmpty));
     } catch (_) {}
 
-    _skippedMatchesQueue.removeWhere(
-      (m) => m.peer == null || _blockedPeerIds.contains(m.peer!.id),
-    );
     _accumulatedPeers.removeWhere((id, _) => _blockedPeerIds.contains(id));
 
     if (state is SpeedNetworkingMatchPreview) {
       final cur = state as SpeedNetworkingMatchPreview;
       if (_blockedPeerIds.contains(cur.peer.id)) {
-        add(const NextMatchRequested());
+        _timers.stopAll();
+        await _leaveAgoraChannel();
+        if (cur.match.channelId.isNotEmpty) {
+          _lockedExcludedChannelIds.add(cur.match.channelId);
+        }
+        emit(
+          SpeedNetworkingNextPeerRequired(
+            eventId: _eventId,
+            reason: NextPeerRequiredReason.blocked,
+            previousPeerName: cur.peer.name,
+          ),
+        );
       }
     }
   }
@@ -1043,7 +1160,6 @@ class SpeedNetworkingBloc
           return;
         }
 
-        final peerId = m?.peer?.id ?? '';
         final isEligibleNewMatch =
             hb.hasActiveMatch &&
             m != null &&
@@ -1052,25 +1168,21 @@ class SpeedNetworkingBloc
             !m.completed &&
             !m.hasMetAllPeers &&
             m.channelId.isNotEmpty &&
-            (peerId.isEmpty ||
-                (!_accumulatedPeers.containsKey(peerId) &&
-                    !_blockedPeerIds.contains(peerId)));
+            !_isMatchExcluded(m);
 
         if (isEligibleNewMatch) {
           await _handleMatch(m, emit);
         } else {
-          final looped = _dequeueNextSkippedMatch();
-          if (looped != null) {
-            await _handleMatch(looped, emit, fromSkippedLoop: true);
-            return;
-          }
           emit(
             SpeedNetworkingWaitingRoom(
               eventId: cur.eventId,
               title: cur.title,
               activeAttendeesCount: hb.activeAttendeesCount,
+              peersInMeetingsCount: hb.effectivePeersInMeetingsCount,
+              availablePeersCount: hb.availablePeersCount,
+              isPaused: hb.isPaused || (m?.isPaused ?? false),
               message:
-                  'Looking for new peers to join this Speed Collaboration...',
+                  "We're looking for an available peer so you can continue building meaningful connections.",
             ),
           );
         }
@@ -1097,7 +1209,6 @@ class SpeedNetworkingBloc
           );
           return;
         }
-        final peerId = m?.peer?.id ?? '';
         final isEligibleIncoming =
             hb.hasActiveMatch &&
             m != null &&
@@ -1105,9 +1216,7 @@ class SpeedNetworkingBloc
             !m.isBreakRound &&
             !m.completed &&
             !m.hasMetAllPeers &&
-            (peerId.isEmpty ||
-                (!_accumulatedPeers.containsKey(peerId) &&
-                    !_blockedPeerIds.contains(peerId)));
+            !_isMatchExcluded(m);
         if (isEligibleIncoming) {
           emit(
             cur.copyWith(
@@ -1117,12 +1226,14 @@ class SpeedNetworkingBloc
           );
         } else if (hb.incomingMatchPeer != null &&
             !_accumulatedPeers.containsKey(hb.incomingMatchPeer!.id) &&
-            !_blockedPeerIds.contains(hb.incomingMatchPeer!.id)) {
+            !_blockedPeerIds.contains(hb.incomingMatchPeer!.id) &&
+            !_sessionSkippedPeerIds.contains(hb.incomingMatchPeer!.id)) {
           emit(cur.copyWith(incomingPeer: hb.incomingMatchPeer));
         }
       } catch (_) {}
     } else if (state is SpeedNetworkingMatchPreview) {
       final cur = state as SpeedNetworkingMatchPreview;
+      if (_lockedExcludedChannelIds.contains(cur.match.channelId)) return;
       try {
         final hb = await heartbeatUseCase(
           _eventId,
@@ -1130,7 +1241,10 @@ class SpeedNetworkingBloc
         );
         if (state is! SpeedNetworkingMatchPreview) return;
         final latest = state as SpeedNetworkingMatchPreview;
-        if (latest.match.channelId != cur.match.channelId) return;
+        if (latest.match.channelId != cur.match.channelId ||
+            _lockedExcludedChannelIds.contains(cur.match.channelId)) {
+          return;
+        }
 
         if (hb.match != null &&
             (hb.match!.completed || hb.match!.hasMetAllPeers)) {
@@ -1143,48 +1257,14 @@ class SpeedNetworkingBloc
         }
 
         final m = hb.match;
-        if (_isLoopedFallbackPreview && !latest.isAcceptedByMe) {
-          if (await _isEventEndedNow(match: m)) {
-            _timers.stopPreviewCountdown();
-            await _leaveAgoraChannel();
-            final localPeers = _buildInteractedPeers(m);
-            await _emitCompletedWithSummary(
-              emit,
-              fallbackMessage:
-                  'All Speed Collaboration rounds have concluded. Great conversations and connections made!',
-              initialRounds: localPeers.length,
-              localPeers: localPeers,
-            );
-            return;
-          }
-          if (hb.hasActiveMatch &&
-              m != null &&
-              !m.isWaiting &&
-              !m.isBreakRound &&
-              !m.completed &&
-              !m.hasMetAllPeers &&
-              m.channelId.isNotEmpty &&
-              m.channelId != cur.match.channelId &&
-              !(m.peer != null && _blockedPeerIds.contains(m.peer!.id))) {
-            await _handleMatch(m, emit);
-          }
-          return;
-        }
-
         if (m != null &&
             !m.isWaiting &&
             !m.isBreakRound &&
             m.channelId == cur.match.channelId &&
-            m.matchStatus != 'skipped' &&
-            m.matchStatus != 'blocked' &&
-            m.matchStatus != 'declined' &&
-            m.matchStatus != 'cancelled' &&
-            m.peerDecision != 'skip' &&
-            m.peerDecision != 'block') {
-          if (latest.isAcceptedByMe &&
-              (m.bothAccepted ||
-                  m.matchStatus == 'in_call' ||
-                  m.matchStatus == 'connected')) {
+            !_isMatchEndedOrSkippedByPeer(m)) {
+          if (m.matchStatus == 'in_call' ||
+              m.matchStatus == 'connected' ||
+              m.bothAccepted) {
             _timers.stopPreviewCountdown();
             await _connectToCall(m, emit, remoteUid: _currentRemoteUid);
             return;
@@ -1201,43 +1281,31 @@ class SpeedNetworkingBloc
             m.isBreakRound ||
             m.channelId.isEmpty ||
             m.channelId != cur.match.channelId ||
-            m.matchStatus == 'skipped' ||
-            m.matchStatus == 'blocked' ||
-            m.matchStatus == 'declined' ||
-            m.matchStatus == 'cancelled' ||
-            m.peerDecision == 'skip' ||
-            m.peerDecision == 'block';
+            _isMatchEndedOrSkippedByPeer(m);
 
         if (matchIsGone) {
-          _timers.stopPreviewCountdown();
-          _timers.stopAll();
-          await _leaveAgoraChannel();
-          if (cur.match.channelId.isNotEmpty) {
-            _debouncedChannelExpirations[cur.match.channelId] =
-                DateTime.now().add(const Duration(seconds: 5));
-          }
           final peerBlocked =
               m?.matchStatus == 'blocked' || m?.peerDecision == 'block';
-          if (cur.peer.id.isNotEmpty) {
-            _accumulatedPeers.remove(cur.peer.id);
-            if (!peerBlocked &&
-                (m?.matchStatus == 'skipped' || m?.peerDecision == 'skip')) {
-              _enqueueSkippedMatch(cur.match);
-            }
-          }
+          final isExpired = m?.matchStatus == 'expired';
           if (m != null &&
               !m.isWaiting &&
               !m.isBreakRound &&
               m.channelId.isNotEmpty &&
-              m.channelId != cur.match.channelId) {
+              m.channelId != cur.match.channelId &&
+              !_isMatchExcluded(m)) {
+            _timers.stopPreviewCountdown();
+            await _leaveAgoraChannel();
             await _handleMatch(m, emit);
           } else {
-            emit(
-              SpeedNetworkingLoading(
-                message: '${cur.peer.name} skipped. Finding next peer...',
-              ),
+            await _handleSkippedPreviewMatch(
+              cur,
+              emit,
+              reason: peerBlocked
+                  ? NextPeerRequiredReason.blocked
+                  : (isExpired
+                      ? NextPeerRequiredReason.suggestionExpired
+                      : NextPeerRequiredReason.peerSkipped),
             );
-            add(const NextMatchRequested());
           }
         }
       } catch (_) {}
@@ -1250,8 +1318,12 @@ class SpeedNetworkingBloc
   ) async {
     if (state is! SpeedNetworkingInCall) return;
     final cur = state as SpeedNetworkingInCall;
-    _finalizeActiveCallDuration(cur, completedFullRound: cur.secondsRemaining <= 1);
+    _finalizeActiveCallDuration(
+      cur,
+      completedFullRound: e.expiredNaturally || cur.secondsRemaining <= 1,
+    );
     _timers.stopAll();
+    _activeCallExpiresAt = null;
     if (cur.match.channelId.isNotEmpty) {
       _connectedChannelIds.remove(cur.match.channelId);
     }
@@ -1271,6 +1343,28 @@ class SpeedNetworkingBloc
         interactedPeers: allPeers,
       ),
     );
+  }
+
+  Future<void> _onNextPeerDuringCall(
+    NextPeerDuringCallRequested e,
+    Emitter<SpeedNetworkingState> emit,
+  ) async {
+    if (state is! SpeedNetworkingInCall) return;
+    final cur = state as SpeedNetworkingInCall;
+    if (cur.isLeavingOrAdvancing || _isNextMatchInFlight) return;
+
+    emit(cur.copyWith(isLeavingOrAdvancing: true));
+    _finalizeActiveCallDuration(cur);
+    _timers.stopAll();
+    _activeCallExpiresAt = null;
+    if (cur.match.channelId.isNotEmpty) {
+      _connectedChannelIds.remove(cur.match.channelId);
+    }
+    await _leaveAgoraChannel();
+
+    // Scenario A: navigate directly to next peer search without intermediate
+    // Find Next Peer screen.
+    await _fetchNextMatch(emit, fromManualFindNext: false);
   }
 
   Future<void> _onStartBreak(
@@ -1329,7 +1423,9 @@ class SpeedNetworkingBloc
     if (state is! SpeedNetworkingOnBreak) return;
     final cur = state as SpeedNetworkingOnBreak;
     _timers.stopBreakCountdown();
-    if (cur.incomingMatch != null && cur.incomingMatch!.channelId.isNotEmpty) {
+    if (cur.incomingMatch != null &&
+        cur.incomingMatch!.channelId.isNotEmpty &&
+        !_isMatchExcluded(cur.incomingMatch!)) {
       await _handleMatch(cur.incomingMatch!, emit);
     } else {
       add(const NextMatchRequested());
@@ -1355,25 +1451,49 @@ class SpeedNetworkingBloc
       if (state is! SpeedNetworkingInCall) return;
       final cur = state as SpeedNetworkingInCall;
 
-      if (hb.match != null) {
-        final m = hb.match!;
-        if (!m.isWaiting &&
-            !m.isBreakRound &&
-            !m.completed &&
-            !m.hasMetAllPeers &&
-            m.channelId.isNotEmpty &&
-            m.channelId != cur.match.channelId) {
-          await _handleMatch(m, emit);
-          return;
+      if (hb.match == null) {
+        if (!hb.hasActiveMatch) {
+          // Backend finalized or expired the match.
+          await _onRoundEnded(const RoundEnded(expiredNaturally: true), emit);
         }
+        return;
+      }
 
-        final eventEnded = await _isEventEndedNow(match: m);
-        if (m.isBreakRound ||
-            (m.remainingSeconds <= 0 && cur.secondsRemaining <= 3) ||
-            eventEnded) {
-          await _onRoundEnded(const RoundEnded(), emit);
-          return;
-        }
+      final m = hb.match!;
+      if (!m.isWaiting &&
+          !m.isBreakRound &&
+          !m.completed &&
+          !m.hasMetAllPeers &&
+          m.channelId.isNotEmpty &&
+          m.channelId != cur.match.channelId &&
+          !_isMatchExcluded(m)) {
+        await _handleMatch(m, emit);
+        return;
+      }
+
+      final eventEnded = await _isEventEndedNow(match: m);
+      final serverRemaining = _resolveInitialCallSeconds(m);
+      if (m.isBreakRound ||
+          m.matchStatus == 'completed' ||
+          m.matchStatus == 'expired' ||
+          m.isWaiting ||
+          serverRemaining <= 0 ||
+          eventEnded) {
+        await _onRoundEnded(const RoundEnded(expiredNaturally: true), emit);
+        return;
+      }
+
+      // Synchronize local countdown to server-authoritative timestamp if drifted > 2s
+      if ((serverRemaining - cur.secondsRemaining).abs() > 2) {
+        _activeCallExpiresAt = DateTime.now().add(
+          Duration(seconds: serverRemaining),
+        );
+        emit(
+          cur.copyWith(
+            secondsRemaining: serverRemaining,
+            callExpiresAt: m.callExpiresAt ?? _activeCallExpiresAt,
+          ),
+        );
       }
     } catch (_) {}
   }
@@ -1382,14 +1502,45 @@ class SpeedNetworkingBloc
     if (state is! SpeedNetworkingInCall) return;
     final cur = state as SpeedNetworkingInCall;
     _activeCallTickSeconds++;
-    if (cur.secondsRemaining > 1) {
-      emit(cur.copyWith(secondsRemaining: cur.secondsRemaining - 1));
+    int remaining = cur.secondsRemaining - 1;
+    if (_activeCallExpiresAt != null) {
+      final wallRemaining =
+          _activeCallExpiresAt!.difference(DateTime.now()).inSeconds;
+      if (wallRemaining < remaining) {
+        remaining = wallRemaining;
+      }
+    }
+    if (remaining > 0) {
+      emit(cur.copyWith(secondsRemaining: remaining));
     } else {
       _activeCallTickSeconds = math.max(
         _activeCallTickSeconds,
         _activeCallInitialSeconds,
       );
-      add(const RoundEnded());
+      add(const RoundEnded(expiredNaturally: true));
+    }
+  }
+
+  Future<void> _onAppLifecycleResumed(
+    AppLifecycleResumed e,
+    Emitter<SpeedNetworkingState> emit,
+  ) async {
+    if (state is SpeedNetworkingInCall) {
+      final cur = state as SpeedNetworkingInCall;
+      if (_activeCallExpiresAt != null) {
+        final remaining = _activeCallExpiresAt!
+            .difference(DateTime.now())
+            .inSeconds;
+        if (remaining <= 0) {
+          add(const RoundEnded(expiredNaturally: true));
+          return;
+        }
+        emit(cur.copyWith(secondsRemaining: remaining));
+      }
+      add(const InCallSyncTriggered());
+    } else if (state is SpeedNetworkingWaitingRoom ||
+        state is SpeedNetworkingMatchPreview) {
+      add(const HeartbeatTriggered());
     }
   }
 
@@ -1397,12 +1548,37 @@ class SpeedNetworkingBloc
     NextMatchRequested e,
     Emitter<SpeedNetworkingState> emit,
   ) async {
+    final prevNextReq = state is SpeedNetworkingNextPeerRequired
+        ? state as SpeedNetworkingNextPeerRequired
+        : null;
+    if (prevNextReq?.isSearching == true) return;
+    await _fetchNextMatch(
+      emit,
+      fromManualFindNext: prevNextReq != null,
+      prevNextReq: prevNextReq,
+    );
+  }
+
+  Future<void> _fetchNextMatch(
+    Emitter<SpeedNetworkingState> emit, {
+    required bool fromManualFindNext,
+    SpeedNetworkingNextPeerRequired? prevNextReq,
+  }) async {
+    if (_isNextMatchInFlight) return;
+    _isNextMatchInFlight = true;
+
     _timers.stopAll();
     await _leaveAgoraChannel();
-    emit(const SpeedNetworkingLoading(message: 'Finding next peer...'));
+
+    if (prevNextReq != null) {
+      emit(prevNextReq.copyWith(isSearching: true, clearError: true));
+    } else {
+      emit(const SpeedNetworkingLoading(message: 'Finding your next peer...'));
+    }
+
     try {
       final nextMatch = await nextMatchUseCase(_eventId);
-      await _handleMatch(nextMatch, emit);
+      await _handleMatch(nextMatch, emit, fromManualFindNext: fromManualFindNext);
     } catch (err) {
       final eventEnded = await _isEventEndedNow();
       final localPeers = _buildInteractedPeers(null);
@@ -1433,18 +1609,29 @@ class SpeedNetworkingBloc
           err.toString().toLowerCase().contains('no available') ||
           err.toString().toLowerCase().contains('no peer') ||
           err.toString().toLowerCase().contains('no match');
-      if (isNoMatchError) {
-        final looped = _dequeueNextSkippedMatch();
-        if (looped != null) {
-          await _handleMatch(looped, emit, fromSkippedLoop: true);
-          return;
-        }
-        _enterWaitingRoomForNextPeer(emit);
-      } else if (localPeers.isNotEmpty) {
+
+      if (prevNextReq != null) {
+        emit(
+          SpeedNetworkingNextPeerRequired(
+            eventId: _eventId,
+            reason: isNoMatchError
+                ? NextPeerRequiredReason.noPeersAvailable
+                : prevNextReq.reason,
+            previousPeerName: prevNextReq.previousPeerName,
+            noPeersAvailable: isNoMatchError,
+            errorMessage: isNoMatchError
+                ? null
+                : 'Connection interrupted. Please check your internet and try again.',
+            isSearching: false,
+          ),
+        );
+      } else if (isNoMatchError || localPeers.isNotEmpty) {
         _enterWaitingRoomForNextPeer(emit);
       } else {
         emit(SpeedNetworkingError(message: err.toString(), eventId: _eventId));
       }
+    } finally {
+      _isNextMatchInFlight = false;
     }
   }
 
@@ -1456,23 +1643,40 @@ class SpeedNetworkingBloc
       _finalizeActiveCallDuration(state as SpeedNetworkingInCall);
     }
     _timers.stopAll();
-    _skippedMatchesQueue.clear();
-    _isLoopedFallbackPreview = false;
+    _activeCallExpiresAt = null;
     await _leaveAgoraChannel();
     try {
       await leaveUseCase(_eventId);
     } catch (_) {}
-    final localPeers = _buildInteractedPeers(null);
-    if (localPeers.isEmpty) {
-      emit(const SpeedNetworkingInitial());
+
+    if (!e.showSummary) {
+      emit(SpeedNetworkingMeetingLeft(eventId: _eventId));
       return;
     }
+
+    final localPeers = _buildInteractedPeers(null);
     await _emitCompletedWithSummary(
       emit,
       fallbackMessage:
           'All speed collaboration rounds have concluded. Great conversations and connections made!',
       initialRounds: localPeers.length,
       localPeers: localPeers,
+      showLoadingFirst: true,
+    );
+  }
+
+  Future<void> _onRetrySummary(
+    RetrySummaryRequested e,
+    Emitter<SpeedNetworkingState> emit,
+  ) async {
+    final localPeers = _buildInteractedPeers(null);
+    await _emitCompletedWithSummary(
+      emit,
+      fallbackMessage:
+          'All speed collaboration rounds have concluded. Great conversations and connections made!',
+      initialRounds: localPeers.length,
+      localPeers: localPeers,
+      showLoadingFirst: true,
     );
   }
 
