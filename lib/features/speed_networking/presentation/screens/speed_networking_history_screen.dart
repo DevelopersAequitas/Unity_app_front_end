@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/utils/app_date_formatter.dart';
@@ -590,7 +591,7 @@ class _SpeedNetworkingHistoryScreenState
                 Expanded(
                   child: _buildSummaryMetric(
                     icon: Icons.favorite_rounded,
-                    imageAsset: 'assets/images/life_impact_3d.png',
+                    imageAsset: 'assets/icons-svg/life_impact_2d.svg',
                     value: '+$totalImpact',
                     label: 'Lives Impacted',
                     color: AppColor.primaryPink,
@@ -640,12 +641,19 @@ class _SpeedNetworkingHistoryScreenState
           mainAxisSize: MainAxisSize.min,
           children: [
             if (imageAsset != null)
-              Image.asset(
-                imageAsset,
-                width: 18,
-                height: 18,
-                fit: BoxFit.contain,
-              )
+              imageAsset.endsWith('.svg')
+                  ? SvgPicture.asset(
+                      imageAsset,
+                      width: 18,
+                      height: 18,
+                      fit: BoxFit.contain,
+                    )
+                  : Image.asset(
+                      imageAsset,
+                      width: 18,
+                      height: 18,
+                      fit: BoxFit.contain,
+                    )
             else
               Icon(icon, size: 15, color: color),
             const SizedBox(width: 4),
@@ -798,7 +806,7 @@ class _SpeedNetworkingHistoryScreenState
                         ),
                         _buildStatBadge(
                           icon: Icons.favorite_rounded,
-                          imageAsset: 'assets/images/life_impact_3d.png',
+                          imageAsset: 'assets/icons-svg/life_impact_2d.svg',
                           label: '+$lifeImpact Lives Impacted',
                           color: AppColor.primaryPink,
                           isDark: isDark,
@@ -845,12 +853,19 @@ class _SpeedNetworkingHistoryScreenState
         mainAxisSize: MainAxisSize.min,
         children: [
           if (imageAsset != null)
-            Image.asset(
-              imageAsset,
-              width: 15,
-              height: 15,
-              fit: BoxFit.contain,
-            )
+            imageAsset.endsWith('.svg')
+                ? SvgPicture.asset(
+                    imageAsset,
+                    width: 15,
+                    height: 15,
+                    fit: BoxFit.contain,
+                  )
+                : Image.asset(
+                    imageAsset,
+                    width: 15,
+                    height: 15,
+                    fit: BoxFit.contain,
+                  )
           else
             Icon(icon, size: 13, color: color),
           const SizedBox(width: 4),

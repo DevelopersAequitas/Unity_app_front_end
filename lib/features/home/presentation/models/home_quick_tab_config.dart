@@ -57,7 +57,7 @@ class HomeQuickTabConfig {
           title: 'Referral',
           icon: Icons.person_pin_circle_rounded,
           color: Color(0xFF2563EB),
-          imageAsset: 'assets/images/referral_3d.png',
+          imageAsset: 'assets/icons-svg/referral_2d.svg',
           route: AppRoutes.referrals,
         ),
         HomeQuickTabItem(
@@ -65,7 +65,7 @@ class HomeQuickTabConfig {
           title: 'Business Deal',
           icon: Icons.business_center_rounded,
           color: Color(0xFF059669),
-          imageAsset: 'assets/images/business_deal_3d.png',
+          imageAsset: 'assets/icons-svg/business_deal_2d.svg',
           route: AppRoutes.businessDeals,
         ),
         HomeQuickTabItem(
@@ -73,7 +73,7 @@ class HomeQuickTabConfig {
           title: 'P2P Meeting',
           icon: Icons.groups_rounded,
           color: Color(0xFF7C3AED),
-          imageAsset: 'assets/images/p2p_meeting_3d.png',
+          imageAsset: 'assets/icons-svg/p2p_meeting_2d.svg',
           route: AppRoutes.p2pMeetings,
         ),
         HomeQuickTabItem(
@@ -81,7 +81,7 @@ class HomeQuickTabConfig {
           title: 'Add Impact',
           icon: Icons.volunteer_activism_rounded,
           color: Color(0xFFF43F5E),
-          imageAsset: 'assets/images/life_impact_3d.png',
+          imageAsset: 'assets/icons-svg/life_impact_2d.svg',
           route: AppRoutes.lifeImpact,
         ),
         HomeQuickTabItem(
@@ -89,7 +89,7 @@ class HomeQuickTabConfig {
           title: 'Testimonial',
           icon: Icons.thumb_up_rounded,
           color: Color(0xFFD97706),
-          imageAsset: 'assets/images/testimonial_3d.png',
+          imageAsset: 'assets/icons-svg/testimonial_2d.svg',
           route: AppRoutes.testimonials,
         ),
         HomeQuickTabItem(
@@ -97,7 +97,7 @@ class HomeQuickTabConfig {
           title: 'Register Visitor',
           icon: Icons.person_add_rounded,
           color: Color(0xFF10B981),
-          imageAsset: 'assets/images/register_visitor_3d.png',
+          imageAsset: 'assets/icons-svg/register_visitor_2d.svg',
           route: AppRoutes.registerVisitor,
         ),
         HomeQuickTabItem(
@@ -105,7 +105,7 @@ class HomeQuickTabConfig {
           title: 'Gratitude Script',
           icon: Icons.rate_review_rounded,
           color: Color(0xFF8B5CF6),
-          imageAsset: 'assets/images/gratitude_script_3d.png',
+          imageAsset: 'assets/icons-svg/gratitude_script_2d.svg',
           route: AppRoutes.gratitudeScript,
         ),
         HomeQuickTabItem(
@@ -113,7 +113,7 @@ class HomeQuickTabConfig {
           title: 'Recommend a Peer',
           icon: Icons.person_add_alt_1_rounded,
           color: Color(0xFFEC4899),
-          imageAsset: 'assets/images/recommend_peer_3d.png',
+          imageAsset: 'assets/icons-svg/recommend_peer_2d.svg',
           route: AppRoutes.recommendPeer,
         ),
       ],
@@ -130,7 +130,7 @@ class HomeQuickTabConfig {
           title: 'Top Community Builders',
           icon: Icons.emoji_events_rounded,
           color: Color(0xFFF59E0B),
-          imageAsset: 'assets/images/community_builders_3d.png',
+          imageAsset: 'assets/icons-svg/community_builders_2d.svg',
           route: AppRoutes.topCommunityBuilders,
         ),
         HomeQuickTabItem(
@@ -138,7 +138,7 @@ class HomeQuickTabConfig {
           title: 'Top Impact Creators',
           icon: Icons.volunteer_activism_rounded,
           color: Color(0xFFF43F5E),
-          imageAsset: 'assets/images/life_impact_3d.png',
+          imageAsset: 'assets/icons-svg/life_impact_2d.svg',
           route: AppRoutes.impactLeaderboard,
         ),
         HomeQuickTabItem(
@@ -146,7 +146,7 @@ class HomeQuickTabConfig {
           title: 'Highest Givers',
           icon: Icons.card_giftcard_rounded,
           color: Color(0xFF10B981),
-          imageAsset: 'assets/images/highest_givers_3d.png',
+          imageAsset: 'assets/icons-svg/highest_givers_2d.svg',
           route: AppRoutes.referrals,
           arguments: 'leaderboard',
         ),
@@ -155,7 +155,7 @@ class HomeQuickTabConfig {
           title: 'Top Contributors',
           icon: Icons.workspace_premium_rounded,
           color: Color(0xFF8B5CF6),
-          imageAsset: 'assets/images/top_contributors_3d.png',
+          imageAsset: 'assets/icons-svg/top_contributors_2d.svg',
           route: AppRoutes.leaderboard,
         ),
         HomeQuickTabItem(
@@ -163,7 +163,7 @@ class HomeQuickTabConfig {
           title: 'My Life Impact Score',
           icon: Icons.speed_rounded,
           color: Color(0xFF0284C7),
-          imageAsset: 'assets/images/impact_score_3d.png',
+          imageAsset: 'assets/icons-svg/impact_score_2d.svg',
           route: AppRoutes.impactScore,
         ),
         HomeQuickTabItem(
@@ -171,7 +171,7 @@ class HomeQuickTabConfig {
           title: 'My Badges',
           icon: Icons.stars_rounded,
           color: Color(0xFFF59E0B),
-          imageAsset: 'assets/images/badges_3d.png',
+          imageAsset: 'assets/icons-svg/badges_2d.svg',
           route: AppRoutes.badges,
         ),
         HomeQuickTabItem(
@@ -179,7 +179,7 @@ class HomeQuickTabConfig {
           title: 'My Coins',
           icon: Icons.account_balance_wallet_rounded,
           color: Color(0xFF10B981),
-          imageAsset: 'assets/images/coins_stack_3d.png',
+          imageAsset: 'assets/icons-svg/coins_stack_2d.svg',
           route: AppRoutes.coins,
         ),
         HomeQuickTabItem(
@@ -187,7 +187,7 @@ class HomeQuickTabConfig {
           title: 'Claim Coins',
           icon: Icons.monetization_on_rounded,
           color: Color(0xFFF59E0B),
-          imageAsset: 'assets/images/coins_stack_3d.png',
+          imageAsset: 'assets/icons-svg/coins_stack_2d.svg',
           route: AppRoutes.claimCoins,
         ),
       ],
@@ -204,7 +204,7 @@ class HomeQuickTabConfig {
           title: 'Leadership Role',
           icon: Icons.co_present_rounded,
           color: Color(0xFF9333EA),
-          imageAsset: 'assets/images/leadership_role_3d.png',
+          imageAsset: 'assets/icons-svg/leadership_role_2d.svg',
           route: AppRoutes.leadershipRole,
         ),
         HomeQuickTabItem(
@@ -212,7 +212,7 @@ class HomeQuickTabConfig {
           title: 'Become a Mentor',
           icon: Icons.workspace_premium_rounded,
           color: Color(0xFF059669),
-          imageAsset: 'assets/images/become_mentor_3d.png',
+          imageAsset: 'assets/icons-svg/become_mentor_2d.svg',
           route: AppRoutes.becomeMentor,
         ),
         HomeQuickTabItem(
@@ -220,7 +220,7 @@ class HomeQuickTabConfig {
           title: 'Become a Speaker',
           icon: Icons.mic_rounded,
           color: Color(0xFFEA580C),
-          imageAsset: 'assets/images/become_speaker_3d.png',
+          imageAsset: 'assets/icons-svg/become_speaker_2d.svg',
           route: AppRoutes.becomeSpeaker,
         ),
         HomeQuickTabItem(
@@ -228,7 +228,7 @@ class HomeQuickTabConfig {
           title: 'Last Month Activity',
           icon: Icons.history_edu_rounded,
           color: Color(0xFF0284C7),
-          imageAsset: 'assets/images/last_month_activity_3d.png',
+          imageAsset: 'assets/icons-svg/last_month_activity_2d.svg',
           route: AppRoutes.lastMonthActivity,
         ),
         HomeQuickTabItem(
@@ -236,7 +236,7 @@ class HomeQuickTabConfig {
           title: 'Peers QR',
           icon: Icons.qr_code_scanner_rounded,
           color: Color(0xFF0284C7),
-          imageAsset: 'assets/images/peers_qr_3d.png',
+          imageAsset: 'assets/icons-svg/peers_qr_2d.svg',
           route: AppRoutes.qrCode,
         ),
         HomeQuickTabItem(
@@ -244,7 +244,7 @@ class HomeQuickTabConfig {
           title: 'Invite Friends',
           icon: Icons.group_add_rounded,
           color: Color(0xFF2563EB),
-          imageAsset: 'assets/images/invite_friends_3d.png',
+          imageAsset: 'assets/icons-svg/invite_friends_2d.svg',
           route: AppRoutes.myNetwork,
         ),
         HomeQuickTabItem(
@@ -252,7 +252,7 @@ class HomeQuickTabConfig {
           title: 'Vyapaar Jagat Story',
           icon: Icons.auto_stories_rounded,
           color: Color(0xFF0284C7),
-          imageAsset: 'assets/images/vyapaar_story_3d.png',
+          imageAsset: 'assets/icons-svg/vyapaar_story_2d.svg',
           route: AppRoutes.vyapaarJagatStory,
         ),
         HomeQuickTabItem(
@@ -260,7 +260,7 @@ class HomeQuickTabConfig {
           title: 'Become a Brand Partner',
           icon: Icons.handshake_rounded,
           color: Color(0xFF2563EB),
-          imageAsset: 'assets/images/brand_partner_3d.png',
+          imageAsset: 'assets/icons-svg/brand_partner_2d.svg',
           route: AppRoutes.becomeBrandPartner,
         ),
         HomeQuickTabItem(
@@ -268,7 +268,7 @@ class HomeQuickTabConfig {
           title: 'Partner with Us',
           icon: Icons.handshake_rounded,
           color: Color(0xFF2563EB),
-          imageAsset: 'assets/images/partner_with_us_3d.png',
+          imageAsset: 'assets/icons-svg/partner_with_us_2d.svg',
           route: AppRoutes.partnerWithUs,
         ),
       ],
@@ -285,7 +285,7 @@ class HomeQuickTabConfig {
           title: 'Speed Collaboration',
           icon: Icons.bolt_rounded,
           color: Color(0xFF6366F1),
-          imageAsset: 'assets/images/speed_networking_3d.png',
+          imageAsset: 'assets/icons-svg/speed_networking_2d.svg',
           route: AppRoutes.speedNetworkingLobby,
         ),
         HomeQuickTabItem(
@@ -293,7 +293,7 @@ class HomeQuickTabConfig {
           title: 'Events',
           icon: Icons.event_available_rounded,
           color: Color(0xFFE11D48),
-          imageAsset: 'assets/images/events_3d.png',
+          imageAsset: 'assets/icons-svg/events_2d.svg',
           route: AppRoutes.events,
         ),
         HomeQuickTabItem(
@@ -301,7 +301,7 @@ class HomeQuickTabConfig {
           title: 'My Events',
           icon: Icons.confirmation_number_rounded,
           color: Color(0xFF10B981),
-          imageAsset: 'assets/images/my_events_3d.png',
+          imageAsset: 'assets/icons-svg/my_events_2d.svg',
           route: AppRoutes.myEvents,
         ),
         HomeQuickTabItem(
@@ -309,7 +309,7 @@ class HomeQuickTabConfig {
           title: 'P2P Meeting',
           icon: Icons.calendar_month_rounded,
           color: Color(0xFF7C3AED),
-          imageAsset: 'assets/images/p2p_meeting_3d.png',
+          imageAsset: 'assets/icons-svg/p2p_meeting_2d.svg',
           route: AppRoutes.p2pMeetings,
         ),
         HomeQuickTabItem(
@@ -317,7 +317,7 @@ class HomeQuickTabConfig {
           title: 'Circulars',
           icon: Icons.campaign_rounded,
           color: Color(0xFFE11D48),
-          imageAsset: 'assets/images/circulars_3d.png',
+          imageAsset: 'assets/icons-svg/circulars_2d.svg',
           route: AppRoutes.circulars,
         ),
         HomeQuickTabItem(
@@ -325,14 +325,14 @@ class HomeQuickTabConfig {
           title: 'Gallery',
           icon: Icons.photo_library_rounded,
           color: Color(0xFF3B82F6),
-          imageAsset: 'assets/images/gallery_3d.png',
+          imageAsset: 'assets/icons-svg/gallery_2d.svg',
         ),
         HomeQuickTabItem(
           id: 'entrepreneur_certificate',
           title: 'Entrepreneur Certification',
           icon: Icons.military_tech_rounded,
           color: Color(0xFFD97706),
-          imageAsset: 'assets/images/entrepreneur_cert_3d.png',
+          imageAsset: 'assets/icons-svg/entrepreneur_cert_2d.svg',
           route: AppRoutes.entrepreneurCertificate,
         ),
         HomeQuickTabItem(
@@ -340,7 +340,7 @@ class HomeQuickTabConfig {
           title: 'Leadership Certification',
           icon: Icons.verified_rounded,
           color: Color(0xFF7C3AED),
-          imageAsset: 'assets/images/leadership_cert_3d.png',
+          imageAsset: 'assets/icons-svg/leadership_cert_2d.svg',
           route: AppRoutes.leadershipCertificate,
         ),
       ],

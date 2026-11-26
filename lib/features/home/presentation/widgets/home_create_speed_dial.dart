@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/offline_prompt_dialog.dart';
@@ -79,7 +80,7 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
     return [
       _SpeedDialOption(
         title: 'Create a Post',
-        imageAsset: 'assets/images/create_post_3d.png',
+        imageAsset: 'assets/icons-svg/create_post_2d.svg',
         fallbackIcon: Icons.post_add_rounded,
         badgeColor: AppColor.primaryBlue,
         onExecute: (ctx) {
@@ -89,7 +90,7 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
       ),
       _SpeedDialOption(
         title: 'Get Help Ask',
-        imageAsset: 'assets/images/get_help_3d.png',
+        imageAsset: 'assets/icons-svg/get_help_2d.svg',
         fallbackIcon: Icons.support_agent_rounded,
         badgeColor: AppColor.secondaryBlue,
         onExecute: (ctx) {
@@ -108,7 +109,7 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
       ),
       _SpeedDialOption(
         title: 'Referral Ask',
-        imageAsset: 'assets/images/referral_3d.png',
+        imageAsset: 'assets/icons-svg/referral_2d.svg',
         fallbackIcon: Icons.share_location_rounded,
         badgeColor: AppColor.primaryBlue,
         onExecute: (ctx) {
@@ -129,7 +130,7 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
       ),
       _SpeedDialOption(
         title: 'Collaboration Ask',
-        imageAsset: 'assets/images/partner_with_us_3d.png',
+        imageAsset: 'assets/icons-svg/partner_with_us_2d.svg',
         fallbackIcon: Icons.handshake_rounded,
         badgeColor: AppColor.primaryPink,
         onExecute: (ctx) {
@@ -150,7 +151,7 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
       ),
       _SpeedDialOption(
         title: 'Add Business Deal',
-        imageAsset: 'assets/images/business_deal_3d.png',
+        imageAsset: 'assets/icons-svg/business_deal_2d.svg',
         fallbackIcon: Icons.business_center_rounded,
         badgeColor: AppColor.success,
         onExecute: (ctx) {
@@ -159,7 +160,7 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
       ),
       _SpeedDialOption(
         title: 'Log P2P Meeting',
-        imageAsset: 'assets/images/p2p_meeting_3d.png',
+        imageAsset: 'assets/icons-svg/p2p_meeting_2d.svg',
         fallbackIcon: Icons.groups_rounded,
         badgeColor: AppColor.warning,
         onExecute: (ctx) {
@@ -168,7 +169,7 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
       ),
       _SpeedDialOption(
         title: 'Add Testimonial',
-        imageAsset: 'assets/images/testimonial_3d.png',
+        imageAsset: 'assets/icons-svg/testimonial_2d.svg',
         fallbackIcon: Icons.thumb_up_rounded,
         badgeColor: AppColor.primaryPink,
         onExecute: (ctx) {
@@ -467,17 +468,24 @@ class _HomeCreateSpeedDialButtonState extends State<HomeCreateSpeedDialButton>
                 width: 36,
                 height: 36,
                 child: Center(
-                  child: Image.asset(
-                    option.imageAsset,
-                    width: 32,
-                    height: 32,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => Icon(
-                      option.fallbackIcon,
-                      size: 22,
-                      color: option.badgeColor ?? AppColor.primaryBlue,
-                    ),
-                  ),
+                  child: option.imageAsset.toLowerCase().endsWith('.svg')
+                      ? SvgPicture.asset(
+                          option.imageAsset,
+                          width: 32,
+                          height: 32,
+                          fit: BoxFit.contain,
+                        )
+                      : Image.asset(
+                          option.imageAsset,
+                          width: 32,
+                          height: 32,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => Icon(
+                            option.fallbackIcon,
+                            size: 22,
+                            color: option.badgeColor ?? AppColor.primaryBlue,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(width: 12),

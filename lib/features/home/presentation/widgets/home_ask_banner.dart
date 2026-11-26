@@ -1,6 +1,7 @@
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_typography.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../asks/presentation/widgets/ask_flow_selection_overlay.dart';
 
@@ -48,8 +49,8 @@ class HomeAskBanner extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 padding: const EdgeInsets.all(4),
-                child: Image.asset(
-                  'assets/images/collaboration_3d.png',
+                child: SvgPicture.asset(
+                  'assets/icons-svg/collaboration_2d.svg',
                   fit: BoxFit.contain,
                 ),
               ),

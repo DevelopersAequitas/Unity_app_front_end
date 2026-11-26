@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_error_view.dart';
@@ -60,7 +61,7 @@ class _AskFlowSelectionOverlayState extends State<AskFlowSelectionOverlay> {
       'desc':
           'Find co-founders, business partners, joint venture partners, or distributors.',
       'icon': Icons.hub_rounded,
-      'imageAsset': 'assets/images/collaboration_3d.png',
+      'imageAsset': 'assets/icons-svg/collaboration_2d.svg',
       'badge': 'CO-FOUNDERS & PARTNERS',
       'bgGradient': [
         Color(0xFF1D4ED8),
@@ -72,7 +73,7 @@ class _AskFlowSelectionOverlayState extends State<AskFlowSelectionOverlay> {
       'name': 'Ask for a Referral',
       'desc': 'Ask peers for a relevant introduction.',
       'icon': Icons.person_pin_circle_rounded,
-      'imageAsset': 'assets/images/referral_3d.png',
+      'imageAsset': 'assets/icons-svg/referral_2d.svg',
       'badge': 'WARM INTRODUCTIONS',
       'bgGradient': [Color(0xFF1D4ED8), Color(0xFF2563EB)], // Vibrant Blue
     },
@@ -82,7 +83,7 @@ class _AskFlowSelectionOverlayState extends State<AskFlowSelectionOverlay> {
       'desc':
           'Ask peers for advice, mentorship, tasks, introductions and support.',
       'icon': Icons.help_outline_rounded,
-      'imageAsset': 'assets/images/get_help_3d.png',
+      'imageAsset': 'assets/icons-svg/get_help_2d.svg',
       'badge': 'ADVICE & MENTORSHIP',
       'bgGradient': [
         Color(0xFFE11D48),
@@ -108,15 +109,15 @@ class _AskFlowSelectionOverlayState extends State<AskFlowSelectionOverlay> {
   String _resolveAssetImage(String code) {
     final clean = code.toLowerCase().trim();
     if (clean.contains('collab') || clean.contains('partner')) {
-      return 'assets/images/collaboration_3d.png';
+      return 'assets/icons-svg/collaboration_2d.svg';
     } else if (clean.contains('refer')) {
-      return 'assets/images/referral_3d.png';
+      return 'assets/icons-svg/referral_2d.svg';
     } else if (clean.contains('help') ||
         clean.contains('support') ||
         clean.contains('guid')) {
-      return 'assets/images/get_help_3d.png';
+      return 'assets/icons-svg/get_help_2d.svg';
     }
-    return 'assets/images/collaboration_3d.png';
+    return 'assets/icons-svg/collaboration_2d.svg';
   }
 
   String _resolveBadgeText(String code) {
@@ -488,13 +489,15 @@ class _AskFlowSelectionOverlayState extends State<AskFlowSelectionOverlay> {
                           ],
                         ),
                         padding: const EdgeInsets.all(7),
-                        child: Image.asset(
-                          imageAsset,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.medium,
-                          errorBuilder: (_, _, _) =>
-                              Icon(icon, color: Colors.white, size: 28),
-                        ),
+                        child: imageAsset.toLowerCase().endsWith('.svg')
+                            ? SvgPicture.asset(imageAsset, fit: BoxFit.contain)
+                            : Image.asset(
+                                imageAsset,
+                                fit: BoxFit.contain,
+                                filterQuality: FilterQuality.medium,
+                                errorBuilder: (_, _, _) =>
+                                    Icon(icon, color: Colors.white, size: 28),
+                              ),
                       ),
                       const SizedBox(width: 15),
 

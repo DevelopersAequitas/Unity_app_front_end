@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../../core/theme/app_color.dart';
 import '../../../../../core/theme/app_typography.dart';
 
@@ -17,10 +18,12 @@ class IntroPageItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final textSecondary =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -28,19 +31,29 @@ class IntroPageItem extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Spacer(),
-          // 3D Illustration / App Asset
+          // Illustration / App Asset
           Container(
             height: 240,
             constraints: const BoxConstraints(maxHeight: 260),
-            child: Image.asset(
-              imageAsset,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.hub_outlined,
-                size: 100,
-                color: AppColor.primaryBlue,
-              ),
-            ),
+            child: imageAsset.endsWith('.svg')
+                ? SvgPicture.asset(
+                    imageAsset,
+                    fit: BoxFit.contain,
+                    placeholderBuilder: (_) => const Icon(
+                      Icons.hub_outlined,
+                      size: 100,
+                      color: AppColor.primaryBlue,
+                    ),
+                  )
+                : Image.asset(
+                    imageAsset,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Icon(
+                      Icons.hub_outlined,
+                      size: 100,
+                      color: AppColor.primaryBlue,
+                    ),
+                  ),
           ),
           const SizedBox(height: 32),
           // Heading

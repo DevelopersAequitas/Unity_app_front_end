@@ -66,10 +66,7 @@ class HomeMetricCards extends StatelessWidget {
                       bgGradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFFE11D48),
-                          Color(0xFFBE123C),
-                        ],
+                        colors: [Color(0xFFE11D48), Color(0xFFBE123C)],
                       ),
                       borderColor: const Color(0xFFE11D48),
                       arrowBgColor: Colors.white,
@@ -93,10 +90,7 @@ class HomeMetricCards extends StatelessWidget {
                       bgGradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFF2563EB),
-                          Color(0xFF1D4ED8),
-                        ],
+                        colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
                       ),
                       borderColor: const Color(0xFF1D4ED8),
                       arrowBgColor: Colors.white,
@@ -232,8 +226,8 @@ class _PhonePeStyleMetricCard extends StatelessWidget {
 
               // Bottom-right 3D Illustration
               Positioned(
-                right: 0,
-                bottom: 0,
+                right: 4,
+                bottom: 4,
                 child: Image.asset(
                   assetImage,
                   width: 80,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -21,12 +22,12 @@ class BrandPartnerEmptyView extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Image.asset(
-            'assets/images/brand_partner_3d.png',
+          SvgPicture.asset(
+            'assets/icons-svg/brand_partner_2d.svg',
             width: 84,
             height: 84,
             fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => Container(
+            placeholderBuilder: (_) => Container(
               width: 72,
               height: 72,
               decoration: BoxDecoration(

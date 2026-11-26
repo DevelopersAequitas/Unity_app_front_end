@@ -1,0 +1,14 @@
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="peers-icon">
+  <rect x="33" y="10" width="6" height="12" rx="3" fill="#1D4ED8"/>
+  <rect x="61" y="10" width="6" height="12" rx="3" fill="#1D4ED8"/>
+  <path d="M22 22 Q22 16 28 16 H72 Q78 16 78 22 V45 C73 45 69 48 69 52 C69 56 73 59 78 59 V82 Q78 88 72 88 H28 Q22 88 22 82 V59 C27 59 31 56 31 52 C31 48 27 45 22 45 Z" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 26 Q22 16 28 16 H72 Q78 16 78 26 V32 H22 Z" fill="#1D4ED8"/>
+  <line x1="33" y1="52" x2="67" y2="52" stroke="#1D4ED8" stroke-width="3" stroke-dasharray="3.5 3.5" stroke-linecap="round"/>
+  <polygon points="50,35 52.5,40.8 58.8,41.3 54.1,45.5 55.5,51.5 50,48.2 44.5,51.5 45.9,45.5 41.2,41.3 47.5,40.8" fill="#E11D48"/>
+  <line x1="33" y1="64" x2="33" y2="78" stroke="#1D4ED8" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="40" y1="64" x2="40" y2="78" stroke="#1D4ED8" stroke-width="2" stroke-linecap="round"/>
+  <line x1="46" y1="64" x2="46" y2="78" stroke="#1D4ED8" stroke-width="4" stroke-linecap="round"/>
+  <line x1="54" y1="64" x2="54" y2="78" stroke="#1D4ED8" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="60" y1="64" x2="60" y2="78" stroke="#1D4ED8" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="67" y1="64" x2="67" y2="78" stroke="#1D4ED8" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/media_url_utils.dart';
@@ -270,12 +271,12 @@ class StoreCategoriesSection extends StatelessWidget {
     return Container(
       color: isDark ? const Color(0xFF1E222D) : const Color(0xFFF1F5F9),
       child: Center(
-        child: Image.asset(
-          'assets/images/peers_store_3d.png',
+        child: SvgPicture.asset(
+          'assets/icons-svg/peers_store_2d.svg',
           width: 36,
           height: 36,
           fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => Icon(
+          placeholderBuilder: (_) => Icon(
             icon,
             size: 24,
             color: primaryColor,

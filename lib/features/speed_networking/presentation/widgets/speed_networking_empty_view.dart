@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -37,13 +38,13 @@ class SpeedNetworkingEmptyView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // 3D Speed Networking Badge
-            Image.asset(
-              'assets/images/speed_networking_3d.png',
+            // Speed Networking Badge
+            SvgPicture.asset(
+              'assets/icons-svg/speed_networking_2d.svg',
               width: 110,
               height: 110,
               fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => Container(
+              placeholderBuilder: (_) => Container(
                 width: 84,
                 height: 84,
                 decoration: BoxDecoration(
