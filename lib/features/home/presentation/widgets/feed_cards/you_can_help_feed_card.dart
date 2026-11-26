@@ -198,7 +198,7 @@ class YouCanHelpFeedCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Collaboration Opportunity',
+                      'Peer Collaboration Ask',
                       style: AppTypography.titleSmall.copyWith(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
@@ -206,7 +206,7 @@ class YouCanHelpFeedCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Needs Peer Expertise · Community Ask',
+                      'Community Support',
                       style: TextStyle(
                         fontSize: 10.5,
                         color: secondaryTextColor,
@@ -236,7 +236,7 @@ class YouCanHelpFeedCard extends StatelessWidget {
 
           // ── Post Body Text ──
           Text(
-            '$name from $circle is looking for collaboration:',
+            '$name from $circle is looking for collaboration and peer guidance:',
             style: TextStyle(
               fontSize: 12.5,
               color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
@@ -319,7 +319,7 @@ class YouCanHelpFeedCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: const Text(
-                            'Active Need',
+                            'Seeking Collaboration',
                             style: TextStyle(
                               fontSize: 9.5,
                               color: AppColor.secondaryBlue,
@@ -392,8 +392,8 @@ class YouCanHelpFeedCard extends StatelessWidget {
                     children: [
                       Icon(Icons.reply_rounded, color: Colors.white, size: 16),
                       SizedBox(width: 6),
-                      Text(
-                        'Help This Peer',
+                      const Text(
+                        'Help Peer',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 12.5,

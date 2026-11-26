@@ -198,8 +198,9 @@ class EventPopupService {
       final popups = await fetchEventPopups();
       if (!context.mounted) return;
 
-      final activePopups =
-          popups.where((p) => p.showPopup && !isPopupExpired(p)).toList();
+      final activePopups = popups
+          .where((p) => p.showPopup && !isPopupExpired(p))
+          .toList();
 
       // Filter events by the current user's city
       final userCity = await getUserCity(context);
@@ -207,8 +208,9 @@ class EventPopupService {
 
       final List<EventPopupModel> cityPopups;
       if (userCity != null && userCity.isNotEmpty) {
-        cityPopups =
-            activePopups.where((p) => p.matchesCity(userCity)).toList();
+        cityPopups = activePopups
+            .where((p) => p.matchesCity(userCity))
+            .toList();
         debugPrint(
           '[EventPopupService] Total active events: ${activePopups.length}, matching city "$userCity": ${cityPopups.length}',
         );
@@ -240,10 +242,8 @@ class EventPopupService {
           context: context,
           isScrollControlled: true,
           backgroundColor: Colors.transparent,
-          builder: (_) => EventPopupBottomSheet(
-            popup: popupToShow,
-            onClose: () {},
-          ),
+          builder: (_) =>
+              EventPopupBottomSheet(popup: popupToShow, onClose: () {}),
         );
         return;
       }
@@ -298,10 +298,7 @@ class EventPopupService {
           context: context,
           isScrollControlled: true,
           backgroundColor: Colors.transparent,
-          builder: (_) => EventPopupBottomSheet(
-            popup: adPopup,
-            onClose: () {},
-          ),
+          builder: (_) => EventPopupBottomSheet(popup: adPopup, onClose: () {}),
         );
         return;
       }

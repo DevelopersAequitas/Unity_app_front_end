@@ -113,20 +113,25 @@ class MatchedPeerFeedCard extends StatelessWidget {
     String companyDisplay = '';
     if (pCompany.isNotEmpty) {
       final cleanComp = pCompany.trim();
-      if (cleanComp.toLowerCase().startsWith('member at')) {
-        companyDisplay = cleanComp;
-      } else if (cleanComp.toLowerCase().startsWith('at ')) {
-        companyDisplay = 'Member $cleanComp';
+      if (cleanComp.toLowerCase().startsWith('member at ')) {
+        companyDisplay = cleanComp.substring(10).trim();
+      } else if (cleanComp.toLowerCase().startsWith('member ')) {
+        companyDisplay = cleanComp.substring(7).trim();
       } else {
-        companyDisplay = 'Member at $cleanComp';
+        companyDisplay = cleanComp;
       }
     } else if (_resolvedDesignation.isNotEmpty) {
-      companyDisplay = 'Member at ${_resolvedDesignation.trim()}';
+      final cleanDes = _resolvedDesignation.trim();
+      if (cleanDes.toLowerCase().startsWith('member at ')) {
+        companyDisplay = cleanDes.substring(10).trim();
+      } else if (cleanDes.toLowerCase() != 'member') {
+        companyDisplay = cleanDes;
+      }
     }
 
     final locationIntro = pCity.isNotEmpty
-        ? 'Expand your executive network in $pCity with verified industry peers.'
-        : 'Expand your executive network with verified industry peers.';
+        ? 'Connect with verified peers in $pCity to expand your business network.'
+        : 'Connect with verified peers to expand your business network.';
 
     return Container(
       width: double.infinity,
@@ -186,7 +191,7 @@ class MatchedPeerFeedCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Peers Community',
+                      'Suggested Peer',
                       style: AppTypography.titleSmall.copyWith(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
@@ -194,7 +199,7 @@ class MatchedPeerFeedCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Suggested Peer Recommendation',
+                      'Recommended Connection',
                       style: TextStyle(
                         fontSize: 10.5,
                         color: secondaryTextColor,

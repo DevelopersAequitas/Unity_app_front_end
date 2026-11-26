@@ -115,19 +115,29 @@ class CircleOpenCategoryFeedCard extends StatelessWidget {
         : AppColor.lightTextSecondary;
     final photoUrl = _resolvedPhotoUrl;
 
-    final headerTitle = isUserMember
-        ? 'Circle Member Vacancy Alert'
-        : 'Circle Seat Opportunity';
+    final cleanCat = catName.trim();
+    final isGenericCategory = cleanCat.isEmpty ||
+        cleanCat.toLowerCase() == 'member' ||
+        cleanCat.toLowerCase() == 'user' ||
+        cleanCat.toLowerCase() == 'peer';
+    final hasRealCategory = !isGenericCategory;
+    final displayCategory = hasRealCategory ? cleanCat : '';
+
+    final headerTitle = isUserMember ? 'Circle Vacancy' : 'Circle Opportunity';
     final headerSubtitle = isUserMember
-        ? 'Refer a Peer to Your Circle'
-        : 'Seat Available in Your Category';
+        ? (hasRealCategory
+              ? 'Open Seat for $displayCategory'
+              : 'Refer a Peer to Your Circle')
+        : 'Seat Open in $cName';
     final bodyText = isUserMember
-        ? 'Your circle has an open seat vacancy. Refer a qualified peer to strengthen your chapter.'
-        : 'A seat matching your profession has opened in $cName.';
-    final buttonText = isUserMember ? 'Refer a Peer' : 'Request to Join Circle';
-    final badgeText = isUserMember
-        ? 'OPEN VACANCY'
-        : 'SEAT AVAILABLE IN YOUR CATEGORY';
+        ? (hasRealCategory
+              ? 'Your circle has an open seat for $displayCategory. Refer a peer you know to represent this category.'
+              : 'Your circle has an open seat vacancy. Refer a peer to join your circle.')
+        : (hasRealCategory
+              ? 'A seat for $displayCategory is currently open in $cName. Join the circle to represent your category.'
+              : 'An open seat matching your industry is available in $cName. Apply to join this circle.');
+    final buttonText = isUserMember ? 'Refer a Peer' : 'Join Circle';
+    final badgeText = isUserMember ? 'OPEN CATEGORY' : 'CATEGORY AVAILABLE';
 
     return Container(
       width: double.infinity,
@@ -341,21 +351,11 @@ class CircleOpenCategoryFeedCard extends StatelessWidget {
 
                             // Vacant Category Name
                             Text(
-                              '$catName Seat',
+                              hasRealCategory ? displayCategory : 'Open Industry Seat',
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
                                 color: primaryTextColor,
-                              ),
-                            ),
-
-                            const SizedBox(height: 3),
-
-                            Text(
-                              'Category exclusivity guarantees zero direct competitors in the circle.',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: secondaryTextColor,
                               ),
                             ),
                           ],

@@ -135,7 +135,7 @@ class ProfileCompletionFeedCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Network Visibility Boost',
+                              'Complete Your Profile',
                               style: AppTypography.titleSmall.copyWith(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
@@ -143,7 +143,7 @@ class ProfileCompletionFeedCard extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Profile Completeness · $percent% Complete',
+                              'Profile Strength · $percent% Complete',
                               style: TextStyle(
                                 fontSize: 10.5,
                                 color: secondaryTextColor,
@@ -173,7 +173,7 @@ class ProfileCompletionFeedCard extends StatelessWidget {
 
                   // ── Post Body Text ──
                   Text(
-                    'Complete profiles get 5.4x more peer collaboration requests and circle invitations.',
+                    'Complete your profile so fellow peers can understand your business, learn about your expertise, and collaborate with you.',
                     style: TextStyle(
                       fontSize: 12.5,
                       color: isDark
@@ -256,7 +256,9 @@ class ProfileCompletionFeedCard extends StatelessWidget {
                             const SizedBox(height: 8),
 
                             Text(
-                              'Missing: ${missing.take(2).join(', ')} to reach 100% visibility.',
+                              missing.isNotEmpty
+                                  ? 'Add ${missing.take(2).join(' & ')} to complete your profile.'
+                                  : 'Update your details to keep your profile complete.',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: secondaryTextColor,
@@ -302,9 +304,9 @@ class ProfileCompletionFeedCard extends StatelessWidget {
                                 size: 16,
                               ),
                               const SizedBox(width: 6),
-                              Text(
-                                'Complete Profile (+$remaining%)',
-                                style: const TextStyle(
+                              const Text(
+                                'Complete Profile',
+                                style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,

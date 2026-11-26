@@ -207,12 +207,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     TimelineCardsConfigService.instance.configNotifier.addListener(
       _onTimelineCardsConfigChanged,
     );
-    _loadTimelineCardsConfig(forceRefresh: true);
-    _timelineConfigPollTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (mounted) {
-        _loadTimelineCardsConfig(forceRefresh: true);
-      }
-    });
+    _loadTimelineCardsConfig(forceRefresh: false);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _handleStartupFlows();
@@ -349,12 +344,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _loadTimelineCardsConfig({bool forceRefresh = true}) async {
+  Future<void> _loadTimelineCardsConfig({bool forceRefresh = false}) async {
     try {
-      await TimelineCardsConfigService.instance.fetchConfig(
+      final oldConfig = TimelineCardsConfigService.instance.currentConfig;
+      final newConfig = await TimelineCardsConfigService.instance.fetchConfig(
         forceRefresh: forceRefresh,
       );
-      if (mounted) {
+      if (mounted && oldConfig != newConfig) {
         _lastFeedItems = null;
         setState(() {});
       }
@@ -929,9 +925,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                               final slot = composed[index];
 
-                              // If slot is an interactive prompt/card, render it directly
+                              // If slot is an interactive prompt/card, render it directly with a stable key
                               if (slot.customWidget != null) {
-                                return slot.customWidget!;
+                                return KeyedSubtree(
+                                  key: ValueKey(slot.uniqueKey),
+                                  child: slot.customWidget!,
+                                );
                               }
 
                               // Otherwise render standard timeline post

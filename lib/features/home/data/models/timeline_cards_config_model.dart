@@ -63,10 +63,17 @@ class TimelineCardsConfig {
       } else if (source is List) {
         for (final item in source) {
           if (item is Map) {
-            if ((item.containsKey('key') || item.containsKey('setting_key') || item.containsKey('name')) &&
-                (item.containsKey('value') || item.containsKey('setting_value') || item.containsKey('enabled'))) {
-              final k = (item['key'] ?? item['setting_key'] ?? item['name']).toString().trim();
-              final v = item['value'] ?? item['setting_value'] ?? item['enabled'];
+            if ((item.containsKey('key') ||
+                    item.containsKey('setting_key') ||
+                    item.containsKey('name')) &&
+                (item.containsKey('value') ||
+                    item.containsKey('setting_value') ||
+                    item.containsKey('enabled'))) {
+              final k = (item['key'] ?? item['setting_key'] ?? item['name'])
+                  .toString()
+                  .trim();
+              final v =
+                  item['value'] ?? item['setting_value'] ?? item['enabled'];
               merged[k] = v;
             } else {
               absorbMap(item);
@@ -100,7 +107,9 @@ class TimelineCardsConfig {
       if (rawJson is Map && rawJson.containsKey(subKey)) {
         absorbMap(rawJson[subKey]);
       }
-      if (rawJson is Map && rawJson['data'] is Map && (rawJson['data'] as Map).containsKey(subKey)) {
+      if (rawJson is Map &&
+          rawJson['data'] is Map &&
+          (rawJson['data'] as Map).containsKey(subKey)) {
         absorbMap((rawJson['data'] as Map)[subKey]);
       }
     }
@@ -110,10 +119,20 @@ class TimelineCardsConfig {
       if (val is bool) return val;
       if (val is num) return val != 0;
       final str = val.toString().toLowerCase().trim();
-      if (str == 'true' || str == '1' || str == 'yes' || str == 'on' || str == 'enabled' || str == 'active') {
+      if (str == 'true' ||
+          str == '1' ||
+          str == 'yes' ||
+          str == 'on' ||
+          str == 'enabled' ||
+          str == 'active') {
         return true;
       }
-      if (str == 'false' || str == '0' || str == 'no' || str == 'off' || str == 'disabled' || str == 'inactive') {
+      if (str == 'false' ||
+          str == '0' ||
+          str == 'no' ||
+          str == 'off' ||
+          str == 'disabled' ||
+          str == 'inactive') {
         return false;
       }
       return fallback;
@@ -124,9 +143,15 @@ class TimelineCardsConfig {
         if (merged.containsKey(k)) return merged[k];
       }
       for (final entry in merged.entries) {
-        final cleanKey = entry.key.replaceAll('_', '').replaceAll('-', '').toLowerCase();
+        final cleanKey = entry.key
+            .replaceAll('_', '')
+            .replaceAll('-', '')
+            .toLowerCase();
         for (final k in candidateKeys) {
-          final target = k.replaceAll('_', '').replaceAll('-', '').toLowerCase();
+          final target = k
+              .replaceAll('_', '')
+              .replaceAll('-', '')
+              .toLowerCase();
           if (cleanKey == target) return entry.value;
         }
       }
@@ -164,7 +189,6 @@ class TimelineCardsConfig {
       'collab_asks_enabled',
       'collab_asks',
       'collaboration_ask',
-      'collaborations',
       'ask_card',
       'ask_feed_card',
     ]);
@@ -181,7 +205,6 @@ class TimelineCardsConfig {
       'event_spotlight_enabled',
       'event_spotlight',
       'events_card',
-      'events',
       'event_card',
     ]);
 
@@ -198,7 +221,6 @@ class TimelineCardsConfig {
       'open_categories',
       'circle_categories_enabled',
       'circle_card',
-      'circles',
     ]);
 
     final peerVal = findVal([
@@ -213,7 +235,6 @@ class TimelineCardsConfig {
       'matched_peers_enabled',
       'matched_peers',
       'peers_card',
-      'peers',
       'match_suggestions',
     ]);
 
@@ -227,12 +248,12 @@ class TimelineCardsConfig {
   }
 
   Map<String, dynamic> toJson() => {
-        'profile_completion_enabled': profileCompletionEnabled,
-        'you_can_help_enabled': youCanHelpEnabled,
-        'events_spotlight_enabled': eventsSpotlightEnabled,
-        'circle_vacancy_enabled': circleVacancyEnabled,
-        'suggested_peers_enabled': suggestedPeersEnabled,
-      };
+    'profile_completion_enabled': profileCompletionEnabled,
+    'you_can_help_enabled': youCanHelpEnabled,
+    'events_spotlight_enabled': eventsSpotlightEnabled,
+    'circle_vacancy_enabled': circleVacancyEnabled,
+    'suggested_peers_enabled': suggestedPeersEnabled,
+  };
 }
 
 /// Service to fetch, cache, and reactively broadcast timeline cards toggles.
@@ -258,8 +279,9 @@ class TimelineCardsConfigService {
         final box = Hive.box(AppCacheBoxes.authBox);
         final raw = box.get(_cacheKey);
         if (raw is Map) {
-          configNotifier.value =
-              TimelineCardsConfig.fromJson(Map<String, dynamic>.from(raw));
+          configNotifier.value = TimelineCardsConfig.fromJson(
+            Map<String, dynamic>.from(raw),
+          );
         }
       }
     } catch (_) {}
@@ -278,9 +300,7 @@ class TimelineCardsConfigService {
   }
 
   /// Fast parallel fetch querying candidate endpoints with timeout.
-  Future<TimelineCardsConfig> fetchConfig({
-    bool forceRefresh = false,
-  }) async {
+  Future<TimelineCardsConfig> fetchConfig({bool forceRefresh = false}) async {
     if (!forceRefresh && _hasLoadedFromBackend) {
       return currentConfig;
     }
@@ -298,7 +318,9 @@ class TimelineCardsConfigService {
 
     for (final endpoint in endpointsToTry) {
       try {
-        debugPrint('[TimelineCardsConfigService] Fetching toggles from: $endpoint');
+        debugPrint(
+          '[TimelineCardsConfigService] Fetching toggles from: $endpoint',
+        );
         final response = await dio
             .get(
               endpoint,

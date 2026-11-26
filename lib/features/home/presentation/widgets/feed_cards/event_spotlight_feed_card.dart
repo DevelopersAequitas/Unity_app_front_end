@@ -137,6 +137,11 @@ class EventSpotlightFeedCard extends StatelessWidget {
   void _handleView(BuildContext context) {
     if (onViewDetails != null) {
       onViewDetails!();
+    } else if (event != null && event!.eventId.isNotEmpty) {
+      Navigator.of(context).pushNamed(
+        AppRoutes.eventDetail,
+        arguments: event,
+      );
     } else {
       Navigator.of(context).pushNamed(AppRoutes.events);
     }
@@ -212,7 +217,7 @@ class EventSpotlightFeedCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Peers Event Spotlight',
+                      'Upcoming Event',
                       style: AppTypography.titleSmall.copyWith(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
@@ -250,7 +255,7 @@ class EventSpotlightFeedCard extends StatelessWidget {
 
           // ── Post Body Text ──
           Text(
-            'Connect face-to-face and accelerate business synergies with fellow members.',
+            'Join upcoming meetings and events to connect and collaborate with fellow peers in person.',
             style: TextStyle(
               fontSize: 12.5,
               color: isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary,
@@ -411,8 +416,8 @@ class EventSpotlightFeedCard extends StatelessWidget {
                       Icon(Icons.calendar_month_rounded,
                           color: Colors.white, size: 15),
                       SizedBox(width: 6),
-                      Text(
-                        'View Event & Register',
+                      const Text(
+                        'View Event',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 12.5,

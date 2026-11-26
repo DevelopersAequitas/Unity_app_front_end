@@ -258,42 +258,32 @@ class TimelineFeedComposer {
     }
 
     // ── 4. REAL Circle Open Category Vacancy & Join Match ──
+    final List<InterleavedFeedItem> circleCardsPool = [];
     if (effectiveConfig.circleVacancyEnabled &&
         !dismissedCardKeys.contains('card_circle_vacancy')) {
-      final CircleEntity? targetJoinedCircle = circles.isNotEmpty
-          ? circles.first
-          : null;
 
-      // Determine user's profession/category from profile
-      String userCategory = '';
-      if (profile?.categories != null && profile!.categories.isNotEmpty) {
-        userCategory = profile.categories.first.name.trim();
-      } else if (profile?.designation != null &&
-          profile!.designation!.isNotEmpty) {
-        userCategory = profile.designation!.trim();
-      }
+      // 4A. If user is in joined circles: create a "Refer a Peer" vacancy card for EACH joined circle!
+      if (circles.isNotEmpty) {
+        for (int cIdx = 0; cIdx < circles.length; cIdx++) {
+          final joinedCircle = circles[cIdx];
+          String vacantCategory = '';
+          if (availableCategories.isNotEmpty) {
+            final catIndex = cIdx % availableCategories.length;
+            vacantCategory = availableCategories[catIndex].name;
+          } else if (joinedCircle.category != null &&
+              joinedCircle.category!.isNotEmpty) {
+            vacantCategory = joinedCircle.category!;
+          }
 
-      // 4A. If user is in a joined circle: Show "Refer a Peer" card (opens open categories screen!)
-      if (targetJoinedCircle != null) {
-        String vacantCategory = '';
-        if (availableCategories.isNotEmpty) {
-          vacantCategory = availableCategories.first.name;
-        } else if (targetJoinedCircle.category != null &&
-            targetJoinedCircle.category!.isNotEmpty) {
-          vacantCategory = targetJoinedCircle.category!;
-        }
-
-        if (vacantCategory.isNotEmpty) {
-          candidateCards.add(
+          circleCardsPool.add(
             InterleavedFeedItem(
               type: FeedSlotType.circleOpenCategory,
-              uniqueKey: 'card_circle_refer_vacancy',
+              uniqueKey: 'card_circle_refer_vacancy_${joinedCircle.id}_$cIdx',
               customWidget: CircleOpenCategoryFeedCard(
-                circle: targetJoinedCircle,
-                circleName: targetJoinedCircle.name,
+                circle: joinedCircle,
+                circleName: joinedCircle.name,
                 categoryName: vacantCategory,
-                isUserMember:
-                    true, // USER IS A MEMBER! Show "Refer a Peer" and open category selection!
+                isUserMember: true, // USER IS A MEMBER OF THIS CIRCLE!
                 isUserCategoryMatch: false,
               ),
             ),
@@ -302,8 +292,6 @@ class TimelineFeedComposer {
       }
 
       // 4B. Check for an UNJOINED circle matching user's profession -> "Request to Join"
-      // 4B. Check for an UNJOINED circle matching user's profession -> "Request to Join"
-      // MUST NOT be a circle the user is already part of!
       final joinedCircleIds = circles.map((c) => c.id.trim()).toSet();
       final joinedCircleNames = circles
           .map((c) => c.name.trim().toLowerCase())
@@ -320,15 +308,16 @@ class TimelineFeedComposer {
         if (profile?.categories != null && profile!.categories.isNotEmpty) {
           userCategory = profile.categories.first.name.trim();
         } else if (profile?.designation != null &&
-            profile!.designation!.isNotEmpty) {
+            profile!.designation!.isNotEmpty &&
+            profile!.designation!.trim().toLowerCase() != 'member') {
           userCategory = profile.designation!.trim();
         }
 
         if (userCategory.isNotEmpty) {
-          candidateCards.add(
+          circleCardsPool.add(
             InterleavedFeedItem(
               type: FeedSlotType.circleOpenCategory,
-              uniqueKey: 'card_circle_join_match',
+              uniqueKey: 'card_circle_join_match_${unjoinedTarget.id}',
               customWidget: CircleOpenCategoryFeedCard(
                 circleName: unjoinedTarget.name,
                 categoryName: userCategory,
@@ -340,6 +329,18 @@ class TimelineFeedComposer {
             ),
           );
         }
+      }
+    }
+
+    int circlePoolIndex = 0;
+    if (circleCardsPool.isNotEmpty) {
+      candidateCards.add(circleCardsPool[0]);
+      circlePoolIndex = 1;
+
+      // If user is a member of multiple circles, include the next circle as well!
+      if (circleCardsPool.length > 1) {
+        candidateCards.add(circleCardsPool[1]);
+        circlePoolIndex = 2;
       }
     }
 
@@ -419,18 +420,12 @@ class TimelineFeedComposer {
       peerPoolIndex = 1;
     }
 
-    // ── Shuffle candidate cards so order is organic & dynamic ──
-    candidateCards.shuffle(_random);
-
-    // ── Interleave dynamically with adaptive spacing so ALL cards appear ──
+    // Stable, deterministic order and spacing to prevent card flickering and jumping
     final List<InterleavedFeedItem> result = [];
     int cardIndex = 0;
     int postsSinceLastCard = 0;
 
-    final int baseMin = posts.length <= 8 ? 1 : 2;
-    final int baseMax = posts.length <= 8 ? 2 : 4;
-    int currentTargetInterval =
-        _random.nextInt(baseMax - baseMin + 1) + baseMin;
+    final int targetInterval = posts.length <= 6 ? 2 : 3;
 
     int recurringStep = 0;
 
@@ -444,13 +439,11 @@ class TimelineFeedComposer {
       );
       postsSinceLastCard++;
 
-      if (postsSinceLastCard >= currentTargetInterval) {
+      if (postsSinceLastCard >= targetInterval) {
         if (cardIndex < candidateCards.length) {
           result.add(candidateCards[cardIndex]);
           cardIndex++;
           postsSinceLastCard = 0;
-          currentTargetInterval =
-              _random.nextInt(baseMax - baseMin + 1) + baseMin;
         } else if ((profileNudgeItem != null &&
                 effectiveConfig.profileCompletionEnabled) ||
             (peerCardsPool.isNotEmpty &&
@@ -458,8 +451,10 @@ class TimelineFeedComposer {
             (collabCardsPool.isNotEmpty &&
                 effectiveConfig.youCanHelpEnabled) ||
             (eventCardsPool.isNotEmpty &&
-                effectiveConfig.eventsSpotlightEnabled)) {
-          // Alternate recurring cards: Profile Completeness <-> Peer Match <-> Collab Ask <-> Event Spotlight!
+                effectiveConfig.eventsSpotlightEnabled) ||
+            (circleCardsPool.isNotEmpty &&
+                effectiveConfig.circleVacancyEnabled)) {
+          // Alternate recurring cards: Profile Completeness <-> Peer Match <-> Collab Ask <-> Circle Vacancies <-> Event Spotlight!
           final availablePools = <String>[];
           if (profileNudgeItem != null &&
               effectiveConfig.profileCompletionEnabled) {
@@ -472,6 +467,10 @@ class TimelineFeedComposer {
           if (collabCardsPool.isNotEmpty &&
               effectiveConfig.youCanHelpEnabled) {
             availablePools.add('collab');
+          }
+          if (circleCardsPool.isNotEmpty &&
+              effectiveConfig.circleVacancyEnabled) {
+            availablePools.add('circle');
           }
           if (eventCardsPool.isNotEmpty &&
               effectiveConfig.eventsSpotlightEnabled) {
@@ -512,6 +511,17 @@ class TimelineFeedComposer {
                 ),
               );
               collabPoolIndex++;
+            } else if (poolToUse == 'circle' && circleCardsPool.isNotEmpty) {
+              final nextCircleCard =
+                  circleCardsPool[circlePoolIndex % circleCardsPool.length];
+              result.add(
+                InterleavedFeedItem(
+                  type: FeedSlotType.circleOpenCategory,
+                  uniqueKey: '${nextCircleCard.uniqueKey}_feed_$i',
+                  customWidget: nextCircleCard.customWidget,
+                ),
+              );
+              circlePoolIndex++;
             } else if (eventCardsPool.isNotEmpty) {
               final nextEventCard =
                   eventCardsPool[eventPoolIndex % eventCardsPool.length];
@@ -527,8 +537,6 @@ class TimelineFeedComposer {
 
             recurringStep++;
             postsSinceLastCard = 0;
-            currentTargetInterval =
-                _random.nextInt(2) + 3; // every 3 to 4 posts
           }
         }
       }
