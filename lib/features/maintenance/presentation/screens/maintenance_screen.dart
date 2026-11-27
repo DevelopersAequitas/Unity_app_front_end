@@ -69,7 +69,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
           title: "We’re under maintenance",
           message:
               "We’re making a few improvements to the platform. The app will be back shortly. Thanks for waiting with us ❤️",
-          supportEmail: 'support@peersunity.com',
+          supportEmail: 'support@peersglobal.com',
         );
   }
 
@@ -134,7 +134,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
   Future<void> _contactSupport(String email) async {
     final cleanEmail = email.trim().isNotEmpty
         ? email.trim()
-        : 'support@peersunity.com';
+        : 'support@peersglobal.com';
     final emailUri = Uri(
       scheme: 'mailto',
       path: cleanEmail,
@@ -216,7 +216,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
                         maxWidth: animationSize * 1.35,
                       ),
                       child: Lottie.asset(
-                        'assets/animationes/Mobile App Maintenance.json',
+                        'assets/animationes/maintenance.json',
                         fit: BoxFit.contain,
                         repeat: true,
                         errorBuilder: (context, error, stackTrace) =>

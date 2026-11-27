@@ -19,7 +19,7 @@ class MaintenanceModel extends Equatable {
     this.startTime,
     this.endTime,
     this.durationMinutes,
-    this.supportEmail = 'support@peersunity.com',
+    this.supportEmail = 'support@peersglobal.com',
   });
 
   /// True if maintenance is currently active and requires locking user navigation.
@@ -135,8 +135,14 @@ class MaintenanceModel extends Equatable {
 
     final rawSupportEmail = (json['support_email'] ??
             json['supportEmail'] ??
-            'support@peersunity.com')
-        .toString();
+            'support@peersglobal.com')
+        .toString()
+        .trim();
+    final resolvedSupportEmail =
+        (rawSupportEmail.isEmpty ||
+                rawSupportEmail.toLowerCase() == 'support@peersunity.com')
+            ? 'support@peersglobal.com'
+            : rawSupportEmail;
 
     return MaintenanceModel(
       status: rawStatus,
@@ -146,9 +152,7 @@ class MaintenanceModel extends Equatable {
       startTime: parsedStart,
       endTime: parsedEnd,
       durationMinutes: parsedDuration,
-      supportEmail: rawSupportEmail.trim().isNotEmpty
-          ? rawSupportEmail.trim()
-          : 'support@peersunity.com',
+      supportEmail: resolvedSupportEmail,
     );
   }
 

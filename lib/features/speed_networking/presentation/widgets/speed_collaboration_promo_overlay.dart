@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../../events/presentation/bloc/events_bloc.dart';
@@ -312,10 +313,7 @@ class _SpeedCollaborationPromoOverlayState
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                Color(0xFFF8FAFF),
-                Color(0xFFEBF1FC),
-              ],
+              colors: [Color(0xFFF8FAFF), Color(0xFFEBF1FC)],
             ),
           ),
           child: ResponsiveContainer(
@@ -390,8 +388,9 @@ class _SpeedCollaborationPromoOverlayState
                                 borderRadius: BorderRadius.circular(20),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0xFF07277A)
-                                        .withValues(alpha: 0.14),
+                                    color: const Color(
+                                      0xFF07277A,
+                                    ).withValues(alpha: 0.14),
                                     blurRadius: 20,
                                     offset: const Offset(0, 8),
                                   ),
@@ -415,166 +414,134 @@ class _SpeedCollaborationPromoOverlayState
                   ),
                 ),
 
-                // Matching Peers Global Royal-Blue Curved Bottom CTA Bar
-                Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Color(0xFF003BB3),
-                        Color(0xFF07277A),
-                      ],
+                // Clean bottom CTA controls on light background (no blue container)
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalInset,
+                      0,
+                      horizontalInset,
+                      isCompactHeight ? 6 : 10,
                     ),
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(26),
-                    ),
-                    border: Border(
-                      top: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        width: 1,
-                      ),
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x24000000),
-                        blurRadius: 16,
-                        offset: Offset(0, -4),
-                      ),
-                    ],
-                  ),
-                  child: SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        isCompactHeight ? 12 : 16,
-                        20,
-                        isCompactHeight ? 4 : 8,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (featured != null) ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 5,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (featured != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isLive
+                                  ? const Color(0xFFECFDF5)
+                                  : const Color(0xFFEFF6FF),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: isLive
+                                    ? const Color(0xFFA7F3D0)
+                                    : const Color(0xFFBFDBFE),
                               ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.24),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: isLive
+                                        ? const Color(0xFF10B981)
+                                        : const Color(0xFF1D4ED8),
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
+                                const SizedBox(width: 7),
+                                Flexible(
+                                  child: Text(
+                                    _sessionBadgeText(featured, isLive),
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: isLive
+                                          ? const Color(0xFF047857)
+                                          : const Color(0xFF1E3A8A),
+                                      letterSpacing: 0.25,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(height: isCompactHeight ? 8 : 10),
+                        ],
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => _openEvent(featured),
+                            borderRadius: BorderRadius.circular(26),
+                            child: Ink(
+                              height: ctaHeight,
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                gradient: AppColor.brandGradient,
+                                borderRadius: BorderRadius.circular(26),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColor.primaryBlue.withValues(
+                                      alpha: 0.28,
+                                    ),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
                               ),
                               child: Row(
-                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Container(
-                                    width: 7,
-                                    height: 7,
-                                    decoration: BoxDecoration(
-                                      color: isLive
-                                          ? const Color(0xFF34D399)
-                                          : const Color(0xFFFACC15),
-                                      shape: BoxShape.circle,
+                                  Text(
+                                    _ctaLabel(featured, isLive),
+                                    style: AppTypography.titleMedium.copyWith(
+                                      fontSize: isCompactHeight ? 15 : 16,
+                                      fontWeight: FontWeight.w500,
+                                      color: Colors.white,
                                     ),
                                   ),
-                                  const SizedBox(width: 7),
-                                  Flexible(
-                                    child: Text(
-                                      _sessionBadgeText(featured, isLive),
-                                      style: const TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w500,
-                                        color: Colors.white,
-                                        letterSpacing: 0.3,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                                  const SizedBox(width: 8),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 18,
+                                    color: Colors.white,
                                   ),
                                 ],
                               ),
                             ),
-                            SizedBox(height: isCompactHeight ? 8 : 12),
-                          ],
-                          Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: () => _openEvent(featured),
-                              borderRadius: BorderRadius.circular(26),
-                              child: Ink(
-                                height: ctaHeight,
-                                width: double.infinity,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFFC80A14),
-                                      Color(0xFFB91C1C),
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(26),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.9),
-                                    width: 1.2,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.22,
-                                      ),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      _ctaLabel(featured, isLive),
-                                      style: AppTypography.titleMedium.copyWith(
-                                        fontSize: isCompactHeight ? 15 : 16,
-                                        fontWeight: FontWeight.w500,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    const Icon(
-                                      Icons.arrow_forward_rounded,
-                                      size: 18,
-                                      color: Colors.white,
-                                    ),
-                                  ],
-                                ),
-                              ),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(80, 32),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 4,
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            'Skip',
+                            style: AppTypography.bodyMedium.copyWith(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF64748B),
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(),
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(80, 32),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 4,
-                              ),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            child: Text(
-                              'Skip',
-                              style: AppTypography.bodyMedium.copyWith(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.white70,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

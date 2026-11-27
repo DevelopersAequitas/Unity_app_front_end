@@ -252,7 +252,7 @@ class MaintenanceService with WidgetsBindingObserver {
       startTime: now,
       endTime: now.add(Duration(minutes: durationMinutes)),
       durationMinutes: durationMinutes,
-      supportEmail: 'support@peersunity.com',
+      supportEmail: 'support@peersglobal.com',
     );
     instance._isMock = true;
     instance._updateState(model);
@@ -279,7 +279,7 @@ class MaintenanceService with WidgetsBindingObserver {
       startTime: start,
       endTime: end,
       durationMinutes: durationMinutes,
-      supportEmail: 'support@peersunity.com',
+      supportEmail: 'support@peersglobal.com',
     );
     instance._isMock = true;
     instance._updateState(model);
