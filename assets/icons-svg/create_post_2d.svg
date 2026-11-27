@@ -1,0 +1,13 @@
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="peers-icon">
+  <rect x="18" y="14" width="60" height="72" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="26" y="22" width="44" height="26" rx="4" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="36" cy="30" r="3" fill="#E11D48"/>
+  <polygon points="30,44 42,34 50,40 60,32 66,44" fill="#1D4ED8"/>
+  <line x1="26" y1="56" x2="64" y2="56" stroke="#1D4ED8" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="26" y1="64" x2="52" y2="64" stroke="#1D4ED8" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="26" y1="72" x2="44" y2="72" stroke="#1D4ED8" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="72" cy="72" r="15" fill="#E11D48" stroke="#FFFFFF" stroke-width="3"/>
+  <line x1="72" y1="64" x2="72" y2="80" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="64" y1="72" x2="80" y2="72" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+  <polygon points="78,6 79.5,10.5 84,12 79.5,13.5 78,18 76.5,13.5 72,12 76.5,10.5" fill="#E11D48"/>
+</svg>

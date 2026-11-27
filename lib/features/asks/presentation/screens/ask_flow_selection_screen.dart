@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_common_bar.dart';
@@ -36,16 +37,19 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
       'desc':
           'Find co-founders, business partners, joint venture partners, or distributors.',
       'icon': Icons.hub_rounded,
-      'imageAsset': 'assets/images/collaboration_3d.png',
+      'imageAsset': 'assets/icons-svg/collaboration_2d.svg',
       'badge': 'CO-FOUNDERS & PARTNERS',
-      'bgGradient': [Color(0xFF1D4ED8), Color(0xFFE11D48)], // App Brand Gradient
+      'bgGradient': [
+        Color(0xFF1D4ED8),
+        Color(0xFFE11D48),
+      ], // App Brand Gradient
     },
     {
       'code': 'referral',
       'name': 'Ask for a Referral',
       'desc': 'Ask peers for a relevant introduction.',
       'icon': Icons.person_pin_circle_rounded,
-      'imageAsset': 'assets/images/referral_3d.png',
+      'imageAsset': 'assets/icons-svg/referral_2d.svg',
       'badge': 'WARM INTRODUCTIONS',
       'bgGradient': [Color(0xFF1D4ED8), Color(0xFF2563EB)], // Vibrant Blue
     },
@@ -55,9 +59,12 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
       'desc':
           'Ask peers for advice, mentorship, tasks, introductions and support.',
       'icon': Icons.help_outline_rounded,
-      'imageAsset': 'assets/images/get_help_3d.png',
+      'imageAsset': 'assets/icons-svg/get_help_2d.svg',
       'badge': 'ADVICE & MENTORSHIP',
-      'bgGradient': [Color(0xFFE11D48), Color(0xFFBE123C)], // Lives Impacted Red
+      'bgGradient': [
+        Color(0xFFE11D48),
+        Color(0xFFBE123C),
+      ], // Lives Impacted Red
     },
   ];
 
@@ -78,15 +85,15 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
   String _resolveAssetImage(String code) {
     final clean = code.toLowerCase().trim();
     if (clean.contains('collab') || clean.contains('partner')) {
-      return 'assets/images/collaboration_3d.png';
+      return 'assets/icons-svg/collaboration_2d.svg';
     } else if (clean.contains('refer')) {
-      return 'assets/images/referral_3d.png';
+      return 'assets/icons-svg/referral_2d.svg';
     } else if (clean.contains('help') ||
         clean.contains('support') ||
         clean.contains('guid')) {
-      return 'assets/images/get_help_3d.png';
+      return 'assets/icons-svg/get_help_2d.svg';
     }
-    return 'assets/images/collaboration_3d.png';
+    return 'assets/icons-svg/collaboration_2d.svg';
   }
 
   String _resolveBadgeText(String code) {
@@ -104,23 +111,23 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
   }
 
   void _onFlowSelected(AskFlowEntity flow) {
-    Navigator.of(context).pushNamed(
-      AppRoutes.askTypes,
-      arguments: flow,
-    );
+    Navigator.of(context).pushNamed(AppRoutes.askTypes, arguments: flow);
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final titleColor =
-        isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
-    final subtitleColor =
-        isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final titleColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
+    final subtitleColor = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
 
     return Scaffold(
-      backgroundColor:
-          isDark ? AppColor.darkBackground : AppColor.lightScaffoldBg,
+      backgroundColor: isDark
+          ? AppColor.darkBackground
+          : AppColor.lightScaffoldBg,
       appBar: const AppCommonBar(
         title: 'Where can Peers Support You?',
         showBack: true,
@@ -133,27 +140,30 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
                 if (state.status == AskFlowsStatus.loading &&
                     state.flows.isEmpty) {
                   return const Center(
-                      child: CircularProgressIndicator.adaptive());
+                    child: CircularProgressIndicator.adaptive(),
+                  );
                 }
 
                 if (state.status == AskFlowsStatus.error &&
                     state.flows.isEmpty) {
                   return AppErrorView(
                     title: 'Unable to load options',
-                    message: state.errorMessage ??
+                    message:
+                        state.errorMessage ??
                         'Please check your connection and try again.',
-                    onRetry: () => context
-                        .read<AskFlowsBloc>()
-                        .add(const AskFlowsFetchRequested()),
+                    onRetry: () => context.read<AskFlowsBloc>().add(
+                      const AskFlowsFetchRequested(),
+                    ),
                   );
                 }
 
-                final flows =
-                    state.flows.where((f) => f.isActive).toList();
+                final flows = state.flows.where((f) => f.isActive).toList();
 
                 return ListView(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   children: [
                     Text(
                       'How can your Peers support you today?',
@@ -179,8 +189,7 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
                         final index = entry.key;
                         final flow = entry.value;
                         final defaultMeta = _defaultFlows.firstWhere(
-                          (m) =>
-                              m['code'] == flow.code.toLowerCase().trim(),
+                          (m) => m['code'] == flow.code.toLowerCase().trim(),
                           orElse: () =>
                               _defaultFlows[index % _defaultFlows.length],
                         );
@@ -339,16 +348,15 @@ class _AskFlowSelectionScreenState extends State<AskFlowSelectionScreen> {
                           ],
                         ),
                         padding: const EdgeInsets.all(7),
-                        child: Image.asset(
-                          imageAsset,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.medium,
-                          errorBuilder: (_, _, _) => Icon(
-                            icon,
-                            color: Colors.white,
-                            size: 28,
-                          ),
-                        ),
+                        child: imageAsset.toLowerCase().endsWith('.svg')
+                            ? SvgPicture.asset(imageAsset, fit: BoxFit.contain)
+                            : Image.asset(
+                                imageAsset,
+                                fit: BoxFit.contain,
+                                filterQuality: FilterQuality.medium,
+                                errorBuilder: (_, _, _) =>
+                                    Icon(icon, color: Colors.white, size: 28),
+                              ),
                       ),
                       const SizedBox(width: 15),
 

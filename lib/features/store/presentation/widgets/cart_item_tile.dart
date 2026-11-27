@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/media_url_utils.dart';
@@ -92,10 +93,10 @@ class CartItemTile extends StatelessWidget {
                                 : null,
                             errorWidget: (_, u, e) => Padding(
                               padding: const EdgeInsets.all(8),
-                              child: Image.asset(
-                                'assets/images/peers_store_3d.png',
+                              child: SvgPicture.asset(
+                                'assets/icons-svg/peers_store_2d.svg',
                                 fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => Image.asset(
+                                placeholderBuilder: (_) => Image.asset(
                                   'assets/logo/peers_global_logo.png',
                                   fit: BoxFit.contain,
                                 ),
@@ -104,10 +105,10 @@ class CartItemTile extends StatelessWidget {
                           )
                         : Padding(
                             padding: const EdgeInsets.all(8),
-                            child: Image.asset(
-                              'assets/images/peers_store_3d.png',
+                            child: SvgPicture.asset(
+                              'assets/icons-svg/peers_store_2d.svg',
                               fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => Image.asset(
+                              placeholderBuilder: (_) => Image.asset(
                                 'assets/logo/peers_global_logo.png',
                                 fit: BoxFit.contain,
                               ),

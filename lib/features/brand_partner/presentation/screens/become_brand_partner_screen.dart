@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/di/app_dependencies.dart';
@@ -452,12 +453,12 @@ class _BecomeBrandPartnerViewState extends State<_BecomeBrandPartnerView> {
       ),
       child: Row(
         children: [
-          Image.asset(
-            'assets/images/brand_partner_3d.png',
+          SvgPicture.asset(
+            'assets/icons-svg/brand_partner_2d.svg',
             width: 58,
             height: 58,
             fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => const Icon(
+            placeholderBuilder: (_) => const Icon(
               Icons.handshake_rounded,
               size: 40,
               color: AppColor.primaryBlue,

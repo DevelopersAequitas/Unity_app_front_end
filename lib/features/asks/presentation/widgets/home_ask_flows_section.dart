@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../screens/peers_asks_hub_screen.dart';
@@ -81,10 +82,9 @@ class HomeAskFlowsSection extends StatelessWidget {
                   child: _CompactFlowTile(
                     title: 'Collaborations',
                     subtitle: 'Partners & JV',
-                    imageAsset: 'assets/images/collaboration_3d.png',
+                    imageAsset: 'assets/icons-svg/collaboration_2d.svg',
                     icon: Icons.handshake_rounded,
-                    accentColor: const Color.fromARGB(255, 14, 122, 104),
-                    bgGradient: const [Color(0xFF0E7A68), Color(0xFF065F46)],
+                    accentColor: const Color(0xFF0E7A68),
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -103,10 +103,9 @@ class HomeAskFlowsSection extends StatelessWidget {
                   child: _CompactFlowTile(
                     title: 'Referrals',
                     subtitle: 'Introductions',
-                    imageAsset: 'assets/images/referral_3d.png',
+                    imageAsset: 'assets/icons-svg/referral_2d.svg',
                     icon: Icons.share_location_rounded,
-                    accentColor: const Color(0xFF1E3A8A),
-                    bgGradient: const [Color(0xFF1E3A8A), Color(0xFF172554)],
+                    accentColor: const Color(0xFF1D4ED8),
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -125,10 +124,9 @@ class HomeAskFlowsSection extends StatelessWidget {
                   child: _CompactFlowTile(
                     title: 'Get Help',
                     subtitle: 'Advice & Tasks',
-                    imageAsset: 'assets/images/get_help_3d.png',
+                    imageAsset: 'assets/icons-svg/get_help_2d.svg',
                     icon: Icons.support_agent_rounded,
-                    accentColor: const Color(0xFF6B21A8),
-                    bgGradient: const [Color(0xFF6B21A8), Color(0xFF4C1D95)],
+                    accentColor: const Color(0xFF7C3AED),
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -142,9 +140,6 @@ class HomeAskFlowsSection extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-
-           
           ],
         ),
       ),
@@ -158,7 +153,6 @@ class _CompactFlowTile extends StatelessWidget {
   final String? imageAsset;
   final IconData icon;
   final Color accentColor;
-  final List<Color> bgGradient;
   final VoidCallback onTap;
 
   const _CompactFlowTile({
@@ -167,23 +161,40 @@ class _CompactFlowTile extends StatelessWidget {
     this.imageAsset,
     required this.icon,
     required this.accentColor,
-    required this.bgGradient,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Clean, modern elevated surface with subtle category accent tint
+    final tileBg = isDark
+        ? const Color(0xFF1E2433)
+        : accentColor.withValues(alpha: 0.045);
+
+    final borderColor = isDark
+        ? accentColor.withValues(alpha: 0.22)
+        : accentColor.withValues(alpha: 0.16);
+
+    final textPrimary = isDark
+        ? AppColor.darkTextPrimary
+        : const Color(0xFF1E293B);
+
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : const Color(0xFF64748B);
+
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: bgGradient,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(12),
+        color: tileBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor, width: 1.1),
         boxShadow: [
           BoxShadow(
-            color: bgGradient.first.withValues(alpha: 0.25),
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.25)
+                : accentColor.withValues(alpha: 0.04),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -191,54 +202,61 @@ class _CompactFlowTile extends StatelessWidget {
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          splashColor: Colors.white.withValues(alpha: 0.2),
-          highlightColor: Colors.white.withValues(alpha: 0.1),
+          splashColor: accentColor.withValues(alpha: 0.12),
+          highlightColor: accentColor.withValues(alpha: 0.06),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 if (imageAsset != null)
-                  Image.asset(
-                    imageAsset!,
-                    width: 36,
-                    height: 36,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Icon(icon, size: 17, color: Colors.white),
-                      ),
-                    ),
-                  )
+                  imageAsset!.toLowerCase().endsWith('.svg')
+                      ? SvgPicture.asset(
+                          imageAsset!,
+                          width: 42,
+                          height: 42,
+                          fit: BoxFit.contain,
+                        )
+                      : Image.asset(
+                          imageAsset!,
+                          width: 42,
+                          height: 42,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: accentColor.withValues(alpha: 0.12),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Icon(icon, size: 20, color: accentColor),
+                            ),
+                          ),
+                        )
                 else
                   Container(
-                    width: 32,
-                    height: 32,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
+                      color: accentColor.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: Center(
-                      child: Icon(icon, size: 17, color: Colors.white),
+                      child: Icon(icon, size: 20, color: accentColor),
                     ),
                   ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 6),
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11.5,
+                  style: TextStyle(
+                    color: textPrimary,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.2,
                   ),
@@ -250,9 +268,9 @@ class _CompactFlowTile extends StatelessWidget {
                 Text(
                   subtitle,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w400,
+                    color: textSecondary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../menu/presentation/bloc/menu_bloc.dart';
@@ -45,7 +46,9 @@ class HighlightsGridCard extends StatelessWidget {
                   child: Text(
                     item.title,
                     style: AppTypography.labelSmall.copyWith(
-                      color: isDark ? AppColor.darkTextPrimary : const Color(0xFF1E293B),
+                      color: isDark
+                          ? AppColor.darkTextPrimary
+                          : const Color(0xFF1E293B),
                       fontWeight: FontWeight.w500,
                       height: 1.15,
                       fontSize: 11,
@@ -66,37 +69,40 @@ class HighlightsGridCard extends StatelessWidget {
 
   Widget _buildIconBadge(bool isDark) {
     final assetImage = item.assetImage;
-    final isCoin = item.id.contains('coin') || item.title.toLowerCase().contains('coin');
-    final bool hasAsset = (assetImage != null && assetImage.isNotEmpty) || isCoin;
+    final isCoin =
+        item.id.contains('coin') || item.title.toLowerCase().contains('coin');
+    final bool hasAsset =
+        (assetImage != null && assetImage.isNotEmpty) || isCoin;
 
     Widget iconWidget;
     if (hasAsset) {
-      iconWidget = Image.asset(
-        assetImage ?? 'assets/images/coin.png',
-        width: isCoin ? 34 : 38,
-        height: isCoin ? 34 : 38,
-        fit: BoxFit.contain,
-        errorBuilder: (_, _, _) => ShaderMask(
-          shaderCallback: (bounds) => AppColor.brandGradient.createShader(
-            Rect.fromLTWH(0, 0, bounds.width, bounds.height),
+      if (assetImage != null && assetImage.toLowerCase().endsWith('.svg')) {
+        iconWidget = SvgPicture.asset(
+          assetImage,
+          width: isCoin ? 42 : 46,
+          height: isCoin ? 42 : 46,
+          fit: BoxFit.contain,
+        );
+      } else {
+        iconWidget = Image.asset(
+          assetImage ?? 'assets/images/coin.png',
+          width: isCoin ? 42 : 46,
+          height: isCoin ? 42 : 46,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => ShaderMask(
+            shaderCallback: (bounds) => AppColor.brandGradient.createShader(
+              Rect.fromLTWH(0, 0, bounds.width, bounds.height),
+            ),
+            child: Icon(item.icon, size: 30, color: Colors.white),
           ),
-          child: Icon(
-            item.icon,
-            size: 26,
-            color: Colors.white,
-          ),
-        ),
-      );
+        );
+      }
     } else {
       iconWidget = ShaderMask(
         shaderCallback: (bounds) => AppColor.brandGradient.createShader(
           Rect.fromLTWH(0, 0, bounds.width, bounds.height),
         ),
-        child: Icon(
-          item.icon,
-          size: 26,
-          color: Colors.white,
-        ),
+        child: Icon(item.icon, size: 30, color: Colors.white),
       );
     }
 
@@ -168,7 +174,10 @@ class HighlightsGridCard extends StatelessWidget {
                 top: -3,
                 right: -3,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 1.5,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColor.error,
                     borderRadius: BorderRadius.circular(10),
@@ -183,7 +192,10 @@ class HighlightsGridCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                  constraints: const BoxConstraints(
+                    minWidth: 16,
+                    minHeight: 16,
+                  ),
                   child: Center(
                     child: Text(
                       count > 99 ? '99+' : '$count',

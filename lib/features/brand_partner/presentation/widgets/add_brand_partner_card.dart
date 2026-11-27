@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 
@@ -26,12 +27,12 @@ class AddBrandPartnerCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            Image.asset(
-              'assets/images/brand_partner_3d.png',
+            SvgPicture.asset(
+              'assets/icons-svg/brand_partner_2d.svg',
               width: 76,
               height: 76,
               fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => Container(
+              placeholderBuilder: (_) => Container(
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(

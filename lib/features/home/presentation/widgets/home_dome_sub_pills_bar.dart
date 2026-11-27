@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../menu/presentation/bloc/menu_bloc.dart';
@@ -110,22 +111,31 @@ class HomeDomeSubPillsBar extends StatelessWidget {
 
     Widget iconWidget;
     if (hasAsset) {
-      iconWidget = Image.asset(
-        assetImage ?? 'assets/images/coin.png',
-        width: isCoin ? 34 : 38,
-        height: isCoin ? 34 : 38,
-        fit: BoxFit.contain,
-        errorBuilder: (_, _, _) => ShaderMask(
-          shaderCallback: (bounds) => AppColor.brandGradient.createShader(
-            Rect.fromLTWH(0, 0, bounds.width, bounds.height),
+      if (assetImage != null && assetImage.toLowerCase().endsWith('.svg')) {
+        iconWidget = SvgPicture.asset(
+          assetImage,
+          width: isCoin ? 42 : 46,
+          height: isCoin ? 42 : 46,
+          fit: BoxFit.contain,
+        );
+      } else {
+        iconWidget = Image.asset(
+          assetImage ?? 'assets/images/coin.png',
+          width: isCoin ? 42 : 46,
+          height: isCoin ? 42 : 46,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => ShaderMask(
+            shaderCallback: (bounds) => AppColor.brandGradient.createShader(
+              Rect.fromLTWH(0, 0, bounds.width, bounds.height),
+            ),
+            child: Icon(
+              item.icon,
+              size: 30,
+              color: Colors.white,
+            ),
           ),
-          child: Icon(
-            item.icon,
-            size: 26,
-            color: Colors.white,
-          ),
-        ),
-      );
+        );
+      }
     } else {
       iconWidget = ShaderMask(
         shaderCallback: (bounds) => AppColor.brandGradient.createShader(
@@ -133,7 +143,7 @@ class HomeDomeSubPillsBar extends StatelessWidget {
         ),
         child: Icon(
           item.icon,
-          size: 26,
+          size: 30,
           color: Colors.white,
         ),
       );

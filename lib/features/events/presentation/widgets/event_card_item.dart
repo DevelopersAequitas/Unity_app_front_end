@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
@@ -102,10 +103,10 @@ class EventCardItem extends StatelessWidget {
                           errorWidget: (context, error, stackTrace) => event.isSpeedNetworking
                               ? Padding(
                                   padding: const EdgeInsets.all(8.0),
-                                  child: Image.asset(
-                                    'assets/images/speed_networking_3d.png',
+                                  child: SvgPicture.asset(
+                                    'assets/icons-svg/speed_networking_2d.svg',
                                     fit: BoxFit.contain,
-                                    errorBuilder: (context, error, stackTrace) => const Icon(Icons.bolt_rounded, size: 22),
+                                    placeholderBuilder: (context) => const Icon(Icons.bolt_rounded, size: 22),
                                   ),
                                 )
                               : const Icon(Icons.event_outlined, size: 22),
@@ -113,10 +114,10 @@ class EventCardItem extends StatelessWidget {
                       : event.isSpeedNetworking
                           ? Padding(
                               padding: const EdgeInsets.all(8.0),
-                              child: Image.asset(
-                                'assets/images/speed_networking_3d.png',
+                              child: SvgPicture.asset(
+                                'assets/icons-svg/speed_networking_2d.svg',
                                 fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) => const Icon(Icons.bolt_rounded, size: 22),
+                                placeholderBuilder: (context) => const Icon(Icons.bolt_rounded, size: 22),
                               ),
                             )
                           : const Icon(Icons.event_outlined, size: 22),

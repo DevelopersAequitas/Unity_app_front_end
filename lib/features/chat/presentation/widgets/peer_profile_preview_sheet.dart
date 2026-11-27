@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/constants/app_environment.dart';
 import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/router/app_router.dart';
@@ -640,13 +641,11 @@ class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Image.asset(
-                          'assets/images/life_impact_3d.png',
+                        SvgPicture.asset(
+                          'assets/icons-svg/life_impact_2d.svg',
                           width: 28,
                           height: 28,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) =>
-                              const Text('🔥', style: TextStyle(fontSize: 18)),
                         ),
                         const SizedBox(width: 8),
                         Text(
@@ -709,7 +708,7 @@ class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
                         _StatItem(
                           label: 'Impact',
                           value: _formatCount(effectiveImpact),
-                          imageAsset: 'assets/images/life_impact_3d.png',
+                          imageAsset: 'assets/icons-svg/life_impact_2d.svg',
                           fallbackIcon: Icons.local_fire_department_rounded,
                           iconColor: const Color(0xFFF97316),
                           isDark: isDark,
@@ -720,7 +719,7 @@ class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
                           value: _formatCount(
                             _fullProfile?.p2pMeetingsCount ?? 0,
                           ),
-                          imageAsset: 'assets/images/p2p_meeting_3d.png',
+                          imageAsset: 'assets/icons-svg/p2p_meeting_2d.svg',
                           fallbackIcon: Icons.calendar_today_rounded,
                           iconColor: const Color(0xFF3B82F6),
                           isDark: isDark,
@@ -731,7 +730,7 @@ class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
                           value: _formatCount(
                             _fullProfile?.businessDealsCount ?? 0,
                           ),
-                          imageAsset: 'assets/images/business_deal_3d.png',
+                          imageAsset: 'assets/icons-svg/business_deal_2d.svg',
                           fallbackIcon: Icons.business_center_rounded,
                           iconColor: const Color(0xFF10B981),
                           isDark: isDark,
@@ -742,7 +741,7 @@ class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
                           value: _formatCount(
                             _fullProfile?.connectionCount ?? 0,
                           ),
-                          imageAsset: 'assets/images/community_builders_3d.png',
+                          imageAsset: 'assets/icons-svg/community_builders_2d.svg',
                           fallbackIcon: Icons.people_alt_rounded,
                           iconColor: const Color(0xFF8B5CF6),
                           isDark: isDark,
@@ -776,16 +775,11 @@ class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
                         children: [
                           Row(
                             children: [
-                              Image.asset(
-                                'assets/images/badges_3d.png',
+                              SvgPicture.asset(
+                                'assets/icons-svg/badges_2d.svg',
                                 width: 18,
                                 height: 18,
                                 fit: BoxFit.contain,
-                                errorBuilder: (_, _, _) => const Icon(
-                                  Icons.workspace_premium_rounded,
-                                  size: 16,
-                                  color: AppColor.primaryBlue,
-                                ),
                               ),
                               const SizedBox(width: 6),
                               Text(
@@ -889,7 +883,7 @@ class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
                     children: [
                       Expanded(
                         child: _QuickActionButton(
-                          imageAsset: 'assets/images/p2p_meeting_3d.png',
+                          imageAsset: 'assets/icons-svg/p2p_meeting_2d.svg',
                           fallbackIcon: Icons.handshake_outlined,
                           label: 'P2P Meet',
                           color: const Color(0xFF3B82F6),
@@ -920,7 +914,7 @@ class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
                       ),
                       Expanded(
                         child: _QuickActionButton(
-                          imageAsset: 'assets/images/events_3d.png',
+                          imageAsset: 'assets/icons-svg/events_2d.svg',
                           fallbackIcon: Icons.calendar_month_outlined,
                           label: 'Schedule Meet',
                           color: const Color(0xFF6366F1),
@@ -957,7 +951,7 @@ class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
                       ),
                       Expanded(
                         child: _QuickActionButton(
-                          imageAsset: 'assets/images/business_deal_3d.png',
+                          imageAsset: 'assets/icons-svg/business_deal_2d.svg',
                           fallbackIcon: Icons.monetization_on_outlined,
                           label: 'Business Deal',
                           color: const Color(0xFF10B981),
@@ -981,7 +975,7 @@ class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
                       ),
                       Expanded(
                         child: _QuickActionButton(
-                          imageAsset: 'assets/images/testimonial_3d.png',
+                          imageAsset: 'assets/icons-svg/testimonial_2d.svg',
                           fallbackIcon: Icons.star_rate_rounded,
                           label: 'Testimonial',
                           color: const Color(0xFFEC4899),
@@ -1105,14 +1099,21 @@ class _StatItem extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset(
-              imageAsset,
-              width: 16,
-              height: 16,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) =>
-                  Icon(fallbackIcon, size: 13, color: iconColor),
-            ),
+            imageAsset.toLowerCase().endsWith('.svg')
+                ? SvgPicture.asset(
+                    imageAsset,
+                    width: 16,
+                    height: 16,
+                    fit: BoxFit.contain,
+                  )
+                : Image.asset(
+                    imageAsset,
+                    width: 16,
+                    height: 16,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) =>
+                        Icon(fallbackIcon, size: 13, color: iconColor),
+                  ),
             const SizedBox(width: 4),
             Text(
               value,
@@ -1192,17 +1193,24 @@ class _QuickActionButton extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Image.asset(
-                imageAsset,
-                width: 28,
-                height: 28,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => Icon(
-                  fallbackIcon,
-                  size: 22,
-                  color: isDark ? color.withValues(alpha: 0.9) : color,
-                ),
-              ),
+              child: imageAsset.toLowerCase().endsWith('.svg')
+                  ? SvgPicture.asset(
+                      imageAsset,
+                      width: 28,
+                      height: 28,
+                      fit: BoxFit.contain,
+                    )
+                  : Image.asset(
+                      imageAsset,
+                      width: 28,
+                      height: 28,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => Icon(
+                        fallbackIcon,
+                        size: 22,
+                        color: isDark ? color.withValues(alpha: 0.9) : color,
+                      ),
+                    ),
             ),
             const SizedBox(height: 6),
             Text(

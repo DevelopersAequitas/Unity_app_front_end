@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../../../core/router/app_router.dart';
@@ -132,12 +133,12 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
   }
 
   Widget _buildBannerImage({double width = 48, double height = 48}) {
-    return Image.asset(
-      'assets/images/speed_networking_3d.png',
+    return SvgPicture.asset(
+      'assets/icons-svg/speed_networking_2d.svg',
       width: width,
       height: height,
       fit: BoxFit.contain,
-      errorBuilder: (_, _, _) => Icon(
+      placeholderBuilder: (_) => Icon(
         Icons.bolt_rounded,
         color: const Color(0xFF6366F1),
         size: height * 0.6,

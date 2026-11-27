@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/primary_pill_button.dart';
@@ -66,12 +67,12 @@ class BrandPartnerDetailsFormView extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Image.asset(
-                  'assets/images/brand_partner_3d.png',
+                SvgPicture.asset(
+                  'assets/icons-svg/brand_partner_2d.svg',
                   width: 60,
                   height: 60,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const Icon(
+                  placeholderBuilder: (_) => const Icon(
                     Icons.handshake_rounded,
                     size: 40,
                     color: AppColor.primaryBlue,
