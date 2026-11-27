@@ -201,7 +201,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Session paused by host — matchmaking will resume shortly',
+                            'Event paused by host — matchmaking will resume shortly',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w500,

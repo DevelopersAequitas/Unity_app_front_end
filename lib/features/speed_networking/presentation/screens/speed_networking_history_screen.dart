@@ -275,12 +275,37 @@ class _SpeedNetworkingHistoryScreenState
             eventMap?['title'] ??
             'Speed Collaboration')
         .toString();
-    if (peers.isEmpty && eventId.isNotEmpty) {
+    int? qualifyingPeersCount;
+    int? lifeImpactEarned;
+    int? coinsEarned;
+    int? peersMetCount;
+    String? serverMessage;
+
+    if (eventId.isNotEmpty) {
       try {
-        final summaryEntity =
-            await AppDependencies.instance.getSpeedNetworkingSummaryUseCase(eventId);
+        final summaryEntity = await AppDependencies.instance
+            .getSpeedNetworkingSummaryUseCase(eventId)
+            .timeout(const Duration(seconds: 8));
         if (summaryEntity.interactedPeers.isNotEmpty) {
-          peers.addAll(summaryEntity.interactedPeers);
+          final mergedById = <String, PeerProfileEntity>{
+            for (final p in peers)
+              if (p.id.isNotEmpty) p.id: p,
+          };
+          for (final sp in summaryEntity.interactedPeers) {
+            if (sp.id.isNotEmpty) {
+              mergedById[sp.id] = sp;
+            }
+          }
+          peers
+            ..clear()
+            ..addAll(mergedById.values);
+        }
+        qualifyingPeersCount = summaryEntity.qualifyingPeersCount;
+        lifeImpactEarned = summaryEntity.lifeImpactEarned;
+        coinsEarned = summaryEntity.coinsEarned;
+        peersMetCount = summaryEntity.peersMetCount;
+        if (summaryEntity.message.trim().isNotEmpty) {
+          serverMessage = summaryEntity.message;
         }
       } catch (_) {}
     }
@@ -288,7 +313,8 @@ class _SpeedNetworkingHistoryScreenState
     final meetsCount = _extractMeetsCount(item);
     final roundsCompleted = peers.isNotEmpty ? peers.length : meetsCount;
 
-    final message = summary['message']?.toString() ??
+    final message = serverMessage ??
+        summary['message']?.toString() ??
         item['message']?.toString() ??
         'Past Speed Collaboration summary and connections made.';
 
@@ -301,6 +327,10 @@ class _SpeedNetworkingHistoryScreenState
           message: message,
           roundsCompleted: roundsCompleted,
           interactedPeers: peers,
+          qualifyingPeersCount: qualifyingPeersCount,
+          lifeImpactEarned: lifeImpactEarned,
+          coinsEarned: coinsEarned,
+          peersMetCount: peersMetCount,
           onExit: () => Navigator.of(context).pop(),
         ),
       ),

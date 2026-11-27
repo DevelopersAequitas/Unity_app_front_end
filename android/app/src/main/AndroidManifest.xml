@@ -86,7 +86,7 @@
                     android:host="unity.peersglobal.com" />
                 <data
                     android:scheme="https"
-                    android:host="dev.unity.peersglobal.com" />
+                    android:host="devunity.peersglobal.com" />
                 <data
                     android:scheme="https"
                     android:host="peersunity.com" />

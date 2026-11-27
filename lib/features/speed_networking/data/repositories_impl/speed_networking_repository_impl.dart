@@ -161,6 +161,10 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       totalRounds: model.totalRounds,
       roundsCompleted: model.roundsCompleted,
       totalInteractionsCount: model.totalInteractionsCount,
+      qualifyingPeersCount: model.qualifyingPeersCount,
+      lifeImpactEarned: model.lifeImpactEarned,
+      coinsEarned: model.coinsEarned,
+      peersMetCount: model.peersMetCount,
       interactedPeers: model.interactedPeers
           .map(_mapPeerProfileModelToEntity)
           .toList(),

@@ -16,10 +16,10 @@ void main() {
       );
       expect(
         AppEnvironment.defaultDevBaseUrl,
-        'https://dev.unity.peersglobal.com/api/v1',
+        'https://devunity.peersglobal.com/api/v1',
       );
       expect(AppEnvironment.defaultProdDomain, 'unity.peersglobal.com');
-      expect(AppEnvironment.defaultDevDomain, 'dev.unity.peersglobal.com');
+      expect(AppEnvironment.defaultDevDomain, 'devunity.peersglobal.com');
 
       expect(peersGlobalProdConfig.appDomain, 'unity.peersglobal.com');
       expect(
@@ -28,13 +28,13 @@ void main() {
       );
       expect(
         peersGlobalProdConfig.devBaseUrl,
-        'https://dev.unity.peersglobal.com/api/v1',
+        'https://devunity.peersglobal.com/api/v1',
       );
 
-      expect(peersGlobalDevConfig.appDomain, 'dev.unity.peersglobal.com');
+      expect(peersGlobalDevConfig.appDomain, 'devunity.peersglobal.com');
       expect(
         peersGlobalDevConfig.devBaseUrl,
-        'https://dev.unity.peersglobal.com/api/v1',
+        'https://devunity.peersglobal.com/api/v1',
       );
       expect(
         peersGlobalDevConfig.prodBaseUrl,
@@ -48,7 +48,7 @@ void main() {
       );
       expect(
         AppConfig.defaultProdConfig.devBaseUrl,
-        'https://dev.unity.peersglobal.com/api/v1',
+        'https://devunity.peersglobal.com/api/v1',
       );
     });
 
@@ -58,7 +58,7 @@ void main() {
         ApiEndpoints.appleCallbackUrl,
         anyOf(
           'https://unity.peersglobal.com/api/v1/auth/apple/callback',
-          'https://dev.unity.peersglobal.com/api/v1/auth/apple/callback',
+          'https://devunity.peersglobal.com/api/v1/auth/apple/callback',
         ),
       );
     });

@@ -325,6 +325,10 @@ class SpeedNetworkingBloc
               : fallbackMessage,
           roundsCompleted: rounds,
           interactedPeers: mergedPeers,
+          qualifyingPeersCount: summary.qualifyingPeersCount,
+          lifeImpactEarned: summary.lifeImpactEarned,
+          coinsEarned: summary.coinsEarned,
+          peersMetCount: summary.peersMetCount,
           isLoadingSummary: false,
         ),
       );
@@ -1483,8 +1487,17 @@ class SpeedNetworkingBloc
         return;
       }
 
+      // Prevent stale heartbeat responses from reverting the countdown to an earlier expiry.
+      if (m.callExpiresAt != null &&
+          cur.callExpiresAt != null &&
+          m.callExpiresAt!.isBefore(cur.callExpiresAt!)) {
+        return;
+      }
+
       // Synchronize local countdown to server-authoritative timestamp if drifted > 2s
-      if ((serverRemaining - cur.secondsRemaining).abs() > 2) {
+      // or when an extension pushes remaining time higher.
+      if ((serverRemaining - cur.secondsRemaining).abs() > 2 ||
+          serverRemaining > cur.secondsRemaining) {
         _activeCallExpiresAt = DateTime.now().add(
           Duration(seconds: serverRemaining),
         );
@@ -1517,6 +1530,7 @@ class SpeedNetworkingBloc
         _activeCallTickSeconds,
         _activeCallInitialSeconds,
       );
+      emit(cur.copyWith(secondsRemaining: 0));
       add(const RoundEnded(expiredNaturally: true));
     }
   }

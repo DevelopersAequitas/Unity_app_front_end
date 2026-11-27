@@ -47,8 +47,18 @@ class SpeedCollaborationPromoOverlay extends StatefulWidget {
 class _SpeedCollaborationPromoOverlayState
     extends State<SpeedCollaborationPromoOverlay> {
   static const List<String> _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   List<SpeedNetworkingEventEntity> _upcomingEvents = [];
@@ -118,10 +128,7 @@ class _SpeedCollaborationPromoOverlayState
       setState(() {
         _activeEventDone = true;
         if (active != null && !active.isEndedByTimeOrStatus) {
-          _upcomingEvents = _mergeAndSortEvents([
-            ..._upcomingEvents,
-            active,
-          ]);
+          _upcomingEvents = _mergeAndSortEvents([..._upcomingEvents, active]);
         }
       });
     } catch (_) {
@@ -215,7 +222,7 @@ class _SpeedCollaborationPromoOverlayState
     if (start == null) {
       return event.formattedStartAt?.isNotEmpty == true
           ? event.formattedStartAt!
-          : 'Weekly Session';
+          : 'Weekly Event';
     }
     final month = _months[start.month - 1];
     final day = start.day;
@@ -278,9 +285,9 @@ class _SpeedCollaborationPromoOverlayState
       return 'LIVE NOW · $schedule';
     }
     if (countdown != null) {
-      return 'NEXT SESSION · $schedule · $countdown';
+      return 'NEXT EVENT · $schedule · $countdown';
     }
-    return 'NEXT SESSION · $schedule';
+    return 'NEXT EVENT · $schedule';
   }
 
   @override

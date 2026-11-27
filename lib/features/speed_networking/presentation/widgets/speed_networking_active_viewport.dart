@@ -88,6 +88,7 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
                         isMicMuted: state.isMicMuted,
                         isVideoDisabled: state.isVideoDisabled,
                         isNextPeerLoading: state.isLeavingOrAdvancing,
+                        secondsRemaining: state.secondsRemaining,
                         onToggleMic: onToggleMic,
                         onToggleVideo: onToggleVideo,
                         onSwitchCamera: onSwitchCamera,
