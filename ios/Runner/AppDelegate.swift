@@ -17,7 +17,21 @@ import ActivityKit
     if #available(iOS 10.0, *) {
       UNUserNotificationCenter.current().delegate = self as UNUserNotificationCenterDelegate
     }
+    #if canImport(ActivityKit)
+    if #available(iOS 16.1, *) {
+      SpeedCollaborationLiveActivityBridge.shared.cleanupExpiredActivities()
+    }
+    #endif
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func applicationDidBecomeActive(_ application: UIApplication) {
+    super.applicationDidBecomeActive(application)
+    #if canImport(ActivityKit)
+    if #available(iOS 16.1, *) {
+      SpeedCollaborationLiveActivityBridge.shared.cleanupExpiredActivities()
+    }
+    #endif
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -210,17 +224,34 @@ final class SpeedCollaborationLiveActivityBridge {
       do {
         let activity: Activity<SpeedCollaborationActivityAttributes>
         if #available(iOS 16.2, *) {
-          activity = try Activity.request(
-            attributes: attributes,
-            content: ActivityContent(state: state, staleDate: staleDate),
-            pushType: .token
-          )
+          do {
+            activity = try Activity.request(
+              attributes: attributes,
+              content: ActivityContent(state: state, staleDate: staleDate),
+              pushType: .token
+            )
+          } catch {
+            NSLog("[SpeedCollabLiveActivity] pushType .token failed (%@); retrying local Live Activity", error.localizedDescription)
+            activity = try Activity.request(
+              attributes: attributes,
+              content: ActivityContent(state: state, staleDate: staleDate),
+              pushType: nil
+            )
+          }
         } else {
-          activity = try Activity.request(
-            attributes: attributes,
-            contentState: state,
-            pushType: .token
-          )
+          do {
+            activity = try Activity.request(
+              attributes: attributes,
+              contentState: state,
+              pushType: .token
+            )
+          } catch {
+            activity = try Activity.request(
+              attributes: attributes,
+              contentState: state,
+              pushType: nil
+            )
+          }
         }
 
         self.observeActivityPushToken(activity: activity, channel: channel)
@@ -248,6 +279,27 @@ final class SpeedCollaborationLiveActivityBridge {
             "onActivityPushToken",
             arguments: ["token": token, "event_id": eventId]
           )
+        }
+      }
+    }
+  }
+
+  func cleanupExpiredActivities() {
+    let nowEpoch = Int(Date().timeIntervalSince1970)
+    Task {
+      for activity in Activity<SpeedCollaborationActivityAttributes>.activities {
+        let state: SpeedCollaborationActivityAttributes.ContentState
+        if #available(iOS 16.2, *) {
+          state = activity.content.state
+        } else {
+          state = activity.contentState
+        }
+        if state.isEnded || state.endTimeEpochSeconds <= nowEpoch {
+          if #available(iOS 16.2, *) {
+            await activity.end(nil, dismissalPolicy: .immediate)
+          } else {
+            await activity.end(dismissalPolicy: .immediate)
+          }
         }
       }
     }
