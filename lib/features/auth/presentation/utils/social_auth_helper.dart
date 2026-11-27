@@ -7,7 +7,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
-import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/cache/hive_cache_store.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
@@ -521,6 +520,8 @@ class SocialAuthHelper {
           );
         }
 
+        final backendFirst = user.firstName?.trim() ?? '';
+        final backendLast = user.lastName?.trim() ?? '';
         final backendNameParts = (user.name ?? '')
             .trim()
             .split(RegExp(r'\s+'))
@@ -528,12 +529,18 @@ class SocialAuthHelper {
             .toList();
         final resolvedFirstName = givenName.isNotEmpty
             ? givenName
-            : (backendNameParts.isNotEmpty ? backendNameParts.first : 'User');
+            : (backendFirst.isNotEmpty
+                ? backendFirst
+                : (backendNameParts.isNotEmpty
+                    ? backendNameParts.first
+                    : 'User'));
         final resolvedLastName = familyName.isNotEmpty
             ? familyName
-            : (backendNameParts.length > 1
-                ? backendNameParts.sublist(1).join(' ')
-                : '');
+            : (backendLast.isNotEmpty
+                ? backendLast
+                : (backendNameParts.length > 1
+                    ? backendNameParts.sublist(1).join(' ')
+                    : ''));
         final resolvedEmail =
             email.isNotEmpty ? email : user.email;
 
@@ -597,12 +604,15 @@ class SocialAuthHelper {
     }
 
     if (result.isExistingUser && result.user != null) {
-      final store = HiveCacheStore();
-      await store.set(
-        AppCacheBoxes.authBox,
-        AppCacheKeys.authToken,
-        result.sessionToken,
-      );
+      final sessionToken = result.sessionToken;
+      if (sessionToken != null && sessionToken.isNotEmpty) {
+        final store = HiveCacheStore();
+        final localDataSource = AuthLocalDataSourceImpl(cacheStore: store);
+        await localDataSource.saveAuthData(
+          user: result.user!,
+          token: sessionToken,
+        );
+      }
       if (context.mounted) {
         context.read<AuthBloc>().add(const AuthCheckRequested());
         AppSnackBar.showSuccess(
