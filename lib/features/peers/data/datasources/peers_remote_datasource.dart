@@ -1,4 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../highlights/data/models/introduced_peer_model.dart';
 import '../../../home/data/models/timeline_item_model.dart';
@@ -600,18 +603,66 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
       final response = await _dio.get(
         ApiEndpoints.memberIntroducedPeers(memberId),
       );
-      final data = response.data['data'] ?? response.data;
-      List<dynamic> items = [];
-      if (data is Map<String, dynamic> && data['items'] is List) {
-        items = data['items'] as List;
-      } else if (data is List) {
-        items = data;
+      final raw = response.data;
+      final data = raw is Map<String, dynamic> ? (raw['data'] ?? raw) : raw;
+
+      List<dynamic> extractList(dynamic node) {
+        if (node is List) return node;
+        if (node is Map) {
+          for (final key in const [
+            'items',
+            'introduced_peers',
+            'introduced_users',
+            'peers',
+            'members',
+            'users',
+            'referrals',
+            'results',
+            'data',
+          ]) {
+            final val = node[key];
+            if (val is List) return val;
+            if (val is Map) {
+              final inner = val['data'] ?? val['items'];
+              if (inner is List) return inner;
+            }
+          }
+        }
+        return const [];
       }
-      return items
-          .whereType<Map<String, dynamic>>()
-          .map((e) => IntroducedPeerModel.fromJson(e))
+
+      var items = extractList(data);
+      if (items.isEmpty && raw is Map<String, dynamic>) {
+        items = extractList(raw);
+      }
+
+      final parsed = items
+          .whereType<Map>()
+          .map((rawItem) {
+            final map = Map<String, dynamic>.from(rawItem);
+            final nested = map['peer'] ?? map['user'] ?? map['member'];
+            if (nested is Map) {
+              return IntroducedPeerModel.fromJson({
+                ...map,
+                ...Map<String, dynamic>.from(nested),
+              });
+            }
+            return IntroducedPeerModel.fromJson(map);
+          })
+          .where((p) => p.id.isNotEmpty || p.name.isNotEmpty)
           .toList();
-    } catch (_) {
+
+      if (kDebugMode) {
+        debugPrint(
+          '[IntroducedPeers] GET /members/$memberId/introduced-peers '
+          '-> status=${response.statusCode}, parsed=${parsed.length}, raw=$raw',
+        );
+      }
+      return parsed;
+    } catch (e) {
+      debugPrint(
+        '[IntroducedPeers] GET /members/$memberId/introduced-peers ERROR: $e',
+      );
       return [];
     }
   }

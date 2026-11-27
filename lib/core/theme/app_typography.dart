@@ -86,4 +86,12 @@ class AppTypography {
     height: 1.3,
     letterSpacing: 0.3,
   );
+
+  static const TextStyle displaySmall = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+    height: 1.2,
+    letterSpacing: -0.2,
+  );
 }

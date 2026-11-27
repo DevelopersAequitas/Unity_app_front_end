@@ -37,51 +37,50 @@ class PeerIntroducedPeersCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<PeerProfileBloc, PeerProfileState>(
       builder: (context, state) {
-        if (state.isIntroducedPeersLoading && state.introducedPeers.isEmpty) {
-          return _buildSkeleton();
-        }
-
         final items = state.introducedPeers;
         if (items.isEmpty) return const SizedBox.shrink();
 
         final displayItems = items.take(3).toList();
 
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-          decoration: BoxDecoration(
-            color: AppColor.lightSurface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColor.lightBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: _buildHeader(context, items.length),
-              ),
-              const SizedBox(height: 8),
-              ...displayItems.map(
-                (peer) => Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: IntroducedPeerTile(
-                    peer: peer,
-                    margin: EdgeInsets.zero,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 7,
+        return Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColor.lightSurface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColor.lightBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: _buildHeader(context, items.length),
+                ),
+                const SizedBox(height: 8),
+                ...displayItems.map(
+                  (peer) => Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: IntroducedPeerTile(
+                      peer: peer,
+                      margin: EdgeInsets.zero,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 7,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              if (items.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: _buildViewMoreButton(context, items),
-                ),
+                if (items.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: _buildViewMoreButton(context, items),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         );
       },
@@ -165,27 +164,6 @@ class PeerIntroducedPeersCard extends StatelessWidget {
               color: AppColor.primaryBlue,
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSkeleton() {
-    return Container(
-      height: 90,
-      decoration: BoxDecoration(
-        color: AppColor.lightSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColor.lightBorder),
-      ),
-      child: const Center(
-        child: SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: AppColor.primaryBlue,
-          ),
         ),
       ),
     );

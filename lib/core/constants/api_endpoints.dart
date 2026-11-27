@@ -31,6 +31,7 @@ class ApiEndpoints {
   }
 
   // System & App Version
+  static const String maintenance = '/app/maintenance';
   static const String appVersion = '/app/version';
   static const String appConfig = '/app-config';
   static const String timelineCardsConfig = '/app-config/timeline-cards';
