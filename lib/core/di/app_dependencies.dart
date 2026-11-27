@@ -163,6 +163,8 @@ import '../../features/peers/domain/usecases/block_peer_usecase.dart';
 import '../../features/peers/domain/usecases/unblock_peer_usecase.dart';
 import '../../features/peers/domain/usecases/get_blocked_peers_usecase.dart';
 import '../../features/peers/domain/usecases/get_peer_block_status_usecase.dart';
+import '../../features/peers/domain/usecases/get_peer_note_usecase.dart';
+import '../../features/peers/domain/usecases/save_peer_note_usecase.dart';
 import '../../core/cache/hive_cache_store.dart';
 import '../../core/network/dio_client.dart';
 import '../../features/testimonials/data/datasources/testimonials_remote_datasource.dart';
@@ -794,6 +796,8 @@ class AppDependencies {
   final UnblockPeerUseCase unblockPeerUseCase;
   final GetBlockedPeersUseCase getBlockedPeersUseCase;
   final GetPeerBlockStatusUseCase getPeerBlockStatusUseCase;
+  final GetPeerNoteUseCase getPeerNoteUseCase;
+  final SavePeerNoteUseCase savePeerNoteUseCase;
 
   // Profile UseCases
   final GetProfileUseCase getProfileUseCase;
@@ -1059,6 +1063,8 @@ class AppDependencies {
     required this.unblockPeerUseCase,
     required this.getBlockedPeersUseCase,
     required this.getPeerBlockStatusUseCase,
+    required this.getPeerNoteUseCase,
+    required this.savePeerNoteUseCase,
     required this.getProfileUseCase,
     required this.updateProfileUseCase,
     required this.getUserPostsUseCase,
@@ -1935,6 +1941,8 @@ class AppDependencies {
     final getPeerBlockStatusUseCase = GetPeerBlockStatusUseCase(
       peersRepository,
     );
+    final getPeerNoteUseCase = GetPeerNoteUseCase(peersRepository);
+    final savePeerNoteUseCase = SavePeerNoteUseCase(peersRepository);
 
     // Profile UseCases
     final getProfileUseCase = GetProfileUseCase(profileRepository);
@@ -2460,6 +2468,8 @@ class AppDependencies {
       unblockPeerUseCase: unblockPeerUseCase,
       getBlockedPeersUseCase: getBlockedPeersUseCase,
       getPeerBlockStatusUseCase: getPeerBlockStatusUseCase,
+      getPeerNoteUseCase: getPeerNoteUseCase,
+      savePeerNoteUseCase: savePeerNoteUseCase,
       getProfileUseCase: getProfileUseCase,
       updateProfileUseCase: updateProfileUseCase,
       getUserPostsUseCase: getUserPostsUseCase,

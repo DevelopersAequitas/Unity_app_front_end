@@ -74,6 +74,11 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
   void initState() {
     super.initState();
     _emailController.text = widget.socialUser.email;
+    if (widget.socialUser.dob != null &&
+        widget.socialUser.dob!.trim().isNotEmpty) {
+      _selectedDob = widget.socialUser.dob!.trim();
+      _currentStep = 2;
+    }
     _persistSessionIfAvailable();
     _loadMainCategories();
     _loadReferralCode();
@@ -315,6 +320,11 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
       'first_name': widget.socialUser.firstName,
       'last_name': widget.socialUser.lastName,
       if (_selectedDob != null && _selectedDob!.isNotEmpty) 'dob': _selectedDob,
+      if (widget.socialUser.location != null &&
+          widget.socialUser.location!.trim().isNotEmpty) ...{
+        'location': widget.socialUser.location!.trim(),
+        'address': widget.socialUser.location!.trim(),
+      },
       if (_phoneVerificationToken != null)
         'phone_verification_token': _phoneVerificationToken,
     });
@@ -435,6 +445,11 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
         'company_name': companyName,
         if (_websiteController.text.trim().isNotEmpty)
           'website': _websiteController.text.trim(),
+        if (widget.socialUser.location != null &&
+            widget.socialUser.location!.trim().isNotEmpty) ...{
+          'location': widget.socialUser.location!.trim(),
+          'address': widget.socialUser.location!.trim(),
+        },
         if (_mainCategoryId != null)
           'main_business_category_id': _mainCategoryId,
         if (_categoryId != null && !_isOtherCategory)

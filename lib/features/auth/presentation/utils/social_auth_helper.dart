@@ -1,17 +1,33 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import '../../../../core/cache/app_cache_keys.dart';
+import '../../../../core/cache/hive_cache_store.dart';
+import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/app_snack_bar.dart';
+import '../../data/datasources/auth_local_datasource.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
 import '../../data/models/user_model.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
 
 class SocialAuthUser {
-  final String provider; // 'google', 'facebook', 'linkedin'
+  final String provider; // 'google', 'facebook', 'linkedin', 'apple'
   final String providerUserId;
   final String email;
   final String firstName;
   final String lastName;
   final String? photoUrl;
+  final String? dob;
+  final String? location;
   final String? token;
   final String? serverAuthCode;
 
@@ -22,6 +38,8 @@ class SocialAuthUser {
     required this.firstName,
     required this.lastName,
     this.photoUrl,
+    this.dob,
+    this.location,
     this.token,
     this.serverAuthCode,
   });
@@ -35,6 +53,8 @@ class SocialAuthUser {
         'first_name': firstName,
         'last_name': lastName,
         'photo_url': photoUrl,
+        if (dob != null) 'dob': dob,
+        if (location != null) 'location': location,
       };
 }
 
@@ -203,12 +223,65 @@ class SocialAuthHelper {
     }
   }
 
+  /// Enable `user_birthday` and `user_location` only after adding both
+  /// permissions in Meta Developer Console (and passing App Review for Live
+  /// users); requesting unconfigured scopes causes Meta to reject login with
+  /// `Invalid Scopes`.
+  static const bool _requestExtendedFacebookScopes = false;
+
+  static String? _normalizeFacebookBirthday(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+
+    final isoMatch = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(trimmed);
+    if (isoMatch != null) {
+      final y = int.tryParse(isoMatch.group(1)!);
+      final m = int.tryParse(isoMatch.group(2)!);
+      final d = int.tryParse(isoMatch.group(3)!);
+      if (y != null &&
+          m != null &&
+          d != null &&
+          m >= 1 &&
+          m <= 12 &&
+          d >= 1 &&
+          d <= 31) {
+        return trimmed;
+      }
+      return null;
+    }
+
+    final usMatch = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(trimmed);
+    if (usMatch != null) {
+      final m = int.tryParse(usMatch.group(1)!);
+      final d = int.tryParse(usMatch.group(2)!);
+      final y = int.tryParse(usMatch.group(3)!);
+      if (y != null &&
+          m != null &&
+          d != null &&
+          m >= 1 &&
+          m <= 12 &&
+          d >= 1 &&
+          d <= 31) {
+        return '${usMatch.group(3)}-${usMatch.group(1)}-${usMatch.group(2)}';
+      }
+    }
+    return null;
+  }
+
   static Future<SocialAuthResult> signInWithFacebook(
       BuildContext context) async {
     try {
       // 1. Trigger Facebook client-side sign-in
       final LoginResult result = await FacebookAuth.instance.login(
-        permissions: ['public_profile', 'email'],
+        permissions: [
+          'public_profile',
+          'email',
+          if (_requestExtendedFacebookScopes) ...[
+            'user_birthday',
+            'user_location',
+          ],
+        ],
       );
 
       if (result.status == LoginStatus.cancelled) {
@@ -222,27 +295,82 @@ class SocialAuthHelper {
         );
       }
 
-      final accessToken = result.accessToken!.tokenString;
+      final tokenObj = result.accessToken!;
+      final accessToken = tokenObj.tokenString;
+      final tokenType = tokenObj.type.name;
+      final nonce = tokenObj is LimitedToken ? tokenObj.nonce : null;
 
-      // Fetch user profile data via Graph API
-      final userData = await FacebookAuth.instance.getUserData(
-        fields: "id,name,email,picture.width(200)",
-      );
+      // Fetch user profile data via Graph API (with safe fallback when
+      // extended scopes or Limited Login Graph calls are unavailable).
+      Map<String, dynamic> userData = const {};
+      try {
+        userData = await FacebookAuth.instance.getUserData(
+          fields:
+              'id,name,first_name,last_name,email,picture.width(400),birthday,location',
+        );
+      } catch (_) {
+        try {
+          userData = await FacebookAuth.instance.getUserData(
+            fields: 'id,name,first_name,last_name,email,picture.width(400)',
+          );
+        } catch (_) {
+          userData = const {};
+        }
+      }
 
-      final fbUserId = userData['id']?.toString() ?? '';
-      final fullName = (userData['name'] as String?)?.trim() ?? 'User';
-      final email = (userData['email'] as String?)?.trim() ?? '';
-      final nameParts = fullName.split(' ');
-      final firstName = nameParts.isNotEmpty ? nameParts.first : fullName;
-      final lastName =
-          nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
+      final limitedUserId =
+          tokenObj is LimitedToken ? tokenObj.userId : '';
+      final limitedUserName =
+          tokenObj is LimitedToken ? tokenObj.userName : '';
+      final limitedUserEmail =
+          tokenObj is LimitedToken ? (tokenObj.userEmail ?? '') : '';
+
+      final fbUserId =
+          (userData['id']?.toString().trim().isNotEmpty ?? false)
+              ? userData['id'].toString().trim()
+              : limitedUserId;
+      final rawFullName =
+          (userData['name'] as String?)?.trim().isNotEmpty == true
+              ? (userData['name'] as String).trim()
+              : (limitedUserName.trim().isNotEmpty
+                  ? limitedUserName.trim()
+                  : 'User');
+      final email = (userData['email'] as String?)?.trim().isNotEmpty == true
+          ? (userData['email'] as String).trim()
+          : limitedUserEmail.trim();
+
+      final apiFirstName = (userData['first_name'] as String?)?.trim() ?? '';
+      final apiLastName = (userData['last_name'] as String?)?.trim() ?? '';
+      final nameParts =
+          rawFullName.split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
+      final firstName = apiFirstName.isNotEmpty
+          ? apiFirstName
+          : (nameParts.isNotEmpty ? nameParts.first : rawFullName);
+      final lastName = apiLastName.isNotEmpty
+          ? apiLastName
+          : (nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '');
+      final fullName = '$firstName $lastName'.trim().isNotEmpty
+          ? '$firstName $lastName'.trim()
+          : rawFullName;
+
       String? photoUrl;
       try {
         final pic = userData['picture'];
         if (pic is Map && pic['data'] is Map) {
-          photoUrl = pic['data']['url'] as String?;
+          final url = pic['data']['url'] as String?;
+          if (url != null && url.trim().isNotEmpty) {
+            photoUrl = url.trim();
+          }
         }
       } catch (_) {}
+
+      final dob = _normalizeFacebookBirthday(userData['birthday']?.toString());
+      String? location;
+      final rawLocation = userData['location'];
+      if (rawLocation is Map) {
+        final locName = rawLocation['name']?.toString().trim() ?? '';
+        if (locName.isNotEmpty) location = locName;
+      }
 
       final socialUser = SocialAuthUser(
         provider: 'facebook',
@@ -251,6 +379,8 @@ class SocialAuthHelper {
         firstName: firstName,
         lastName: lastName,
         photoUrl: photoUrl,
+        dob: dob,
+        location: location,
         token: accessToken,
       );
 
@@ -263,16 +393,45 @@ class SocialAuthHelper {
           facebookId: fbUserId,
           email: email,
           name: fullName,
+          firstName: firstName,
+          lastName: lastName,
           photoUrl: photoUrl,
+          dob: dob,
+          location: location,
+          tokenType: tokenType,
+          nonce: nonce,
         );
 
         if (authResponse.user != null &&
             authResponse.token != null &&
             authResponse.token!.isNotEmpty) {
-          return SocialAuthResult.successExisting(
-            user: authResponse.user!,
-            token: authResponse.token!,
-          );
+          final hasPhone = authResponse.user!.phone != null &&
+              authResponse.user!.phone!.isNotEmpty;
+          if (hasPhone) {
+            return SocialAuthResult.successExisting(
+              user: authResponse.user!,
+              token: authResponse.token!,
+            );
+          } else {
+            final suWithToken = SocialAuthUser(
+              provider: 'facebook',
+              providerUserId: authResponse.user?.id ?? fbUserId,
+              email: email,
+              firstName: firstName,
+              lastName: lastName,
+              photoUrl: photoUrl,
+              dob: dob,
+              location: location,
+              token: authResponse.token,
+            );
+            return SocialAuthResult(
+              isSuccess: true,
+              isExistingUser: false,
+              user: authResponse.user,
+              sessionToken: authResponse.token,
+              socialUser: suWithToken,
+            );
+          }
         }
       } catch (e) {
         debugPrint(
@@ -284,6 +443,196 @@ class SocialAuthHelper {
       debugPrint('[SocialAuthHelper] Facebook sign in exception: $e');
       return SocialAuthResult.failure(
         'Facebook sign-in was interrupted. Please try again.',
+      );
+    }
+  }
+
+  /// Apple Developer Services ID (must match backend `APPLE_CLIENT_ID`).
+  /// Required only for Android/Web OAuth redirects; iOS uses the native app ID.
+  static const String _appleServicesId = 'com.peersunity.signin';
+
+  static String _sha256ofString(String input) {
+    final bytes = utf8.encode(input);
+    final digest = sha256.convert(bytes);
+    return digest.toString();
+  }
+
+  static Future<SocialAuthResult> signInWithApple(BuildContext context) async {
+    try {
+      final isAppleNative = !kIsWeb && (Platform.isIOS || Platform.isMacOS);
+      if (!isAppleNative &&
+          (_appleServicesId.isEmpty || _appleServicesId.startsWith('<'))) {
+        return SocialAuthResult.failure(
+          'Apple Sign-In on Android requires configuring the Apple Services ID.',
+        );
+      }
+
+      final rawNonce = generateNonce();
+      final hashedNonce = _sha256ofString(rawNonce);
+
+      final credential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+        nonce: hashedNonce,
+        webAuthenticationOptions: isAppleNative
+            ? null
+            : WebAuthenticationOptions(
+                clientId: _appleServicesId,
+                redirectUri: Uri.parse(ApiEndpoints.appleCallbackUrl),
+              ),
+      );
+
+      final identityToken = credential.identityToken?.trim() ?? '';
+      if (identityToken.isEmpty) {
+        return SocialAuthResult.failure(
+          'Apple authentication failed: missing identity token.',
+        );
+      }
+
+      final givenName = credential.givenName?.trim() ?? '';
+      final familyName = credential.familyName?.trim() ?? '';
+      final fullName = '$givenName $familyName'.trim();
+      final email = credential.email?.trim() ?? '';
+
+      final remoteDataSource =
+          AuthRemoteDataSourceImpl(dioClient: DioClient());
+      final authResponse = await remoteDataSource.loginWithApple(
+        identityToken: identityToken,
+        authorizationCode: credential.authorizationCode,
+        nonce: rawNonce,
+        email: email.isNotEmpty ? email : null,
+        name: fullName.isNotEmpty ? fullName : null,
+        firstName: givenName.isNotEmpty ? givenName : null,
+        lastName: familyName.isNotEmpty ? familyName : null,
+        platform: (!kIsWeb && Platform.isIOS) ? 'ios' : 'android',
+      );
+
+      if (authResponse.user != null &&
+          authResponse.token != null &&
+          authResponse.token!.isNotEmpty) {
+        final user = authResponse.user!;
+        final hasPhone = user.phone != null && user.phone!.isNotEmpty;
+        if (hasPhone) {
+          return SocialAuthResult.successExisting(
+            user: user,
+            token: authResponse.token!,
+          );
+        }
+
+        final backendNameParts = (user.name ?? '')
+            .trim()
+            .split(RegExp(r'\s+'))
+            .where((s) => s.isNotEmpty)
+            .toList();
+        final resolvedFirstName = givenName.isNotEmpty
+            ? givenName
+            : (backendNameParts.isNotEmpty ? backendNameParts.first : 'User');
+        final resolvedLastName = familyName.isNotEmpty
+            ? familyName
+            : (backendNameParts.length > 1
+                ? backendNameParts.sublist(1).join(' ')
+                : '');
+        final resolvedEmail =
+            email.isNotEmpty ? email : user.email;
+
+        final suWithToken = SocialAuthUser(
+          provider: 'apple',
+          providerUserId:
+              user.id.isNotEmpty ? user.id : (credential.userIdentifier ?? ''),
+          email: resolvedEmail,
+          firstName: resolvedFirstName,
+          lastName: resolvedLastName,
+          photoUrl: user.avatarUrl,
+          token: authResponse.token,
+        );
+        return SocialAuthResult(
+          isSuccess: true,
+          isExistingUser: false,
+          user: user,
+          sessionToken: authResponse.token,
+          socialUser: suWithToken,
+        );
+      }
+
+      return SocialAuthResult.failure(
+        authResponse.message.isNotEmpty
+            ? authResponse.message
+            : 'Apple authentication failed.',
+      );
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) {
+        return SocialAuthResult.cancelled();
+      }
+      debugPrint('[SocialAuthHelper] Apple auth error (${e.code}): ${e.message}');
+      return SocialAuthResult.failure(
+        e.message.isNotEmpty
+            ? e.message
+            : 'Apple sign-in could not be completed.',
+      );
+    } catch (e) {
+      debugPrint('[SocialAuthHelper] Apple sign in exception: $e');
+      final msg = e.toString().replaceFirst('Exception: ', '').trim();
+      return SocialAuthResult.failure(
+        msg.isNotEmpty
+            ? msg
+            : 'Apple sign-in was interrupted. Please try again.',
+      );
+    }
+  }
+
+  static Future<void> completeSocialSignIn(
+    BuildContext context,
+    SocialAuthResult result, {
+    required String fallbackError,
+  }) async {
+    if (result.isCancelled) return;
+    if (!result.isSuccess) {
+      AppSnackBar.showError(
+        context,
+        result.errorMessage ?? fallbackError,
+      );
+      return;
+    }
+
+    if (result.isExistingUser && result.user != null) {
+      final store = HiveCacheStore();
+      await store.set(
+        AppCacheBoxes.authBox,
+        AppCacheKeys.authToken,
+        result.sessionToken,
+      );
+      if (context.mounted) {
+        context.read<AuthBloc>().add(const AuthCheckRequested());
+        AppSnackBar.showSuccess(
+          context,
+          'Welcome back, ${result.user!.name ?? "Member"}!',
+        );
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          AppRoutes.home,
+          (route) => false,
+        );
+      }
+    } else if (result.socialUser != null) {
+      final sessionToken = result.sessionToken ?? result.socialUser?.token;
+      if (sessionToken != null && sessionToken.isNotEmpty) {
+        final store = HiveCacheStore();
+        final localDataSource = AuthLocalDataSourceImpl(cacheStore: store);
+        final user = UserModel(
+          id: result.socialUser!.providerUserId.isNotEmpty
+              ? result.socialUser!.providerUserId
+              : 'usr_${DateTime.now().millisecondsSinceEpoch}',
+          email: result.socialUser!.email,
+          name: result.socialUser!.fullName,
+          avatarUrl: result.socialUser!.photoUrl,
+        );
+        await localDataSource.saveAuthData(user: user, token: sessionToken);
+      }
+      if (!context.mounted) return;
+      Navigator.of(context).pushNamed(
+        AppRoutes.socialRegistration,
+        arguments: result.socialUser,
       );
     }
   }

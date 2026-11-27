@@ -13,7 +13,9 @@ import '../../domain/usecases/get_peer_badges_usecase.dart';
 import '../../domain/usecases/get_member_posts_usecase.dart';
 import '../../domain/usecases/get_member_profile_usecase.dart';
 import '../../domain/usecases/get_peer_block_status_usecase.dart';
+import '../../domain/usecases/get_peer_note_usecase.dart';
 import '../../domain/usecases/remove_connection_usecase.dart';
+import '../../domain/usecases/save_peer_note_usecase.dart';
 import '../../domain/usecases/send_connection_request_usecase.dart';
 import '../../domain/usecases/toggle_peer_bookmark_usecase.dart';
 import '../../domain/usecases/unblock_peer_usecase.dart';
@@ -37,6 +39,8 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
   final BlockPeerUseCase? blockPeerUseCase;
   final UnblockPeerUseCase? unblockPeerUseCase;
   final GetPeerBlockStatusUseCase? getPeerBlockStatusUseCase;
+  final GetPeerNoteUseCase? getPeerNoteUseCase;
+  final SavePeerNoteUseCase? savePeerNoteUseCase;
   StreamSubscription<PeerBusEvent>? _busSubscription;
 
   PeerProfileBloc({
@@ -55,6 +59,8 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
     this.blockPeerUseCase,
     this.unblockPeerUseCase,
     this.getPeerBlockStatusUseCase,
+    this.getPeerNoteUseCase,
+    this.savePeerNoteUseCase,
   }) : super(const PeerProfileState()) {
     on<PeerProfileFetchRequested>(_onFetch);
     on<PeerProfileFollowToggled>(_onFollowToggle);
@@ -71,6 +77,7 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
     on<PeerProfileEventBusUpdateReceived>(_onEventBusUpdateReceived);
     on<PeerProfileBlockRequested>(_onBlockPeer);
     on<PeerProfileUnblockRequested>(_onUnblockPeer);
+    on<PeerProfileNoteSaved>(_onSaveNote);
 
     _busSubscription = PeersEventBus.instance.stream.listen((event) {
       if (event is PeerConnectionAcceptedEvent) {
@@ -243,9 +250,26 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
         isPostsLoading: !effectiveBlocked,
         isIntroducedPeersLoading: !effectiveBlocked,
         isBadgesLoading: !effectiveBlocked,
+        isNoteLoading: !effectiveBlocked,
       ));
 
       if (!effectiveBlocked) {
+        if (getPeerNoteUseCase != null) {
+          try {
+            final targetNoteId =
+                profile.id.isNotEmpty ? profile.id : event.peerId;
+            final note = await getPeerNoteUseCase!(targetNoteId);
+            emit(state.copyWith(
+              peerNote: note,
+              isNoteLoading: false,
+            ));
+          } catch (_) {
+            emit(state.copyWith(isNoteLoading: false));
+          }
+        } else {
+          emit(state.copyWith(isNoteLoading: false));
+        }
+
         if (getPeerBadgesUseCase != null) {
           try {
             final targetMemberId =
@@ -300,6 +324,7 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
           isPostsLoading: false,
           isIntroducedPeersLoading: false,
           isBadgesLoading: false,
+          isNoteLoading: false,
         ));
       }
     } catch (e) {
@@ -725,5 +750,23 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
         PeerBookmarkToggledEvent(peerId: profile.id, isBookmarked: currentlyBookmarked),
       );
     }
+  }
+
+  Future<void> _onSaveNote(
+    PeerProfileNoteSaved event,
+    Emitter<PeerProfileState> emit,
+  ) async {
+    final profile = state.profile;
+    final targetId = profile?.id.isNotEmpty == true
+        ? profile!.id
+        : (profile?.userId ?? '');
+    final trimmed = event.note.trim();
+    emit(state.copyWith(peerNote: trimmed, isSavingNote: true));
+    if (targetId.isNotEmpty && savePeerNoteUseCase != null) {
+      try {
+        await savePeerNoteUseCase!(targetId, trimmed);
+      } catch (_) {}
+    }
+    emit(state.copyWith(isSavingNote: false));
   }
 }

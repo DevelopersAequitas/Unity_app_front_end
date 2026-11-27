@@ -124,6 +124,8 @@ import '../../features/peers/domain/usecases/get_member_posts_usecase.dart';
 import '../../features/peers/domain/usecases/get_member_profile_usecase.dart';
 import '../../features/peers/domain/usecases/get_my_connections_usecase.dart';
 import '../../features/peers/domain/usecases/get_peer_block_status_usecase.dart';
+import '../../features/peers/domain/usecases/get_peer_note_usecase.dart';
+import '../../features/peers/domain/usecases/save_peer_note_usecase.dart';
 import '../../features/peers/domain/usecases/remove_connection_usecase.dart';
 import '../../features/peers/domain/usecases/send_connection_request_usecase.dart';
 import '../../features/peers/domain/usecases/toggle_peer_bookmark_usecase.dart';
@@ -296,6 +298,12 @@ class AppProviders extends StatelessWidget {
         ),
         RepositoryProvider<GetPeerBlockStatusUseCase>.value(
           value: dependencies.getPeerBlockStatusUseCase,
+        ),
+        RepositoryProvider<GetPeerNoteUseCase>.value(
+          value: dependencies.getPeerNoteUseCase,
+        ),
+        RepositoryProvider<SavePeerNoteUseCase>.value(
+          value: dependencies.savePeerNoteUseCase,
         ),
         RepositoryProvider<TogglePostLikeUseCase>.value(
           value: dependencies.togglePostLikeUseCase,

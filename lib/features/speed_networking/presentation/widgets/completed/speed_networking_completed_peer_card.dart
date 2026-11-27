@@ -91,6 +91,11 @@ class SpeedNetworkingCompletedPeerCard extends StatelessWidget {
     final textSecondary = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
     final roleCompany = [peer.designation.trim(), peer.company.trim()].where((s) => s.isNotEmpty).join(' · ');
     final category = peer.industry.trim().isNotEmpty ? peer.industry.trim() : (peer.skills.isNotEmpty ? peer.skills.first.trim() : '');
+    const noteBg = Color(0xFFFFF7D3);
+    const noteBorder = Color(0xFFEDE0A6);
+    const noteIconColor = Color(0xFF6B5416);
+    const noteTextColor = Color(0xFF3A2D0B);
+    const noteBtnTextColor = Color(0xFF3A2D0B);
 
     return Container(
       decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: border)),
@@ -124,7 +129,7 @@ class SpeedNetworkingCompletedPeerCard extends StatelessWidget {
             ]),
             if (meetingNotes.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: subtle, borderRadius: BorderRadius.circular(6), border: Border.all(color: border)), child: Row(children: [Icon(Icons.notes_outlined, size: 12, color: textSecondary), const SizedBox(width: 4), Expanded(child: Text(meetingNotes, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: textSecondary)))])),
+              Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: noteBg, borderRadius: BorderRadius.circular(6), border: Border.all(color: noteBorder)), child: Row(children: [Icon(Icons.notes_outlined, size: 12, color: noteIconColor), const SizedBox(width: 4), Expanded(child: Text(meetingNotes, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: noteTextColor)))])),
             ],
             const SizedBox(height: 8),
             Row(children: [
@@ -138,7 +143,7 @@ class SpeedNetworkingCompletedPeerCard extends StatelessWidget {
             Row(children: [
               Expanded(child: _btn(label: 'GIVE REFERRAL', icon: Icons.card_giftcard_outlined, color: AppColor.primaryBlue, border: AppColor.primaryBlue.withValues(alpha: 0.45), bg: AppColor.primaryBlue.withValues(alpha: 0.06), onTap: onTapGiveReferral)),
               const SizedBox(width: 4),
-              Expanded(child: _btn(label: meetingNotes.isEmpty ? 'MEETING NOTES' : 'EDIT NOTES', icon: Icons.notes_outlined, color: textPrimary, border: border, bg: surface, onTap: onTapMeetingNotes)),
+              Expanded(child: _btn(label: meetingNotes.isEmpty ? 'MEETING NOTES' : 'EDIT NOTES', icon: Icons.notes_outlined, color: noteBtnTextColor, border: noteBorder, bg: noteBg, onTap: onTapMeetingNotes)),
             ]),
           ]),
         ),

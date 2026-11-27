@@ -628,7 +628,7 @@ void main() {
 
     expect(find.text('9'), findsOneWidget);
     expect(find.text('Peers are currently in meetings'), findsOneWidget);
-    expect(find.text('3 available now'), findsOneWidget);
+    expect(find.text('3 available now'), findsNothing);
     expect(find.text('Finding your next match'), findsOneWidget);
     expect(find.text('Quick Tip for Founders'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -1823,7 +1823,7 @@ void main() {
     );
     expect(find.text('0'), findsOneWidget);
     expect(find.text('Peers are currently in meetings'), findsOneWidget);
-    expect(find.text('0 available now'), findsOneWidget);
+    expect(find.text('0 available now'), findsNothing);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -2341,6 +2341,12 @@ class _FakePeersRepository implements PeersRepository {
 
   @override
   Future<bool> getPeerBlockStatus(String peerId) async => false;
+
+  @override
+  Future<String> getPeerNote(String peerId) async => '';
+
+  @override
+  Future<void> savePeerNote(String peerId, String note) async {}
 
   @override
   Future<List<PeerRequestEntity>> getSentConnectionRequests({
