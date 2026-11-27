@@ -60,6 +60,9 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
   String? _iosFallbackNotifiedEventId;
   String? _lastSyncedLiveActivityToken;
   String? _lastSyncedPushToStartToken;
+  String? _pendingPushToStartToken;
+  String? _pendingActivityUpdateToken;
+  String? _pendingActivityUpdateEventId;
 
   /// Currently live Speed Collaboration event (null when no event is live).
   final ValueNotifier<SpeedNetworkingEventEntity?> liveEventNotifier =
@@ -169,7 +172,15 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
         AppCacheBoxes.authBox,
         AppCacheKeys.authToken,
       );
-      if (authToken == null || authToken.trim().isEmpty) return;
+      if (authToken == null || authToken.trim().isEmpty) {
+        if (tokenType == 'push_to_start') {
+          _pendingPushToStartToken = token;
+        } else {
+          _pendingActivityUpdateToken = token;
+          _pendingActivityUpdateEventId = eventId;
+        }
+        return;
+      }
 
       final payload = <String, dynamic>{
         'platform': 'ios',
@@ -188,8 +199,11 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
 
       if (tokenType == 'push_to_start') {
         _lastSyncedPushToStartToken = token;
+        _pendingPushToStartToken = null;
       } else {
         _lastSyncedLiveActivityToken = token;
+        _pendingActivityUpdateToken = null;
+        _pendingActivityUpdateEventId = null;
       }
       debugPrint(
         '[SpeedCollabLiveNotif] Synced iOS Live Activity $tokenType token.',
@@ -197,6 +211,26 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     } catch (e) {
       debugPrint(
         '[SpeedCollabLiveNotif] Live Activity token sync note ($tokenType): $e',
+      );
+    }
+  }
+
+  /// Flushes any cached iOS Live Activity push tokens that arrived before login.
+  Future<void> syncPendingIosTokens() async {
+    if (kIsWeb || !Platform.isIOS) return;
+    final pts = _pendingPushToStartToken;
+    if (pts != null && pts.isNotEmpty && pts != _lastSyncedPushToStartToken) {
+      await _syncIosLiveActivityTokenToBackend(
+        token: pts,
+        tokenType: 'push_to_start',
+      );
+    }
+    final act = _pendingActivityUpdateToken;
+    if (act != null && act.isNotEmpty && act != _lastSyncedLiveActivityToken) {
+      await _syncIosLiveActivityTokenToBackend(
+        token: act,
+        tokenType: 'activity_update',
+        eventId: _pendingActivityUpdateEventId,
       );
     }
   }
@@ -237,6 +271,10 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
       if (authToken == null || authToken.trim().isEmpty) {
         await clearLiveStickyNotification();
         return;
+      }
+
+      if (!kIsWeb && Platform.isIOS) {
+        unawaited(syncPendingIosTokens());
       }
 
       final event = await useCase().timeout(const Duration(seconds: 8));

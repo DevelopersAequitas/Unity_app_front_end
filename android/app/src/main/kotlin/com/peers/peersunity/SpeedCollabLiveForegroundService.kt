@@ -1,0 +1,146 @@
+package com.peers.peersunity
+
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+
+/**
+ * Foreground Service hosting the Speed Collaboration LIVE sticky notification.
+ *
+ * Attaching the notification to an active Foreground Service sets
+ * FLAG_FOREGROUND_SERVICE alongside FLAG_ONGOING_EVENT | FLAG_NO_CLEAR so it
+ * stays pinned in the notification shade until the event ends.
+ */
+class SpeedCollabLiveForegroundService : Service() {
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var autoStopRunnable: Runnable? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val action = intent?.action
+        val eventId = intent?.getStringExtra(EXTRA_EVENT_ID) ?: ""
+        val title = intent?.getStringExtra(EXTRA_TITLE) ?: "Speed Collaboration"
+        val endTimeMs = intent?.getLongExtra(EXTRA_END_TIME_MS, 0L) ?: 0L
+        val silent = intent?.getBooleanExtra(EXTRA_SILENT, true) ?: true
+
+        val notification = SpeedCollabStickyHelper.buildNotification(
+            context = applicationContext,
+            eventId = eventId,
+            title = title,
+            endTimeMs = endTimeMs,
+            silent = silent
+        )
+
+        val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        } else {
+            0
+        }
+
+        try {
+            ServiceCompat.startForeground(
+                this,
+                SpeedCollabStickyHelper.NOTIFICATION_ID,
+                notification,
+                fgsType
+            )
+            isRunning = true
+        } catch (_: Exception) {
+            isRunning = false
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        val now = System.currentTimeMillis()
+        if (action == ACTION_STOP || (endTimeMs > 0L && endTimeMs <= now)) {
+            stopServiceNow()
+            return START_NOT_STICKY
+        }
+
+        scheduleAutoStop(endTimeMs, now)
+        return START_NOT_STICKY
+    }
+
+    private fun scheduleAutoStop(endTimeMs: Long, nowMs: Long) {
+        autoStopRunnable?.let { mainHandler.removeCallbacks(it) }
+        if (endTimeMs <= nowMs) return
+
+        val delayMs = (endTimeMs - nowMs + 2_000L).coerceIn(5_000L, 28_800_000L)
+        val runnable = Runnable {
+            SpeedCollabStickyHelper.cancel(applicationContext)
+        }
+        autoStopRunnable = runnable
+        mainHandler.postDelayed(runnable, delayMs)
+    }
+
+    private fun stopServiceNow() {
+        autoStopRunnable?.let { mainHandler.removeCallbacks(it) }
+        autoStopRunnable = null
+        isRunning = false
+        try {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        } catch (_: Exception) {
+        }
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        autoStopRunnable?.let { mainHandler.removeCallbacks(it) }
+        autoStopRunnable = null
+        isRunning = false
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val ACTION_START = "com.peers.peersunity.ACTION_SPEED_COLLAB_FGS_START"
+        private const val ACTION_STOP = "com.peers.peersunity.ACTION_SPEED_COLLAB_FGS_STOP"
+        private const val EXTRA_EVENT_ID = "extra_event_id"
+        private const val EXTRA_TITLE = "extra_title"
+        private const val EXTRA_END_TIME_MS = "extra_end_time_ms"
+        private const val EXTRA_SILENT = "extra_silent"
+
+        @Volatile
+        var isRunning: Boolean = false
+            private set
+
+        fun start(
+            context: Context,
+            eventId: String,
+            title: String,
+            endTimeMs: Long,
+            silent: Boolean
+        ) {
+            val intent = Intent(context, SpeedCollabLiveForegroundService::class.java).apply {
+                action = ACTION_START
+                putExtra(EXTRA_EVENT_ID, eventId)
+                putExtra(EXTRA_TITLE, title)
+                putExtra(EXTRA_END_TIME_MS, endTimeMs)
+                putExtra(EXTRA_SILENT, silent)
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun stop(context: Context) {
+            if (!isRunning) {
+                try {
+                    context.stopService(Intent(context, SpeedCollabLiveForegroundService::class.java))
+                } catch (_: Exception) {
+                }
+                return
+            }
+            try {
+                context.stopService(Intent(context, SpeedCollabLiveForegroundService::class.java))
+            } catch (_: Exception) {
+            }
+            isRunning = false
+        }
+    }
+}

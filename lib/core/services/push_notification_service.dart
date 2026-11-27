@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -152,6 +153,12 @@ class PushNotificationService {
           },
         );
         debugPrint('[PushNotificationService] ✅ Successfully updated: ${ApiEndpoints.pushTokenRegistration}');
+        if (!kIsWeb && Platform.isIOS) {
+          unawaited(
+            SpeedCollaborationLiveNotificationService.instance
+                .syncPendingIosTokens(),
+          );
+        }
       } catch (e) {
         debugPrint('[PushNotificationService] ⚠️ Error updating ${ApiEndpoints.pushTokenRegistration}: $e');
       }

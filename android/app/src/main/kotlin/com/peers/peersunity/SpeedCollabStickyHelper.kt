@@ -9,16 +9,24 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
+import android.view.View
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import java.text.SimpleDateFormat
+import java.time.Instant
+import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Native Android manager for the Speed Collaboration LIVE sticky notification.
  *
- * Uses FLAG_ONGOING_EVENT | FLAG_NO_CLEAR + a deleteIntent BroadcastReceiver
- * (SpeedCollabStickyDismissReceiver) so that even on Android 14/15/16+ (where
- * the OS allows swiping away ongoing notifications), the notification
- * immediately re-pins silently until the event ends or cancel() is called.
+ * Attaches the notification to [SpeedCollabLiveForegroundService] when allowed
+ * (carrying FLAG_FOREGROUND_SERVICE | FLAG_ONGOING_EVENT | FLAG_NO_CLEAR) and
+ * also configures a silent deleteIntent BroadcastReceiver
+ * ([SpeedCollabStickyDismissReceiver]) as an extra fallback if the OS ever
+ * dismisses an ongoing notification while the event is still running.
  */
 object SpeedCollabStickyHelper {
     private const val PREFS_NAME = "speed_collab_live_prefs"
@@ -59,6 +67,47 @@ object SpeedCollabStickyHelper {
             .putLong(KEY_END_TIME_MS, endTimeMs)
             .apply()
 
+        var startedForeground = false
+        try {
+            SpeedCollabLiveForegroundService.start(
+                context = context.applicationContext,
+                eventId = eventId,
+                title = cleanTitle,
+                endTimeMs = endTimeMs,
+                silent = silent
+            )
+            startedForeground = true
+        } catch (_: Exception) {
+            // Android 12+ may restrict background foreground-service starts when
+            // triggered outside an exempted FCM high-priority or top-app window;
+            // fall back safely to posting the custom ongoing notification directly.
+        }
+
+        if (!startedForeground) {
+            val notification = buildNotification(
+                context = context,
+                eventId = eventId,
+                title = cleanTitle,
+                endTimeMs = endTimeMs,
+                silent = silent
+            )
+            try {
+                NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+            } catch (_: SecurityException) {
+                // POST_NOTIFICATIONS permission not granted on Android 13+
+            }
+        }
+    }
+
+    fun buildNotification(
+        context: Context,
+        eventId: String,
+        title: String,
+        endTimeMs: Long,
+        silent: Boolean
+    ): Notification {
+        val now = System.currentTimeMillis()
+        val cleanTitle = title.trim().ifEmpty { "Speed Collaboration" }
         ensureChannel(context)
 
         val deepLinkUri = if (eventId.isNotBlank()) {
@@ -96,53 +145,88 @@ object SpeedCollabStickyHelper {
             0L
         }
 
-        val bodyText =
-            "Speed Collaboration is live! Tap to join your 1-on-1 networking session."
+        val customView = RemoteViews(context.packageName, R.layout.notification_speed_collab_live).apply {
+            setTextViewText(R.id.tv_event_title, cleanTitle)
+            setOnClickPendingIntent(R.id.btn_join_live, tapPendingIntent)
+            if (hasValidEnd) {
+                val baseElapsed = SystemClock.elapsedRealtime() + remainingMs
+                setViewVisibility(R.id.tv_ends_in_label, View.VISIBLE)
+                setViewVisibility(R.id.tv_countdown, View.VISIBLE)
+                setChronometer(R.id.tv_countdown, baseElapsed, "%s", true)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    setBoolean(R.id.tv_countdown, "setCountDown", true)
+                }
+            } else {
+                setViewVisibility(R.id.tv_ends_in_label, View.GONE)
+                setViewVisibility(R.id.tv_countdown, View.GONE)
+            }
+        }
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("LIVE NOW · $cleanTitle")
-            .setContentText(bodyText)
-            .setSubText("LIVE NOW")
+            .setContentText(cleanTitle)
             .setColor(0xFF1D4ED8.toInt())
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
             .setSilent(silent)
+            .setShowWhen(false)
             .setContentIntent(tapPendingIntent)
             .setDeleteIntent(deletePendingIntent)
-            .setStyle(
-                NotificationCompat.BigTextStyle()
-                    .bigText(bodyText)
-                    .setBigContentTitle("LIVE NOW · $cleanTitle")
-                    .setSummaryText("Peers Global · Speed Collaboration")
-            )
-            .addAction(0, "Join Live", tapPendingIntent)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(customView)
+            .setCustomBigContentView(customView)
 
         if (hasValidEnd) {
-            builder
-                .setShowWhen(true)
-                .setWhen(endTimeMs)
-                .setUsesChronometer(true)
-                .setChronometerCountDown(true)
-                .setTimeoutAfter(remainingMs)
-        } else {
-            builder.setShowWhen(false)
+            builder.setTimeoutAfter(remainingMs)
         }
 
         val notification = builder.build()
         notification.flags = notification.flags or
             Notification.FLAG_ONGOING_EVENT or
             Notification.FLAG_NO_CLEAR
+        return notification
+    }
 
-        try {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
-        } catch (_: SecurityException) {
-            // POST_NOTIFICATIONS permission not granted on Android 13+
+    fun parseEndTimeMs(raw: String?): Long {
+        val trimmed = raw?.trim() ?: return 0L
+        if (trimmed.isEmpty()) return 0L
+
+        trimmed.toLongOrNull()?.let { epoch ->
+            return if (epoch > 100_000_000_000L) epoch else epoch * 1000L
         }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                return Instant.parse(trimmed).toEpochMilli()
+            } catch (_: Exception) {
+            }
+        }
+
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd HH:mm:ss"
+        )
+        for (pattern in patterns) {
+            try {
+                val sdf = SimpleDateFormat(pattern, Locale.US).apply {
+                    if (pattern.endsWith("'Z'") || !pattern.contains("X")) {
+                        timeZone = TimeZone.getTimeZone("UTC")
+                    }
+                }
+                val parsed = sdf.parse(trimmed)
+                if (parsed != null) return parsed.time
+            } catch (_: Exception) {
+            }
+        }
+        return 0L
     }
 
     fun repostIfStillLive(context: Context) {
@@ -159,6 +243,21 @@ object SpeedCollabStickyHelper {
 
         val eventId = prefs.getString(KEY_EVENT_ID, "") ?: ""
         val title = prefs.getString(KEY_TITLE, "Speed Collaboration") ?: "Speed Collaboration"
+
+        if (SpeedCollabLiveForegroundService.isRunning) {
+            val notification = buildNotification(
+                context = context,
+                eventId = eventId,
+                title = title,
+                endTimeMs = endTimeMs,
+                silent = true
+            )
+            try {
+                NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+                return
+            } catch (_: SecurityException) {
+            }
+        }
 
         show(
             context = context,
@@ -177,6 +276,8 @@ object SpeedCollabStickyHelper {
             .remove(KEY_TITLE)
             .remove(KEY_END_TIME_MS)
             .apply()
+
+        SpeedCollabLiveForegroundService.stop(context.applicationContext)
 
         try {
             NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)

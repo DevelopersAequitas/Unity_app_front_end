@@ -262,9 +262,14 @@ class LocalNotificationService {
     final cleanTitle =
         title.trim().isNotEmpty ? title.trim() : 'Speed Collaboration';
 
-    // Prefer native Android sticky helper (FLAG_ONGOING_EVENT | FLAG_NO_CLEAR +
-    // deleteIntent BroadcastReceiver that immediately re-pins if swiped on Android 14+).
-    if (!kIsWeb && Platform.isAndroid && !isBackgroundIsolate) {
+    // Prefer native Android sticky helper (Foreground Service + DecoratedCustomViewStyle
+    // + deleteIntent BroadcastReceiver). When triggered from the FCM background isolate on
+    // Android, native SpeedCollabFcmReceiver already handles displaying the custom
+    // notification immediately so we must not overwrite it with a plain notification.
+    if (!kIsWeb && Platform.isAndroid) {
+      if (isBackgroundIsolate) {
+        return;
+      }
       try {
         final shown = await _androidStickyChannel.invokeMethod<bool>('show', {
           'event_id': eventId,
@@ -281,7 +286,7 @@ class LocalNotificationService {
     }
 
     const bodyText =
-        'Speed Collaboration is live! Tap to join your 1-on-1 networking session.';
+        'Speed Collaboration is live! Join 1-on-1 collaboration now.';
 
     final androidDetails = AndroidNotificationDetails(
       _speedCollabLiveChannelId,
