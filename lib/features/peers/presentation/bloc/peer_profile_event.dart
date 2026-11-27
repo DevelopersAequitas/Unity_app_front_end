@@ -146,4 +146,12 @@ class PeerProfileUnblockRequested extends PeerProfileEvent {
   List<Object?> get props => [peerId];
 }
 
+class PeerProfileNoteSaved extends PeerProfileEvent {
+  final String note;
+  const PeerProfileNoteSaved(this.note);
+
+  @override
+  List<Object?> get props => [note];
+}
+
 

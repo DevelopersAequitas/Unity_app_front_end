@@ -27,7 +27,7 @@ class ApiEndpoints {
         return '$base/api/ads';
       }
     } catch (_) {}
-    return 'https://peersunity.com/api/ads';
+    return 'https://${AppEnvironment.defaultProdDomain}/api/ads';
   }
 
   // System & App Version
@@ -54,6 +54,10 @@ class ApiEndpoints {
   static const String googleVerify = '/auth/google/verify';
   static const String facebookLogin = '/auth/facebook/login';
   static const String facebookVerify = '/auth/facebook/verify';
+  static const String appleLogin = '/auth/apple/login';
+  static const String appleVerify = '/auth/apple/verify';
+  static String get appleCallbackUrl =>
+      '${baseUrl.replaceAll(RegExp(r'/+$'), '')}/auth/apple/callback';
   static const String firstRegistrationPaywallStatus =
       '/user/first-registration-paywall-status';
   static const String aiSuggestCategory = '/ai/suggest-category';
@@ -146,6 +150,7 @@ class ApiEndpoints {
   static String unblockPeer(String peerId) => '/peers/$peerId/block';
   static const String blockedPeers = '/blocked-peers';
   static String peerBlockStatus(String peerId) => '/peers/$peerId/block-status';
+  static String peerNote(String peerId) => '/members/$peerId/note';
 
   // Online & Presence Status
   static const String onlineHeartbeat = '/members/online-heartbeat';
@@ -465,7 +470,7 @@ class ApiEndpoints {
         return '$base/api';
       }
     } catch (_) {}
-    return 'https://peersunity.com/api';
+    return 'https://${AppEnvironment.defaultProdDomain}/api';
   }
 
   // ---------------------------------------------------------------------------

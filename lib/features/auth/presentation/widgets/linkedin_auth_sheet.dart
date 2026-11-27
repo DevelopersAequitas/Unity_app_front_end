@@ -126,8 +126,9 @@ class _LinkedInAuthSheetState extends State<LinkedInAuthSheet> {
           url.contains('/auth/linkedin/callback') ||
           (uri.queryParameters.containsKey('code') &&
               (uri.queryParameters.containsKey('state') ||
-                  url.contains('linkedin') ||
-                  url.contains('peersunity')));
+                  url.toLowerCase().contains('linkedin') ||
+                  url.toLowerCase().contains('peersglobal') ||
+                  url.toLowerCase().contains('peersunity')));
 
       if (isCallback) {
         final code = uri.queryParameters['code'];

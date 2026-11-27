@@ -89,4 +89,8 @@ abstract class PeersRepository {
   Future<List<Map<String, dynamic>>> getBlockedPeers();
 
   Future<bool> getPeerBlockStatus(String peerId);
+
+  Future<String> getPeerNote(String peerId);
+
+  Future<void> savePeerNote(String peerId, String note);
 }

@@ -24,6 +24,9 @@ class PeerProfileState extends Equatable {
   final bool isBlockedByMe;
   final bool isBlockedByPeer;
   final bool isBlockLoading;
+  final String peerNote;
+  final bool isNoteLoading;
+  final bool isSavingNote;
 
   const PeerProfileState({
     this.status = PeerProfileStatus.initial,
@@ -43,6 +46,9 @@ class PeerProfileState extends Equatable {
     this.isBlockedByMe = false,
     this.isBlockedByPeer = false,
     this.isBlockLoading = false,
+    this.peerNote = '',
+    this.isNoteLoading = false,
+    this.isSavingNote = false,
   });
 
   PeerProfileState copyWith({
@@ -63,6 +69,9 @@ class PeerProfileState extends Equatable {
     bool? isBlockedByMe,
     bool? isBlockedByPeer,
     bool? isBlockLoading,
+    String? peerNote,
+    bool? isNoteLoading,
+    bool? isSavingNote,
   }) {
     return PeerProfileState(
       status: status ?? this.status,
@@ -83,6 +92,9 @@ class PeerProfileState extends Equatable {
       isBlockedByMe: isBlockedByMe ?? this.isBlockedByMe,
       isBlockedByPeer: isBlockedByPeer ?? this.isBlockedByPeer,
       isBlockLoading: isBlockLoading ?? this.isBlockLoading,
+      peerNote: peerNote ?? this.peerNote,
+      isNoteLoading: isNoteLoading ?? this.isNoteLoading,
+      isSavingNote: isSavingNote ?? this.isSavingNote,
     );
   }
 
@@ -105,5 +117,8 @@ class PeerProfileState extends Equatable {
         isBlockedByMe,
         isBlockedByPeer,
         isBlockLoading,
+        peerNote,
+        isNoteLoading,
+        isSavingNote,
       ];
 }

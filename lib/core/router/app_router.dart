@@ -51,7 +51,9 @@ import '../../features/peers/domain/usecases/get_peer_badges_usecase.dart';
 import '../../features/peers/domain/usecases/get_member_posts_usecase.dart';
 import '../../features/peers/domain/usecases/get_member_profile_usecase.dart';
 import '../../features/peers/domain/usecases/get_peer_block_status_usecase.dart';
+import '../../features/peers/domain/usecases/get_peer_note_usecase.dart';
 import '../../features/peers/domain/usecases/remove_connection_usecase.dart';
+import '../../features/peers/domain/usecases/save_peer_note_usecase.dart';
 import '../../features/peers/domain/usecases/send_connection_request_usecase.dart';
 import '../../features/peers/domain/usecases/toggle_peer_bookmark_usecase.dart';
 import '../../features/peers/domain/usecases/unblock_peer_usecase.dart';
@@ -693,6 +695,8 @@ class AppRouter {
                 unblockPeerUseCase: ctx.read<UnblockPeerUseCase>(),
                 getPeerBlockStatusUseCase: ctx
                     .read<GetPeerBlockStatusUseCase>(),
+                getPeerNoteUseCase: ctx.read<GetPeerNoteUseCase>(),
+                savePeerNoteUseCase: ctx.read<SavePeerNoteUseCase>(),
               ),
               child: PeerProfileScreen(
                 peerId: peerId,
@@ -844,6 +848,8 @@ class AppRouter {
                 unblockPeerUseCase: ctx.read<UnblockPeerUseCase>(),
                 getPeerBlockStatusUseCase: ctx
                     .read<GetPeerBlockStatusUseCase>(),
+                getPeerNoteUseCase: ctx.read<GetPeerNoteUseCase>(),
+                savePeerNoteUseCase: ctx.read<SavePeerNoteUseCase>(),
               ),
               child: PeerProfileScreen(
                 peerId: peerId,

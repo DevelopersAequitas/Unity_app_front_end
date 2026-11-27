@@ -19,6 +19,7 @@ import '../widgets/peer_profile/peer_profile_chips_card.dart';
 import '../widgets/peer_profile/peer_profile_contact_card.dart';
 import '../widgets/peer_profile/peer_earned_badges_card.dart';
 import '../widgets/peer_profile/peer_profile_header.dart';
+import '../widgets/peer_profile/peer_profile_notes_card.dart';
 import '../widgets/peer_profile/peer_profile_posts_section.dart';
 import '../widgets/peer_profile/peer_profile_skeleton_loader.dart';
 import '../widgets/peer_profile/peer_profile_social_links_card.dart';
@@ -382,6 +383,13 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
               profile: profile,
               onBookmarkToggle: () =>
                   bloc.add(const PeerProfileBookmarkToggled()),
+            ),
+            const SizedBox(height: 10),
+            PeerProfileNotesCard(
+              peerName: profile.displayName,
+              note: state.peerNote,
+              isSaving: state.isSavingNote,
+              onSaveNote: (note) => bloc.add(PeerProfileNoteSaved(note)),
             ),
             const SizedBox(height: 12),
             PeerProfileActions(

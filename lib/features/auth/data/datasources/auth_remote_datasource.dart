@@ -60,9 +60,26 @@ abstract class AuthRemoteDataSource {
     String? facebookId,
     String? email,
     String? name,
+    String? firstName,
+    String? lastName,
     String? photoUrl,
+    String? dob,
+    String? location,
+    String? tokenType,
+    String? nonce,
     String? deviceToken,
     String platform = 'mobile',
+  });
+  Future<AuthResponseModel> loginWithApple({
+    required String identityToken,
+    String? authorizationCode,
+    String? nonce,
+    String? email,
+    String? name,
+    String? firstName,
+    String? lastName,
+    String? deviceToken,
+    String? platform,
   });
   Future<bool> checkFirstRegistrationPaywallStatus();
   Future<void> markFirstRegistrationPaywallPresented();
@@ -676,7 +693,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         }
       }
     } catch (_) {}
-    return 'https://peersunity.com/api/v1/auth/google/redirect?redirect_uri=${Uri.encodeComponent(redirectUri)}';
+    return '${ApiEndpoints.baseUrl.replaceAll(RegExp(r'/+$'), '')}/auth/google/redirect?redirect_uri=${Uri.encodeComponent(redirectUri)}';
   }
 
   @override
@@ -839,7 +856,13 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     String? facebookId,
     String? email,
     String? name,
+    String? firstName,
+    String? lastName,
     String? photoUrl,
+    String? dob,
+    String? location,
+    String? tokenType,
+    String? nonce,
     String? deviceToken,
     String platform = 'mobile',
   }) async {
@@ -855,7 +878,18 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
             'facebook_id': facebookId,
           if (email != null && email.isNotEmpty) 'email': email,
           if (name != null && name.isNotEmpty) 'name': name,
+          if (firstName != null && firstName.isNotEmpty)
+            'first_name': firstName,
+          if (lastName != null && lastName.isNotEmpty) 'last_name': lastName,
           if (photoUrl != null && photoUrl.isNotEmpty) 'photo_url': photoUrl,
+          if (dob != null && dob.isNotEmpty) 'dob': dob,
+          if (location != null && location.isNotEmpty) ...{
+            'location': location,
+            'address': location,
+          },
+          if (tokenType != null && tokenType.isNotEmpty)
+            'token_type': tokenType,
+          if (nonce != null && nonce.isNotEmpty) 'nonce': nonce,
           if (token != null && token.isNotEmpty) 'device_token': token,
           'platform': platform,
         },
@@ -869,6 +903,59 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         );
       }
       throw Exception('Facebook sign-in failed');
+    } on DioException catch (e) {
+      if (e.response?.data is Map<String, dynamic>) {
+        final resData = e.response!.data as Map<String, dynamic>;
+        final msg = resData['message'] as String?;
+        if (msg != null && msg.isNotEmpty) throw Exception(msg);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<AuthResponseModel> loginWithApple({
+    required String identityToken,
+    String? authorizationCode,
+    String? nonce,
+    String? email,
+    String? name,
+    String? firstName,
+    String? lastName,
+    String? deviceToken,
+    String? platform,
+  }) async {
+    try {
+      final token =
+          deviceToken ??
+          await PushNotificationService.instance.getDeviceToken();
+      final resolvedPlatform =
+          platform ?? (Platform.isIOS ? 'ios' : 'android');
+      final response = await _dio.post(
+        ApiEndpoints.appleLogin,
+        data: {
+          'identity_token': identityToken,
+          if (authorizationCode != null && authorizationCode.isNotEmpty)
+            'authorization_code': authorizationCode,
+          if (nonce != null && nonce.isNotEmpty) 'nonce': nonce,
+          if (email != null && email.isNotEmpty) 'email': email,
+          if (name != null && name.isNotEmpty) 'name': name,
+          if (firstName != null && firstName.isNotEmpty)
+            'first_name': firstName,
+          if (lastName != null && lastName.isNotEmpty) 'last_name': lastName,
+          if (token != null && token.isNotEmpty) 'device_token': token,
+          'platform': resolvedPlatform,
+        },
+      );
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300 &&
+          response.data is Map<String, dynamic>) {
+        return AuthResponseModel.fromJson(
+          response.data as Map<String, dynamic>,
+        );
+      }
+      throw Exception('Apple sign-in failed');
     } on DioException catch (e) {
       if (e.response?.data is Map<String, dynamic>) {
         final resData = e.response!.data as Map<String, dynamic>;

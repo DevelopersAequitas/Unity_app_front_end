@@ -46,7 +46,7 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: 16,
+          top: 68,
           right: 16,
           child: SafeArea(
             child: SpeedNetworkingLocalPipView(

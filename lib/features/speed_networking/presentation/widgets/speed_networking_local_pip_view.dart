@@ -1,4 +1,5 @@
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/services/agora_rtc_service.dart';
 import '../../../../core/theme/app_color.dart';
@@ -60,6 +61,7 @@ class SpeedNetworkingLocalPipView extends StatelessWidget {
               controller: VideoViewController(
                 rtcEngine: engine,
                 canvas: const VideoCanvas(uid: 0),
+                useFlutterTexture: defaultTargetPlatform == TargetPlatform.iOS,
               ),
             ),
     );

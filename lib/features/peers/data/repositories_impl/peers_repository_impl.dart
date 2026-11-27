@@ -393,4 +393,33 @@ class PeersRepositoryImpl implements PeersRepository {
   Future<bool> getPeerBlockStatus(String peerId) {
     return remoteDataSource.getPeerBlockStatus(peerId);
   }
+
+  @override
+  Future<String> getPeerNote(String peerId) async {
+    final remote = await remoteDataSource.getPeerNote(peerId);
+    if (remote != null) {
+      final clean = remote.trim();
+      if (localDataSource != null) {
+        await localDataSource!.cachePeerNote(peerId, clean);
+      }
+      return clean;
+    }
+    if (localDataSource != null) {
+      return (await localDataSource!.getCachedPeerNote(peerId)) ?? '';
+    }
+    return '';
+  }
+
+  @override
+  Future<void> savePeerNote(String peerId, String note) async {
+    final clean = note.trim();
+    if (localDataSource != null) {
+      await localDataSource!.cachePeerNote(peerId, clean);
+    }
+    try {
+      await remoteDataSource.savePeerNote(peerId, clean);
+    } catch (_) {
+      // Local cache preserves note seamlessly even if backend endpoint isn't live yet.
+    }
+  }
 }

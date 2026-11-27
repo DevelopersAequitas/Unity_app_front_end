@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/cache/app_cache_keys.dart';
@@ -11,6 +12,7 @@ import '../../../../core/utils/first_registration_paywall_manager.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/auth_ambient_background.dart';
 import '../../../../core/widgets/responsive_container.dart';
+import '../../../profile/data/datasources/profile_remote_datasource.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_event.dart';
 import '../../data/datasources/auth_local_datasource.dart';
@@ -25,8 +27,11 @@ import '../widgets/manual_registration/reg_step_birthday.dart';
 import '../widgets/manual_registration/reg_step_category_referral.dart';
 import '../widgets/manual_registration/reg_step_company.dart';
 import '../widgets/manual_registration/reg_step_header.dart';
+import '../widgets/manual_registration/reg_step_location.dart';
 import '../widgets/manual_registration/reg_step_mobile.dart';
+import '../widgets/manual_registration/reg_step_name.dart';
 import '../widgets/manual_registration/reg_step_otp.dart';
+import '../widgets/manual_registration/reg_step_profile_photo.dart';
 
 class SocialRegistrationScreen extends StatefulWidget {
   final SocialAuthUser socialUser;
@@ -42,20 +47,28 @@ class SocialRegistrationScreen extends StatefulWidget {
 }
 
 class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _otpController = TextEditingController();
   final _companyNameController = TextEditingController();
   final _websiteController = TextEditingController();
+  final _locationController = TextEditingController();
   final _otherCategoryController = TextEditingController();
   final _referralController = TextEditingController();
 
   String _countryCode = '+91';
   String? _selectedDob;
-  int _currentStep = 1; // 1: Birthday, 2: Mobile, 3: OTP, 4: Company, 5: Category & Referral
+  File? _profilePhotoFile;
+  String? _remotePhotoUrl;
+
+  // 1: Name, 2: Birthday, 3: City/Location, 4: Mobile & Email, 5: OTP, 6: Profile Photo, 7: Company, 8: Category & Referral
+  int _currentStep = 1;
   int _cooldownSeconds = 0;
   Timer? _cooldownTimer;
   bool _isVerifying = false;
+  bool _isSavingPhoto = false;
   bool _isCreatingAccount = false;
   bool _isUpdatingStep = false;
   String? _phoneVerificationToken;
@@ -70,29 +83,72 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
 
   final _remoteDataSource = AuthRemoteDataSourceImpl(dioClient: DioClient());
 
+  String get _editedFirstName => _firstNameController.text.trim();
+  String get _editedLastName => _lastNameController.text.trim();
+  String get _editedFullName =>
+      '$_editedFirstName $_editedLastName'.trim().isNotEmpty
+          ? '$_editedFirstName $_editedLastName'.trim()
+          : widget.socialUser.fullName;
+  String get _editedEmail => _emailController.text.trim();
+  String? get _editedLocation {
+    final loc = _locationController.text.trim();
+    return loc.isNotEmpty ? loc : null;
+  }
+
   @override
   void initState() {
     super.initState();
-    _emailController.text = widget.socialUser.email;
+    final su = widget.socialUser;
+    final rawFirst = su.firstName.trim();
+    final rawLast = su.lastName.trim();
+    if (!(rawFirst == 'User' && rawLast.isEmpty)) {
+      _firstNameController.text = rawFirst;
+    }
+    _lastNameController.text = rawLast;
+    _emailController.text = su.email.trim();
+    if (su.dob != null && su.dob!.trim().isNotEmpty) {
+      _selectedDob = su.dob!.trim();
+    }
+    if (su.location != null && su.location!.trim().isNotEmpty) {
+      _locationController.text = su.location!.trim();
+    }
+    if (su.photoUrl != null && su.photoUrl!.trim().isNotEmpty) {
+      _remotePhotoUrl = su.photoUrl!.trim();
+    }
+
     _persistSessionIfAvailable();
     _loadMainCategories();
     _loadReferralCode();
   }
 
-  Future<void> _persistSessionIfAvailable() async {
+  Future<void> _persistSessionIfAvailable({String? phone}) async {
     try {
       final su = widget.socialUser;
       final token = su.token;
       if (token != null && token.isNotEmpty) {
         final store = HiveCacheStore();
         final localDataSource = AuthLocalDataSourceImpl(cacheStore: store);
+        final cached = await localDataSource.getAuthData();
+        final currentUser = cached.user;
         final user = UserModel(
-          id: su.providerUserId.isNotEmpty
-              ? su.providerUserId
-              : 'usr_${DateTime.now().millisecondsSinceEpoch}',
-          email: su.email,
-          name: su.fullName,
-          avatarUrl: su.photoUrl,
+          id: (currentUser?.id.isNotEmpty == true)
+              ? currentUser!.id
+              : (su.providerUserId.isNotEmpty
+                  ? su.providerUserId
+                  : 'usr_${DateTime.now().millisecondsSinceEpoch}'),
+          email: _editedEmail.isNotEmpty
+              ? _editedEmail
+              : (currentUser?.email ?? su.email),
+          name: _editedFullName,
+          displayName: _editedFullName,
+          firstName: _editedFirstName.isNotEmpty
+              ? _editedFirstName
+              : (currentUser?.firstName ?? su.firstName),
+          lastName: _editedLastName.isNotEmpty
+              ? _editedLastName
+              : (currentUser?.lastName ?? su.lastName),
+          avatarUrl: _remotePhotoUrl ?? currentUser?.avatarUrl ?? su.photoUrl,
+          phone: phone ?? currentUser?.phone,
         );
         await localDataSource.saveAuthData(user: user, token: token);
       }
@@ -118,11 +174,14 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
   @override
   void dispose() {
     _cooldownTimer?.cancel();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
     _otpController.dispose();
     _companyNameController.dispose();
     _websiteController.dispose();
+    _locationController.dispose();
     _otherCategoryController.dispose();
     _referralController.dispose();
     super.dispose();
@@ -135,13 +194,15 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
       return;
     }
     try {
-      final code = await HiveCacheStore().get<String>(
-        AppCacheBoxes.authBox,
-        'pending_referral_code',
-      ) ?? await HiveCacheStore().get<String>(
-        AppCacheBoxes.authBox,
-        'pending_event_referral_code',
-      );
+      final code =
+          await HiveCacheStore().get<String>(
+            AppCacheBoxes.authBox,
+            'pending_referral_code',
+          ) ??
+          await HiveCacheStore().get<String>(
+            AppCacheBoxes.authBox,
+            'pending_event_referral_code',
+          );
       if (code != null && code.trim().isNotEmpty && mounted) {
         if (_referralController.text.trim().isEmpty) {
           _referralController.text = code.trim().toUpperCase();
@@ -154,7 +215,9 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
     try {
       final cats = await _remoteDataSource.getMainBusinessCategories();
       if (mounted) {
-        setState(() => _mainCategories = cats.map((m) => m.toEntity()).toList());
+        setState(
+          () => _mainCategories = cats.map((m) => m.toEntity()).toList(),
+        );
       }
     } catch (_) {}
   }
@@ -163,7 +226,9 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
     try {
       final subs = await _remoteDataSource.getSubcategories(parentId);
       if (mounted) {
-        setState(() => _subCategories = subs.map((m) => m.toEntity()).toList());
+        setState(
+          () => _subCategories = subs.map((m) => m.toEntity()).toList(),
+        );
       }
     } catch (_) {}
   }
@@ -181,6 +246,25 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
     }
   }
 
+  Future<void> _onNextName() async {
+    if (_editedFirstName.isEmpty) {
+      AppSnackBar.showError(context, 'Please enter your first name.');
+      return;
+    }
+    setState(() => _isUpdatingStep = true);
+    await _persistSessionIfAvailable();
+    await _updatePartialProfile({
+      'first_name': _editedFirstName,
+      if (_editedLastName.isNotEmpty) 'last_name': _editedLastName,
+      'name': _editedFullName,
+    });
+    if (!mounted) return;
+    setState(() {
+      _isUpdatingStep = false;
+      _currentStep = 2;
+    });
+  }
+
   Future<void> _onNextBirthday() async {
     if (_selectedDob == null || _selectedDob!.isEmpty) {
       AppSnackBar.showError(context, 'Please select your date of birth.');
@@ -191,11 +275,34 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
     if (!mounted) return;
     setState(() {
       _isUpdatingStep = false;
-      _currentStep = 2;
+      _currentStep = 3;
     });
   }
 
+  Future<void> _onNextLocation() async {
+    final loc = _editedLocation;
+    if (loc != null) {
+      setState(() => _isUpdatingStep = true);
+      await _updatePartialProfile({
+        'location': loc,
+        'address': loc,
+      });
+      if (!mounted) return;
+      setState(() => _isUpdatingStep = false);
+    }
+    setState(() => _currentStep = 4);
+  }
+
+  void _onSkipLocation() {
+    setState(() => _currentStep = 4);
+  }
+
   Future<void> _sendOtp() async {
+    final email = _editedEmail;
+    if (email.isNotEmpty && !email.contains('@')) {
+      AppSnackBar.showError(context, 'Please enter a valid email address.');
+      return;
+    }
     final digits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
     if (digits.length < 6 || digits.length > 15) {
       AppSnackBar.showError(context, 'Please enter a valid mobile number.');
@@ -216,11 +323,11 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
       _startCooldown();
       if (!mounted) return;
       AppSnackBar.showSuccess(context, 'OTP sent to WhatsApp: $fullPhone');
-      setState(() => _currentStep = 3);
+      setState(() => _currentStep = 5);
     } catch (_) {
       if (!mounted) return;
       AppSnackBar.showError(context, 'Failed to send OTP. Please try again.');
-      setState(() => _currentStep = 3);
+      setState(() => _currentStep = 5);
     }
   }
 
@@ -271,50 +378,32 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
 
     if (!mounted) return;
 
-    // 1. Persist verified phone into Auth Local Cache immediately
-    try {
-      final store = HiveCacheStore();
-      final localDataSource = AuthLocalDataSourceImpl(cacheStore: store);
-      final cached = await localDataSource.getAuthData();
-      final currentUser = cached.user;
-      final token = cached.token ?? widget.socialUser.token;
-      final updatedUser = UserModel(
-        id: currentUser?.id ?? widget.socialUser.providerUserId,
-        email: currentUser?.email ?? widget.socialUser.email,
-        name: currentUser?.name ?? widget.socialUser.fullName,
-        displayName: currentUser?.displayName ?? widget.socialUser.fullName,
-        firstName: currentUser?.firstName ?? widget.socialUser.firstName,
-        lastName: currentUser?.lastName ?? widget.socialUser.lastName,
-        avatarUrl: currentUser?.avatarUrl ?? widget.socialUser.photoUrl,
-        phone: fullPhone,
-      );
-      if (token != null && token.isNotEmpty) {
-        await localDataSource.saveAuthData(user: updatedUser, token: token);
-      }
-    } catch (_) {}
+    await _persistSessionIfAvailable(phone: fullPhone);
 
-    // 2. Update ProfileBloc locally if mounted
     if (mounted) {
       try {
         final profileBloc = context.read<ProfileBloc>();
         final currentProfile = profileBloc.state.profile;
         if (currentProfile != null) {
-          profileBloc.add(ProfileLocallyUpdated(
-            currentProfile.copyWith(phone: fullPhone),
-          ));
+          profileBloc.add(
+            ProfileLocallyUpdated(currentProfile.copyWith(phone: fullPhone)),
+          );
         }
       } catch (_) {}
     }
 
-    // 3. Update profile step by step on backend with verified phone
     await _updatePartialProfile({
       'phone': fullPhone,
       'mobile': fullPhone,
-      'email': widget.socialUser.email,
-      'name': widget.socialUser.fullName,
-      'first_name': widget.socialUser.firstName,
-      'last_name': widget.socialUser.lastName,
+      if (_editedEmail.isNotEmpty) 'email': _editedEmail,
+      'name': _editedFullName,
+      if (_editedFirstName.isNotEmpty) 'first_name': _editedFirstName,
+      if (_editedLastName.isNotEmpty) 'last_name': _editedLastName,
       if (_selectedDob != null && _selectedDob!.isNotEmpty) 'dob': _selectedDob,
+      if (_editedLocation != null) ...{
+        'location': _editedLocation,
+        'address': _editedLocation,
+      },
       if (_phoneVerificationToken != null)
         'phone_verification_token': _phoneVerificationToken,
     });
@@ -322,8 +411,38 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
     if (!mounted) return;
     setState(() {
       _isVerifying = false;
-      _currentStep = 4; // Move to Company Details
+      _currentStep = 6;
     });
+  }
+
+  Future<void> _onContinuePhoto() async {
+    if (_profilePhotoFile != null) {
+      setState(() => _isSavingPhoto = true);
+      try {
+        final profileRemote = ProfileRemoteDataSourceImpl(
+          dioClient: _remoteDataSource.dioClient,
+        );
+        final fileId = await profileRemote.uploadFile(_profilePhotoFile!);
+        await profileRemote.updateProfile({
+          'profile_photo_file_id': fileId,
+        });
+      } catch (e) {
+        debugPrint('[SocialRegistrationScreen] photo upload error: $e');
+      } finally {
+        if (mounted) setState(() => _isSavingPhoto = false);
+      }
+    } else if (_remotePhotoUrl != null && _remotePhotoUrl!.isNotEmpty) {
+      setState(() => _isSavingPhoto = true);
+      await _updatePartialProfile({'photo_url': _remotePhotoUrl});
+      if (mounted) setState(() => _isSavingPhoto = false);
+    }
+
+    if (!mounted) return;
+    setState(() => _currentStep = 7);
+  }
+
+  void _onSkipPhoto() {
+    setState(() => _currentStep = 7);
   }
 
   Future<void> _onNextCompany() async {
@@ -337,11 +456,15 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
       'company_name': company,
       if (_websiteController.text.trim().isNotEmpty)
         'website': _websiteController.text.trim(),
+      if (_editedLocation != null) ...{
+        'location': _editedLocation,
+        'address': _editedLocation,
+      },
     });
     if (!mounted) return;
     setState(() {
       _isUpdatingStep = false;
-      _currentStep = 5;
+      _currentStep = 8;
     });
   }
 
@@ -372,7 +495,10 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
 
   Future<void> _pickSubCategory() async {
     if (_mainCategoryId == null) {
-      AppSnackBar.showInfo(context, 'Please select Industry / Interests first.');
+      AppSnackBar.showInfo(
+        context,
+        'Please select Industry / Interests first.',
+      );
       await _pickMainCategory();
       if (_mainCategoryId == null || !mounted) return;
     }
@@ -387,7 +513,8 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
       selectedId: _isOtherCategory ? 'other' : _categoryId,
     );
     if (picked != null) {
-      final isOther = picked.isOther ||
+      final isOther =
+          picked.isOther ||
           picked.id == 'other' ||
           picked.name.trim().toLowerCase() == 'other' ||
           picked.name.trim().toLowerCase() == 'others';
@@ -410,7 +537,10 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
       return;
     }
     if (_mainCategoryId == null) {
-      AppSnackBar.showError(context, 'Please select your Industry / Interests.');
+      AppSnackBar.showError(
+        context,
+        'Please select your Industry / Interests.',
+      );
       return;
     }
     if (!_isOtherCategory && _categoryId == null) {
@@ -418,28 +548,41 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
       return;
     }
     if (_isOtherCategory && _otherCategoryController.text.trim().isEmpty) {
-      AppSnackBar.showError(context, 'Please specify your other category name.');
+      AppSnackBar.showError(
+        context,
+        'Please specify your other category name.',
+      );
       return;
     }
 
     setState(() => _isCreatingAccount = true);
     final digits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
     final fullPhone = '+$_countryCode$digits'.replaceAll('++', '+');
-    final su = widget.socialUser;
 
     try {
       final payload = {
+        if (_editedFirstName.isNotEmpty) 'first_name': _editedFirstName,
+        if (_editedLastName.isNotEmpty) 'last_name': _editedLastName,
+        'name': _editedFullName,
+        if (_editedEmail.isNotEmpty) 'email': _editedEmail,
         'dob': _selectedDob ?? '2000-01-01',
         'phone': fullPhone,
         'mobile': fullPhone,
         'company_name': companyName,
         if (_websiteController.text.trim().isNotEmpty)
           'website': _websiteController.text.trim(),
+        if (_editedLocation != null) ...{
+          'location': _editedLocation,
+          'address': _editedLocation,
+        },
+        if (_remotePhotoUrl != null && _profilePhotoFile == null)
+          'photo_url': _remotePhotoUrl,
         if (_mainCategoryId != null)
           'main_business_category_id': _mainCategoryId,
         if (_categoryId != null && !_isOtherCategory)
           'business_category_id': _categoryId,
-        if (_isOtherCategory && _otherCategoryController.text.trim().isNotEmpty)
+        if (_isOtherCategory &&
+            _otherCategoryController.text.trim().isNotEmpty)
           'other_category_name': _otherCategoryController.text.trim(),
         if (_referralController.text.trim().isNotEmpty)
           'referral_code': _referralController.text.trim(),
@@ -456,24 +599,7 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
         debugPrint('[SocialRegistrationScreen] /user/profile note: $err');
       }
 
-      final store = HiveCacheStore();
-      final existingToken =
-          await store.get<String>(AppCacheBoxes.authBox, AppCacheKeys.authToken) ??
-              su.token;
-
-      final localDataSource = AuthLocalDataSourceImpl(cacheStore: store);
-      final user = UserModel(
-        id: su.providerUserId.isNotEmpty
-            ? su.providerUserId
-            : 'usr_${DateTime.now().millisecondsSinceEpoch}',
-        email: su.email,
-        name: su.fullName,
-        phone: fullPhone,
-        avatarUrl: su.photoUrl,
-      );
-      if (existingToken != null && existingToken.isNotEmpty) {
-        await localDataSource.saveAuthData(user: user, token: existingToken);
-      }
+      await _persistSessionIfAvailable(phone: fullPhone);
 
       FirstRegistrationPaywallManager.markNewRegistrationCompleted();
 
@@ -490,7 +616,10 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isCreatingAccount = false);
-      AppSnackBar.showError(context, e.toString().replaceAll('Exception:', ''));
+      AppSnackBar.showError(
+        context,
+        e.toString().replaceAll('Exception:', ''),
+      );
     }
   }
 
@@ -512,19 +641,30 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
                   const SizedBox(height: 16),
                   RegStepHeader(
                     currentStep: _currentStep,
-                    totalSteps: 5,
+                    totalSteps: 8,
                     onBack: _onBack,
                   ),
                   Expanded(
                     child: switch (_currentStep) {
-                      1 => RegStepBirthday(
+                      1 => RegStepName(
+                          firstNameController: _firstNameController,
+                          lastNameController: _lastNameController,
+                          onNext: _onNextName,
+                        ),
+                      2 => RegStepBirthday(
                           selectedDob: _selectedDob,
                           isLoading: _isUpdatingStep,
                           onDateSelected: (d) =>
                               setState(() => _selectedDob = d),
                           onNext: _onNextBirthday,
                         ),
-                      2 => RegStepMobile(
+                      3 => RegStepLocation(
+                          locationController: _locationController,
+                          isLoading: _isUpdatingStep,
+                          onNext: _onNextLocation,
+                          onSkip: _onSkipLocation,
+                        ),
+                      4 => RegStepMobile(
                           phoneController: _phoneController,
                           emailController: _emailController,
                           countryCode: _countryCode,
@@ -532,7 +672,7 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
                               setState(() => _countryCode = c),
                           onNext: _sendOtp,
                         ),
-                      3 => RegStepOtp(
+                      5 => RegStepOtp(
                           otpController: _otpController,
                           formattedPhone: formattedPhone,
                           cooldownSeconds: _cooldownSeconds,
@@ -540,7 +680,22 @@ class _SocialRegistrationScreenState extends State<SocialRegistrationScreen> {
                           onVerify: _onVerifyOtp,
                           onResend: _sendOtp,
                         ),
-                      4 => RegStepCompany(
+                      6 => RegStepProfilePhoto(
+                          photoFile: _profilePhotoFile,
+                          initialPhotoUrl: _remotePhotoUrl,
+                          onPhotoChanged: (f) => setState(() {
+                            _profilePhotoFile = f;
+                            if (f != null) _remotePhotoUrl = null;
+                          }),
+                          onRemovePhoto: () => setState(() {
+                            _profilePhotoFile = null;
+                            _remotePhotoUrl = null;
+                          }),
+                          onNext: _onContinuePhoto,
+                          onSkip: _onSkipPhoto,
+                          isLoading: _isSavingPhoto,
+                        ),
+                      7 => RegStepCompany(
                           companyNameController: _companyNameController,
                           websiteController: _websiteController,
                           isLoading: _isUpdatingStep,

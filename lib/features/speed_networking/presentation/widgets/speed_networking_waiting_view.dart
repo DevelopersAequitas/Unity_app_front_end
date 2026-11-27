@@ -263,26 +263,11 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        alignment: WrapAlignment.center,
-                        children: [
-                          if (widget.availablePeersCount != null)
-                            _StatusChip(
-                              icon: Icons.person_outline_rounded,
-                              label:
-                                  '${widget.availablePeersCount} available now',
-                              color: AppColor.primaryBlue,
-                              isDark: isDark,
-                            ),
-                          _StatusChip(
-                            icon: Icons.radar_rounded,
-                            label: 'Your status: Searching for a match',
-                            color: AppColor.success,
-                            isDark: isDark,
-                          ),
-                        ],
+                      _StatusChip(
+                        icon: Icons.radar_rounded,
+                        label: 'Your status: Searching for a match',
+                        color: AppColor.success,
+                        isDark: isDark,
                       ),
                     ],
                   ),

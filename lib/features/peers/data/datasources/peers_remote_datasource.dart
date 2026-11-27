@@ -82,6 +82,10 @@ abstract class PeersRemoteDataSource {
   Future<List<Map<String, dynamic>>> getBlockedPeers();
 
   Future<bool> getPeerBlockStatus(String peerId);
+
+  Future<String?> getPeerNote(String peerId);
+
+  Future<void> savePeerNote(String peerId, String note);
 }
 
 class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
@@ -260,7 +264,7 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
         return ProfileModel.fromJson(data);
       }
     } catch (e) {
-      // Fallback: If memberId is a referral code (e.g. from deep link https://peersunity.com/register?ref=CODE)
+      // Fallback: If memberId is a referral code (e.g. from deep link https://peersglobal.com/app/register?ref=CODE)
       try {
         final refRes =
             await _dio.get(ApiEndpoints.validateReferralCode(memberId));
@@ -796,6 +800,47 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
         .whereType<Map<String, dynamic>>()
         .map((e) => BadgeDetailModel.fromJson(e))
         .toList();
+  }
+
+  @override
+  Future<String?> getPeerNote(String peerId) async {
+    final cleanId = peerId.trim();
+    if (cleanId.isEmpty) return null;
+    try {
+      final response = await _dio.get(ApiEndpoints.peerNote(cleanId));
+      final raw = response.data;
+      if (raw is Map) {
+        final data = raw['data'];
+        if (data is Map) {
+          final v = data['note'] ?? data['notes'] ?? data['content'];
+          if (v != null) return v.toString();
+        }
+        final top = raw['note'] ?? raw['notes'] ?? raw['content'];
+        if (top != null) return top.toString();
+        if (raw.containsKey('data') && data == null) return '';
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  @override
+  Future<void> savePeerNote(String peerId, String note) async {
+    final cleanId = peerId.trim();
+    if (cleanId.isEmpty) return;
+    final cleanNote = note.trim();
+    final body = <String, dynamic>{
+      'note': cleanNote,
+      'notes': cleanNote,
+    };
+    try {
+      await _dio.put(ApiEndpoints.peerNote(cleanId), data: body);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 405) {
+        await _dio.post(ApiEndpoints.peerNote(cleanId), data: body);
+        return;
+      }
+      rethrow;
+    }
   }
 }
 

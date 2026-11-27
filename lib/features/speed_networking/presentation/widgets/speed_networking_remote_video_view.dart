@@ -1,4 +1,5 @@
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/services/agora_rtc_service.dart';
 import '../../../../core/theme/app_color.dart';
@@ -32,6 +33,7 @@ class SpeedNetworkingRemoteVideoView extends StatelessWidget {
           rtcEngine: engine,
           canvas: VideoCanvas(uid: remoteUid),
           connection: RtcConnection(channelId: channelId),
+          useFlutterTexture: defaultTargetPlatform == TargetPlatform.iOS,
         ),
       );
     }

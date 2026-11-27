@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import '../../../../core/router/app_router.dart';
-import '../../../../core/theme/app_color.dart';
-import '../../../../core/widgets/app_error_view.dart';
-import '../../../../core/widgets/app_gradient_background.dart';
-import '../../../../core/widgets/responsive_container.dart';
-import '../../domain/entities/ask_flow_entity.dart';
-import '../bloc/ask_flows_bloc.dart';
-import '../bloc/ask_flows_event.dart';
-import '../bloc/ask_flows_state.dart';
+// import 'package:flutter_bloc/flutter_bloc.dart';
+// import 'package:flutter_svg/flutter_svg.dart';
+// import '../../../../core/router/app_router.dart';
+// import '../../../../core/theme/app_color.dart';
+// import '../../../../core/widgets/app_error_view.dart';
+// import '../../../../core/widgets/app_gradient_background.dart';
+// import '../../../../core/widgets/responsive_container.dart';
+// import '../../domain/entities/ask_flow_entity.dart';
+// import '../bloc/ask_flows_bloc.dart';
+// import '../bloc/ask_flows_event.dart';
+// import '../bloc/ask_flows_state.dart';
+import '../../../speed_networking/presentation/widgets/speed_collaboration_promo_overlay.dart';
 
 class AskFlowSelectionOverlay extends StatefulWidget {
   static bool hasShownInSession = false;
@@ -17,25 +18,7 @@ class AskFlowSelectionOverlay extends StatefulWidget {
   const AskFlowSelectionOverlay({super.key});
 
   static Future<void> show(BuildContext context) {
-    return Navigator.of(context, rootNavigator: true).push(
-      PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            const AskFlowSelectionOverlay(),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          const begin = Offset(0.0, 1.0);
-          const end = Offset.zero;
-          const curve = Curves.easeOutCubic;
-          final tween = Tween(
-            begin: begin,
-            end: end,
-          ).chain(CurveTween(curve: curve));
-          return SlideTransition(
-            position: animation.drive(tween),
-            child: child,
-          );
-        },
-      ),
-    );
+    return SpeedCollaborationPromoOverlay.show(context);
   }
 
   @override
@@ -44,6 +27,12 @@ class AskFlowSelectionOverlay extends StatefulWidget {
 }
 
 class _AskFlowSelectionOverlayState extends State<AskFlowSelectionOverlay> {
+  @override
+  Widget build(BuildContext context) {
+    return const SpeedCollaborationPromoOverlay();
+  }
+
+/* Old 3-activity AskFlowSelectionOverlay body replaced by SpeedCollaborationPromoOverlay
   @override
   void initState() {
     super.initState();
@@ -597,4 +586,5 @@ class _AskFlowSelectionOverlayState extends State<AskFlowSelectionOverlay> {
       ),
     );
   }
+*/
 }

@@ -38,7 +38,7 @@ class P2PMeetingCreativeCard extends StatelessWidget {
 
   // Default Peers template fallback if backend URL is not passed
   static const String defaultTemplateUrl =
-      'https://peersunity.com/storage/uploads/2026/05/27/63f8bb13-0c18-4b89-b3e8-b0e5d1a527df.webp';
+      'https://unity.peersglobal.com/storage/uploads/2026/05/27/63f8bb13-0c18-4b89-b3e8-b0e5d1a527df.webp';
 
   @override
   Widget build(BuildContext context) {

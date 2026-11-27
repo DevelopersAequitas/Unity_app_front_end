@@ -19,9 +19,15 @@ abstract class PeersLocalDataSource {
   Future<List<PeerModel>> getCachedNearbyPeers();
   Future<void> cacheBookmarkedPeers(List<Map<String, dynamic>> list);
   Future<List<PeerModel>> getCachedBookmarkedPeers();
+  Future<String?> getCachedPeerNote(String peerId);
+  Future<void> cachePeerNote(String peerId, String note);
 }
 
 class PeersLocalDataSourceImpl implements PeersLocalDataSource {
+  static const String _peerNotesCacheKey = 'peer_private_notes_v1';
+  static const String _speedNetworkingNotesCacheKey =
+      'speed_networking_meeting_notes_v1';
+
   final CacheStore cacheStore;
 
   PeersLocalDataSourceImpl({required this.cacheStore});
@@ -186,6 +192,57 @@ class PeersLocalDataSourceImpl implements PeersLocalDataSource {
           .toList();
     }
     return [];
+  }
+
+  @override
+  Future<String?> getCachedPeerNote(String peerId) async {
+    final cleanId = peerId.trim();
+    if (cleanId.isEmpty) return null;
+    try {
+      final rawNotes = await cacheStore.get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        _peerNotesCacheKey,
+      );
+      if (rawNotes is Map && rawNotes.containsKey(cleanId)) {
+        return rawNotes[cleanId]?.toString() ?? '';
+      }
+    } catch (_) {}
+
+    // Seamless fallback to notes saved during a Speed Collaboration session.
+    try {
+      final rawSpeedNotes = await cacheStore.get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        _speedNetworkingNotesCacheKey,
+      );
+      if (rawSpeedNotes is Map && rawSpeedNotes[cleanId] != null) {
+        final fallback = rawSpeedNotes[cleanId].toString().trim();
+        if (fallback.isNotEmpty) return fallback;
+      }
+    } catch (_) {}
+
+    return null;
+  }
+
+  @override
+  Future<void> cachePeerNote(String peerId, String note) async {
+    final cleanId = peerId.trim();
+    if (cleanId.isEmpty) return;
+    final cleanNote = note.trim();
+    try {
+      final rawNotes = await cacheStore.get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        _peerNotesCacheKey,
+      );
+      final map = rawNotes is Map
+          ? Map<String, dynamic>.from(rawNotes)
+          : <String, dynamic>{};
+      if (cleanNote.isEmpty) {
+        map.remove(cleanId);
+      } else {
+        map[cleanId] = cleanNote;
+      }
+      await cacheStore.set(AppCacheBoxes.appCacheBox, _peerNotesCacheKey, map);
+    } catch (_) {}
   }
 }
 
