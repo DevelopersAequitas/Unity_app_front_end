@@ -20,10 +20,14 @@ class AppEnvironment {
   static String? _activeEmail;
   static String? _activePhone;
 
-  static const String defaultProdBaseUrl = 'https://peersunity.com/api/v1';
-  static const String defaultDevBaseUrl = 'https://dev.peersunity.com/api/v1';
-  static const String defaultProdDomain = 'peersunity.com';
-  static const String defaultDevDomain = 'dev.peersunity.com';
+  static const String defaultProdBaseUrl = 'https://unity.peersglobal.com/api/v1';
+  static const String defaultDevBaseUrl =
+      'https://dev.unity.peersglobal.com/api/v1';
+  static const String defaultProdDomain = 'unity.peersglobal.com';
+  static const String defaultDevDomain = 'dev.unity.peersglobal.com';
+  static const String deepLinkHost = 'peersglobal.com';
+  static const String deepLinkPathPrefix = '/app';
+  static const String deepLinkBaseUrl = 'https://peersglobal.com/app';
   static const String defaultProdPackageName = 'com.peers.peersunity';
   static const String defaultProdAppStoreUrl =
       'https://apps.apple.com/in/app/peers-global-unity/id6739198477';
@@ -426,52 +430,67 @@ class AppEnvironment {
     return defaultProdDomain;
   }
 
+  static String _buildDeepLinkUrl(
+    String subPath, [
+    Map<String, String>? queryParameters,
+  ]) {
+    final normalizedSubPath = subPath.startsWith('/') ? subPath : '/$subPath';
+    final fullPath = '$deepLinkPathPrefix$normalizedSubPath';
+    return Uri.https(
+      deepLinkHost,
+      fullPath,
+      (queryParameters != null && queryParameters.isNotEmpty)
+          ? queryParameters
+          : null,
+    ).toString();
+  }
+
   /// 1. Peer Profile Deep Link
   static String getPeerProfileDeepLink(String peerId) {
-    return Uri.https(appDomain, '/share', {
+    return _buildDeepLinkUrl('/share', {
       'type': 'peer_profile',
       'id': peerId,
-    }).toString();
+    });
   }
 
   /// 2. Post / Recognition Deep Link
   static String getPostDeepLink(String postId) {
-    return Uri.https(appDomain, '/share', {
+    return _buildDeepLinkUrl('/share', {
       'type': 'post',
       'id': postId,
-    }).toString();
+    });
   }
 
   /// 3. Circle Deep Link
   static String getCircleDeepLink(String circleId) {
-    return Uri.https(appDomain, '/share', {
+    return _buildDeepLinkUrl('/share', {
       'type': 'circle',
       'id': circleId,
-    }).toString();
+    });
   }
 
   /// 4. Join Circle Deep Link
   static String get joinCircleDeepLink =>
-      'https://$appDomain/share?type=join_circle';
+      _buildDeepLinkUrl('/share', {'type': 'join_circle'});
 
   /// 5. Connections Deep Link
   static String get connectionsDeepLink =>
-      'https://$appDomain/share?type=connections';
+      _buildDeepLinkUrl('/share', {'type': 'connections'});
 
   /// 6. Requests Deep Link
   static String get requestsDeepLink =>
-      'https://$appDomain/share?type=requests';
+      _buildDeepLinkUrl('/share', {'type': 'requests'});
 
   /// 7. Referral / Register Deep Link
   static String getRegisterDeepLink(String refCode, {String? peerId}) {
     final cleanCode = refCode.trim();
     if (cleanCode.isNotEmpty) {
-      return 'https://$appDomain/register?ref=$cleanCode';
+      return _buildDeepLinkUrl('/register', {'ref': cleanCode});
     }
     if (peerId != null && peerId.trim().isNotEmpty) {
-      return 'https://$appDomain/register?ref=${peerId.trim()}';
+      return _buildDeepLinkUrl('/register', {'ref': peerId.trim()});
     }
-    return 'https://$appDomain/register';
+    return _buildDeepLinkUrl('/register');
   }
 
   /// 8. Unified Invite Deep Link
@@ -495,7 +514,7 @@ class AppEnvironment {
     if (registrationId != null && registrationId.isNotEmpty) {
       queryParams['registration_id'] = registrationId;
     }
-    return Uri.https(appDomain, '/share', queryParams).toString();
+    return _buildDeepLinkUrl('/share', queryParams);
   }
 
   /// Custom Scheme deep link to navigate directly to an event pass / QR screen
@@ -531,7 +550,7 @@ class AppEnvironment {
       if (peerId != null && peerId.isNotEmpty) 'peer_id': peerId,
       if (tab != null && tab.isNotEmpty) 'tab': tab,
     };
-    return Uri.https(appDomain, '/share', queryParams).toString();
+    return _buildDeepLinkUrl('/share', queryParams);
   }
 
   /// 11. Business Deal Deep Link
@@ -546,7 +565,7 @@ class AppEnvironment {
       if (peerId != null && peerId.isNotEmpty) 'peer_id': peerId,
       if (tab != null && tab.isNotEmpty) 'tab': tab,
     };
-    return Uri.https(appDomain, '/share', queryParams).toString();
+    return _buildDeepLinkUrl('/share', queryParams);
   }
 
   /// 12. Referral Deep Link
@@ -561,15 +580,15 @@ class AppEnvironment {
       if (peerId != null && peerId.isNotEmpty) 'peer_id': peerId,
       if (tab != null && tab.isNotEmpty) 'tab': tab,
     };
-    return Uri.https(appDomain, '/share', queryParams).toString();
+    return _buildDeepLinkUrl('/share', queryParams);
   }
 
   /// 13. Requirement Deep Link
   static String getRequirementDeepLink(String requirementId) {
-    return Uri.https(appDomain, '/share', {
+    return _buildDeepLinkUrl('/share', {
       'type': 'requirement',
       'id': requirementId,
-    }).toString();
+    });
   }
 
   /// 14. Event Deep Link
@@ -594,7 +613,7 @@ class AppEnvironment {
         'occurrence_id': cleanOccId,
       if (cleanRefCode != null && cleanRefCode.isNotEmpty) 'ref': cleanRefCode,
     };
-    return Uri.https(appDomain, '/share', queryParams).toString();
+    return _buildDeepLinkUrl('/share', queryParams);
   }
 
   /// 15. Ask / Open Asks Deep Link
@@ -604,7 +623,7 @@ class AppEnvironment {
       'id': askId,
       if (tab != null && tab.isNotEmpty) 'tab': tab,
     };
-    return Uri.https(appDomain, '/share', queryParams).toString();
+    return _buildDeepLinkUrl('/share', queryParams);
   }
 
   /// 16. Shorts / Peer Intro Video Deep Link
@@ -614,12 +633,12 @@ class AppEnvironment {
       if (videoId != null && videoId.isNotEmpty) 'id': videoId,
       if (peerId != null && peerId.isNotEmpty) 'peer_id': peerId,
     };
-    return Uri.https(appDomain, '/share', queryParams).toString();
+    return _buildDeepLinkUrl('/share', queryParams);
   }
 
   /// 18. Become a Leader / Leadership Role Deep Link
   static String get becomeLeaderDeepLink =>
-      'https://$appDomain/share?type=become_leader';
+      _buildDeepLinkUrl('/share', {'type': 'become_leader'});
 
   /// Custom Scheme deep link to navigate directly to the Become a Leader screen
   static String get becomeLeaderSchemeLink => '$appScheme://become_leader';

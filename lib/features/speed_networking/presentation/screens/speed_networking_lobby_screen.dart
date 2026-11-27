@@ -257,7 +257,9 @@ class _SpeedNetworkingLobbyScreenState
       buttonLabel = 'Verifying Payment...';
       buttonIcon = Icons.hourglass_top_rounded;
     } else if (_isJoining) {
-      buttonLabel = isUpcoming ? 'Registering...' : 'Connecting...';
+      buttonLabel = (isUpcoming || !isRegistered || isPaymentNeeded)
+          ? 'Registering...'
+          : 'Connecting...';
       buttonIcon = Icons.sync_rounded;
     } else if (isCircleRestricted) {
       buttonLabel = 'Circle Members Only';
@@ -283,21 +285,19 @@ class _SpeedNetworkingLobbyScreenState
             'Pre-register now to receive a notification and join when Speed Collaboration goes live.';
       }
     } else {
-      // Event is LIVE
-      buttonLabel = 'Join Speed Collaboration';
-      if (isPaymentNeeded) {
-        buttonIcon = Icons.payment_rounded;
+      // Event is LIVE: require registration (and payment if paid) before joining
+      if (!isRegistered || isPaymentNeeded) {
+        buttonLabel = 'Register Now';
+        buttonIcon = Icons.how_to_reg_rounded;
         isButtonEnabled = true;
-        helperText =
-            'Speed Collaboration is live. Complete payment to join immediately.';
-      } else if (isRegistered) {
+        helperText = isPaymentNeeded
+            ? 'Speed Collaboration is live. Complete registration and payment to join.'
+            : 'Speed Collaboration is live. Register first to join the session.';
+      } else {
+        buttonLabel = 'Join Speed Collaboration';
         buttonIcon = Icons.bolt_rounded;
         helperText =
             'Speed Collaboration is live now. Tap to enter the matchmaking pool.';
-      } else {
-        buttonIcon = Icons.bolt_rounded;
-        helperText =
-            'Speed Collaboration is live. Tap to start meeting peers right away.';
       }
     }
 
@@ -373,6 +373,10 @@ class _SpeedNetworkingLobbyScreenState
         isActionPay ||
         event.paymentRequired ||
         (event.isPaidEvent && !event.userHasPaid);
+    final isRegistered = event.isPaidEvent
+        ? (event.isRegistered && event.userHasPaid)
+        : event.isRegistered;
+    final needsRegistration = isUpcoming || !isRegistered || isPaidUnpaid;
 
     bool gstChecked = false;
     if (isPaidUnpaid) {
@@ -396,7 +400,7 @@ class _SpeedNetworkingLobbyScreenState
       return;
     }
 
-    if (isUpcoming) {
+    if (needsRegistration) {
       try {
         final regResult = await AppDependencies.instance
             .registerSpeedNetworkingUseCase(event.id);
@@ -434,7 +438,7 @@ class _SpeedNetworkingLobbyScreenState
             _openRazorpayCheckout(
               event,
               rz,
-              isUpcoming: true,
+              isUpcoming: isUpcoming,
               gstChecked: gstChecked,
             );
             return;
@@ -448,7 +452,7 @@ class _SpeedNetworkingLobbyScreenState
               _openRazorpayCheckout(
                 event,
                 match.razorpayPayload!,
-                isUpcoming: true,
+                isUpcoming: isUpcoming,
                 gstChecked: gstChecked,
               );
               return;
@@ -463,7 +467,9 @@ class _SpeedNetworkingLobbyScreenState
 
         AppSnackBar.showSuccess(
           context,
-          'Successfully registered for Speed Collaboration!',
+          isUpcoming
+              ? 'Successfully registered for Speed Collaboration!'
+              : 'Registered! Tap Join Speed Collaboration to enter now.',
         );
         if (event.id.isNotEmpty) {
           _lobbyBloc.add(FetchSpeedNetworkingEventDetails(event.id));
@@ -614,22 +620,12 @@ class _SpeedNetworkingLobbyScreenState
         } else {
           _fetchLobbyEvent();
         }
-        if (isUpcoming) {
-          AppSnackBar.showSuccess(
-            context,
-            'Payment verified! You are registered for Speed Collaboration.',
-          );
-        } else {
-          AppSnackBar.showSuccess(
-            context,
-            'Payment verified successfully. Entering Speed Collaboration...',
-          );
-          AppRouter.toSpeedNetworkingCall(
-            context,
-            eventId: event.id,
-            eventTitle: event.title,
-          );
-        }
+        AppSnackBar.showSuccess(
+          context,
+          isUpcoming
+              ? 'Payment verified! You are registered for Speed Collaboration.'
+              : 'Payment verified! You are registered. Tap Join Speed Collaboration to enter.',
+        );
       } else {
         AppSnackBar.showError(
           context,

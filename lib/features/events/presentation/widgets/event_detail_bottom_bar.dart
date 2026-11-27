@@ -170,16 +170,23 @@ class EventDetailBottomBar extends StatelessWidget {
           (event.isSpeedNetworking &&
               (action.actionType.toUpperCase().contains('JOIN') ||
                   action.label.toLowerCase().contains('join')))) {
-        btnText = action.label.isNotEmpty
-            ? action.label
-            : 'Join Speed Collaboration';
+        final isReadyToJoinSn =
+            hasActiveReg && (!isPaidEvent || isPaidPaymentStatus);
+        if (!isReadyToJoinSn) {
+          btnText = 'Register Now';
+          icon = Icons.how_to_reg_rounded;
+        } else {
+          btnText = action.label.isNotEmpty
+              ? action.label
+              : 'Join Speed Collaboration';
+          icon = Icons.bolt_rounded;
+        }
         onTap =
             onJoinSpeedNetworking ??
             () => AppRouter.toSpeedNetworkingEventDetails(
               context,
               eventId: event.eventId,
             );
-        icon = Icons.bolt_rounded;
         gradient = const LinearGradient(
           colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
         );

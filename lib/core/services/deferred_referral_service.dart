@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../cache/app_cache_keys.dart';
 import '../cache/hive_cache_store.dart';
+import '../constants/app_environment.dart';
 import 'deep_link_service.dart';
 
 class DeferredReferralService {
@@ -108,7 +109,7 @@ class DeferredReferralService {
               decoded.startsWith('https://') ||
               decoded.startsWith('peersunity://')
           ? decoded
-          : 'https://peersunity.com/?$decoded';
+          : '${AppEnvironment.deepLinkBaseUrl}/?$decoded';
 
       final uri = Uri.tryParse(uriString);
       if (uri != null) {
@@ -119,7 +120,7 @@ class DeferredReferralService {
       }
     }
 
-    // 2. Path-based links (e.g. https://peersunity.com/register/CHIRA61609)
+    // 2. Path-based links (e.g. https://peersglobal.com/app/register/CHIRA61609)
     if (decoded.startsWith('http://') ||
         decoded.startsWith('https://') ||
         decoded.startsWith('peersunity://')) {
@@ -129,11 +130,12 @@ class DeferredReferralService {
         if (code != null && code.trim().isNotEmpty) {
           return code.trim().toUpperCase();
         }
-        if (uri.pathSegments.isNotEmpty) {
-          final first = uri.pathSegments.first.toLowerCase();
+        final segments = DeepLinkService.normalizeDeepLinkSegments(uri);
+        if (segments.isNotEmpty) {
+          final first = segments.first.toLowerCase();
           if ((first == 'register' || first == 'invite' || first == 'join') &&
-              uri.pathSegments.length > 1) {
-            final code = uri.pathSegments[1].trim();
+              segments.length > 1) {
+            final code = segments[1].trim();
             if (code.isNotEmpty) return code.toUpperCase();
           }
         }

@@ -353,6 +353,16 @@ class DeepLinkService with WidgetsBindingObserver {
     _handleUri(uri, context);
   }
 
+  /// Strips the optional leading `/app` mount prefix (used by
+  /// `https://peersglobal.com/app/...`) and empty segments.
+  static List<String> normalizeDeepLinkSegments(Uri uri) {
+    final raw = uri.pathSegments.where((s) => s.trim().isNotEmpty).toList();
+    if (raw.isNotEmpty && raw.first.toLowerCase() == 'app') {
+      return raw.sublist(1);
+    }
+    return raw;
+  }
+
   Future<void> _handleUri(Uri uri, BuildContext context) async {
     debugPrint(
         '[DeepLinkService] Handling URI: $uri (path: ${uri.path}, host: ${uri.host}, query: ${uri.queryParameters})');
@@ -392,55 +402,62 @@ class DeepLinkService with WidgetsBindingObserver {
     String? ref = uri.queryParameters['ref'] ?? uri.queryParameters['code'];
     String? tab = uri.queryParameters['tab'];
 
+    final segments = normalizeDeepLinkSegments(uri);
+
     // Handle path-based links
     if (type == null || type.isEmpty) {
-      if (uri.pathSegments.isNotEmpty) {
-        final first = uri.pathSegments.first.toLowerCase();
+      if (segments.isNotEmpty) {
+        final first = segments.first.toLowerCase();
         if (first == 'share') {
           type = uri.queryParameters['type'];
         } else if (first == 'register' || first == 'invite' || first == 'join') {
           type = 'register';
-          if (uri.pathSegments.length > 1) {
-            ref = uri.pathSegments[1];
+          if (segments.length > 1) {
+            ref = segments[1];
           }
         } else if (first == 'profile' ||
             first == 'peer_profile' ||
             first == 'peer' ||
             first == 'member' ||
             first == 'user') {
-          if (uri.pathSegments.length > 1) {
+          if (segments.length > 1) {
             type = 'peer_profile';
-            id = uri.pathSegments[1];
+            id = segments[1];
           } else {
             type = 'profile';
           }
         } else if (first == 'post' || first == 'posts') {
           type = 'post';
-          if (uri.pathSegments.length > 1) {
-            id = uri.pathSegments[1];
+          if (segments.length > 1) {
+            id = segments[1];
           }
         } else if (first == 'ask' ||
             first == 'asks' ||
             first == 'open_asks' ||
             first == 'open_ask') {
           type = 'ask';
-          if (uri.pathSegments.length > 1) {
-            id = uri.pathSegments[1];
+          if (segments.length > 1) {
+            id = segments[1];
           }
         } else {
           type = first;
-          if (uri.pathSegments.length > 1 && (id == null || id.isEmpty)) {
-            id = uri.pathSegments[1];
+          if (segments.length > 1 && (id == null || id.isEmpty)) {
+            id = segments[1];
           }
         }
       }
     }
 
     // Fallback to host for custom scheme links: peersunity://peer_profile?id=...
+    final scheme = uri.scheme.toLowerCase();
     if (type == null || type.isEmpty) {
-      type = uri.host;
-      if (uri.pathSegments.isNotEmpty && (id == null || id.isEmpty)) {
-        id = uri.pathSegments.first;
+      if (scheme != 'http' && scheme != 'https') {
+        type = uri.host;
+        if (segments.isNotEmpty && (id == null || id.isEmpty)) {
+          id = segments.first;
+        }
+      } else {
+        type = '';
       }
     }
 
@@ -1727,10 +1744,15 @@ class DeepLinkService with WidgetsBindingObserver {
 
     // 1. Normalize candidates
     String candidate = trimmed;
+    final lowerCandidate = candidate.toLowerCase();
     if (!candidate.contains('://') &&
-        (candidate.startsWith('http') ||
-            candidate.startsWith('peersunity.com') ||
-            candidate.startsWith('www.') ||
+        (lowerCandidate.startsWith('http') ||
+            lowerCandidate.startsWith('peersglobal.com') ||
+            lowerCandidate.startsWith('unity.peersglobal.com') ||
+            lowerCandidate.startsWith('dev.unity.peersglobal.com') ||
+            lowerCandidate.startsWith('peersunity.com') ||
+            lowerCandidate.startsWith('dev.peersunity.com') ||
+            lowerCandidate.startsWith('www.') ||
             candidate.contains('/'))) {
       candidate = 'https://$candidate';
     }
@@ -1746,14 +1768,25 @@ class DeepLinkService with WidgetsBindingObserver {
           uri.queryParameters['member_id'];
       if (refParam != null && refParam.trim().isNotEmpty) {
         targetIdOrCode = refParam.trim();
-      } else if (uri.pathSegments.isNotEmpty) {
-        final last = uri.pathSegments.last.trim();
-        final first = uri.pathSegments.first.trim().toLowerCase();
-        if (uri.pathSegments.length > 1 &&
-            (first == 'register' || first == 'invite' || first == 'join' || first == 'peer' || first == 'profile')) {
-          targetIdOrCode = uri.pathSegments[1].trim();
-        } else if (last.isNotEmpty && last != 'register' && last != 'invite' && last != 'join') {
-          targetIdOrCode = last;
+      } else {
+        final segments = normalizeDeepLinkSegments(uri);
+        if (segments.isNotEmpty) {
+          final last = segments.last.trim();
+          final first = segments.first.trim().toLowerCase();
+          if (segments.length > 1 &&
+              (first == 'register' ||
+                  first == 'invite' ||
+                  first == 'join' ||
+                  first == 'peer' ||
+                  first == 'profile')) {
+            targetIdOrCode = segments[1].trim();
+          } else if (last.isNotEmpty &&
+              last != 'app' &&
+              last != 'register' &&
+              last != 'invite' &&
+              last != 'join') {
+            targetIdOrCode = last;
+          }
         }
       }
     }

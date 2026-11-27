@@ -42,7 +42,7 @@ class BusinessDealCreativeCard extends StatelessWidget {
 
   // Default Business Deal template fallback
   static const String defaultTemplateUrl =
-      'https://peersunity.com/storage/uploads/2026/05/28/85310b33-7a02-489f-8caa-f53dec2cf97d.webp';
+      'https://unity.peersglobal.com/storage/uploads/2026/05/28/85310b33-7a02-489f-8caa-f53dec2cf97d.webp';
 
   String get _formattedDealValue {
     if (dealValue == null || dealValue!.trim().isEmpty) return '';

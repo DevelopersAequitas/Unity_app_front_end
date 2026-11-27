@@ -52,7 +52,8 @@ import '../widgets/timeline_card.dart';
 import '../utils/timeline_post_sync_helper.dart';
 import '../utils/timeline_feed_composer.dart';
 import '../../../asks/presentation/widgets/home_ask_flows_section.dart';
-import '../../../asks/presentation/widgets/ask_flow_selection_overlay.dart';
+// import '../../../asks/presentation/widgets/ask_flow_selection_overlay.dart';
+import '../../../speed_networking/presentation/widgets/speed_collaboration_promo_overlay.dart';
 import '../../../asks/presentation/bloc/ask_flows_bloc.dart';
 import '../../../asks/presentation/bloc/ask_flows_event.dart';
 import '../../../asks/presentation/bloc/ask_flows_state.dart';
@@ -64,6 +65,8 @@ import '../../../ai_chatbot/presentation/bloc/ai_chatbot_bloc.dart';
 import '../../../ai_chatbot/presentation/bloc/ai_chatbot_event.dart';
 import '../../../ai_chatbot/presentation/widgets/ai_chatbot_floating_button.dart';
 import '../../../ai_chatbot/presentation/widgets/ai_chatbot_home_banner.dart';
+import '../../../maintenance/presentation/widgets/scheduled_maintenance_banner.dart';
+import '../../../maintenance/services/maintenance_service.dart';
 
 class HomeScreen extends StatefulWidget {
   final String? highlightPostId;
@@ -266,16 +269,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
 
-    // 2. Ask Flows overlay (if eligible, show and wait for user to dismiss)
-    if (!AskFlowSelectionOverlay.hasShownInSession) {
+    // 2. Ask Flows overlay commented out; replaced by weekly Speed Collaboration promo overlay
+    // if (!AskFlowSelectionOverlay.hasShownInSession) {
+    //   await Future.delayed(const Duration(milliseconds: 500));
+    //   if (!mounted ||
+    //       _shouldSuppressStartupFlows ||
+    //       ModalRoute.of(context)?.isCurrent != true) {
+    //     return;
+    //   }
+    //   AskFlowSelectionOverlay.hasShownInSession = true;
+    //   await AskFlowSelectionOverlay.show(context);
+    // }
+
+    // 2. Speed Collaboration promo + upcoming session overlay
+    if (!SpeedCollaborationPromoOverlay.hasShownInSession) {
       await Future.delayed(const Duration(milliseconds: 500));
       if (!mounted ||
           _shouldSuppressStartupFlows ||
           ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
-      AskFlowSelectionOverlay.hasShownInSession = true;
-      await AskFlowSelectionOverlay.show(context);
+      SpeedCollaborationPromoOverlay.hasShownInSession = true;
+      await SpeedCollaborationPromoOverlay.show(context);
     }
 
     if (!mounted || _shouldSuppressStartupFlows) return;
@@ -785,6 +800,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 );
                 _loadReferralConfig();
                 _loadTimelineCardsConfig(forceRefresh: true);
+                MaintenanceService.instance.checkMaintenanceStatus();
               },
               child: CustomScrollView(
                 controller: _scrollController,
@@ -792,6 +808,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 cacheExtent: 3000.0,
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
+                  const SliverToBoxAdapter(
+                    child: ScheduledMaintenanceBanner(),
+                  ),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),

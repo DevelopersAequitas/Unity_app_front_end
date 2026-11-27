@@ -32,7 +32,7 @@ class LinkedInAuthHelper {
         return '${uri.scheme}://${uri.authority}/api/v1/auth/linkedin/callback';
       }
     } catch (_) {}
-    return 'https://peersunity.com/api/v1/auth/linkedin/callback';
+    return 'https://${AppEnvironment.defaultProdDomain}/api/v1/auth/linkedin/callback';
   }
 
   static Future<void> start({
@@ -52,8 +52,9 @@ class LinkedInAuthHelper {
           uri.path.contains('/auth/linkedin/callback') ||
           (uri.queryParameters.containsKey('code') &&
               (uri.queryParameters.containsKey('state') ||
-                  uri.toString().contains('linkedin') ||
-                  uri.toString().contains('peersunity')));
+                  uri.toString().toLowerCase().contains('linkedin') ||
+                  uri.toString().toLowerCase().contains('peersglobal') ||
+                  uri.toString().toLowerCase().contains('peersunity')));
 
       if (isLinkedInCallback) {
         final code = uri.queryParameters['code'];

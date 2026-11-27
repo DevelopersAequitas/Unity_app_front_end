@@ -10,8 +10,7 @@ import '../../features/profile/domain/entities/profile_entity.dart';
 /// Centralized helper for referral links, invite messages, and profile card sharing.
 ///
 /// All invite codes and peer/user share cards share the same canonical URL format:
-/// `https://dev.peersunity.com/register?ref=<REFERRAL_CODE>` (in dev)
-/// `https://peersunity.com/register?ref=<REFERRAL_CODE>` (in prod)
+/// `https://peersglobal.com/app/register?ref=<REFERRAL_CODE>`
 ///
 /// Peers Global tagline:
 /// "World's first community of collaborations"
@@ -20,9 +19,9 @@ import '../../features/profile/domain/entities/profile_entity.dart';
 class InviteShareHelper {
   InviteShareHelper._();
 
-  /// Canonical base URL for registration referrals based on environment (dev / prod).
+  /// Canonical base URL for registration referrals.
   static String get registrationBaseUrl =>
-      'https://${AppEnvironment.appDomain}/register';
+      '${AppEnvironment.deepLinkBaseUrl}/register';
 
   /// Peers Global brand tagline.
   static const String brandTagline =
@@ -31,8 +30,7 @@ class InviteShareHelper {
   /// Generates the canonical referral URL.
   ///
   /// Example:
-  /// https://dev.peersunity.com/register?ref=CHIRA13046 (in dev)
-  /// https://peersunity.com/register?ref=CHIRA13046 (in prod)
+  /// https://peersglobal.com/app/register?ref=CHIRA13046
   static String getReferralUrl(String? referralCode, {String? fallbackId}) {
     final code = (referralCode != null && referralCode.trim().isNotEmpty)
         ? referralCode.trim()

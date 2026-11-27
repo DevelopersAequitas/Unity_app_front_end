@@ -18,7 +18,7 @@ class MediaUrlUtils {
         return '${uri.scheme}://${uri.authority}';
       }
     } catch (_) {}
-    return 'https://peersunity.com';
+    return 'https://${AppEnvironment.defaultProdDomain}';
   }
 
   static String? _inMemoryToken;

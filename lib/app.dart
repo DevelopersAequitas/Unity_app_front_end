@@ -8,16 +8,15 @@ import 'core/theme/app_theme.dart';
 import 'core/utils/app_screenshot_manager.dart';
 import 'core/widgets/connectivity_overlay.dart';
 import 'core/widgets/shorebird_update_overlay.dart';
+import 'features/maintenance/data/models/maintenance_model.dart';
+import 'features/maintenance/presentation/screens/maintenance_screen.dart';
+import 'features/maintenance/services/maintenance_service.dart';
 
 class MyApp extends StatelessWidget {
   final AppDependencies dependencies;
   final AppConfig? config;
 
-  const MyApp({
-    super.key,
-    required this.dependencies,
-    this.config,
-  });
+  const MyApp({super.key, required this.dependencies, this.config});
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +62,16 @@ class MyApp extends StatelessWidget {
           key: AppScreenshotManager.rootRepaintKey,
           child: ConnectivityOverlay(
             child: ShorebirdUpdateOverlay(
-              child: child ?? const SizedBox.shrink(),
+              child: ValueListenableBuilder<MaintenanceModel?>(
+                valueListenable:
+                    MaintenanceService.instance.maintenanceNotifier,
+                builder: (context, maintenance, _) {
+                  if (maintenance != null && maintenance.isMaintenanceActive) {
+                    return const MaintenanceScreen();
+                  }
+                  return child ?? const SizedBox.shrink();
+                },
+              ),
             ),
           ),
         ),

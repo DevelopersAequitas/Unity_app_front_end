@@ -7,6 +7,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/services/app_update_service.dart';
 import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/services/push_notification_service.dart';
+import '../../../maintenance/services/maintenance_service.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/app_update_dialog.dart';
 import '../../../../core/widgets/responsive_container.dart';
@@ -97,6 +98,14 @@ class _SplashScreenState extends State<SplashScreen>
     if (authState is AuthInitial || authState is AuthLoading) return;
 
     final update = _updateResult;
+
+    // 0. Active Maintenance -> Intercept and display non-dismissible maintenance screen
+    if (MaintenanceService.instance.isMaintenanceActive) {
+      _navigationTimer?.cancel();
+      _isNavigated = true;
+      Navigator.of(context).pushReplacementNamed(AppRoutes.maintenance);
+      return;
+    }
 
     // 1. Mandatory Force Update -> Intercept and block access (skip in debug mode for development)
     if (!kDebugMode && update != null && update.isForceUpdate) {

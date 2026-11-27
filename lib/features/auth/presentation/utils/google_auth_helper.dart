@@ -30,7 +30,7 @@ class GoogleAuthHelper {
         return '${uri.scheme}://${uri.authority}/api/v1/auth/google/callback';
       }
     } catch (_) {}
-    return 'https://peersunity.com/api/v1/auth/google/callback';
+    return 'https://${AppEnvironment.defaultProdDomain}/api/v1/auth/google/callback';
   }
 
   static Future<void> start({
@@ -49,8 +49,9 @@ class GoogleAuthHelper {
           (uri.scheme == 'peersunity' && uri.path.contains('google')) ||
           uri.path.contains('/auth/google/callback') ||
           (uri.queryParameters.containsKey('code') &&
-              (uri.toString().contains('google') ||
-                  uri.toString().contains('peersunity')));
+              (uri.toString().toLowerCase().contains('google') ||
+                  uri.toString().toLowerCase().contains('peersglobal') ||
+                  uri.toString().toLowerCase().contains('peersunity')));
 
       if (isGoogleCallback) {
         final code = uri.queryParameters['code'];

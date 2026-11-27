@@ -267,7 +267,7 @@ class PeersRemoteDataSourceImpl implements PeersRemoteDataSource {
         return ProfileModel.fromJson(data);
       }
     } catch (e) {
-      // Fallback: If memberId is a referral code (e.g. from deep link https://peersunity.com/register?ref=CODE)
+      // Fallback: If memberId is a referral code (e.g. from deep link https://peersglobal.com/app/register?ref=CODE)
       try {
         final refRes =
             await _dio.get(ApiEndpoints.validateReferralCode(memberId));

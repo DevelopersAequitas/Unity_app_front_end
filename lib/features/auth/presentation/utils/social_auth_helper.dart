@@ -46,15 +46,15 @@ class SocialAuthUser {
   String get fullName => '$firstName $lastName'.trim();
 
   Map<String, dynamic> toJson() => {
-        'provider': provider,
-        'provider_user_id': providerUserId,
-        'email': email,
-        'first_name': firstName,
-        'last_name': lastName,
-        'photo_url': photoUrl,
-        if (dob != null) 'dob': dob,
-        if (location != null) 'location': location,
-      };
+    'provider': provider,
+    'provider_user_id': providerUserId,
+    'email': email,
+    'first_name': firstName,
+    'last_name': lastName,
+    'photo_url': photoUrl,
+    if (dob != null) 'dob': dob,
+    if (location != null) 'location': location,
+  };
 }
 
 class SocialAuthResult {
@@ -79,13 +79,12 @@ class SocialAuthResult {
   factory SocialAuthResult.successExisting({
     required UserModel user,
     required String token,
-  }) =>
-      SocialAuthResult(
-        isSuccess: true,
-        isExistingUser: true,
-        user: user,
-        sessionToken: token,
-      );
+  }) => SocialAuthResult(
+    isSuccess: true,
+    isExistingUser: true,
+    user: user,
+    sessionToken: token,
+  );
 
   factory SocialAuthResult.successNew(SocialAuthUser socialUser) =>
       SocialAuthResult(
@@ -94,15 +93,11 @@ class SocialAuthResult {
         socialUser: socialUser,
       );
 
-  factory SocialAuthResult.cancelled() => const SocialAuthResult(
-        isSuccess: false,
-        isCancelled: true,
-      );
+  factory SocialAuthResult.cancelled() =>
+      const SocialAuthResult(isSuccess: false, isCancelled: true);
 
-  factory SocialAuthResult.failure(String message) => SocialAuthResult(
-        isSuccess: false,
-        errorMessage: message,
-      );
+  factory SocialAuthResult.failure(String message) =>
+      SocialAuthResult(isSuccess: false, errorMessage: message);
 }
 
 class SocialAuthHelper {
@@ -135,9 +130,11 @@ class SocialAuthHelper {
       final serverAuthCode = auth.serverAuthCode;
 
       debugPrint(
-          '[SocialAuthHelper] 🔑 idToken: ${idToken != null && idToken.isNotEmpty ? "FOUND (${idToken.substring(0, idToken.length > 20 ? 20 : idToken.length)}...)" : "NULL"}');
+        '[SocialAuthHelper] 🔑 idToken: ${idToken != null && idToken.isNotEmpty ? "FOUND (${idToken.substring(0, idToken.length > 20 ? 20 : idToken.length)}...)" : "NULL"}',
+      );
       debugPrint(
-          '[SocialAuthHelper] 🔑 accessToken: ${accessToken != null && accessToken.isNotEmpty ? "FOUND" : "NULL"}');
+        '[SocialAuthHelper] 🔑 accessToken: ${accessToken != null && accessToken.isNotEmpty ? "FOUND" : "NULL"}',
+      );
 
       final tokenToUse = (idToken != null && idToken.isNotEmpty)
           ? idToken
@@ -151,8 +148,9 @@ class SocialAuthHelper {
 
       final nameParts = (account.displayName ?? '').trim().split(' ');
       final firstName = nameParts.isNotEmpty ? nameParts.first : 'User';
-      final lastName =
-          nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
+      final lastName = nameParts.length > 1
+          ? nameParts.sublist(1).join(' ')
+          : '';
 
       final socialUser = SocialAuthUser(
         provider: 'google',
@@ -166,8 +164,7 @@ class SocialAuthHelper {
       );
 
       // 2. Validate token on PHP backend
-      final remoteDataSource =
-          AuthRemoteDataSourceImpl(dioClient: DioClient());
+      final remoteDataSource = AuthRemoteDataSourceImpl(dioClient: DioClient());
       try {
         final authResponse = await remoteDataSource.loginWithGoogle(
           idToken: tokenToUse,
@@ -181,7 +178,8 @@ class SocialAuthHelper {
         if (authResponse.user != null &&
             authResponse.token != null &&
             authResponse.token!.isNotEmpty) {
-          final hasPhone = authResponse.user!.phone != null &&
+          final hasPhone =
+              authResponse.user!.phone != null &&
               authResponse.user!.phone!.isNotEmpty;
           if (hasPhone) {
             return SocialAuthResult.successExisting(
@@ -210,7 +208,8 @@ class SocialAuthHelper {
         }
       } catch (e) {
         debugPrint(
-            '[SocialAuthHelper] Google login returned new user or error: $e');
+          '[SocialAuthHelper] Google login returned new user or error: $e',
+        );
       }
 
       return SocialAuthResult.successNew(socialUser);
@@ -222,11 +221,10 @@ class SocialAuthHelper {
     }
   }
 
-  /// Enable `user_birthday` and `user_location` only after adding both
-  /// permissions in Meta Developer Console (and passing App Review for Live
-  /// users); requesting unconfigured scopes causes Meta to reject login with
-  /// `Invalid Scopes`.
-  static const bool _requestExtendedFacebookScopes = false;
+  /// Requests `user_birthday`, `user_location`, and `user_hometown` alongside
+  /// `public_profile` and `email`, falling back automatically to basic scopes
+  /// if Meta rejects unreviewed extended scopes for non-tester users.
+  static const bool _requestExtendedFacebookScopes = true;
 
   static String? _normalizeFacebookBirthday(String? raw) {
     if (raw == null) return null;
@@ -269,26 +267,34 @@ class SocialAuthHelper {
   }
 
   static Future<SocialAuthResult> signInWithFacebook(
-      BuildContext context) async {
+    BuildContext context,
+  ) async {
     try {
-      // 1. Trigger Facebook client-side sign-in
-      final LoginResult result = await FacebookAuth.instance.login(
+      // 1. Trigger Facebook client-side sign-in (with automatic fallback to basic scopes)
+      LoginResult result = await FacebookAuth.instance.login(
         permissions: [
           'public_profile',
           'email',
           if (_requestExtendedFacebookScopes) ...[
             'user_birthday',
             'user_location',
+            'user_hometown',
           ],
         ],
       );
+
+      if (_requestExtendedFacebookScopes &&
+          result.status == LoginStatus.failed) {
+        result = await FacebookAuth.instance.login(
+          permissions: const ['public_profile', 'email'],
+        );
+      }
 
       if (result.status == LoginStatus.cancelled) {
         return SocialAuthResult.cancelled();
       }
 
-      if (result.status != LoginStatus.success ||
-          result.accessToken == null) {
+      if (result.status != LoginStatus.success || result.accessToken == null) {
         return SocialAuthResult.failure(
           result.message ?? 'Facebook sign-in failed.',
         );
@@ -305,7 +311,7 @@ class SocialAuthHelper {
       try {
         userData = await FacebookAuth.instance.getUserData(
           fields:
-              'id,name,first_name,last_name,email,picture.width(400),birthday,location',
+              'id,name,first_name,last_name,email,picture.width(400),birthday,location,hometown',
         );
       } catch (_) {
         try {
@@ -317,31 +323,31 @@ class SocialAuthHelper {
         }
       }
 
-      final limitedUserId =
-          tokenObj is LimitedToken ? tokenObj.userId : '';
-      final limitedUserName =
-          tokenObj is LimitedToken ? tokenObj.userName : '';
-      final limitedUserEmail =
-          tokenObj is LimitedToken ? (tokenObj.userEmail ?? '') : '';
+      final limitedUserId = tokenObj is LimitedToken ? tokenObj.userId : '';
+      final limitedUserName = tokenObj is LimitedToken ? tokenObj.userName : '';
+      final limitedUserEmail = tokenObj is LimitedToken
+          ? (tokenObj.userEmail ?? '')
+          : '';
 
-      final fbUserId =
-          (userData['id']?.toString().trim().isNotEmpty ?? false)
-              ? userData['id'].toString().trim()
-              : limitedUserId;
+      final fbUserId = (userData['id']?.toString().trim().isNotEmpty ?? false)
+          ? userData['id'].toString().trim()
+          : limitedUserId;
       final rawFullName =
           (userData['name'] as String?)?.trim().isNotEmpty == true
-              ? (userData['name'] as String).trim()
-              : (limitedUserName.trim().isNotEmpty
-                  ? limitedUserName.trim()
-                  : 'User');
+          ? (userData['name'] as String).trim()
+          : (limitedUserName.trim().isNotEmpty
+                ? limitedUserName.trim()
+                : 'User');
       final email = (userData['email'] as String?)?.trim().isNotEmpty == true
           ? (userData['email'] as String).trim()
           : limitedUserEmail.trim();
 
       final apiFirstName = (userData['first_name'] as String?)?.trim() ?? '';
       final apiLastName = (userData['last_name'] as String?)?.trim() ?? '';
-      final nameParts =
-          rawFullName.split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
+      final nameParts = rawFullName
+          .split(RegExp(r'\s+'))
+          .where((s) => s.isNotEmpty)
+          .toList();
       final firstName = apiFirstName.isNotEmpty
           ? apiFirstName
           : (nameParts.isNotEmpty ? nameParts.first : rawFullName);
@@ -370,6 +376,13 @@ class SocialAuthHelper {
         final locName = rawLocation['name']?.toString().trim() ?? '';
         if (locName.isNotEmpty) location = locName;
       }
+      if (location == null) {
+        final rawHometown = userData['hometown'];
+        if (rawHometown is Map) {
+          final homeName = rawHometown['name']?.toString().trim() ?? '';
+          if (homeName.isNotEmpty) location = homeName;
+        }
+      }
 
       final socialUser = SocialAuthUser(
         provider: 'facebook',
@@ -384,8 +397,7 @@ class SocialAuthHelper {
       );
 
       // 2. Validate token on PHP backend
-      final remoteDataSource =
-          AuthRemoteDataSourceImpl(dioClient: DioClient());
+      final remoteDataSource = AuthRemoteDataSourceImpl(dioClient: DioClient());
       try {
         final authResponse = await remoteDataSource.loginWithFacebook(
           accessToken: accessToken,
@@ -404,7 +416,8 @@ class SocialAuthHelper {
         if (authResponse.user != null &&
             authResponse.token != null &&
             authResponse.token!.isNotEmpty) {
-          final hasPhone = authResponse.user!.phone != null &&
+          final hasPhone =
+              authResponse.user!.phone != null &&
               authResponse.user!.phone!.isNotEmpty;
           if (hasPhone) {
             return SocialAuthResult.successExisting(
@@ -434,7 +447,8 @@ class SocialAuthHelper {
         }
       } catch (e) {
         debugPrint(
-            '[SocialAuthHelper] Facebook login returned new user or error: $e');
+          '[SocialAuthHelper] Facebook login returned new user or error: $e',
+        );
       }
 
       return SocialAuthResult.successNew(socialUser);
@@ -495,8 +509,7 @@ class SocialAuthHelper {
       final fullName = '$givenName $familyName'.trim();
       final email = credential.email?.trim() ?? '';
 
-      final remoteDataSource =
-          AuthRemoteDataSourceImpl(dioClient: DioClient());
+      final remoteDataSource = AuthRemoteDataSourceImpl(dioClient: DioClient());
       final authResponse = await remoteDataSource.loginWithApple(
         identityToken: identityToken,
         authorizationCode: credential.authorizationCode,
@@ -530,24 +543,24 @@ class SocialAuthHelper {
         final resolvedFirstName = givenName.isNotEmpty
             ? givenName
             : (backendFirst.isNotEmpty
-                ? backendFirst
-                : (backendNameParts.isNotEmpty
-                    ? backendNameParts.first
-                    : 'User'));
+                  ? backendFirst
+                  : (backendNameParts.isNotEmpty
+                        ? backendNameParts.first
+                        : 'User'));
         final resolvedLastName = familyName.isNotEmpty
             ? familyName
             : (backendLast.isNotEmpty
-                ? backendLast
-                : (backendNameParts.length > 1
-                    ? backendNameParts.sublist(1).join(' ')
-                    : ''));
-        final resolvedEmail =
-            email.isNotEmpty ? email : user.email;
+                  ? backendLast
+                  : (backendNameParts.length > 1
+                        ? backendNameParts.sublist(1).join(' ')
+                        : ''));
+        final resolvedEmail = email.isNotEmpty ? email : user.email;
 
         final suWithToken = SocialAuthUser(
           provider: 'apple',
-          providerUserId:
-              user.id.isNotEmpty ? user.id : (credential.userIdentifier ?? ''),
+          providerUserId: user.id.isNotEmpty
+              ? user.id
+              : (credential.userIdentifier ?? ''),
           email: resolvedEmail,
           firstName: resolvedFirstName,
           lastName: resolvedLastName,
@@ -572,7 +585,9 @@ class SocialAuthHelper {
       if (e.code == AuthorizationErrorCode.canceled) {
         return SocialAuthResult.cancelled();
       }
-      debugPrint('[SocialAuthHelper] Apple auth error (${e.code}): ${e.message}');
+      debugPrint(
+        '[SocialAuthHelper] Apple auth error (${e.code}): ${e.message}',
+      );
       return SocialAuthResult.failure(
         e.message.isNotEmpty
             ? e.message
@@ -596,10 +611,7 @@ class SocialAuthHelper {
   }) async {
     if (result.isCancelled) return;
     if (!result.isSuccess) {
-      AppSnackBar.showError(
-        context,
-        result.errorMessage ?? fallbackError,
-      );
+      AppSnackBar.showError(context, result.errorMessage ?? fallbackError);
       return;
     }
 
@@ -619,10 +631,9 @@ class SocialAuthHelper {
           context,
           'Welcome back, ${result.user!.name ?? "Member"}!',
         );
-        Navigator.of(context).pushNamedAndRemoveUntil(
-          AppRoutes.home,
-          (route) => false,
-        );
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
       }
     } else if (result.socialUser != null) {
       final sessionToken = result.sessionToken ?? result.socialUser?.token;
@@ -640,10 +651,9 @@ class SocialAuthHelper {
         await localDataSource.saveAuthData(user: user, token: sessionToken);
       }
       if (!context.mounted) return;
-      Navigator.of(context).pushNamed(
-        AppRoutes.socialRegistration,
-        arguments: result.socialUser,
-      );
+      Navigator.of(
+        context,
+      ).pushNamed(AppRoutes.socialRegistration, arguments: result.socialUser);
     }
   }
 }

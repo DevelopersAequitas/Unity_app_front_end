@@ -6,6 +6,7 @@ import 'app/app_config.dart';
 import 'app/configs/peers_global_config.dart';
 import 'core/cache/app_cache_keys.dart';
 import 'core/di/app_dependencies.dart';
+import 'features/maintenance/services/maintenance_service.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -27,6 +28,11 @@ void main() async {
   }
 
   final dependencies = await AppDependencies.initialize();
+
+  // Initialize Maintenance Service
+  await MaintenanceService.instance.initialize(
+    dioClient: dependencies.dioClient,
+  );
 
   // Print Bearer token on every restart
   try {
