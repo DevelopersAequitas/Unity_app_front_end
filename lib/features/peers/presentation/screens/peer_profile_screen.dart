@@ -384,13 +384,6 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
               onBookmarkToggle: () =>
                   bloc.add(const PeerProfileBookmarkToggled()),
             ),
-            const SizedBox(height: 10),
-            PeerProfileNotesCard(
-              peerName: profile.displayName,
-              note: state.peerNote,
-              isSaving: state.isSavingNote,
-              onSaveNote: (note) => bloc.add(PeerProfileNoteSaved(note)),
-            ),
             const SizedBox(height: 12),
             PeerProfileActions(
               profile: isBlocked ? profile.copyWith(isBlocked: true) : profile,
@@ -403,6 +396,13 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
             ),
             const SizedBox(height: 10),
             PeerProfileStats(profile: profile),
+            const SizedBox(height: 10),
+            PeerProfileNotesCard(
+              peerName: profile.displayName,
+              note: state.peerNote,
+              isSaving: state.isSavingNote,
+              onSaveNote: (note) => bloc.add(PeerProfileNoteSaved(note)),
+            ),
             PeerEarnedBadgesCard(profile: profile),
             const SizedBox(height: 10),
             PeerProfileContactCard(profile: profile),

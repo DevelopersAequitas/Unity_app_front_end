@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/responsive_container.dart';
 import '../../../events/presentation/bloc/events_bloc.dart';
@@ -297,200 +299,245 @@ class _SpeedCollaborationPromoOverlayState
         featured.isStartedByTime &&
         !featured.isEndedByTimeOrStatus;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
-      body: ResponsiveContainer(
-        child: Stack(
-          children: [
-            Column(
+    final screenSize = MediaQuery.sizeOf(context);
+    final isCompactHeight = screenSize.height < 700;
+    final horizontalInset = screenSize.width < 360 ? 12.0 : 16.0;
+    final ctaHeight = isCompactHeight ? 44.0 : 48.0;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF3F6FC),
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFF8FAFF), Color(0xFFEBF1FC)],
+            ),
+          ),
+          child: ResponsiveContainer(
+            maxWidth: 520,
+            child: Column(
               children: [
+                // Clean top header bar with close button (never overlaps poster)
+                SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalInset,
+                      isCompactHeight ? 4 : 8,
+                      horizontalInset,
+                      isCompactHeight ? 4 : 8,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Material(
+                          color: Colors.white,
+                          shape: const CircleBorder(),
+                          elevation: 2,
+                          shadowColor: Colors.black.withValues(alpha: 0.14),
+                          child: InkWell(
+                            onTap: () => Navigator.of(context).pop(),
+                            customBorder: const CircleBorder(),
+                            child: const SizedBox(
+                              width: 36,
+                              height: 36,
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 20,
+                                color: Color(0xFF1E293B),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Responsive, cleanly framed poster that scales for any aspect ratio
                 Expanded(
-                  child: SafeArea(
-                    bottom: false,
-                    child: GestureDetector(
-                      onTap: () => _openEvent(featured),
-                      child: Image.asset(
-                        'assets/images/business_collaboration_day_promo.jpg',
-                        width: double.infinity,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.center,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalInset,
+                      0,
+                      horizontalInset,
+                      isCompactHeight ? 10 : 14,
+                    ),
+                    child: Center(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          const posterAspectRatio = 576 / 842;
+                          final maxW = constraints.maxWidth;
+                          final maxH = constraints.maxHeight;
+                          double cardW = maxW;
+                          double cardH = cardW / posterAspectRatio;
+                          if (cardH > maxH) {
+                            cardH = maxH;
+                            cardW = cardH * posterAspectRatio;
+                          }
+
+                          return GestureDetector(
+                            onTap: () => _openEvent(featured),
+                            child: Container(
+                              width: cardW,
+                              height: cardH,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(
+                                      0xFF07277A,
+                                    ).withValues(alpha: 0.14),
+                                    blurRadius: 20,
+                                    offset: const Offset(0, 8),
+                                  ),
+                                ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(20),
+                                child: Image.asset(
+                                  'assets/images/business_collaboration_day_promo.jpg',
+                                  width: cardW,
+                                  height: cardH,
+                                  fit: BoxFit.cover,
+                                  alignment: Alignment.center,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ),
                 ),
 
-                // Matching Peers Global Royal-Blue Curved Bottom CTA Bar
-                Container(
-                  width: double.infinity,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFF003BB3), Color(0xFF07277A)],
-                    ),
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(28),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x28000000),
-                        blurRadius: 16,
-                        offset: Offset(0, -4),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(28),
+                // Clean bottom CTA controls on light background (no blue container)
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalInset,
+                      0,
+                      horizontalInset,
+                      isCompactHeight ? 6 : 10,
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Subtle top red/white accent border matching creative
-                        Container(
-                          height: 3.5,
-                          width: double.infinity,
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Color(0xFFE11D48),
-                                Color(0xFFFFFFFF),
-                                Color(0xFFE11D48),
+                        if (featured != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isLive
+                                  ? const Color(0xFFECFDF5)
+                                  : const Color(0xFFEFF6FF),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: isLive
+                                    ? const Color(0xFFA7F3D0)
+                                    : const Color(0xFFBFDBFE),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: isLive
+                                        ? const Color(0xFF10B981)
+                                        : const Color(0xFF1D4ED8),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 7),
+                                Flexible(
+                                  child: Text(
+                                    _sessionBadgeText(featured, isLive),
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: isLive
+                                          ? const Color(0xFF047857)
+                                          : const Color(0xFF1E3A8A),
+                                      letterSpacing: 0.25,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
-                        ),
-                        SafeArea(
-                          top: false,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (featured != null) ...[
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 5,
+                          SizedBox(height: isCompactHeight ? 8 : 10),
+                        ],
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => _openEvent(featured),
+                            borderRadius: BorderRadius.circular(26),
+                            child: Ink(
+                              height: ctaHeight,
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                gradient: AppColor.brandGradient,
+                                borderRadius: BorderRadius.circular(26),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColor.primaryBlue.withValues(
+                                      alpha: 0.28,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.14,
-                                      ),
-                                      borderRadius: BorderRadius.circular(20),
-                                      border: Border.all(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.24,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: 7,
-                                          height: 7,
-                                          decoration: BoxDecoration(
-                                            color: isLive
-                                                ? const Color(0xFF34D399)
-                                                : const Color(0xFFFACC15),
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 7),
-                                        Flexible(
-                                          child: Text(
-                                            _sessionBadgeText(featured, isLive),
-                                            style: const TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w500,
-                                              color: Colors.white,
-                                              letterSpacing: 0.3,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
                                   ),
-                                  const SizedBox(height: 12),
                                 ],
-
-                                Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    onTap: () => _openEvent(featured),
-                                    borderRadius: BorderRadius.circular(28),
-                                    child: Ink(
-                                      height: 50,
-                                      width: double.infinity,
-                                      decoration: BoxDecoration(
-                                        gradient: const LinearGradient(
-                                          colors: [
-                                            Color(0xFFC80A14),
-                                            Color(0xFFB91C1C),
-                                          ],
-                                        ),
-                                        borderRadius: BorderRadius.circular(28),
-                                        border: Border.all(
-                                          color: Colors.white,
-                                          width: 1.4,
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.25,
-                                            ),
-                                            blurRadius: 10,
-                                            offset: const Offset(0, 4),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Text(
-                                            _ctaLabel(featured, isLive),
-                                            style: AppTypography.titleMedium
-                                                .copyWith(
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.w500,
-                                                  color: Colors.white,
-                                                ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          const Icon(
-                                            Icons.arrow_forward_rounded,
-                                            size: 18,
-                                            color: Colors.white,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                TextButton(
-                                  onPressed: () => Navigator.of(context).pop(),
-                                  style: TextButton.styleFrom(
-                                    minimumSize: const Size(80, 34),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 4,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    'Skip',
-                                    style: AppTypography.bodyMedium.copyWith(
-                                      fontSize: 13.5,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    _ctaLabel(featured, isLive),
+                                    style: AppTypography.titleMedium.copyWith(
+                                      fontSize: isCompactHeight ? 15 : 16,
                                       fontWeight: FontWeight.w500,
-                                      color: Colors.white70,
+                                      color: Colors.white,
                                     ),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 8),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 18,
+                                    color: Colors.white,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(80, 32),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 4,
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            'Skip',
+                            style: AppTypography.bodyMedium.copyWith(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF64748B),
                             ),
                           ),
                         ),
@@ -500,32 +547,7 @@ class _SpeedCollaborationPromoOverlayState
                 ),
               ],
             ),
-
-            // Top-right floating close button
-            Positioned(
-              top: 8,
-              right: 12,
-              child: SafeArea(
-                child: Material(
-                  color: Colors.white.withValues(alpha: 0.92),
-                  shape: const CircleBorder(),
-                  elevation: 3,
-                  child: InkWell(
-                    onTap: () => Navigator.of(context).pop(),
-                    customBorder: const CircleBorder(),
-                    child: const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: Icon(
-                        Icons.close_rounded,
-                        size: 20,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
