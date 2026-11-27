@@ -9,6 +9,7 @@ import '../services/deferred_referral_service.dart';
 import '../services/local_notification_service.dart';
 import '../services/push_notification_service.dart';
 import '../services/shorebird_update_service.dart';
+import '../../features/maintenance/services/maintenance_service.dart';
 import 'package:unity_app/features/circles/domain/usecases/cancel_circle_join_request_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_category_subcategories_usecase.dart';
 import 'package:unity_app/features/circles/domain/usecases/get_circle_closed_categories_usecase.dart';
@@ -1972,6 +1973,9 @@ class AppDependencies {
     UserActivityService.instance.init(
       dioClient: dioClient,
       cacheStore: cacheStore,
+    );
+    MaintenanceService.instance.initialize(
+      dioClient: dioClient,
     );
     // Non-blocking location check on startup if permission is active
     LocationSyncService.instance.syncLocationIfPermitted();

@@ -27,6 +27,7 @@ import '../../features/auth/presentation/screens/social_registration_screen.dart
 import '../../features/auth/presentation/screens/company_onboarding_screen.dart';
 import '../../features/auth/presentation/utils/social_auth_helper.dart';
 import 'smooth_page_route.dart';
+import '../../features/maintenance/presentation/screens/maintenance_screen.dart';
 import '../../features/auth/presentation/screens/linkedin_complete_profile_screen.dart';
 import '../../features/auth/data/models/linkedin_profile_model.dart';
 import '../../features/auth/presentation/screens/verify_otp_screen.dart';
@@ -207,6 +208,7 @@ class AppRoutes {
   static const String orderDetail = '/store/order-detail';
 
   static const String splash = '/';
+  static const String maintenance = '/maintenance';
   static const String welcome = '/welcome';
   static const String introOnboarding = '/intro-onboarding';
   static const String authOptions = '/auth-options';
@@ -455,6 +457,11 @@ class AppRouter {
     }
 
     switch (settings.name) {
+      case AppRoutes.maintenance:
+        return MaterialPageRoute(
+          builder: (_) => const MaintenanceScreen(),
+          settings: settings,
+        );
       case AppRoutes.splash:
         return MaterialPageRoute(
           builder: (_) => const SplashScreen(),

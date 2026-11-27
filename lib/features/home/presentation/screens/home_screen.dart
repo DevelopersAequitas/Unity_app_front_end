@@ -64,6 +64,8 @@ import '../../../ai_chatbot/presentation/bloc/ai_chatbot_bloc.dart';
 import '../../../ai_chatbot/presentation/bloc/ai_chatbot_event.dart';
 import '../../../ai_chatbot/presentation/widgets/ai_chatbot_floating_button.dart';
 import '../../../ai_chatbot/presentation/widgets/ai_chatbot_home_banner.dart';
+import '../../../maintenance/presentation/widgets/scheduled_maintenance_banner.dart';
+import '../../../maintenance/services/maintenance_service.dart';
 
 class HomeScreen extends StatefulWidget {
   final String? highlightPostId;
@@ -785,6 +787,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 );
                 _loadReferralConfig();
                 _loadTimelineCardsConfig(forceRefresh: true);
+                MaintenanceService.instance.checkMaintenanceStatus();
               },
               child: CustomScrollView(
                 controller: _scrollController,
@@ -792,6 +795,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 cacheExtent: 3000.0,
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
+                  const SliverToBoxAdapter(
+                    child: ScheduledMaintenanceBanner(),
+                  ),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
