@@ -246,6 +246,9 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
     }
 
     final event = _fetchedEvent!;
+    final isEventRegistered = event.isPaidEvent
+        ? (event.isRegistered && event.userHasPaid)
+        : event.isRegistered;
 
     return _buildBannerCardShell(
       isDark: isDark,
@@ -317,20 +320,20 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                     ),
                   ],
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Join',
-                      style: TextStyle(
+                      isEventRegistered ? 'Join' : 'Register',
+                      style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
                         letterSpacing: 0.2,
                       ),
                     ),
-                    SizedBox(width: 4),
-                    Icon(
+                    const SizedBox(width: 4),
+                    const Icon(
                       Icons.arrow_forward_rounded,
                       size: 13,
                       color: Colors.white,
@@ -351,6 +354,11 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
     Color textPrimary,
   ) {
     final event = _fetchedEvent;
+    final isEventRegistered =
+        event != null &&
+        (event.isPaidEvent
+            ? (event.isRegistered && event.userHasPaid)
+            : event.isRegistered);
     return _buildBannerCardShell(
       isDark: isDark,
       onTap: () async {
@@ -421,20 +429,20 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                 ),
               ],
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Join',
-                  style: TextStyle(
+                  isEventRegistered ? 'Join' : 'Register',
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
                     letterSpacing: 0.2,
                   ),
                 ),
-                SizedBox(width: 4),
-                Icon(
+                const SizedBox(width: 4),
+                const Icon(
                   Icons.arrow_forward_rounded,
                   size: 13,
                   color: Colors.white,

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_color.dart';
 import '../../../../../core/theme/app_typography.dart';
@@ -8,7 +9,9 @@ import '../../../../../core/widgets/primary_pill_button.dart';
 
 class RegStepProfilePhoto extends StatelessWidget {
   final File? photoFile;
+  final String? initialPhotoUrl;
   final ValueChanged<File?> onPhotoChanged;
+  final VoidCallback? onRemovePhoto;
   final VoidCallback onNext;
   final VoidCallback onSkip;
   final bool isLoading;
@@ -16,7 +19,9 @@ class RegStepProfilePhoto extends StatelessWidget {
   const RegStepProfilePhoto({
     super.key,
     required this.photoFile,
+    this.initialPhotoUrl,
     required this.onPhotoChanged,
+    this.onRemovePhoto,
     required this.onNext,
     required this.onSkip,
     this.isLoading = false,
@@ -36,6 +41,9 @@ class RegStepProfilePhoto extends StatelessWidget {
         isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
     final textSecondary =
         isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
+    final cleanRemoteUrl = initialPhotoUrl?.trim() ?? '';
+    final hasRemotePhoto = photoFile == null && cleanRemoteUrl.isNotEmpty;
+    final hasAnyPhoto = photoFile != null || hasRemotePhoto;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,13 +100,27 @@ class RegStepProfilePhoto extends StatelessWidget {
                             height: 124,
                             fit: BoxFit.cover,
                           )
-                        : Icon(
-                            Icons.person_rounded,
-                            size: 64,
-                            color: isDark
-                                ? AppColor.darkTextSecondary
-                                : const Color(0xFF94A3B8),
-                          ),
+                        : hasRemotePhoto
+                            ? CachedNetworkImage(
+                                imageUrl: cleanRemoteUrl,
+                                width: 124,
+                                height: 124,
+                                fit: BoxFit.cover,
+                                errorWidget: (_, _, _) => Icon(
+                                  Icons.person_rounded,
+                                  size: 64,
+                                  color: isDark
+                                      ? AppColor.darkTextSecondary
+                                      : const Color(0xFF94A3B8),
+                                ),
+                              )
+                            : Icon(
+                                Icons.person_rounded,
+                                size: 64,
+                                color: isDark
+                                    ? AppColor.darkTextSecondary
+                                    : const Color(0xFF94A3B8),
+                              ),
                   ),
                 ),
                 Positioned(
@@ -122,7 +144,7 @@ class RegStepProfilePhoto extends StatelessWidget {
                       ],
                     ),
                     child: Icon(
-                      photoFile != null
+                      hasAnyPhoto
                           ? Icons.edit_rounded
                           : Icons.camera_alt_rounded,
                       size: 16,
@@ -141,7 +163,7 @@ class RegStepProfilePhoto extends StatelessWidget {
           child: TextButton(
             onPressed: isLoading ? null : () => _pickPhoto(context),
             child: Text(
-              photoFile != null
+              hasAnyPhoto
                   ? 'Change photo'
                   : 'Choose from gallery or camera',
               style: AppTypography.bodySmall.copyWith(
@@ -151,10 +173,15 @@ class RegStepProfilePhoto extends StatelessWidget {
             ),
           ),
         ),
-        if (photoFile != null)
+        if (hasAnyPhoto)
           Center(
             child: TextButton(
-              onPressed: isLoading ? null : () => onPhotoChanged(null),
+              onPressed: isLoading
+                  ? null
+                  : () {
+                      onPhotoChanged(null);
+                      onRemovePhoto?.call();
+                    },
               child: Text(
                 'Remove photo',
                 style: AppTypography.bodySmall.copyWith(

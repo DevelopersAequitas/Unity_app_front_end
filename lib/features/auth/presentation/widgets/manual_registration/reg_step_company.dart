@@ -7,6 +7,7 @@ import '../../../../../core/widgets/primary_pill_button.dart';
 class RegStepCompany extends StatelessWidget {
   final TextEditingController companyNameController;
   final TextEditingController websiteController;
+  final TextEditingController? locationController;
   final VoidCallback onNext;
   final bool isLoading;
 
@@ -14,6 +15,7 @@ class RegStepCompany extends StatelessWidget {
     super.key,
     required this.companyNameController,
     required this.websiteController,
+    this.locationController,
     required this.onNext,
     this.isLoading = false,
   });
@@ -59,6 +61,14 @@ class RegStepCompany extends StatelessWidget {
             keyboardType: TextInputType.url,
             prefixIcon: const Icon(Icons.language_outlined, size: 20),
           ),
+          if (locationController != null) ...[
+            const SizedBox(height: 14),
+            AppTextField(
+              controller: locationController!,
+              hintText: 'City / Location (optional)',
+              prefixIcon: const Icon(Icons.location_on_outlined, size: 20),
+            ),
+          ],
           const SizedBox(height: 36),
           PrimaryPillButton(
             label: 'Next',
