@@ -19,6 +19,7 @@ import '../../domain/entities/speed_networking_event_entity.dart';
 import '../bloc/speed_networking_lobby_bloc.dart';
 import '../bloc/speed_networking_lobby_event.dart';
 import '../bloc/speed_networking_lobby_state.dart';
+import '../widgets/speed_networking_completed_view.dart';
 import '../widgets/speed_networking_lobby_card.dart';
 import '../widgets/speed_networking_lobby_rules_card.dart';
 import '../widgets/speed_networking_top_action_bar.dart';
@@ -43,6 +44,7 @@ class _SpeedNetworkingLobbyScreenState
   late final SpeedNetworkingLobbyBloc _lobbyBloc;
   bool _isJoining = false;
   bool _isVerifyingPayment = false;
+  bool _isLoadingSummary = false;
   Timer? _expiryCheckTimer;
 
   @override
@@ -249,10 +251,11 @@ class _SpeedNetworkingLobbyScreenState
     final String buttonLabel;
     final IconData buttonIcon;
     if (isEnded) {
-      buttonLabel = 'Event Ended';
-      buttonIcon = Icons.event_busy_rounded;
-      isButtonEnabled = false;
-      helperText = 'This Speed Collaboration has ended.';
+      buttonLabel = _isLoadingSummary ? 'Loading Summary...' : 'View Summary';
+      buttonIcon = Icons.summarize_rounded;
+      isButtonEnabled = !_isLoadingSummary;
+      helperText =
+          'This Speed Collaboration has ended. Tap to view your summary and connections.';
     } else if (_isVerifyingPayment) {
       buttonLabel = 'Verifying Payment...';
       buttonIcon = Icons.hourglass_top_rounded;
@@ -292,7 +295,7 @@ class _SpeedNetworkingLobbyScreenState
         isButtonEnabled = true;
         helperText = isPaymentNeeded
             ? 'Speed Collaboration is live. Complete registration and payment to join.'
-            : 'Speed Collaboration is live. Register first to join the session.';
+            : 'Speed Collaboration is live. Register first to join the event.';
       } else {
         buttonLabel = 'Join Speed Collaboration';
         buttonIcon = Icons.bolt_rounded;
@@ -331,7 +334,7 @@ class _SpeedNetworkingLobbyScreenState
                 label: buttonLabel,
                 iconData: buttonIcon,
                 height: 48,
-                isLoading: _isJoining || _isVerifyingPayment,
+                isLoading: _isJoining || _isVerifyingPayment || _isLoadingSummary,
                 onPressed: isButtonEnabled ? () => _handleJoinTap(event) : null,
               ),
               if (helperText.isNotEmpty) ...[
@@ -352,11 +355,47 @@ class _SpeedNetworkingLobbyScreenState
     );
   }
 
+  Future<void> _openEndedEventSummary(SpeedNetworkingEventEntity event) async {
+    if (_isLoadingSummary || event.id.isEmpty) return;
+    setState(() => _isLoadingSummary = true);
+    try {
+      final summary = await AppDependencies.instance
+          .getSpeedNetworkingSummaryUseCase(event.id);
+      if (!mounted) return;
+      setState(() => _isLoadingSummary = false);
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => SpeedNetworkingCompletedView(
+            eventId: event.id,
+            eventTitle: event.title.isNotEmpty
+                ? event.title
+                : 'Speed Collaboration',
+            message: summary.message.isNotEmpty
+                ? summary.message
+                : 'Speed Collaboration summary and connections made.',
+            roundsCompleted: summary.roundsCompleted > 0
+                ? summary.roundsCompleted
+                : summary.interactedPeers.length,
+            interactedPeers: summary.interactedPeers,
+            qualifyingPeersCount: summary.qualifyingPeersCount,
+            lifeImpactEarned: summary.lifeImpactEarned,
+            coinsEarned: summary.coinsEarned,
+            peersMetCount: summary.peersMetCount,
+            onExit: () => Navigator.of(context).pop(),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoadingSummary = false);
+      AppSnackBar.showError(context, e);
+    }
+  }
+
   Future<void> _handleJoinTap(SpeedNetworkingEventEntity event) async {
     final isEnded = event.isEndedByTimeOrStatus;
     if (isEnded) {
-      AppSnackBar.showInfo(context, 'This virtual event has ended.');
-      setState(() {});
+      await _openEndedEventSummary(event);
       return;
     }
 

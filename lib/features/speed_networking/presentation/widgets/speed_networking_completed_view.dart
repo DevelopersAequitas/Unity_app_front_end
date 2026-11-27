@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/app_dependencies.dart';
@@ -21,12 +22,16 @@ import 'completed/speed_networking_completed_peer_card.dart';
 import 'completed/speed_networking_completed_stats_card.dart';
 import 'completed/speed_networking_meeting_notes_sheet.dart';
 
-class SpeedNetworkingCompletedView extends StatelessWidget {
+class SpeedNetworkingCompletedView extends StatefulWidget {
   final String eventId;
   final String eventTitle;
   final String message;
   final int roundsCompleted;
   final List<PeerProfileEntity> interactedPeers;
+  final int? qualifyingPeersCount;
+  final int? lifeImpactEarned;
+  final int? coinsEarned;
+  final int? peersMetCount;
   final bool isLoadingSummary;
   final String? summaryError;
   final VoidCallback? onRetrySummary;
@@ -44,6 +49,10 @@ class SpeedNetworkingCompletedView extends StatelessWidget {
     required this.message,
     required this.roundsCompleted,
     this.interactedPeers = const [],
+    this.qualifyingPeersCount,
+    this.lifeImpactEarned,
+    this.coinsEarned,
+    this.peersMetCount,
     this.isLoadingSummary = false,
     this.summaryError,
     this.onRetrySummary,
@@ -54,6 +63,66 @@ class SpeedNetworkingCompletedView extends StatelessWidget {
     this.followUserUseCase,
     this.unfollowUserUseCase,
   });
+
+  @override
+  State<SpeedNetworkingCompletedView> createState() =>
+      _SpeedNetworkingCompletedViewState();
+}
+
+class _SpeedNetworkingCompletedViewState
+    extends State<SpeedNetworkingCompletedView> {
+  late final SpeedNetworkingCompletedCubit _cubit;
+
+  @override
+  void initState() {
+    super.initState();
+    GetMemberProfileUseCase? profileUc = widget.getMemberProfileUseCase;
+    SaveSpeedNetworkingMeetingNotesUseCase? notesUc =
+        widget.saveMeetingNotesUseCase;
+    SendConnectionRequestUseCase? connectUc =
+        widget.sendConnectionRequestUseCase;
+    FollowUserUseCase? followUc = widget.followUserUseCase;
+    UnfollowUserUseCase? unfollowUc = widget.unfollowUserUseCase;
+    try {
+      profileUc ??= AppDependencies.instance.getMemberProfileUseCase;
+    } catch (_) {}
+    try {
+      notesUc ??= AppDependencies.instance.saveSpeedNetworkingMeetingNotesUseCase;
+    } catch (_) {}
+    try {
+      connectUc ??= AppDependencies.instance.sendConnectionRequestUseCase;
+    } catch (_) {}
+    try {
+      followUc ??= AppDependencies.instance.followUserUseCase;
+    } catch (_) {}
+    try {
+      unfollowUc ??= AppDependencies.instance.unfollowUserUseCase;
+    } catch (_) {}
+
+    _cubit = SpeedNetworkingCompletedCubit(
+      eventId: widget.eventId,
+      initialPeers: widget.interactedPeers,
+      getMemberProfileUseCase: profileUc,
+      saveMeetingNotesUseCase: notesUc,
+      sendConnectionRequestUseCase: connectUc,
+      followUserUseCase: followUc,
+      unfollowUserUseCase: unfollowUc,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant SpeedNetworkingCompletedView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!listEquals(oldWidget.interactedPeers, widget.interactedPeers)) {
+      _cubit.syncExternalPeers(widget.interactedPeers);
+    }
+  }
+
+  @override
+  void dispose() {
+    _cubit.close();
+    super.dispose();
+  }
 
   String _formatCoins(int c) => c.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},');
 
@@ -70,37 +139,21 @@ class SpeedNetworkingCompletedView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    GetMemberProfileUseCase? profileUc = getMemberProfileUseCase;
-    SaveSpeedNetworkingMeetingNotesUseCase? notesUc = saveMeetingNotesUseCase;
-    SendConnectionRequestUseCase? connectUc = sendConnectionRequestUseCase;
-    FollowUserUseCase? followUc = followUserUseCase;
-    UnfollowUserUseCase? unfollowUc = unfollowUserUseCase;
-    try { profileUc ??= AppDependencies.instance.getMemberProfileUseCase; } catch (_) {}
-    try { notesUc ??= AppDependencies.instance.saveSpeedNetworkingMeetingNotesUseCase; } catch (_) {}
-    try { connectUc ??= AppDependencies.instance.sendConnectionRequestUseCase; } catch (_) {}
-    try { followUc ??= AppDependencies.instance.followUserUseCase; } catch (_) {}
-    try { unfollowUc ??= AppDependencies.instance.unfollowUserUseCase; } catch (_) {}
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textPrimary = isDark ? AppColor.darkTextPrimary : AppColor.lightTextPrimary;
     final textSecondary = isDark ? AppColor.darkTextSecondary : AppColor.lightTextSecondary;
 
-    return BlocProvider<SpeedNetworkingCompletedCubit>(
-      create: (_) => SpeedNetworkingCompletedCubit(
-        eventId: eventId,
-        initialPeers: interactedPeers,
-        getMemberProfileUseCase: profileUc,
-        saveMeetingNotesUseCase: notesUc,
-        sendConnectionRequestUseCase: connectUc,
-        followUserUseCase: followUc,
-        unfollowUserUseCase: unfollowUc,
-      ),
+    return BlocProvider<SpeedNetworkingCompletedCubit>.value(
+      value: _cubit,
       child: AppGradientBackground(
         child: Scaffold(
           backgroundColor: AppColor.transparent,
           appBar: AppCommonBar(
-            title: eventTitle.isNotEmpty ? eventTitle : 'Speed Collaboration',
+            title: widget.eventTitle.isNotEmpty
+                ? widget.eventTitle
+                : 'Speed Collaboration',
             showBack: true,
-            onBackTap: onExit,
+            onBackTap: widget.onExit,
             showSearch: false,
             showChat: false,
             showNotifications: false,
@@ -113,10 +166,14 @@ class SpeedNetworkingCompletedView extends StatelessWidget {
                 final peers = state.peers;
                 final meets = peers.isNotEmpty
                     ? peers.length
-                    : (roundsCompleted > 0 ? roundsCompleted : 0);
-                final qualifyingMeets = peers.isNotEmpty
+                    : (widget.peersMetCount ??
+                        (widget.roundsCompleted > 0 ? widget.roundsCompleted : 0));
+                final localQualifying = peers.isNotEmpty
                     ? peers.where((p) => p.isQualifiedForRewards).length
-                    : (roundsCompleted > 0 ? roundsCompleted : 0);
+                    : (widget.qualifyingPeersCount ??
+                        (widget.roundsCompleted > 0 ? widget.roundsCompleted : 0));
+                final impactCount = widget.lifeImpactEarned ?? localQualifying;
+                final coinsCount = widget.coinsEarned ?? (localQualifying * 3000);
                 return SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   child: ResponsiveContainer(
@@ -126,8 +183,8 @@ class SpeedNetworkingCompletedView extends StatelessWidget {
                       children: [
                         SpeedNetworkingCompletedStatsCard(
                           peersCount: meets,
-                          impactCount: qualifyingMeets,
-                          formattedCoins: _formatCoins(qualifyingMeets * 3000),
+                          impactCount: impactCount,
+                          formattedCoins: _formatCoins(coinsCount),
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -140,7 +197,7 @@ class SpeedNetworkingCompletedView extends StatelessWidget {
                         const SizedBox(height: 12),
                         Text('Peers Joined (${peers.length})', style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w500, color: textPrimary)),
                         const SizedBox(height: 8),
-                        if (isLoadingSummary && peers.isEmpty)
+                        if (widget.isLoadingSummary && peers.isEmpty)
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(24),
@@ -161,7 +218,7 @@ class SpeedNetworkingCompletedView extends StatelessWidget {
                               ],
                             ),
                           )
-                        else if (summaryError != null && peers.isEmpty)
+                        else if (widget.summaryError != null && peers.isEmpty)
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(20),
@@ -174,11 +231,11 @@ class SpeedNetworkingCompletedView extends StatelessWidget {
                               children: [
                                 const Icon(Icons.error_outline_rounded, size: 24, color: AppColor.error),
                                 const SizedBox(height: 8),
-                                Text(summaryError!, textAlign: TextAlign.center, style: AppTypography.bodyLarge.copyWith(color: textSecondary)),
-                                if (onRetrySummary != null) ...[
+                                Text(widget.summaryError!, textAlign: TextAlign.center, style: AppTypography.bodyLarge.copyWith(color: textSecondary)),
+                                if (widget.onRetrySummary != null) ...[
                                   const SizedBox(height: 12),
                                   OutlinedButton.icon(
-                                    onPressed: onRetrySummary,
+                                    onPressed: widget.onRetrySummary,
                                     icon: const Icon(Icons.refresh_rounded, size: 18),
                                     label: const Text('Retry Summary'),
                                   ),

@@ -165,7 +165,7 @@ class _SpeedNetworkingCallView extends StatelessWidget {
               }
               if (state is SpeedNetworkingMeetingLeft) {
                 return const SpeedNetworkingCallLoadingView(
-                  message: 'Leaving session...',
+                  message: 'Leaving event...',
                 );
               }
               if (state is SpeedNetworkingPaymentRequired) {
@@ -277,6 +277,10 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   message: state.message,
                   roundsCompleted: state.roundsCompleted,
                   interactedPeers: state.interactedPeers,
+                  qualifyingPeersCount: state.qualifyingPeersCount,
+                  lifeImpactEarned: state.lifeImpactEarned,
+                  coinsEarned: state.coinsEarned,
+                  peersMetCount: state.peersMetCount,
                   isLoadingSummary: state.isLoadingSummary,
                   summaryError: state.summaryError,
                   onRetrySummary: () => context

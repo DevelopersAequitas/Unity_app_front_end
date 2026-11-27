@@ -99,7 +99,7 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Text(
-                      'You can leave immediately, view your collaboration summary right now, or return to your session.',
+                      'You can leave immediately, view your collaboration summary right now, or return to your event.',
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w400,
@@ -129,7 +129,7 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                       ),
                       icon: const Icon(Icons.exit_to_app_rounded, size: 18),
                       label: const Text(
-                        'Leave Session',
+                        'Leave Event',
                         style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w500,

@@ -1749,7 +1749,7 @@ class DeepLinkService with WidgetsBindingObserver {
         (lowerCandidate.startsWith('http') ||
             lowerCandidate.startsWith('peersglobal.com') ||
             lowerCandidate.startsWith('unity.peersglobal.com') ||
-            lowerCandidate.startsWith('dev.unity.peersglobal.com') ||
+            lowerCandidate.startsWith('devunity.peersglobal.com') ||
             lowerCandidate.startsWith('peersunity.com') ||
             lowerCandidate.startsWith('dev.peersunity.com') ||
             lowerCandidate.startsWith('www.') ||

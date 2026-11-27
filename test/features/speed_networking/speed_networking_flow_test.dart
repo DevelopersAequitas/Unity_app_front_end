@@ -1843,7 +1843,7 @@ void main() {
   });
 
   testWidgets(
-      'SpeedNetworkingLeaveBottomSheet shows Leave Session, View Summary, and Close and returns chosen action',
+      'SpeedNetworkingLeaveBottomSheet shows Leave Event, View Summary, and Close and returns chosen action',
       (tester) async {
     SpeedNetworkingLeaveAction? result;
     await tester.pumpWidget(
@@ -1864,7 +1864,7 @@ void main() {
     await tester.tap(find.text('Open Leave'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Leave Session'), findsOneWidget);
+    expect(find.text('Leave Event'), findsOneWidget);
     expect(find.text('View Summary'), findsOneWidget);
     expect(find.text('Close'), findsOneWidget);
 
@@ -2059,7 +2059,7 @@ void main() {
     );
 
     expect(
-      find.text('Session paused by host — matchmaking will resume shortly'),
+      find.text('Event paused by host — matchmaking will resume shortly'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

@@ -8,6 +8,10 @@ class SpeedNetworkingSummaryEntity extends Equatable {
   final int totalRounds;
   final int roundsCompleted;
   final int totalInteractionsCount;
+  final int? qualifyingPeersCount;
+  final int? lifeImpactEarned;
+  final int? coinsEarned;
+  final int? peersMetCount;
   final List<PeerProfileEntity> interactedPeers;
 
   const SpeedNetworkingSummaryEntity({
@@ -17,6 +21,10 @@ class SpeedNetworkingSummaryEntity extends Equatable {
     required this.totalRounds,
     required this.roundsCompleted,
     required this.totalInteractionsCount,
+    this.qualifyingPeersCount,
+    this.lifeImpactEarned,
+    this.coinsEarned,
+    this.peersMetCount,
     required this.interactedPeers,
   });
 
@@ -28,6 +36,10 @@ class SpeedNetworkingSummaryEntity extends Equatable {
         totalRounds,
         roundsCompleted,
         totalInteractionsCount,
+        qualifyingPeersCount,
+        lifeImpactEarned,
+        coinsEarned,
+        peersMetCount,
         interactedPeers,
       ];
 }

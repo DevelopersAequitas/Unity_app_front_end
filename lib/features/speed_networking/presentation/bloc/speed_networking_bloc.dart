@@ -325,6 +325,10 @@ class SpeedNetworkingBloc
               : fallbackMessage,
           roundsCompleted: rounds,
           interactedPeers: mergedPeers,
+          qualifyingPeersCount: summary.qualifyingPeersCount,
+          lifeImpactEarned: summary.lifeImpactEarned,
+          coinsEarned: summary.coinsEarned,
+          peersMetCount: summary.peersMetCount,
           isLoadingSummary: false,
         ),
       );

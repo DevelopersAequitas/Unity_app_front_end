@@ -365,6 +365,10 @@ class SpeedNetworkingCompleted extends SpeedNetworkingState {
   final String message;
   final int roundsCompleted;
   final List<PeerProfileEntity> interactedPeers;
+  final int? qualifyingPeersCount;
+  final int? lifeImpactEarned;
+  final int? coinsEarned;
+  final int? peersMetCount;
   final bool isLoadingSummary;
   final String? summaryError;
 
@@ -373,6 +377,10 @@ class SpeedNetworkingCompleted extends SpeedNetworkingState {
     required this.message,
     required this.roundsCompleted,
     this.interactedPeers = const [],
+    this.qualifyingPeersCount,
+    this.lifeImpactEarned,
+    this.coinsEarned,
+    this.peersMetCount,
     this.isLoadingSummary = false,
     this.summaryError,
   });
@@ -382,6 +390,10 @@ class SpeedNetworkingCompleted extends SpeedNetworkingState {
         message,
         roundsCompleted,
         interactedPeers,
+        qualifyingPeersCount,
+        lifeImpactEarned,
+        coinsEarned,
+        peersMetCount,
         isLoadingSummary,
         summaryError,
       ];

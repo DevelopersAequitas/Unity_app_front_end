@@ -52,6 +52,7 @@ class SpeedNetworkingCompletedCubit extends Cubit<SpeedNetworkingCompletedState>
 
   final Set<String> _locallyMutatedFollowIds = {};
   final Set<String> _locallyMutatedConnectIds = {};
+  final Set<String> _hydratedPeerIds = {};
 
   SpeedNetworkingCompletedCubit({
     required this.eventId,
@@ -62,7 +63,119 @@ class SpeedNetworkingCompletedCubit extends Cubit<SpeedNetworkingCompletedState>
     this.followUserUseCase,
     this.unfollowUserUseCase,
   }) : super(_buildInitialState(initialPeers)) {
+    _hydratedPeerIds.addAll(
+      initialPeers.map((p) => p.id).where((id) => id.isNotEmpty),
+    );
     loadMissingImpactScores(initialPeers);
+  }
+
+  /// Merges freshly loaded summary peers when the parent state transitions
+  /// from initial/loading to hydrated `/summary` data.
+  void syncExternalPeers(List<PeerProfileEntity> incomingPeers) {
+    if (isClosed) return;
+    final byId = <String, PeerProfileEntity>{};
+    for (final existing in state.peers) {
+      if (existing.id.isNotEmpty) byId[existing.id] = existing;
+    }
+
+    final newlyAdded = <PeerProfileEntity>[];
+    final updatedNotes = Map<String, String>.from(state.peerMeetingNotes);
+    final updatedImpacts = Map<String, int>.from(state.peerImpactScores);
+    final updatedFollowing = Set<String>.from(state.followingPeerIds);
+    final updatedRequested = Set<String>.from(state.requestedPeerIds);
+
+    for (final incoming in incomingPeers) {
+      if (incoming.id.isEmpty) continue;
+      final prev = byId[incoming.id];
+      if (prev == null && !_hydratedPeerIds.contains(incoming.id)) {
+        newlyAdded.add(incoming);
+      }
+
+      final resolvedNotes = (updatedNotes[incoming.id]?.trim().isNotEmpty == true)
+          ? updatedNotes[incoming.id]
+          : ((incoming.meetingNotes?.trim().isNotEmpty == true)
+              ? incoming.meetingNotes
+              : prev?.meetingNotes);
+      if (resolvedNotes != null && resolvedNotes.trim().isNotEmpty) {
+        updatedNotes[incoming.id] = resolvedNotes.trim();
+      }
+
+      final resolvedImpact = incoming.impactScore > 0
+          ? incoming.impactScore
+          : (updatedImpacts[incoming.id] ?? prev?.impactScore ?? 0);
+      if (resolvedImpact > 0) {
+        updatedImpacts[incoming.id] = resolvedImpact;
+      }
+
+      final resolvedFollowing = _locallyMutatedFollowIds.contains(incoming.id)
+          ? updatedFollowing.contains(incoming.id)
+          : (incoming.isFollowing || (prev?.isFollowing ?? false));
+      if (resolvedFollowing) {
+        updatedFollowing.add(incoming.id);
+      } else {
+        updatedFollowing.remove(incoming.id);
+      }
+
+      var resolvedStatus = incoming.connectionStatus;
+      final norm = resolvedStatus.toLowerCase().trim();
+      final isConnected =
+          norm == 'connected' || norm == 'accepted' || norm == 'approved';
+      if (!isConnected && _locallyMutatedConnectIds.contains(incoming.id)) {
+        resolvedStatus = 'pending';
+        updatedRequested.add(incoming.id);
+      } else if (norm == 'pending' ||
+          norm == 'pending_sent' ||
+          norm == 'requested') {
+        updatedRequested.add(incoming.id);
+      } else if (isConnected) {
+        updatedRequested.remove(incoming.id);
+      }
+
+      byId[incoming.id] = incoming.copyWith(
+        city: incoming.city.trim().isNotEmpty ? incoming.city : prev?.city,
+        designation: incoming.designation.trim().isNotEmpty
+            ? incoming.designation
+            : prev?.designation,
+        company: incoming.company.trim().isNotEmpty
+            ? incoming.company
+            : prev?.company,
+        industry: incoming.industry.trim().isNotEmpty
+            ? incoming.industry
+            : prev?.industry,
+        impactScore: resolvedImpact,
+        interactionDurationSeconds: incoming.interactionDurationSeconds > 0
+            ? incoming.interactionDurationSeconds
+            : (prev?.interactionDurationSeconds ?? 0),
+        p2pLogged: incoming.p2pLogged || (prev?.p2pLogged ?? false),
+        p2pMeetingId: (incoming.p2pMeetingId?.trim().isNotEmpty == true)
+            ? incoming.p2pMeetingId
+            : prev?.p2pMeetingId,
+        creativeUrl: (incoming.creativeUrl?.trim().isNotEmpty == true)
+            ? incoming.creativeUrl
+            : prev?.creativeUrl,
+        meetingNotes: resolvedNotes,
+        connectionStatus: resolvedStatus,
+        isFollowing: resolvedFollowing,
+      );
+    }
+
+    _hydratedPeerIds.addAll(
+      newlyAdded.map((p) => p.id).where((id) => id.isNotEmpty),
+    );
+
+    emit(
+      state.copyWith(
+        peers: byId.values.toList(),
+        peerMeetingNotes: updatedNotes,
+        peerImpactScores: updatedImpacts,
+        followingPeerIds: updatedFollowing,
+        requestedPeerIds: updatedRequested,
+      ),
+    );
+
+    if (newlyAdded.isNotEmpty) {
+      loadMissingImpactScores(newlyAdded);
+    }
   }
 
   static SpeedNetworkingCompletedState _buildInitialState(List<PeerProfileEntity> peers) {

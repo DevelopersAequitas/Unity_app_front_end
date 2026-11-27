@@ -259,7 +259,7 @@ class SpeedNetworkingNextPeerView extends StatelessWidget {
                             color: textSecondary,
                           ),
                           label: Text(
-                            'Leave Session',
+                            'Leave Event',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,

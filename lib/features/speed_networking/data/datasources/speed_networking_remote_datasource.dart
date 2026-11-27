@@ -132,7 +132,7 @@ class SpeedNetworkingRemoteDataSourceImpl
         if (resolvedOcc.isNotEmpty) 'occurrence_id': resolvedOcc,
         'title': event.title.isNotEmpty
             ? event.title
-            : (prev['title']?.toString() ?? 'Speed Collaboration Session'),
+            : (prev['title']?.toString() ?? 'Speed Collaboration Event'),
         'scheduled_start_time': event.scheduledStartTime,
         'actual_start_time': event.actualStartTime,
         'scheduled_end_time': event.scheduledEndTime,
@@ -471,7 +471,21 @@ class SpeedNetworkingRemoteDataSourceImpl
       if (_skippedStatusValues.contains(val)) return true;
     }
     if (m['both_accepted'] == false || m['connected'] == false) return true;
-    if (skippedIds.contains(id) && !connectedIds.contains(id)) return true;
+    final rawDur = m['interaction_duration_seconds'];
+    final dur = rawDur is num
+        ? rawDur.toInt()
+        : (int.tryParse(rawDur?.toString() ?? '') ?? 0);
+    final hasBackendInteraction =
+        m['p2p_logged'] == true ||
+        m['p2p_logged'] == 1 ||
+        m['p2p_logged'] == '1' ||
+        (m['p2p_meeting_id']?.toString().trim().isNotEmpty ?? false) ||
+        dur > 0;
+    if (!hasBackendInteraction &&
+        skippedIds.contains(id) &&
+        !connectedIds.contains(id)) {
+      return true;
+    }
     return false;
   }
 
@@ -670,7 +684,7 @@ class SpeedNetworkingRemoteDataSourceImpl
       final nowIso = DateTime.now().toIso8601String();
       final title = match.title.isNotEmpty
           ? match.title
-          : (meta['title']?.toString() ?? 'Speed Collaboration Session');
+          : (meta['title']?.toString() ?? 'Speed Collaboration Event');
       final startTime = meta['actual_start_time']?.toString().isNotEmpty == true
           ? meta['actual_start_time'].toString()
           : (meta['scheduled_start_time']?.toString().isNotEmpty == true
@@ -749,9 +763,15 @@ class SpeedNetworkingRemoteDataSourceImpl
         }
       }
       for (final p in summary.interactedPeers) {
+        final hasBackendInteraction =
+            p.p2pLogged ||
+            (p.p2pMeetingId?.trim().isNotEmpty == true) ||
+            p.interactionDurationSeconds > 0;
         if (p.id.isNotEmpty &&
             !blockedIds.contains(p.id) &&
-            (!skippedIds.contains(p.id) || connectedIds.contains(p.id))) {
+            (hasBackendInteraction ||
+                !skippedIds.contains(p.id) ||
+                connectedIds.contains(p.id))) {
           mergedPeers[p.id] =
               _mergePeerDurationFields(p.toJson(), mergedPeers[p.id]);
         }
@@ -772,7 +792,7 @@ class SpeedNetworkingRemoteDataSourceImpl
           ? meta['title'].toString()
           : (prevItem?['title']?.toString().isNotEmpty == true
               ? prevItem!['title'].toString()
-              : 'Speed Collaboration Session');
+              : 'Speed Collaboration Event');
       final startTime = meta['actual_start_time']?.toString().isNotEmpty == true
           ? meta['actual_start_time'].toString()
           : (meta['scheduled_start_time']?.toString().isNotEmpty == true
@@ -790,8 +810,13 @@ class SpeedNetworkingRemoteDataSourceImpl
             meta['scheduled_start_time']?.toString() ?? startTime,
         'rounds_completed': roundsCompleted,
         'total_rounds': summary.totalRounds,
-        'peers_met_count': peersJsonList.length,
+        'peers_met_count': summary.peersMetCount ?? peersJsonList.length,
         'total_interactions_count': peersJsonList.length,
+        if (summary.qualifyingPeersCount != null)
+          'qualifying_peers_count': summary.qualifyingPeersCount,
+        if (summary.lifeImpactEarned != null)
+          'life_impact_earned': summary.lifeImpactEarned,
+        if (summary.coinsEarned != null) 'coins_earned': summary.coinsEarned,
         'interacted_peers': peersJsonList,
         'summary': {
           'completed': summary.completed,
@@ -799,7 +824,13 @@ class SpeedNetworkingRemoteDataSourceImpl
           'message': summary.message,
           'total_rounds': summary.totalRounds,
           'rounds_completed': roundsCompleted,
+          'peers_met_count': summary.peersMetCount ?? peersJsonList.length,
           'total_interactions_count': peersJsonList.length,
+          if (summary.qualifyingPeersCount != null)
+            'qualifying_peers_count': summary.qualifyingPeersCount,
+          if (summary.lifeImpactEarned != null)
+            'life_impact_earned': summary.lifeImpactEarned,
+          if (summary.coinsEarned != null) 'coins_earned': summary.coinsEarned,
           'interacted_peers': peersJsonList,
         },
       };
@@ -1699,9 +1730,11 @@ class SpeedNetworkingRemoteDataSourceImpl
       ApiEndpoints.speedNetworkingSummary(eventId),
     );
 
-    final json = response.data as Map<String, dynamic>;
-    final dataMap = json['data'] is Map<String, dynamic>
-        ? json['data'] as Map<String, dynamic>
+    final json = response.data is Map
+        ? Map<String, dynamic>.from(response.data as Map)
+        : <String, dynamic>{};
+    final dataMap = json['data'] is Map
+        ? Map<String, dynamic>.from(json['data'] as Map)
         : json;
     final blockedIds = await _getBlockedPeerIds();
     final skippedIds = await _getSkippedPeerIdsForEvent(eventId);
@@ -1730,7 +1763,13 @@ class SpeedNetworkingRemoteDataSourceImpl
       if (blockedIds.contains(p.id) || excludedRawIds.contains(p.id)) {
         return false;
       }
-      if (skippedIds.contains(p.id) && !connectedIds.contains(p.id)) {
+      final hasBackendInteraction =
+          p.p2pLogged ||
+          (p.p2pMeetingId?.trim().isNotEmpty == true) ||
+          p.interactionDurationSeconds > 0;
+      if (!hasBackendInteraction &&
+          skippedIds.contains(p.id) &&
+          !connectedIds.contains(p.id)) {
         return false;
       }
       return true;
@@ -1767,8 +1806,16 @@ class SpeedNetworkingRemoteDataSourceImpl
       hasMetAllPeers: summary.hasMetAllPeers,
       message: summary.message,
       totalRounds: summary.totalRounds,
-      roundsCompleted: enrichedPeers.length,
-      totalInteractionsCount: enrichedPeers.length,
+      roundsCompleted: summary.roundsCompleted > 0
+          ? summary.roundsCompleted
+          : enrichedPeers.length,
+      totalInteractionsCount: summary.totalInteractionsCount > 0
+          ? summary.totalInteractionsCount
+          : enrichedPeers.length,
+      qualifyingPeersCount: summary.qualifyingPeersCount,
+      lifeImpactEarned: summary.lifeImpactEarned,
+      coinsEarned: summary.coinsEarned,
+      peersMetCount: summary.peersMetCount,
       interactedPeers: enrichedPeers,
     );
     await _upsertSessionHistoryFromSummary(eventId, enrichedSummary);
@@ -2002,12 +2049,17 @@ class SpeedNetworkingRemoteDataSourceImpl
             }
           }
           for (final ev in rawEvents) {
-            final type =
-                (ev['event_type'] ?? ev['event_category'] ?? ev['type'] ?? '')
-                    .toString()
-                    .toLowerCase();
-            if (type.contains('speed_networking') ||
-                type.contains('speed-networking')) {
+            final type = (ev['event_type'] ??
+                    ev['event_category'] ??
+                    ev['type'] ??
+                    ev['mode'] ??
+                    '')
+                .toString()
+                .toLowerCase();
+            final titleLower = (ev['title'] ?? '').toString().toLowerCase();
+            if (type.contains('speed') ||
+                titleLower.contains('speed networking') ||
+                titleLower.contains('speed collaboration')) {
               final model = SpeedNetworkingEventModel.fromJson(ev);
               if (model.id.isNotEmpty) {
                 await _saveKnownEventMeta(model);
@@ -2016,6 +2068,34 @@ class SpeedNetworkingRemoteDataSourceImpl
           }
         }
       } catch (_) {}
+    }
+
+    // Hydrate /summary for API history items that omitted inline interacted_peers
+    final hydratedApiIds = <String>{};
+    for (final item in apiItems) {
+      if (hydratedApiIds.length >= 10) break;
+      final eventSub = item['event'] is Map ? item['event'] as Map : null;
+      final evId = (item['event_id'] ??
+              item['id'] ??
+              item['_id'] ??
+              eventSub?['id'] ??
+              eventSub?['event_id'] ??
+              '')
+          .toString();
+      if (evId.isEmpty || hydratedApiIds.contains(evId)) continue;
+      final summarySub = item['summary'] is Map ? item['summary'] as Map : null;
+      final inlinePeers = summarySub?['interacted_peers'] ??
+          summarySub?['peers_met'] ??
+          summarySub?['peers'] ??
+          item['interacted_peers'] ??
+          item['peers_met'] ??
+          item['peers'];
+      if (inlinePeers is! List || inlinePeers.isEmpty) {
+        hydratedApiIds.add(evId);
+        try {
+          await getSummary(evId);
+        } catch (_) {}
+      }
     }
 
     // Also check any known events in cache and refresh their summary if needed
@@ -2155,18 +2235,30 @@ class SpeedNetworkingRemoteDataSourceImpl
       for (final p in topFiltered) {
         mergedPeersMap[_extractPeerIdFromMap(p)] = p;
       }
+      int? parseInt(dynamic v) =>
+          v == null ? null : (v is num ? v.toInt() : int.tryParse(v.toString()));
       final finalPeers = mergedPeersMap.values.toList();
-      if (finalPeers.isEmpty) continue;
+      final reportedCount =
+          parseInt(entry['peers_met_count']) ??
+          parseInt(summaryMap['peers_met_count']) ??
+          parseInt(entry['rounds_completed']) ??
+          parseInt(summaryMap['rounds_completed']) ??
+          parseInt(entry['total_interactions_count']) ??
+          parseInt(summaryMap['total_interactions_count']) ??
+          0;
+      if (finalPeers.isEmpty && reportedCount <= 0) continue;
 
-      entry['interacted_peers'] = finalPeers;
-      entry['peers_met_count'] = finalPeers.length;
-      entry['rounds_completed'] = finalPeers.length;
-      entry['total_interactions_count'] = finalPeers.length;
-      if (summaryMap.isNotEmpty) {
-        summaryMap['interacted_peers'] = finalPeers;
-        summaryMap['rounds_completed'] = finalPeers.length;
-        summaryMap['total_interactions_count'] = finalPeers.length;
-        entry['summary'] = summaryMap;
+      if (finalPeers.isNotEmpty) {
+        entry['interacted_peers'] = finalPeers;
+        entry['peers_met_count'] = finalPeers.length;
+        entry['rounds_completed'] = finalPeers.length;
+        entry['total_interactions_count'] = finalPeers.length;
+        if (summaryMap.isNotEmpty) {
+          summaryMap['interacted_peers'] = finalPeers;
+          summaryMap['rounds_completed'] = finalPeers.length;
+          summaryMap['total_interactions_count'] = finalPeers.length;
+          entry['summary'] = summaryMap;
+        }
       }
       result.add(entry);
     }
