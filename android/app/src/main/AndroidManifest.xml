@@ -61,11 +61,32 @@
                 <data android:scheme="peersunity" />
             </intent-filter>
 
-            <!-- Universal App Links: https://peersunity.com and https://dev.peersunity.com -->
+            <!-- Universal App Links (Primary Share Domain): https://peersglobal.com/app/... -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="peersglobal.com"
+                    android:pathPrefix="/app" />
+                <data
+                    android:scheme="https"
+                    android:host="www.peersglobal.com"
+                    android:pathPrefix="/app" />
+            </intent-filter>
+
+            <!-- Universal App Links (App API Domains + Legacy Domains for backwards compatibility) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="unity.peersglobal.com" />
+                <data
+                    android:scheme="https"
+                    android:host="dev.unity.peersglobal.com" />
                 <data
                     android:scheme="https"
                     android:host="peersunity.com" />

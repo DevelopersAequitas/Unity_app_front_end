@@ -27,7 +27,7 @@ class ApiEndpoints {
         return '$base/api/ads';
       }
     } catch (_) {}
-    return 'https://peersunity.com/api/ads';
+    return 'https://${AppEnvironment.defaultProdDomain}/api/ads';
   }
 
   // System & App Version
@@ -55,8 +55,8 @@ class ApiEndpoints {
   static const String facebookVerify = '/auth/facebook/verify';
   static const String appleLogin = '/auth/apple/login';
   static const String appleVerify = '/auth/apple/verify';
-  static const String appleCallbackUrl =
-      'https://unity.peersglobal.com/api/v1/auth/apple/callback';
+  static String get appleCallbackUrl =>
+      '${baseUrl.replaceAll(RegExp(r'/+$'), '')}/auth/apple/callback';
   static const String firstRegistrationPaywallStatus =
       '/user/first-registration-paywall-status';
   static const String aiSuggestCategory = '/ai/suggest-category';
@@ -469,7 +469,7 @@ class ApiEndpoints {
         return '$base/api';
       }
     } catch (_) {}
-    return 'https://peersunity.com/api';
+    return 'https://${AppEnvironment.defaultProdDomain}/api';
   }
 
   // ---------------------------------------------------------------------------

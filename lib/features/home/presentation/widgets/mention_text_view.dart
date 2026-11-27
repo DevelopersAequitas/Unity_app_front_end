@@ -83,14 +83,27 @@ class _MentionTextViewState extends State<MentionTextView> {
       return false;
     }
     final host = uri.host.toLowerCase();
+    final path = uri.path.toLowerCase();
+
+    // Main marketing website: ONLY `/app` and `/app/...` are internal app deep links.
+    // All other pages (e.g. www.peersglobal.com, /privacy-policy, /terms-of-use)
+    // must open in the external browser.
+    if (host == AppEnvironment.deepLinkHost ||
+        host == 'www.${AppEnvironment.deepLinkHost}') {
+      return path == '/app' || path.startsWith('/app/');
+    }
+
     final currentDomain = AppEnvironment.appDomain.toLowerCase();
-    final isKnownHost =
+    final isKnownAppHost =
+        host == AppEnvironment.defaultProdDomain ||
+        host == AppEnvironment.defaultDevDomain ||
         host == 'peersunity.com' ||
         host == 'dev.peersunity.com' ||
         host == currentDomain;
-    if (!isKnownHost) return false;
+    if (!isKnownAppHost) return false;
 
-    final path = uri.path.toLowerCase();
+    final normalizedPath =
+        path.startsWith('/app/') ? path.substring(4) : path;
     const internalPrefixes = [
       '/share',
       '/post',
@@ -108,7 +121,7 @@ class _MentionTextViewState extends State<MentionTextView> {
       '/intro',
       '/store',
     ];
-    return internalPrefixes.any((prefix) => path.startsWith(prefix));
+    return internalPrefixes.any((prefix) => normalizedPath.startsWith(prefix));
   }
 
   Future<void> _handleLinkTap(String rawLink) async {

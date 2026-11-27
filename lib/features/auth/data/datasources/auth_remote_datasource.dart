@@ -693,7 +693,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         }
       }
     } catch (_) {}
-    return 'https://peersunity.com/api/v1/auth/google/redirect?redirect_uri=${Uri.encodeComponent(redirectUri)}';
+    return '${ApiEndpoints.baseUrl.replaceAll(RegExp(r'/+$'), '')}/auth/google/redirect?redirect_uri=${Uri.encodeComponent(redirectUri)}';
   }
 
   @override

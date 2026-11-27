@@ -25,7 +25,7 @@ class CertificateShareHelper {
     if (!trimmed.startsWith('/')) {
       trimmed = '/$trimmed';
     }
-    return 'https://peersunity.com$trimmed';
+    return 'https://${AppEnvironment.appDomain}$trimmed';
   }
 
   static Future<Uint8List?> _fetchBytes(String url) async {

@@ -34,7 +34,7 @@ class WelcomeCreativeCard extends StatelessWidget {
 
   /// High-fidelity natural graphic template URL (1122 x 1402)
   static const String defaultTemplateUrl =
-      'https://peersunity.com/storage/uploads/2026/05/27/d806d2e9-05ae-427a-9359-026ea10d7f64.webp';
+      'https://unity.peersglobal.com/storage/uploads/2026/05/27/d806d2e9-05ae-427a-9359-026ea10d7f64.webp';
 
   @override
   Widget build(BuildContext context) {
