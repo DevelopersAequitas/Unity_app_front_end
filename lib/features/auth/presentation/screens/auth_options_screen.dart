@@ -22,9 +22,13 @@ class _AuthOptionsScreenState extends State<AuthOptionsScreen> {
   bool _isGoogleLoading = false;
   bool _isFacebookLoading = false;
   bool _isLinkedInLoading = false;
+  bool _isAppleLoading = false;
 
   bool get _isAnyLoading =>
-      _isGoogleLoading || _isFacebookLoading || _isLinkedInLoading;
+      _isGoogleLoading ||
+      _isFacebookLoading ||
+      _isLinkedInLoading ||
+      _isAppleLoading;
 
   Future<void> _handleGoogleSignIn() async {
     setState(() => _isGoogleLoading = true);
@@ -50,6 +54,18 @@ class _AuthOptionsScreenState extends State<AuthOptionsScreen> {
     );
   }
 
+  Future<void> _handleAppleSignIn() async {
+    setState(() => _isAppleLoading = true);
+    final result = await SocialAuthHelper.signInWithApple(context);
+    if (!mounted) return;
+    setState(() => _isAppleLoading = false);
+    await SocialAuthHelper.completeSocialSignIn(
+      context,
+      result,
+      fallbackError: 'Apple authentication failed.',
+    );
+  }
+
   void _handleLinkedInSignIn() {
     LinkedInAuthHelper.start(
       context: context,
@@ -65,6 +81,9 @@ class _AuthOptionsScreenState extends State<AuthOptionsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final iconColor = isDark
+        ? AppColor.darkTextPrimary
+        : AppColor.lightTextPrimary;
 
     return Scaffold(
       body: AuthAmbientBackground(
@@ -74,17 +93,27 @@ class _AuthOptionsScreenState extends State<AuthOptionsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      PressableScale(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: IconButton(
-                          icon: const Icon(Icons.arrow_back_rounded, size: 22),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 44,
+                    child: Row(
+                      children: [
+                        IconButton(
                           onPressed: () => Navigator.of(context).pop(),
+                          icon: Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            size: 20,
+                            color: iconColor,
+                          ),
+                          padding: EdgeInsets.zero,
+                          alignment: Alignment.centerLeft,
+                          constraints: const BoxConstraints(
+                            minWidth: 44,
+                            minHeight: 44,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Center(
@@ -112,7 +141,27 @@ class _AuthOptionsScreenState extends State<AuthOptionsScreen> {
                   ),
                   const Spacer(),
 
-                  // 1. Google
+                  // 1. Apple (HIG prominent contrast)
+                  SocialAuthButton(
+                    label: 'Continue with Apple',
+                    backgroundColor: isDark ? Colors.white : Colors.black,
+                    textColor: isDark ? Colors.black : Colors.white,
+                    border: BorderSide.none,
+                    icon: SvgPicture.asset(
+                      'assets/icons-svg/apple_logo.svg',
+                      width: 22,
+                      height: 22,
+                      colorFilter: ColorFilter.mode(
+                        isDark ? Colors.black : Colors.white,
+                        BlendMode.srcIn,
+                      ),
+                    ),
+                    isLoading: _isAppleLoading,
+                    onPressed: _isAnyLoading ? null : _handleAppleSignIn,
+                  ),
+                  const SizedBox(height: 12),
+
+                  // 2. Google
                   SocialAuthButton(
                     label: 'Continue with Google',
                     icon: SvgPicture.asset(
@@ -123,9 +172,9 @@ class _AuthOptionsScreenState extends State<AuthOptionsScreen> {
                     isLoading: _isGoogleLoading,
                     onPressed: _isAnyLoading ? null : _handleGoogleSignIn,
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
 
-                  // 2. Facebook
+                  // 3. Facebook
                   SocialAuthButton(
                     label: 'Continue with Facebook',
                     icon: SvgPicture.asset(
@@ -136,9 +185,9 @@ class _AuthOptionsScreenState extends State<AuthOptionsScreen> {
                     isLoading: _isFacebookLoading,
                     onPressed: _isAnyLoading ? null : _handleFacebookSignIn,
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
 
-                  // 3. LinkedIn
+                  // 4. LinkedIn
                   SocialAuthButton(
                     label: 'Continue with LinkedIn',
                     icon: SvgPicture.asset(
@@ -149,9 +198,9 @@ class _AuthOptionsScreenState extends State<AuthOptionsScreen> {
                     isLoading: _isLinkedInLoading,
                     onPressed: _isAnyLoading ? null : _handleLinkedInSignIn,
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
 
-                  // 4. Email
+                  // 5. Email
                   SocialAuthButton(
                     label: 'Continue with email',
                     icon: Icon(
