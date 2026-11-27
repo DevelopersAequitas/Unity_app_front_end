@@ -409,6 +409,7 @@ import '../../features/speed_networking/data/datasources/speed_networking_remote
 import '../../features/speed_networking/data/repositories_impl/speed_networking_repository_impl.dart';
 import '../../features/speed_networking/domain/repositories/speed_networking_repository.dart';
 import '../../features/speed_networking/domain/usecases/get_active_speed_networking_event_usecase.dart';
+import '../../features/speed_networking/services/speed_collaboration_live_notification_service.dart';
 import '../../features/speed_networking/domain/usecases/join_speed_networking_usecase.dart';
 import '../../features/speed_networking/domain/usecases/send_speed_networking_heartbeat_usecase.dart';
 import '../../features/speed_networking/domain/usecases/get_next_speed_networking_match_usecase.dart';
@@ -2215,6 +2216,11 @@ class AppDependencies {
     );
     final getActiveSpeedNetworkingEventUseCase =
         GetActiveSpeedNetworkingEventUseCase(speedNetworkingRepository);
+    SpeedCollaborationLiveNotificationService.instance.initialize(
+      getActiveEventUseCase: getActiveSpeedNetworkingEventUseCase,
+      dioClient: dioClient,
+      cacheStore: cacheStore,
+    );
     final joinSpeedNetworkingUseCase = JoinSpeedNetworkingUseCase(
       speedNetworkingRepository,
     );

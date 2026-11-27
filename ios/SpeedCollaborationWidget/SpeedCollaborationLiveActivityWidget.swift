@@ -1,0 +1,180 @@
+import ActivityKit
+import SwiftUI
+import WidgetKit
+
+// NOTE: Add a Widget Extension target in Xcode named "SpeedCollaborationWidget"
+// (with "Include Live Activity" checked, Minimum Deployment iOS 16.1), then
+// include this file in that Widget Extension target.
+
+@available(iOS 16.1, *)
+public struct SpeedCollaborationActivityAttributes: ActivityAttributes {
+  public struct ContentState: Codable, Hashable {
+    public var statusText: String
+    public var endTimeEpochSeconds: Int
+    public var participantsCount: Int
+    public var isEnded: Bool
+  }
+
+  public var eventId: String
+  public var eventTitle: String
+  public var deepLinkUrl: String
+}
+
+@available(iOS 16.1, *)
+struct SpeedCollaborationLiveActivityWidget: Widget {
+  var body: some WidgetConfiguration {
+    ActivityConfiguration(for: SpeedCollaborationActivityAttributes.self) { context in
+      // Lock Screen / Notification Center Live Banner
+      let endDate = Date(timeIntervalSince1970: TimeInterval(context.state.endTimeEpochSeconds))
+      let destination = URL(string: context.attributes.deepLinkUrl)
+        ?? URL(string: "peersunity://speed-collaboration")!
+
+      HStack(spacing: 12) {
+        ZStack {
+          Circle()
+            .fill(
+              LinearGradient(
+                colors: [Color(red: 0.11, green: 0.31, blue: 0.85), Color(red: 0.88, green: 0.11, blue: 0.28)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+              )
+            )
+            .frame(width: 42, height: 42)
+          Image(systemName: "video.fill")
+            .foregroundColor(.white)
+            .font(.system(size: 17, weight: .semibold))
+        }
+
+        VStack(alignment: .leading, spacing: 3) {
+          HStack(spacing: 6) {
+            Circle()
+              .fill(Color(red: 0.06, green: 0.73, blue: 0.51))
+              .frame(width: 7, height: 7)
+            Text(context.state.statusText)
+              .font(.caption2.weight(.semibold))
+              .foregroundColor(Color(red: 0.06, green: 0.73, blue: 0.51))
+            if !context.state.isEnded {
+              Text("· Ends in")
+                .font(.caption2)
+                .foregroundColor(.secondary)
+              Text(timerInterval: Date()...max(Date(), endDate), countsDown: true)
+                .font(.caption2.monospacedDigit().weight(.semibold))
+                .foregroundColor(.primary)
+            }
+          }
+
+          Text(context.attributes.eventTitle)
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(1)
+            .foregroundColor(.primary)
+        }
+
+        Spacer(minLength: 4)
+
+        Text("Join Live")
+          .font(.caption.weight(.semibold))
+          .foregroundColor(.white)
+          .padding(.horizontal, 12)
+          .padding(.vertical, 7)
+          .background(
+            LinearGradient(
+              colors: [Color(red: 0.11, green: 0.31, blue: 0.85), Color(red: 0.88, green: 0.11, blue: 0.28)],
+              startPoint: .leading,
+              endPoint: .trailing
+            )
+          )
+          .clipShape(Capsule())
+      }
+      .padding(.horizontal, 14)
+      .padding(.vertical, 12)
+      .widgetURL(destination)
+      .activityBackgroundTint(Color(.systemBackground))
+      .activitySystemActionForegroundColor(.primary)
+    } dynamicIsland: { context in
+      let endDate = Date(timeIntervalSince1970: TimeInterval(context.state.endTimeEpochSeconds))
+      let destination = URL(string: context.attributes.deepLinkUrl)
+        ?? URL(string: "peersunity://speed-collaboration")!
+
+      return DynamicIsland {
+        DynamicIslandExpandedRegion(.leading) {
+          HStack(spacing: 6) {
+            Circle()
+              .fill(Color(red: 0.06, green: 0.73, blue: 0.51))
+              .frame(width: 8, height: 8)
+            Text("LIVE")
+              .font(.caption2.weight(.bold))
+              .foregroundColor(Color(red: 0.06, green: 0.73, blue: 0.51))
+          }
+          .padding(.leading, 4)
+        }
+
+        DynamicIslandExpandedRegion(.trailing) {
+          if !context.state.isEnded {
+            Text(timerInterval: Date()...max(Date(), endDate), countsDown: true)
+              .font(.caption.monospacedDigit().weight(.semibold))
+              .foregroundColor(.white)
+              .padding(.trailing, 4)
+          }
+        }
+
+        DynamicIslandExpandedRegion(.bottom) {
+          HStack {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(context.attributes.eventTitle)
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(.white)
+                .lineLimit(1)
+              Text("Tap to join 1-on-1 Speed Collaboration")
+                .font(.caption2)
+                .foregroundColor(.white.opacity(0.75))
+            }
+            Spacer()
+            Text("Join")
+              .font(.caption.weight(.semibold))
+              .foregroundColor(.white)
+              .padding(.horizontal, 12)
+              .padding(.vertical, 6)
+              .background(
+                LinearGradient(
+                  colors: [Color(red: 0.11, green: 0.31, blue: 0.85), Color(red: 0.88, green: 0.11, blue: 0.28)],
+                  startPoint: .leading,
+                  endPoint: .trailing
+                )
+              )
+              .clipShape(Capsule())
+          }
+          .padding(.horizontal, 6)
+        }
+      } compactLeading: {
+        HStack(spacing: 4) {
+          Circle()
+            .fill(Color(red: 0.06, green: 0.73, blue: 0.51))
+            .frame(width: 7, height: 7)
+          Text("LIVE")
+            .font(.caption2.weight(.bold))
+            .foregroundColor(.white)
+        }
+      } compactTrailing: {
+        if !context.state.isEnded {
+          Text(timerInterval: Date()...max(Date(), endDate), countsDown: true)
+            .font(.caption2.monospacedDigit().weight(.semibold))
+            .foregroundColor(.white)
+            .frame(maxWidth: 48)
+        }
+      } minimal: {
+        Circle()
+          .fill(Color(red: 0.06, green: 0.73, blue: 0.51))
+          .frame(width: 9, height: 9)
+      }
+      .widgetURL(destination)
+    }
+  }
+}
+
+@available(iOS 16.1, *)
+@main
+struct SpeedCollaborationWidgetBundle: WidgetBundle {
+  var body: some Widget {
+    SpeedCollaborationLiveActivityWidget()
+  }
+}

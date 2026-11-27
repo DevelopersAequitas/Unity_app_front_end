@@ -67,6 +67,8 @@ import '../../../ai_chatbot/presentation/widgets/ai_chatbot_floating_button.dart
 import '../../../ai_chatbot/presentation/widgets/ai_chatbot_home_banner.dart';
 import '../../../maintenance/presentation/widgets/scheduled_maintenance_banner.dart';
 import '../../../maintenance/services/maintenance_service.dart';
+import '../../../speed_networking/presentation/widgets/speed_collaboration_live_banner.dart';
+import '../../../speed_networking/services/speed_collaboration_live_notification_service.dart';
 
 class HomeScreen extends StatefulWidget {
   final String? highlightPostId;
@@ -801,6 +803,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 _loadReferralConfig();
                 _loadTimelineCardsConfig(forceRefresh: true);
                 MaintenanceService.instance.checkMaintenanceStatus();
+                SpeedCollaborationLiveNotificationService.instance
+                    .syncActiveEvent();
               },
               child: CustomScrollView(
                 controller: _scrollController,
@@ -810,6 +814,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 slivers: [
                   const SliverToBoxAdapter(
                     child: ScheduledMaintenanceBanner(),
+                  ),
+                  const SliverToBoxAdapter(
+                    child: SpeedCollaborationLiveBanner(),
                   ),
                   SliverToBoxAdapter(
                     child: Padding(

@@ -16,6 +16,7 @@ import 'deep_link_service.dart';
 import 'local_notification_service.dart';
 import '../../features/notifications/domain/entities/notification_entity.dart';
 import '../../features/notifications/presentation/widgets/notification_router_helper.dart';
+import '../../features/speed_networking/services/speed_collaboration_live_notification_service.dart';
 
 import '../../firebase_options.dart';
 
@@ -28,6 +29,16 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     );
   } catch (_) {}
   debugPrint('[PushNotificationService] Background message received: ${message.messageId}');
+  try {
+    if (message.data.isNotEmpty) {
+      await SpeedCollaborationLiveNotificationService.handleRemoteLiveEventPayload(
+        Map<String, dynamic>.from(message.data),
+        isBackgroundIsolate: true,
+      );
+    }
+  } catch (e) {
+    debugPrint('[PushNotificationService] Background live collab handler note: $e');
+  }
 }
 
 /// Central Push Notification Service managing FCM token lifecycle, permissions,
@@ -492,9 +503,14 @@ class PushNotificationService {
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
       // 4. Foreground message listener -> Show local notification (suppressed if chat active)
-      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
         debugPrint('[PushNotificationService] Foreground message received: ${message.messageId}');
         final data = extractPayloadFromRemoteMessage(message);
+
+        // Handle Speed Collaboration sticky live start / end triggers first
+        final handledLive = await SpeedCollaborationLiveNotificationService
+            .handleRemoteLiveEventPayload(data);
+        if (handledLive) return;
 
         if (shouldSuppressNotification(data)) {
           debugPrint('[PushNotificationService] Suppressing foreground chat notification because chat is active.');

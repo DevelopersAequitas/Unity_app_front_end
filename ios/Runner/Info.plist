@@ -130,5 +130,9 @@
 	<string>Peers Global uses your location to display nearby peers and connect you with local circle chapters and events.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
+	<true/>
 </dict>
 </plist>

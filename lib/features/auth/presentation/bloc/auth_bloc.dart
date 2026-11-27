@@ -8,6 +8,7 @@ import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/services/user_activity_service.dart';
 import '../../../../core/services/user_presence_service.dart';
 import '../../../../core/utils/app_error_handler.dart';
+import '../../../speed_networking/services/speed_collaboration_live_notification_service.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/usecases/get_cached_auth_usecase.dart';
 import '../../domain/usecases/login_with_password_usecase.dart';
@@ -262,6 +263,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AppEnvironment.resetToDefault();
     UserPresenceService.instance.markOfflineAndStop();
     DeepLinkService.instance.clearPendingQueuedEvent();
+    SpeedCollaborationLiveNotificationService.instance
+        .clearLiveStickyNotification();
     emit(const AuthUnauthenticated());
   }
 

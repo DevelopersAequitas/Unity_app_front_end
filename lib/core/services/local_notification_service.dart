@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'push_notification_service.dart';
 
@@ -31,9 +32,16 @@ class LocalNotificationService {
       'Real-time updates, messages, connections, and meeting alerts';
   static const String _soundName = 'peers_woodblock';
 
+  static const String _speedCollabLiveChannelId =
+      'peers_speed_collab_live_channel';
+  static const String _speedCollabLiveChannelName = 'Speed Collaboration Live';
+  static const String _speedCollabLiveChannelDescription =
+      'Persistent live notification while a Speed Collaboration event is active';
+  static const int speedCollabLiveNotificationId = 904201;
+
   bool _isInitialized = false;
 
-  Future<void> init() async {
+  Future<void> init({bool requestPermissions = true}) async {
     if (_isInitialized) return;
 
     // 1. Android Initialization Settings
@@ -42,13 +50,13 @@ class LocalNotificationService {
     );
 
     // 2. iOS / macOS Initialization Settings
-    const darwinSettings = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
+    final darwinSettings = DarwinInitializationSettings(
+      requestAlertPermission: requestPermissions,
+      requestBadgePermission: requestPermissions,
+      requestSoundPermission: requestPermissions,
     );
 
-    const initSettings = InitializationSettings(
+    final initSettings = InitializationSettings(
       android: androidSettings,
       iOS: darwinSettings,
       macOS: darwinSettings,
@@ -95,8 +103,29 @@ class LocalNotificationService {
         ),
       );
 
-      // Request notification permission for Android 13+ (API 33+)
-      await androidNotificationPlugin.requestNotificationsPermission();
+      await androidNotificationPlugin.createNotificationChannel(
+        const AndroidNotificationChannel(
+          _speedCollabLiveChannelId,
+          _speedCollabLiveChannelName,
+          description: _speedCollabLiveChannelDescription,
+          importance: Importance.high,
+          playSound: true,
+          sound: customSound,
+          enableVibration: true,
+          showBadge: true,
+        ),
+      );
+
+      // Request notification permission for Android 13+ (API 33+) only when an Activity is attached
+      if (requestPermissions) {
+        try {
+          await androidNotificationPlugin.requestNotificationsPermission();
+        } catch (e) {
+          debugPrint(
+            '[LocalNotificationService] Permission request note: $e',
+          );
+        }
+      }
     }
 
     // 5. Check if app was launched by tapping a local notification from terminated state
@@ -205,6 +234,103 @@ class LocalNotificationService {
       body: displayBody,
       payload: data,
     );
+  }
+
+  /// Displays a persistent ongoing sticky notification on Android while a
+  /// Speed Collaboration event is LIVE (stays pinned until cancelled or until
+  /// [endTime] expires via Android's native `timeoutAfter`).
+  Future<void> showSpeedCollaborationLiveStickyNotification({
+    required String eventId,
+    required String title,
+    DateTime? endTime,
+    bool isBackgroundIsolate = false,
+  }) async {
+    await init(requestPermissions: !isBackgroundIsolate);
+
+    final now = DateTime.now();
+    final hasValidEnd = endTime != null && endTime.isAfter(now);
+    final timeoutAfterMs = hasValidEnd
+        ? endTime.difference(now).inMilliseconds.clamp(5000, 28800000)
+        : null;
+    final cleanTitle =
+        title.trim().isNotEmpty ? title.trim() : 'Speed Collaboration';
+    const bodyText =
+        'Speed Collaboration is live! Tap to join your 1-on-1 networking session.';
+
+    final androidDetails = AndroidNotificationDetails(
+      _speedCollabLiveChannelId,
+      _speedCollabLiveChannelName,
+      channelDescription: _speedCollabLiveChannelDescription,
+      importance: Importance.high,
+      priority: Priority.high,
+      ongoing: true,
+      autoCancel: false,
+      onlyAlertOnce: true,
+      silent: false,
+      color: const Color(0xFF1D4ED8),
+      subText: 'LIVE NOW',
+      category: AndroidNotificationCategory.event,
+      visibility: NotificationVisibility.public,
+      showWhen: hasValidEnd,
+      when: hasValidEnd ? endTime.millisecondsSinceEpoch : null,
+      usesChronometer: hasValidEnd,
+      chronometerCountDown: hasValidEnd,
+      timeoutAfter: timeoutAfterMs,
+      styleInformation: BigTextStyleInformation(
+        bodyText,
+        contentTitle: 'LIVE NOW · $cleanTitle',
+        summaryText: 'Peers Global · Speed Collaboration',
+      ),
+      icon: '@mipmap/ic_launcher',
+      actions: const <AndroidNotificationAction>[
+        AndroidNotificationAction(
+          'join_speed_collab_live',
+          'Join Live',
+          showsUserInterface: true,
+          cancelNotification: false,
+        ),
+      ],
+    );
+
+    const darwinDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: false,
+      presentSound: true,
+      sound: '$_soundName.wav',
+      interruptionLevel: InterruptionLevel.timeSensitive,
+    );
+
+    final notificationDetails = NotificationDetails(
+      android: androidDetails,
+      iOS: darwinDetails,
+      macOS: darwinDetails,
+    );
+
+    final payload = <String, dynamic>{
+      'type': 'speed_collaboration_live',
+      'screen': 'speed_networking_event_details',
+      'event_id': eventId,
+      'title': cleanTitle,
+    };
+
+    await _localNotifications.show(
+      id: speedCollabLiveNotificationId,
+      title: 'LIVE NOW · $cleanTitle',
+      body: bodyText,
+      notificationDetails: notificationDetails,
+      payload: jsonEncode(payload),
+    );
+  }
+
+  /// Dismisses the persistent Speed Collaboration live notification.
+  Future<void> cancelSpeedCollaborationLiveNotification() async {
+    try {
+      await _localNotifications.cancel(id: speedCollabLiveNotificationId);
+    } catch (e) {
+      debugPrint(
+        '[LocalNotificationService] Error cancelling live sticky notification: $e',
+      );
+    }
   }
 
   /// Callback when user taps on the native system notification banner

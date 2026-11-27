@@ -12,6 +12,7 @@ import 'package:unity_app/features/profile/presentation/bloc/profile_bloc.dart';
 import '../bloc/speed_networking_bloc.dart';
 import '../bloc/speed_networking_event.dart';
 import '../bloc/speed_networking_state.dart';
+import '../../services/speed_collaboration_live_notification_service.dart';
 import '../widgets/speed_networking_active_viewport.dart';
 import '../widgets/speed_networking_blocked_peers_sheet.dart';
 import '../widgets/speed_networking_call_loading_view.dart';
@@ -47,6 +48,8 @@ class _SpeedNetworkingCallScreenState extends State<SpeedNetworkingCallScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    SpeedCollaborationLiveNotificationService.instance
+        .setInsideSpeedCollaboration(true);
     _keepScreenAwake(true);
     _bloc = AppDependencies.speedNetworkingBloc
       ..add(JoinSpeedNetworkingSession(widget.eventId));
@@ -72,6 +75,8 @@ class _SpeedNetworkingCallScreenState extends State<SpeedNetworkingCallScreen>
 
   @override
   void dispose() {
+    SpeedCollaborationLiveNotificationService.instance
+        .setInsideSpeedCollaboration(false);
     WidgetsBinding.instance.removeObserver(this);
     _keepScreenAwake(false);
     _bloc.close();

@@ -1,9 +1,14 @@
 import Flutter
 import UIKit
 import GoogleMaps
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  private var liveActivityChannel: FlutterMethodChannel?
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -17,5 +22,256 @@ import GoogleMaps
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    let channel = FlutterMethodChannel(
+      name: "com.peers.peersunity/speed_collab_live_activity",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    self.liveActivityChannel = channel
+
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self = self else {
+        result(nil)
+        return
+      }
+      if #available(iOS 16.1, *) {
+        SpeedCollaborationLiveActivityBridge.shared.handle(
+          call: call,
+          channel: self.liveActivityChannel,
+          result: result
+        )
+      } else {
+        switch call.method {
+        case "areActivitiesEnabled":
+          result(false)
+        default:
+          result(nil)
+        }
+      }
+    }
   }
 }
+
+#if canImport(ActivityKit)
+@available(iOS 16.1, *)
+public struct SpeedCollaborationActivityAttributes: ActivityAttributes {
+  public struct ContentState: Codable, Hashable {
+    public var statusText: String
+    public var endTimeEpochSeconds: Int
+    public var participantsCount: Int
+    public var isEnded: Bool
+
+    public init(
+      statusText: String,
+      endTimeEpochSeconds: Int,
+      participantsCount: Int,
+      isEnded: Bool
+    ) {
+      self.statusText = statusText
+      self.endTimeEpochSeconds = endTimeEpochSeconds
+      self.participantsCount = participantsCount
+      self.isEnded = isEnded
+    }
+  }
+
+  public var eventId: String
+  public var eventTitle: String
+  public var deepLinkUrl: String
+
+  public init(eventId: String, eventTitle: String, deepLinkUrl: String) {
+    self.eventId = eventId
+    self.eventTitle = eventTitle
+    self.deepLinkUrl = deepLinkUrl
+  }
+}
+
+@available(iOS 16.1, *)
+final class SpeedCollaborationLiveActivityBridge {
+  static let shared = SpeedCollaborationLiveActivityBridge()
+  private var pushToStartTask: Task<Void, Never>?
+  private var tokenTasks: [String: Task<Void, Never>] = [:]
+
+  func handle(
+    call: FlutterMethodCall,
+    channel: FlutterMethodChannel?,
+    result: @escaping FlutterResult
+  ) {
+    switch call.method {
+    case "areActivitiesEnabled":
+      result(ActivityAuthorizationInfo().areActivitiesEnabled)
+
+    case "observePushToStartToken":
+      if #available(iOS 17.2, *) {
+        observePushToStartToken(channel: channel)
+      }
+      result(nil)
+
+    case "startOrUpdate":
+      guard let args = call.arguments as? [String: Any] else {
+        result(nil)
+        return
+      }
+      let eventId = (args["event_id"] as? String) ?? ""
+      let eventTitle = (args["event_title"] as? String) ?? "Speed Collaboration"
+      let statusText = (args["status_text"] as? String) ?? "LIVE NOW"
+      let endEpoch = (args["end_time_epoch_seconds"] as? Int)
+        ?? Int(Date().addingTimeInterval(3600).timeIntervalSince1970)
+      let participants = (args["participants_count"] as? Int) ?? 0
+      let deepLinkUrl = (args["deep_link_url"] as? String)
+        ?? "peersunity://speed-collaboration"
+
+      startOrUpdate(
+        eventId: eventId,
+        eventTitle: eventTitle,
+        statusText: statusText,
+        endTimeEpochSeconds: endEpoch,
+        participantsCount: participants,
+        deepLinkUrl: deepLinkUrl,
+        channel: channel,
+        result: result
+      )
+
+    case "end":
+      endAll(result: result)
+
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  @available(iOS 17.2, *)
+  private func observePushToStartToken(channel: FlutterMethodChannel?) {
+    pushToStartTask?.cancel()
+    pushToStartTask = Task {
+      for await tokenData in Activity<SpeedCollaborationActivityAttributes>.pushToStartTokenUpdates {
+        let token = tokenData.map { String(format: "%02x", $0) }.joined()
+        await MainActor.run {
+          channel?.invokeMethod("onPushToStartToken", arguments: ["token": token])
+        }
+      }
+    }
+  }
+
+  private func startOrUpdate(
+    eventId: String,
+    eventTitle: String,
+    statusText: String,
+    endTimeEpochSeconds: Int,
+    participantsCount: Int,
+    deepLinkUrl: String,
+    channel: FlutterMethodChannel?,
+    result: @escaping FlutterResult
+  ) {
+    guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+      result(false)
+      return
+    }
+
+    let state = SpeedCollaborationActivityAttributes.ContentState(
+      statusText: statusText,
+      endTimeEpochSeconds: endTimeEpochSeconds,
+      participantsCount: participantsCount,
+      isEnded: false
+    )
+    let staleDate = Date(timeIntervalSince1970: TimeInterval(endTimeEpochSeconds))
+
+    // Update existing activity if already running for this event
+    if let existing = Activity<SpeedCollaborationActivityAttributes>.activities.first(where: {
+      $0.attributes.eventId == eventId
+    }) {
+      Task {
+        if #available(iOS 16.2, *) {
+          await existing.update(ActivityContent(state: state, staleDate: staleDate))
+        } else {
+          await existing.update(using: state)
+        }
+        await MainActor.run { result(true) }
+      }
+      return
+    }
+
+    // End any stale activities from previous events before starting a new one
+    let attributes = SpeedCollaborationActivityAttributes(
+      eventId: eventId,
+      eventTitle: eventTitle,
+      deepLinkUrl: deepLinkUrl
+    )
+
+    Task {
+      for stale in Activity<SpeedCollaborationActivityAttributes>.activities {
+        if #available(iOS 16.2, *) {
+          await stale.end(nil, dismissalPolicy: .immediate)
+        } else {
+          await stale.end(dismissalPolicy: .immediate)
+        }
+      }
+
+      do {
+        let activity: Activity<SpeedCollaborationActivityAttributes>
+        if #available(iOS 16.2, *) {
+          activity = try Activity.request(
+            attributes: attributes,
+            content: ActivityContent(state: state, staleDate: staleDate),
+            pushType: .token
+          )
+        } else {
+          activity = try Activity.request(
+            attributes: attributes,
+            contentState: state,
+            pushType: .token
+          )
+        }
+
+        self.observeActivityPushToken(activity: activity, channel: channel)
+        await MainActor.run { result(true) }
+      } catch {
+        await MainActor.run { result(false) }
+      }
+    }
+  }
+
+  private func observeActivityPushToken(
+    activity: Activity<SpeedCollaborationActivityAttributes>,
+    channel: FlutterMethodChannel?
+  ) {
+    let activityId = activity.id
+    let eventId = activity.attributes.eventId
+    tokenTasks[activityId]?.cancel()
+    tokenTasks[activityId] = Task {
+      for await tokenData in activity.pushTokenUpdates {
+        let token = tokenData.map { String(format: "%02x", $0) }.joined()
+        await MainActor.run {
+          channel?.invokeMethod(
+            "onActivityPushToken",
+            arguments: ["token": token, "event_id": eventId]
+          )
+        }
+      }
+    }
+  }
+
+  private func endAll(result: @escaping FlutterResult) {
+    Task {
+      for activity in Activity<SpeedCollaborationActivityAttributes>.activities {
+        let finalState = SpeedCollaborationActivityAttributes.ContentState(
+          statusText: "ENDED",
+          endTimeEpochSeconds: Int(Date().timeIntervalSince1970),
+          participantsCount: 0,
+          isEnded: true
+        )
+        if #available(iOS 16.2, *) {
+          await activity.end(
+            ActivityContent(state: finalState, staleDate: nil),
+            dismissalPolicy: .immediate
+          )
+        } else {
+          await activity.end(using: finalState, dismissalPolicy: .immediate)
+        }
+      }
+      tokenTasks.values.forEach { $0.cancel() }
+      tokenTasks.removeAll()
+      await MainActor.run { result(true) }
+    }
+  }
+}
+#endif

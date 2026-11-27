@@ -1,0 +1,491 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../core/cache/app_cache_keys.dart';
+import '../../../core/cache/cache_store.dart';
+import '../../../core/cache/hive_cache_store.dart';
+import '../../../core/constants/api_endpoints.dart';
+import '../../../core/network/dio_client.dart';
+import '../../../core/router/app_router.dart';
+import '../../../core/services/deep_link_service.dart';
+import '../../../core/services/local_notification_service.dart';
+import '../domain/entities/speed_networking_event_entity.dart';
+import '../domain/usecases/get_active_speed_networking_event_usecase.dart';
+
+/// Manages the sticky Speed Collaboration LIVE experience across all platforms:
+/// - Android: Persistent ongoing sticky notification with live countdown until event ends.
+/// - iOS (16.1+): ActivityKit Live Activity + Dynamic Island pinned on Lock Screen & top pill.
+/// - In-App: Reactive [liveEventNotifier] driving a slim sticky live bar (hidden while in call).
+/// - Background/Terminated: Responds to FCM live start/end payloads and syncs iOS Live Activity
+///   push tokens with the backend so remote APNs liveactivity pushes can start/end it anytime.
+class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
+  SpeedCollaborationLiveNotificationService._();
+  static final SpeedCollaborationLiveNotificationService instance =
+      SpeedCollaborationLiveNotificationService._();
+
+  static const MethodChannel _iosLiveActivityChannel = MethodChannel(
+    'com.peers.peersunity/speed_collab_live_activity',
+  );
+
+  /// FCM / push payload `type` values recognized as Speed Collaboration live triggers.
+  static const Set<String> liveStartTypes = {
+    'speed_collaboration_live',
+    'speed_collab_live_start',
+    'speed_networking_live',
+    'speed_networking_live_start',
+  };
+
+  static const Set<String> liveEndTypes = {
+    'speed_collaboration_ended',
+    'speed_collab_live_end',
+    'speed_networking_ended',
+    'speed_networking_live_end',
+  };
+
+  GetActiveSpeedNetworkingEventUseCase? _getActiveEventUseCase;
+  DioClient? _dioClient;
+  CacheStore? _cacheStore;
+
+  Timer? _pollTimer;
+  Timer? _exactStartTimer;
+  Timer? _exactEndTimer;
+  bool _isInitialized = false;
+  bool _isObserverRegistered = false;
+  bool _isSyncing = false;
+  String? _activeNotificationEventId;
+  String? _lastSyncedLiveActivityToken;
+  String? _lastSyncedPushToStartToken;
+
+  /// Currently live Speed Collaboration event (null when no event is live).
+  final ValueNotifier<SpeedNetworkingEventEntity?> liveEventNotifier =
+      ValueNotifier<SpeedNetworkingEventEntity?>(null);
+
+  /// True while the user is actively on the Speed Collaboration call/lobby screen
+  /// so the in-app sticky bar stays out of their way.
+  final ValueNotifier<bool> isInsideSpeedCollabNotifier = ValueNotifier<bool>(
+    false,
+  );
+
+  SpeedNetworkingEventEntity? get currentLiveEvent => liveEventNotifier.value;
+
+  Future<void> initialize({
+    required GetActiveSpeedNetworkingEventUseCase getActiveEventUseCase,
+    required DioClient dioClient,
+    required CacheStore cacheStore,
+  }) async {
+    _getActiveEventUseCase = getActiveEventUseCase;
+    _dioClient = dioClient;
+    _cacheStore = cacheStore;
+
+    if (!_isObserverRegistered) {
+      WidgetsBinding.instance.addObserver(this);
+      _isObserverRegistered = true;
+    }
+
+    if (!_isInitialized) {
+      _isInitialized = true;
+      _setupIosChannelCallbacks();
+      _startPeriodicPolling();
+    }
+
+    // Request iOS push-to-start token (iOS 17.2+) & check active event immediately.
+    if (!kIsWeb && Platform.isIOS) {
+      _registerIosPushToStartToken();
+    }
+    unawaited(syncActiveEvent());
+  }
+
+  void _setupIosChannelCallbacks() {
+    if (kIsWeb || !Platform.isIOS) return;
+    _iosLiveActivityChannel.setMethodCallHandler((call) async {
+      final args = call.arguments is Map
+          ? Map<String, dynamic>.from(call.arguments as Map)
+          : <String, dynamic>{};
+      switch (call.method) {
+        case 'onPushToStartToken':
+          final token = args['token']?.toString().trim() ?? '';
+          if (token.isNotEmpty) {
+            await _syncIosLiveActivityTokenToBackend(
+              token: token,
+              tokenType: 'push_to_start',
+            );
+          }
+          break;
+        case 'onActivityPushToken':
+          final token = args['token']?.toString().trim() ?? '';
+          final eventId = args['event_id']?.toString().trim();
+          if (token.isNotEmpty) {
+            await _syncIosLiveActivityTokenToBackend(
+              token: token,
+              tokenType: 'activity_update',
+              eventId: eventId,
+            );
+          }
+          break;
+      }
+    });
+  }
+
+  Future<void> _registerIosPushToStartToken() async {
+    try {
+      final token = await _iosLiveActivityChannel.invokeMethod<String>(
+        'observePushToStartToken',
+      );
+      if (token != null && token.trim().isNotEmpty) {
+        await _syncIosLiveActivityTokenToBackend(
+          token: token.trim(),
+          tokenType: 'push_to_start',
+        );
+      }
+    } catch (e) {
+      debugPrint(
+        '[SpeedCollabLiveNotif] iOS push-to-start observer note: $e',
+      );
+    }
+  }
+
+  Future<void> _syncIosLiveActivityTokenToBackend({
+    required String token,
+    required String tokenType,
+    String? eventId,
+  }) async {
+    if (_dioClient == null) return;
+    if (tokenType == 'push_to_start' && token == _lastSyncedPushToStartToken) {
+      return;
+    }
+    if (tokenType == 'activity_update' &&
+        token == _lastSyncedLiveActivityToken) {
+      return;
+    }
+
+    try {
+      final store = _cacheStore ?? HiveCacheStore();
+      final authToken = await store.get<String>(
+        AppCacheBoxes.authBox,
+        AppCacheKeys.authToken,
+      );
+      if (authToken == null || authToken.trim().isEmpty) return;
+
+      final payload = <String, dynamic>{
+        'platform': 'ios',
+        'live_activity_token_type': tokenType,
+        if (tokenType == 'push_to_start')
+          'live_activity_push_to_start_token': token
+        else
+          'live_activity_token': token,
+        if (eventId != null && eventId.isNotEmpty) 'event_id': eventId,
+      };
+
+      await _dioClient!.dio.post(
+        ApiEndpoints.pushTokenRegistration,
+        data: payload,
+      );
+
+      if (tokenType == 'push_to_start') {
+        _lastSyncedPushToStartToken = token;
+      } else {
+        _lastSyncedLiveActivityToken = token;
+      }
+      debugPrint(
+        '[SpeedCollabLiveNotif] Synced iOS Live Activity $tokenType token.',
+      );
+    } catch (e) {
+      debugPrint(
+        '[SpeedCollabLiveNotif] Live Activity token sync note ($tokenType): $e',
+      );
+    }
+  }
+
+  void _startPeriodicPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      unawaited(syncActiveEvent());
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(syncActiveEvent());
+    }
+  }
+
+  void setInsideSpeedCollaboration(bool isInside) {
+    if (isInsideSpeedCollabNotifier.value != isInside) {
+      isInsideSpeedCollabNotifier.value = isInside;
+    }
+  }
+
+  /// Queries the backend for the currently active Speed Collaboration event
+  /// and starts/updates or clears the sticky notification + Live Activity.
+  Future<void> syncActiveEvent() async {
+    final useCase = _getActiveEventUseCase;
+    if (useCase == null || _isSyncing) return;
+    _isSyncing = true;
+
+    try {
+      final store = _cacheStore ?? HiveCacheStore();
+      final authToken = await store.get<String>(
+        AppCacheBoxes.authBox,
+        AppCacheKeys.authToken,
+      );
+      if (authToken == null || authToken.trim().isEmpty) {
+        await clearLiveStickyNotification();
+        return;
+      }
+
+      final event = await useCase().timeout(const Duration(seconds: 8));
+      await applyEventState(event);
+    } catch (e) {
+      debugPrint('[SpeedCollabLiveNotif] syncActiveEvent note: $e');
+    } finally {
+      _isSyncing = false;
+    }
+  }
+
+  /// Evaluates [event] and transitions sticky notification / Live Activity state.
+  Future<void> applyEventState(SpeedNetworkingEventEntity? event) async {
+    _exactStartTimer?.cancel();
+    _exactEndTimer?.cancel();
+
+    if (event == null || event.isEndedByTimeOrStatus) {
+      await clearLiveStickyNotification();
+      return;
+    }
+
+    if (event.isStartedByTime) {
+      liveEventNotifier.value = event;
+      await _showOrUpdateLiveSticky(
+        eventId: event.id,
+        title: event.title.trim().isNotEmpty
+            ? event.title.trim()
+            : 'Speed Collaboration',
+        endTime: event.endDateTime,
+        participantsCount: event.participantsCount,
+      );
+
+      // Schedule exact auto-clear the moment the event ends.
+      final end = event.endDateTime;
+      if (end != null) {
+        final remaining = end.difference(DateTime.now());
+        if (remaining > Duration.zero) {
+          _exactEndTimer = Timer(remaining + const Duration(seconds: 2), () {
+            unawaited(clearLiveStickyNotification());
+          });
+        }
+      }
+      return;
+    }
+
+    // Event is upcoming — ensure no stale live sticky is active, and schedule
+    // an exact trigger when its start time arrives.
+    if (liveEventNotifier.value != null || _activeNotificationEventId != null) {
+      await clearLiveStickyNotification();
+    }
+    final start = event.startDateTime;
+    if (start != null) {
+      final untilStart = start.difference(DateTime.now());
+      if (untilStart > Duration.zero && untilStart <= const Duration(hours: 6)) {
+        _exactStartTimer = Timer(untilStart + const Duration(seconds: 1), () {
+          unawaited(applyEventState(event));
+        });
+      }
+    }
+  }
+
+  /// Handles foreground or background FCM payloads for Speed Collaboration live
+  /// start/end events. Safe to call from both main isolate & background isolate.
+  static Future<bool> handleRemoteLiveEventPayload(
+    Map<String, dynamic> data, {
+    bool isBackgroundIsolate = false,
+  }) async {
+    final type = (data['type'] ??
+            data['notification_type'] ??
+            data['event_type'] ??
+            '')
+        .toString()
+        .toLowerCase()
+        .trim();
+
+    if (liveEndTypes.contains(type)) {
+      await LocalNotificationService.instance.init(
+        requestPermissions: !isBackgroundIsolate,
+      );
+      await LocalNotificationService.instance
+          .cancelSpeedCollaborationLiveNotification();
+      if (!isBackgroundIsolate) {
+        await instance.clearLiveStickyNotification();
+      }
+      return true;
+    }
+
+    if (liveStartTypes.contains(type)) {
+      final eventId =
+          (data['event_id'] ?? data['eventId'] ?? data['id'] ?? '').toString().trim();
+      final title = (data['event_title'] ??
+              data['title'] ??
+              'Speed Collaboration')
+          .toString()
+          .trim();
+      final endTimeRaw =
+          (data['end_time'] ?? data['scheduled_end_time'] ?? data['endTime'])
+              ?.toString();
+      final endTime = _parseEndTime(endTimeRaw);
+      final participants =
+          int.tryParse((data['participants_count'] ?? '0').toString()) ?? 0;
+
+      await LocalNotificationService.instance.init(
+        requestPermissions: !isBackgroundIsolate,
+      );
+      await LocalNotificationService.instance
+          .showSpeedCollaborationLiveStickyNotification(
+            eventId: eventId,
+            title: title.isNotEmpty ? title : 'Speed Collaboration',
+            endTime: endTime,
+            isBackgroundIsolate: isBackgroundIsolate,
+          );
+
+      if (!isBackgroundIsolate) {
+        await instance._showOrUpdateIosLiveActivity(
+          eventId: eventId,
+          title: title.isNotEmpty ? title : 'Speed Collaboration',
+          endTime: endTime,
+          participantsCount: participants,
+        );
+        unawaited(instance.syncActiveEvent());
+      }
+      return true;
+    }
+
+    return false;
+  }
+
+  static DateTime? _parseEndTime(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final trimmed = raw.trim();
+    final epoch = int.tryParse(trimmed);
+    if (epoch != null) {
+      // Distinguish seconds vs milliseconds
+      final ms = epoch > 100000000000 ? epoch : epoch * 1000;
+      return DateTime.fromMillisecondsSinceEpoch(ms);
+    }
+    return DateTime.tryParse(trimmed)?.toLocal();
+  }
+
+  Future<void> _showOrUpdateLiveSticky({
+    required String eventId,
+    required String title,
+    DateTime? endTime,
+    int participantsCount = 0,
+  }) async {
+    _activeNotificationEventId = eventId;
+
+    // 1. Android: Persistent ongoing sticky notification with live countdown
+    if (!kIsWeb && Platform.isAndroid) {
+      await LocalNotificationService.instance.init();
+      await LocalNotificationService.instance
+          .showSpeedCollaborationLiveStickyNotification(
+            eventId: eventId,
+            title: title,
+            endTime: endTime,
+          );
+    }
+
+    // 2. iOS 16.1+: ActivityKit Live Activity (Lock Screen + Dynamic Island)
+    if (!kIsWeb && Platform.isIOS) {
+      await _showOrUpdateIosLiveActivity(
+        eventId: eventId,
+        title: title,
+        endTime: endTime,
+        participantsCount: participantsCount,
+      );
+    }
+  }
+
+  Future<void> _showOrUpdateIosLiveActivity({
+    required String eventId,
+    required String title,
+    DateTime? endTime,
+    int participantsCount = 0,
+  }) async {
+    if (kIsWeb || !Platform.isIOS) return;
+    try {
+      final effectiveEnd =
+          endTime ?? DateTime.now().add(const Duration(minutes: 60));
+      await _iosLiveActivityChannel.invokeMethod('startOrUpdate', {
+        'event_id': eventId,
+        'event_title': title,
+        'status_text': 'LIVE NOW',
+        'end_time_epoch_seconds': effectiveEnd.millisecondsSinceEpoch ~/ 1000,
+        'participants_count': participantsCount,
+        'deep_link_url': eventId.isNotEmpty
+            ? 'peersunity://speed-collaboration?event_id=$eventId'
+            : 'peersunity://speed-collaboration',
+      });
+    } catch (e) {
+      debugPrint('[SpeedCollabLiveNotif] iOS Live Activity start note: $e');
+    }
+  }
+
+  /// Clears Android sticky notification, iOS Live Activity, and in-app banner.
+  Future<void> clearLiveStickyNotification() async {
+    _exactEndTimer?.cancel();
+    _activeNotificationEventId = null;
+    if (liveEventNotifier.value != null) {
+      liveEventNotifier.value = null;
+    }
+
+    if (!kIsWeb && Platform.isAndroid) {
+      try {
+        await LocalNotificationService.instance
+            .cancelSpeedCollaborationLiveNotification();
+      } catch (_) {}
+    }
+
+    if (!kIsWeb && Platform.isIOS) {
+      try {
+        await _iosLiveActivityChannel.invokeMethod('end');
+      } catch (e) {
+        debugPrint('[SpeedCollabLiveNotif] iOS Live Activity end note: $e');
+      }
+    }
+  }
+
+  /// Navigates to the active Speed Collaboration event or lobby.
+  void openLiveEvent([BuildContext? explicitContext, String? explicitEventId]) {
+    final nav = DeepLinkService.instance.navigatorKey.currentState ??
+        (explicitContext != null ? Navigator.of(explicitContext) : null);
+    if (nav == null) return;
+
+    final live = currentLiveEvent;
+    final targetId = (explicitEventId != null && explicitEventId.trim().isNotEmpty)
+        ? explicitEventId.trim()
+        : (live?.id.trim() ?? '');
+
+    if (targetId.isNotEmpty) {
+      nav.pushNamed(
+        AppRoutes.speedNetworkingEventDetails,
+        arguments: {
+          'eventId': targetId,
+          if (live != null && live.id == targetId) 'event': live,
+        },
+      );
+    } else {
+      nav.pushNamed(AppRoutes.speedNetworkingLobby);
+    }
+  }
+
+  void dispose() {
+    _pollTimer?.cancel();
+    _exactStartTimer?.cancel();
+    _exactEndTimer?.cancel();
+    if (_isObserverRegistered) {
+      WidgetsBinding.instance.removeObserver(this);
+      _isObserverRegistered = false;
+    }
+  }
+}

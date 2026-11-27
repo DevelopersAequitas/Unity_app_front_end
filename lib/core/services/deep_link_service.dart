@@ -397,6 +397,28 @@ class DeepLinkService with WidgetsBindingObserver {
       return;
     }
 
+    // ── Special Case: Speed Collaboration Live Activity / Sticky Notification Deep Link ──
+    final isSpeedCollabLink =
+        uri.host.toLowerCase() == 'speed-collaboration' ||
+        uri.host.toLowerCase() == 'speed_collaboration' ||
+        uri.path.toLowerCase().contains('speed-collaboration') ||
+        uri.path.toLowerCase().contains('speed_collaboration');
+    if (isSpeedCollabLink) {
+      final eventId =
+          (uri.queryParameters['event_id'] ?? uri.queryParameters['id'] ?? '')
+              .trim();
+      final nav = navigatorKey.currentState ?? Navigator.of(context);
+      if (eventId.isNotEmpty) {
+        nav.pushNamed(
+          AppRoutes.speedNetworkingEventDetails,
+          arguments: {'eventId': eventId},
+        );
+      } else {
+        nav.pushNamed(AppRoutes.speedNetworkingLobby);
+      }
+      return;
+    }
+
     String? type = uri.queryParameters['type'];
     String? id = uri.queryParameters['id'];
     String? ref = uri.queryParameters['ref'] ?? uri.queryParameters['code'];

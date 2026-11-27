@@ -70,6 +70,34 @@ class NotificationRouterHelper {
     final tapDest = rawDest.startsWith('/') ? rawDest : '/$rawDest';
     final normalizedDest = tapDest.replaceAll('_', '-').toLowerCase();
 
+    // 0. Speed Collaboration Live Sticky Notification Tap
+    final isSpeedCollabLiveTap =
+        rawType == 'speed_collaboration_live' ||
+        rawType == 'speed_collab_live_start' ||
+        rawType == 'speed_networking_live' ||
+        rawType == 'speed_networking_live_start' ||
+        normalizedDest.contains('speed-networking') ||
+        normalizedDest.contains('speed-collaboration');
+    if (isSpeedCollabLiveTap) {
+      final eventId = (meta['event_id'] ??
+              meta['eventId'] ??
+              notification.referenceId ??
+              '')
+          .toString()
+          .trim();
+      final nav = DeepLinkService.instance.navigatorKey.currentState ??
+          Navigator.of(context);
+      if (eventId.isNotEmpty) {
+        nav.pushNamed(
+          AppRoutes.speedNetworkingEventDetails,
+          arguments: {'eventId': eventId},
+        );
+      } else {
+        nav.pushNamed(AppRoutes.speedNetworkingLobby);
+      }
+      return;
+    }
+
     final combinedLower = [
       rawType,
       rawCategory,
