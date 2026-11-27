@@ -163,6 +163,7 @@ final class SpeedCollaborationLiveActivityBridge {
     result: @escaping FlutterResult
   ) {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+      NSLog("[SpeedCollabLiveActivity] Live Activities are disabled on this device.")
       result(false)
       return
     }
@@ -223,8 +224,10 @@ final class SpeedCollaborationLiveActivityBridge {
         }
 
         self.observeActivityPushToken(activity: activity, channel: channel)
+        NSLog("[SpeedCollabLiveActivity] Started Live Activity id=%@ for event=%@", activity.id, eventId)
         await MainActor.run { result(true) }
       } catch {
+        NSLog("[SpeedCollabLiveActivity] Failed to start Live Activity (ensure SpeedCollaborationWidget target is added in Xcode): %@", error.localizedDescription)
         await MainActor.run { result(false) }
       }
     }

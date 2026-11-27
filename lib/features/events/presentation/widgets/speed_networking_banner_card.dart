@@ -1,15 +1,22 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/di/app_dependencies.dart';
 import '../../../../core/events/peers_event_bus.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../speed_networking/domain/entities/speed_networking_event_entity.dart';
+import '../../../speed_networking/presentation/utils/speed_networking_event_mapper.dart';
+import '../../../speed_networking/services/speed_collaboration_live_notification_service.dart';
+import '../bloc/events_bloc.dart';
+import '../bloc/events_event.dart';
+import '../bloc/events_state.dart';
 
 class SpeedNetworkingBannerCard extends StatefulWidget {
   final String sectionTitle;
   final bool alwaysVisible;
+  final bool showUpcoming;
   final Future<SpeedNetworkingEventEntity?> Function()? fetchActiveEventOverride;
   final Future<void> Function(BuildContext context, SpeedNetworkingEventEntity event)?
       onJoinTapOverride;
@@ -18,6 +25,7 @@ class SpeedNetworkingBannerCard extends StatefulWidget {
     super.key,
     this.sectionTitle = '',
     this.alwaysVisible = false,
+    this.showUpcoming = false,
     this.fetchActiveEventOverride,
     this.onJoinTapOverride,
   });
@@ -29,18 +37,104 @@ class SpeedNetworkingBannerCard extends StatefulWidget {
 
 class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  static const List<String> _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
   late final AnimationController _pulseController;
   SpeedNetworkingEventEntity? _fetchedEvent;
+  List<SpeedNetworkingEventEntity> _blocUpcomingEvents = const [];
+  SpeedNetworkingEventEntity? _serviceLiveEvent;
   bool _hasChecked = false;
   bool _isChecking = false;
   bool _lastIsLive = false;
   Timer? _clockTickTimer;
   StreamSubscription<PeerBusEvent>? _busSubscription;
+  StreamSubscription<EventsState>? _eventsBlocSubscription;
+  VoidCallback? _liveServiceListener;
 
   bool get _isLive {
     final e = _fetchedEvent;
     if (e == null) return false;
     return e.isStartedByTime && !e.isEndedByTimeOrStatus;
+  }
+
+  /// Picks the best Speed Collaboration event when [widget.showUpcoming] is true:
+  /// LIVE event first, otherwise the earliest upcoming scheduled event.
+  SpeedNetworkingEventEntity? get _homeDisplayEvent {
+    final candidates = <SpeedNetworkingEventEntity>[
+      if (_serviceLiveEvent != null) _serviceLiveEvent!,
+      if (_fetchedEvent != null) _fetchedEvent!,
+      ..._blocUpcomingEvents,
+    ];
+    final sorted = _mergeAndSortEvents(candidates);
+    return sorted.isNotEmpty ? sorted.first : null;
+  }
+
+  List<SpeedNetworkingEventEntity> _mergeAndSortEvents(
+    List<SpeedNetworkingEventEntity> input,
+  ) {
+    final byKey = <String, SpeedNetworkingEventEntity>{};
+    for (final e in input) {
+      if (e.isEndedByTimeOrStatus) continue;
+      final key = e.id.trim().isNotEmpty
+          ? e.id.trim()
+          : '${e.title}_${e.scheduledStartTime}';
+      final existing = byKey[key];
+      if (existing == null) {
+        byKey[key] = e;
+      } else {
+        byKey[key] = _preferRicherEvent(existing, e);
+      }
+    }
+
+    final list = byKey.values.toList();
+    list.sort((a, b) {
+      final liveA = a.isStartedByTime && !a.isEndedByTimeOrStatus;
+      final liveB = b.isStartedByTime && !b.isEndedByTimeOrStatus;
+      if (liveA && !liveB) return -1;
+      if (!liveA && liveB) return 1;
+
+      final startA = a.startDateTime;
+      final startB = b.startDateTime;
+      if (startA != null && startB != null) {
+        return startA.compareTo(startB);
+      }
+      if (startA != null) return -1;
+      if (startB != null) return 1;
+      return 0;
+    });
+    return list;
+  }
+
+  SpeedNetworkingEventEntity _preferRicherEvent(
+    SpeedNetworkingEventEntity a,
+    SpeedNetworkingEventEntity b,
+  ) {
+    final scoreA =
+        (a.bannerUrl.isNotEmpty ? 2 : 0) +
+        (a.description.isNotEmpty ? 1 : 0) +
+        (a.isRegistered ? 2 : 0) +
+        (a.startDateTime != null ? 2 : 0) +
+        (a.endDateTime != null ? 1 : 0);
+    final scoreB =
+        (b.bannerUrl.isNotEmpty ? 2 : 0) +
+        (b.description.isNotEmpty ? 1 : 0) +
+        (b.isRegistered ? 2 : 0) +
+        (b.startDateTime != null ? 2 : 0) +
+        (b.endDateTime != null ? 1 : 0);
+    return scoreB > scoreA ? b : a;
   }
 
   @override
@@ -51,18 +145,50 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
       vsync: this,
       duration: const Duration(milliseconds: 1400),
     )..repeat(reverse: true);
+
+    if (widget.showUpcoming) {
+      _initUpcomingSources();
+    }
+
     checkActiveEvent();
 
     // Refresh when a Speed Networking registration, payment, join, or leave change occurs.
     _busSubscription = PeersEventBus.instance.stream.listen((event) {
       if (event is SpeedNetworkingEventChangedBusEvent && mounted) {
-        checkActiveEvent();
+        checkActiveEvent(refreshEvents: widget.showUpcoming);
       }
     });
 
-    // Local 1-second clock evaluator: rebuilds only when start_time or end_time crosses a live boundary.
+    // Local 1-second clock evaluator: updates countdowns in showUpcoming mode
+    // and rebuilds when start_time or end_time crosses a live boundary.
     _clockTickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || _fetchedEvent == null) return;
+      if (!mounted) return;
+      if (widget.showUpcoming) {
+        final liveService = SpeedCollaborationLiveNotificationService.instance;
+        final serviceLive = liveService.currentLiveEvent;
+        if (serviceLive != null && serviceLive.isEndedByTimeOrStatus) {
+          liveService.clearLiveStickyNotification();
+        }
+
+        final display = _homeDisplayEvent;
+        if (display == null) {
+          if (_blocUpcomingEvents.isNotEmpty ||
+              _fetchedEvent != null ||
+              _serviceLiveEvent != null) {
+            setState(() {});
+          }
+          return;
+        }
+        if (display.isStartedByTime &&
+            !display.isEndedByTimeOrStatus &&
+            liveService.currentLiveEvent?.id != display.id) {
+          liveService.applyEventState(display);
+        }
+        setState(() {});
+        return;
+      }
+
+      if (_fetchedEvent == null) return;
       final liveNow = _isLive;
       if (liveNow != _lastIsLive) {
         _lastIsLive = liveNow;
@@ -71,14 +197,69 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
     });
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
-      checkActiveEvent();
+  void _initUpcomingSources() {
+    final liveService = SpeedCollaborationLiveNotificationService.instance;
+    _serviceLiveEvent = liveService.currentLiveEvent;
+    _liveServiceListener = () {
+      if (!mounted) return;
+      setState(() {
+        _serviceLiveEvent = liveService.currentLiveEvent;
+      });
+    };
+    liveService.liveEventNotifier.addListener(_liveServiceListener!);
+
+    try {
+      final eventsBloc = context.read<EventsBloc>();
+      _syncFromEventsState(eventsBloc.state, triggerSetState: false);
+      _eventsBlocSubscription = eventsBloc.stream.listen((state) {
+        _syncFromEventsState(state, triggerSetState: true);
+      });
+
+      final hasUpcomingSn = eventsBloc.state.upcomingEvents.any(
+        (e) => e.isSpeedNetworking && !e.isEnded,
+      );
+      if (eventsBloc.state.status == EventsStatus.initial || !hasUpcomingSn) {
+        eventsBloc.add(const FetchAllEventsEvent());
+      }
+    } catch (_) {
+      // EventsBloc may not be provided in isolated widget tests.
     }
   }
 
-  Future<void> checkActiveEvent() async {
+  void _syncFromEventsState(
+    EventsState state, {
+    required bool triggerSetState,
+  }) {
+    final mapped = state.upcomingEvents
+        .where((e) => e.isSpeedNetworking && !e.isEnded)
+        .map(speedNetworkingEventFromEventEntity)
+        .toList();
+    if (!triggerSetState) {
+      _blocUpcomingEvents = mapped;
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _blocUpcomingEvents = mapped;
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      checkActiveEvent(refreshEvents: widget.showUpcoming);
+    }
+  }
+
+  Future<void> checkActiveEvent({bool refreshEvents = false}) async {
+    if (refreshEvents && widget.showUpcoming && mounted) {
+      try {
+        context.read<EventsBloc>().add(
+          const FetchAllEventsEvent(isRefresh: true),
+        );
+      } catch (_) {}
+    }
+
     if (_isChecking || !mounted) return;
     _isChecking = true;
     try {
@@ -119,7 +300,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
       );
     }
     if (mounted) {
-      checkActiveEvent();
+      checkActiveEvent(refreshEvents: widget.showUpcoming);
     }
   }
 
@@ -128,6 +309,11 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
     WidgetsBinding.instance.removeObserver(this);
     _clockTickTimer?.cancel();
     _busSubscription?.cancel();
+    _eventsBlocSubscription?.cancel();
+    if (_liveServiceListener != null) {
+      SpeedCollaborationLiveNotificationService.instance.liveEventNotifier
+          .removeListener(_liveServiceListener!);
+    }
     _pulseController.dispose();
     super.dispose();
   }
@@ -231,12 +417,381 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
     );
   }
 
+  String _displayTitle(SpeedNetworkingEventEntity? event) {
+    final raw = event?.title.trim() ?? '';
+    if (raw.isEmpty) return 'Speed Collaboration';
+    return raw.replaceAll(
+      RegExp(r'speed[_\s-]*networking', caseSensitive: false),
+      'Speed Collaboration',
+    );
+  }
+
+  String _formatSchedule(SpeedNetworkingEventEntity event) {
+    final start = event.startDateTime;
+    if (start == null) {
+      return event.formattedStartAt?.trim().isNotEmpty == true
+          ? event.formattedStartAt!.trim()
+          : 'Upcoming Session';
+    }
+    final month = _months[start.month - 1];
+    final day = start.day;
+    final hour = start.hour % 12 == 0 ? 12 : start.hour % 12;
+    final min = start.minute.toString().padLeft(2, '0');
+    final amPm = start.hour >= 12 ? 'PM' : 'AM';
+    return '$day $month, $hour:$min $amPm';
+  }
+
+  String? _formatUpcomingCountdown(SpeedNetworkingEventEntity event) {
+    final start = event.startDateTime;
+    if (start == null) return null;
+    final diff = start.difference(DateTime.now());
+    if (diff.isNegative) return 'Starting soon';
+    if (diff.inDays >= 1) {
+      final remHours = diff.inHours % 24;
+      return remHours > 0 ? 'In ${diff.inDays}d ${remHours}h' : 'In ${diff.inDays}d';
+    }
+    if (diff.inHours >= 1) {
+      final remMins = diff.inMinutes % 60;
+      return remMins > 0 ? 'In ${diff.inHours}h ${remMins}m' : 'In ${diff.inHours}h';
+    }
+    if (diff.inMinutes >= 1) {
+      return 'In ${diff.inMinutes}m ${diff.inSeconds % 60}s';
+    }
+    return 'In ${diff.inSeconds}s';
+  }
+
+  String _formatLiveRemaining(DateTime? endTime) {
+    if (endTime == null) return 'Live now';
+    final diff = endTime.difference(DateTime.now());
+    if (diff <= Duration.zero) return 'Ending soon';
+    final hours = diff.inHours;
+    final mins = diff.inMinutes.remainder(60);
+    final secs = diff.inSeconds.remainder(60);
+    if (hours > 0) {
+      return '${hours}h ${mins.toString().padLeft(2, '0')}m left';
+    }
+    return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')} left';
+  }
+
+  Widget _buildHomeScheduleOrLiveCard(
+    BuildContext context,
+    bool isDark,
+    Color textPrimary,
+  ) {
+    final event = _homeDisplayEvent;
+    if (event == null || event.isEndedByTimeOrStatus) {
+      return const SizedBox.shrink();
+    }
+
+    final isLive = event.isStartedByTime && !event.isEndedByTimeOrStatus;
+    final isEventRegistered = event.isPaidEvent
+        ? (event.isRegistered && event.userHasPaid)
+        : event.isRegistered;
+    final title = _displayTitle(event);
+
+    if (isLive) {
+      final remainingText = _formatLiveRemaining(event.endDateTime);
+      return Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 4),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: AppColor.brandGradient,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: AppColor.primaryBlue.withValues(alpha: 0.24),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _openEventDetails(context, event),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 11,
+                ),
+                child: Row(
+                  children: [
+                    FadeTransition(
+                      opacity: Tween<double>(begin: 0.35, end: 1.0).animate(
+                        _pulseController,
+                      ),
+                      child: Container(
+                        width: 9,
+                        height: 9,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF34D399),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              const Text(
+                                'LIVE NOW',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w500,
+                                  letterSpacing: 0.6,
+                                  color: Color(0xFFA7F3D0),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  '· $remainingText',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white70,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white,
+                              letterSpacing: -0.1,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            isEventRegistered ? 'Join Live' : 'Join',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              color: AppColor.primaryBlue,
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 13,
+                            color: AppColor.primaryBlue,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Scheduled / Upcoming Speed Collaboration card shown persistently at top of Home
+    final scheduleText = _formatSchedule(event);
+    final countdown = _formatUpcomingCountdown(event);
+    final textSecondary = isDark
+        ? AppColor.darkTextSecondary
+        : AppColor.lightTextSecondary;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => _openEventDetails(context, event),
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isDark
+                    ? AppColor.primaryBlue.withValues(alpha: 0.38)
+                    : AppColor.primaryBlue.withValues(alpha: 0.22),
+                width: 1.1,
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isDark
+                    ? const [Color(0xFF161B29), Color(0xFF1F1B2E)]
+                    : const [Color(0xFFFFFFFF), Color(0xFFF3F6FF)],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColor.primaryBlue.withValues(
+                    alpha: isDark ? 0.14 : 0.08,
+                  ),
+                  blurRadius: 12,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                _buildBannerImage(width: 44, height: 44),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          _buildStatusPill(
+                            isDark: isDark,
+                            accent: AppColor.primaryBlue,
+                            label: 'SCHEDULED',
+                            leading: const Icon(
+                              Icons.event_rounded,
+                              size: 9.5,
+                              color: AppColor.primaryBlue,
+                            ),
+                          ),
+                          if (countdown != null) ...[
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                countdown,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColor.primaryPink,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                          color: textPrimary,
+                          letterSpacing: -0.15,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 11.5,
+                            color: textSecondary,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              isEventRegistered
+                                  ? '$scheduleText · Registered'
+                                  : scheduleText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w400,
+                                color: textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: AppColor.brandGradient,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColor.primaryBlue.withValues(alpha: 0.24),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        isEventRegistered ? 'View' : 'Register',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white,
+                          letterSpacing: 0.15,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 13,
+                        color: Colors.white,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textPrimary = isDark
         ? AppColor.darkTextPrimary
         : AppColor.lightTextPrimary;
+
+    if (widget.showUpcoming) {
+      return _buildHomeScheduleOrLiveCard(context, isDark, textPrimary);
+    }
 
     if (!_hasChecked || !_isLive) {
       if (!widget.alwaysVisible) {

@@ -57,6 +57,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
   bool _isObserverRegistered = false;
   bool _isSyncing = false;
   String? _activeNotificationEventId;
+  String? _iosFallbackNotifiedEventId;
   String? _lastSyncedLiveActivityToken;
   String? _lastSyncedPushToStartToken;
 
@@ -338,24 +339,45 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
       final participants =
           int.tryParse((data['participants_count'] ?? '0').toString()) ?? 0;
 
+      final effectiveTitle =
+          title.isNotEmpty ? title : 'Speed Collaboration';
+
+      if (!kIsWeb && Platform.isIOS && !isBackgroundIsolate) {
+        final startedLiveActivity = await instance._showOrUpdateIosLiveActivity(
+          eventId: eventId,
+          title: effectiveTitle,
+          endTime: endTime,
+          participantsCount: participants,
+        );
+        if (!startedLiveActivity) {
+          await LocalNotificationService.instance.init(
+            requestPermissions: true,
+          );
+          await LocalNotificationService.instance
+              .showSpeedCollaborationLiveStickyNotification(
+                eventId: eventId,
+                title: effectiveTitle,
+                endTime: endTime,
+                isBackgroundIsolate: false,
+              );
+          instance._iosFallbackNotifiedEventId = eventId;
+        }
+        unawaited(instance.syncActiveEvent());
+        return true;
+      }
+
       await LocalNotificationService.instance.init(
         requestPermissions: !isBackgroundIsolate,
       );
       await LocalNotificationService.instance
           .showSpeedCollaborationLiveStickyNotification(
             eventId: eventId,
-            title: title.isNotEmpty ? title : 'Speed Collaboration',
+            title: effectiveTitle,
             endTime: endTime,
             isBackgroundIsolate: isBackgroundIsolate,
           );
 
       if (!isBackgroundIsolate) {
-        await instance._showOrUpdateIosLiveActivity(
-          eventId: eventId,
-          title: title.isNotEmpty ? title : 'Speed Collaboration',
-          endTime: endTime,
-          participantsCount: participants,
-        );
         unawaited(instance.syncActiveEvent());
       }
       return true;
@@ -396,38 +418,56 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     }
 
     // 2. iOS 16.1+: ActivityKit Live Activity (Lock Screen + Dynamic Island)
+    //    If Live Activity cannot start (e.g. Widget Extension target not yet
+    //    added in Xcode, iOS < 16.1, or Live Activities disabled in Settings),
+    //    automatically fall back to a Time-Sensitive iOS notification once per event.
     if (!kIsWeb && Platform.isIOS) {
-      await _showOrUpdateIosLiveActivity(
+      final startedLiveActivity = await _showOrUpdateIosLiveActivity(
         eventId: eventId,
         title: title,
         endTime: endTime,
         participantsCount: participantsCount,
       );
+      if (!startedLiveActivity && _iosFallbackNotifiedEventId != eventId) {
+        _iosFallbackNotifiedEventId = eventId;
+        await LocalNotificationService.instance.init();
+        await LocalNotificationService.instance
+            .showSpeedCollaborationLiveStickyNotification(
+              eventId: eventId,
+              title: title,
+              endTime: endTime,
+            );
+      }
     }
   }
 
-  Future<void> _showOrUpdateIosLiveActivity({
+  Future<bool> _showOrUpdateIosLiveActivity({
     required String eventId,
     required String title,
     DateTime? endTime,
     int participantsCount = 0,
   }) async {
-    if (kIsWeb || !Platform.isIOS) return;
+    if (kIsWeb || !Platform.isIOS) return false;
     try {
       final effectiveEnd =
           endTime ?? DateTime.now().add(const Duration(minutes: 60));
-      await _iosLiveActivityChannel.invokeMethod('startOrUpdate', {
-        'event_id': eventId,
-        'event_title': title,
-        'status_text': 'LIVE NOW',
-        'end_time_epoch_seconds': effectiveEnd.millisecondsSinceEpoch ~/ 1000,
-        'participants_count': participantsCount,
-        'deep_link_url': eventId.isNotEmpty
-            ? 'peersunity://speed-collaboration?event_id=$eventId'
-            : 'peersunity://speed-collaboration',
-      });
+      final started = await _iosLiveActivityChannel.invokeMethod<bool>(
+        'startOrUpdate',
+        {
+          'event_id': eventId,
+          'event_title': title,
+          'status_text': 'LIVE NOW',
+          'end_time_epoch_seconds': effectiveEnd.millisecondsSinceEpoch ~/ 1000,
+          'participants_count': participantsCount,
+          'deep_link_url': eventId.isNotEmpty
+              ? 'peersunity://speed-collaboration?event_id=$eventId'
+              : 'peersunity://speed-collaboration',
+        },
+      );
+      return started == true;
     } catch (e) {
       debugPrint('[SpeedCollabLiveNotif] iOS Live Activity start note: $e');
+      return false;
     }
   }
 
@@ -435,6 +475,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
   Future<void> clearLiveStickyNotification() async {
     _exactEndTimer?.cancel();
     _activeNotificationEventId = null;
+    _iosFallbackNotifiedEventId = null;
     if (liveEventNotifier.value != null) {
       liveEventNotifier.value = null;
     }
@@ -452,6 +493,10 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
       } catch (e) {
         debugPrint('[SpeedCollabLiveNotif] iOS Live Activity end note: $e');
       }
+      try {
+        await LocalNotificationService.instance
+            .cancelSpeedCollaborationLiveNotification();
+      } catch (_) {}
     }
   }
 

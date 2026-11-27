@@ -8,6 +8,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val REFERRER_CHANNEL = "com.peers.peersunity/install_referrer"
+    private val STICKY_CHANNEL = "com.peers.peersunity/speed_collab_sticky_android"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -18,6 +19,31 @@ class MainActivity : FlutterActivity() {
                     fetchInstallReferrer(result)
                 } else {
                     result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, STICKY_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "show" -> {
+                        val eventId = call.argument<String>("event_id") ?: ""
+                        val title = call.argument<String>("title") ?: "Speed Collaboration"
+                        val endTimeMs = (call.argument<Number>("end_time_ms")?.toLong()) ?: 0L
+                        val silent = call.argument<Boolean>("silent") ?: false
+                        SpeedCollabStickyHelper.show(
+                            context = applicationContext,
+                            eventId = eventId,
+                            title = title,
+                            endTimeMs = endTimeMs,
+                            silent = silent
+                        )
+                        result.success(true)
+                    }
+                    "cancel" -> {
+                        SpeedCollabStickyHelper.cancel(applicationContext)
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
                 }
             }
     }

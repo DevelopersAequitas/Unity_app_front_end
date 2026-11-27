@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show Color;
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'push_notification_service.dart';
 
@@ -38,6 +41,9 @@ class LocalNotificationService {
   static const String _speedCollabLiveChannelDescription =
       'Persistent live notification while a Speed Collaboration event is active';
   static const int speedCollabLiveNotificationId = 904201;
+  static const MethodChannel _androidStickyChannel = MethodChannel(
+    'com.peers.peersunity/speed_collab_sticky_android',
+  );
 
   bool _isInitialized = false;
 
@@ -236,9 +242,10 @@ class LocalNotificationService {
     );
   }
 
-  /// Displays a persistent ongoing sticky notification on Android while a
-  /// Speed Collaboration event is LIVE (stays pinned until cancelled or until
-  /// [endTime] expires via Android's native `timeoutAfter`).
+  /// Displays a persistent ongoing sticky notification on Android (un-dismissible
+  /// even on Android 14+ via native FLAG_NO_CLEAR + deleteIntent re-pin receiver),
+  /// or a Time-Sensitive notification fallback on iOS when Live Activity is
+  /// unavailable.
   Future<void> showSpeedCollaborationLiveStickyNotification({
     required String eventId,
     required String title,
@@ -254,6 +261,25 @@ class LocalNotificationService {
         : null;
     final cleanTitle =
         title.trim().isNotEmpty ? title.trim() : 'Speed Collaboration';
+
+    // Prefer native Android sticky helper (FLAG_ONGOING_EVENT | FLAG_NO_CLEAR +
+    // deleteIntent BroadcastReceiver that immediately re-pins if swiped on Android 14+).
+    if (!kIsWeb && Platform.isAndroid && !isBackgroundIsolate) {
+      try {
+        final shown = await _androidStickyChannel.invokeMethod<bool>('show', {
+          'event_id': eventId,
+          'title': cleanTitle,
+          'end_time_ms': hasValidEnd ? endTime.millisecondsSinceEpoch : 0,
+          'silent': false,
+        });
+        if (shown == true) return;
+      } catch (e) {
+        debugPrint(
+          '[LocalNotificationService] Native Android sticky fallback note: $e',
+        );
+      }
+    }
+
     const bodyText =
         'Speed Collaboration is live! Tap to join your 1-on-1 networking session.';
 
@@ -267,6 +293,8 @@ class LocalNotificationService {
       autoCancel: false,
       onlyAlertOnce: true,
       silent: false,
+      // FLAG_ONGOING_EVENT (2) | FLAG_NO_CLEAR (32)
+      additionalFlags: Int32List.fromList(<int>[2, 32]),
       color: const Color(0xFF1D4ED8),
       subText: 'LIVE NOW',
       category: AndroidNotificationCategory.event,
@@ -294,6 +322,8 @@ class LocalNotificationService {
 
     const darwinDetails = DarwinNotificationDetails(
       presentAlert: true,
+      presentBanner: true,
+      presentList: true,
       presentBadge: false,
       presentSound: true,
       sound: '$_soundName.wav',
@@ -324,6 +354,11 @@ class LocalNotificationService {
 
   /// Dismisses the persistent Speed Collaboration live notification.
   Future<void> cancelSpeedCollaborationLiveNotification() async {
+    if (!kIsWeb && Platform.isAndroid) {
+      try {
+        await _androidStickyChannel.invokeMethod('cancel');
+      } catch (_) {}
+    }
     try {
       await _localNotifications.cancel(id: speedCollabLiveNotificationId);
     } catch (e) {

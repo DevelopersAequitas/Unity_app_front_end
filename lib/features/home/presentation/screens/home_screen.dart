@@ -67,7 +67,6 @@ import '../../../ai_chatbot/presentation/widgets/ai_chatbot_floating_button.dart
 import '../../../ai_chatbot/presentation/widgets/ai_chatbot_home_banner.dart';
 import '../../../maintenance/presentation/widgets/scheduled_maintenance_banner.dart';
 import '../../../maintenance/services/maintenance_service.dart';
-import '../../../speed_networking/presentation/widgets/speed_collaboration_live_banner.dart';
 import '../../../speed_networking/services/speed_collaboration_live_notification_service.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -788,7 +787,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               color: AppColor.primaryBlue,
               onRefresh: () async {
                 _lastFeedItems = null;
-                _speedNetworkingKey.currentState?.checkActiveEvent();
+                _speedNetworkingKey.currentState?.checkActiveEvent(
+                  refreshEvents: true,
+                );
                 context.read<HomeBloc>().add(const HomeFeedRefreshRequested());
                 context.read<ProfileBloc>().add(
                   const ProfileRefreshRequested(),
@@ -815,15 +816,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   const SliverToBoxAdapter(
                     child: ScheduledMaintenanceBanner(),
                   ),
-                  const SliverToBoxAdapter(
-                    child: SpeedCollaborationLiveBanner(),
-                  ),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       child: SpeedNetworkingBannerCard(
                         key: _speedNetworkingKey,
                         sectionTitle: '',
+                        showUpcoming: true,
                       ),
                     ),
                   ),

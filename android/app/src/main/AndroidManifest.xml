@@ -148,6 +148,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Re-pins the Speed Collaboration sticky live notification on Android 14+ if swiped away while event is still live -->
+        <receiver
+            android:name=".SpeedCollabStickyDismissReceiver"
+            android:exported="false" />
+
         <!-- Completely remove Agora's internal screen sharing service and activity -->
         <service
             android:name="io.agora.rtc2.extensions.MediaProjectionMgr$LocalScreenSharingService"
