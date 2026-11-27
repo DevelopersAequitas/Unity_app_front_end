@@ -36,7 +36,8 @@ class SpeedCollabLiveForegroundService : Service() {
             eventId = eventId,
             title = title,
             endTimeMs = endTimeMs,
-            silent = silent
+            silent = silent,
+            useTimeoutAfter = false
         )
 
         val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

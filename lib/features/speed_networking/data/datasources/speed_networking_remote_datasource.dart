@@ -850,13 +850,13 @@ class SpeedNetworkingRemoteDataSourceImpl
     if (inFlight != null) {
       return inFlight;
     }
-    final future = _fetchActiveEvent();
-    _inFlightActiveEventFuture = future;
-    future.whenComplete(() {
+    late final Future<SpeedNetworkingEventModel?> future;
+    future = _fetchActiveEvent().whenComplete(() {
       if (identical(_inFlightActiveEventFuture, future)) {
         _inFlightActiveEventFuture = null;
       }
     });
+    _inFlightActiveEventFuture = future;
     return future;
   }
 

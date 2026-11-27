@@ -56,7 +56,11 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
   bool _isInitialized = false;
   bool _isObserverRegistered = false;
   bool _isSyncing = false;
+  bool _isAppInForeground = true;
+  DateTime? _lastResumeSyncAt;
   String? _activeNotificationEventId;
+  String? _activeNotificationTitle;
+  int? _activeNotificationEndTimeMs;
   String? _iosFallbackNotifiedEventId;
   String? _lastSyncedLiveActivityToken;
   String? _lastSyncedPushToStartToken;
@@ -238,14 +242,22 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
   void _startPeriodicPolling() {
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(const Duration(seconds: 60), (_) {
-      unawaited(syncActiveEvent());
+      if (_isAppInForeground) {
+        unawaited(syncActiveEvent());
+      }
     });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isAppInForeground = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed) {
-      unawaited(syncActiveEvent());
+      final now = DateTime.now();
+      if (_lastResumeSyncAt == null ||
+          now.difference(_lastResumeSyncAt!) >= const Duration(seconds: 15)) {
+        _lastResumeSyncAt = now;
+        unawaited(syncActiveEvent());
+      }
     }
   }
 
@@ -442,16 +454,28 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     DateTime? endTime,
     int participantsCount = 0,
   }) async {
+    final endMs = endTime?.millisecondsSinceEpoch ?? 0;
+    final isSameEvent = _activeNotificationEventId == eventId;
+    final isSameDetails =
+        isSameEvent &&
+        _activeNotificationTitle == title &&
+        (_activeNotificationEndTimeMs == null
+            ? endMs == 0
+            : (endMs - _activeNotificationEndTimeMs!).abs() < 15000);
+
     _activeNotificationEventId = eventId;
+    _activeNotificationTitle = title;
+    _activeNotificationEndTimeMs = endMs;
 
     // 1. Android: Persistent ongoing sticky notification with live countdown
-    if (!kIsWeb && Platform.isAndroid) {
+    if (!kIsWeb && Platform.isAndroid && !isSameDetails) {
       await LocalNotificationService.instance.init();
       await LocalNotificationService.instance
           .showSpeedCollaborationLiveStickyNotification(
             eventId: eventId,
             title: title,
             endTime: endTime,
+            silent: isSameEvent,
           );
     }
 
@@ -513,6 +537,8 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
   Future<void> clearLiveStickyNotification() async {
     _exactEndTimer?.cancel();
     _activeNotificationEventId = null;
+    _activeNotificationTitle = null;
+    _activeNotificationEndTimeMs = null;
     _iosFallbackNotifiedEventId = null;
     if (liveEventNotifier.value != null) {
       liveEventNotifier.value = null;

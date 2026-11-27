@@ -18,6 +18,7 @@ import java.text.SimpleDateFormat
 import java.time.Instant
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.abs
 
 /**
  * Native Android manager for the Speed Collaboration LIVE sticky notification.
@@ -34,15 +35,33 @@ object SpeedCollabStickyHelper {
     private const val KEY_EVENT_ID = "event_id"
     private const val KEY_TITLE = "title"
     private const val KEY_END_TIME_MS = "end_time_ms"
+    private const val KEY_ALERTED_EVENT_ID = "alerted_event_id"
+    private const val KEY_LAST_REPOST_MS = "last_repost_ms"
 
     const val CHANNEL_ID = "peers_speed_collab_live_channel"
+    const val SILENT_CHANNEL_ID = "peers_speed_collab_live_silent"
     private const val CHANNEL_NAME = "Speed Collaboration Live"
+    private const val SILENT_CHANNEL_NAME = "Speed Collaboration Live (Pinned)"
     private const val CHANNEL_DESC =
         "Persistent live notification while a Speed Collaboration event is active"
     const val NOTIFICATION_ID = 904201
 
     private const val ACTION_DISMISSED =
         "com.peers.peersunity.ACTION_SPEED_COLLAB_STICKY_DISMISSED"
+
+    private fun isNotificationCurrentlyVisible(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                val manager =
+                    context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                if (manager != null) {
+                    return manager.activeNotifications.any { it.id == NOTIFICATION_ID }
+                }
+            } catch (_: Exception) {
+            }
+        }
+        return SpeedCollabLiveForegroundService.isRunning
+    }
 
     fun show(
         context: Context,
@@ -58,14 +77,35 @@ object SpeedCollabStickyHelper {
         }
 
         val cleanTitle = title.trim().ifEmpty { "Speed Collaboration" }
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val wasActive = prefs.getBoolean(KEY_ACTIVE, false)
+        val prevEventId = prefs.getString(KEY_EVENT_ID, "") ?: ""
+        val prevTitle = prefs.getString(KEY_TITLE, "") ?: ""
+        val prevEndTimeMs = prefs.getLong(KEY_END_TIME_MS, 0L)
+        val alertedEventId = prefs.getString(KEY_ALERTED_EVENT_ID, "") ?: ""
 
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
+        // If the exact same live event notification is already visible in the tray,
+        // do NOT re-post or re-notify on periodic polls / resume transitions.
+        val isSameEvent = wasActive &&
+            prevEventId == eventId &&
+            prevTitle == cleanTitle &&
+            abs(prevEndTimeMs - endTimeMs) < 15_000L
+        if (isSameEvent && isNotificationCurrentlyVisible(context)) {
+            return
+        }
+
+        // Only play sound/banner on the first presentation for a given eventId.
+        val shouldSilence = silent || (eventId.isNotEmpty() && alertedEventId == eventId)
+
+        val editor = prefs.edit()
             .putBoolean(KEY_ACTIVE, true)
             .putString(KEY_EVENT_ID, eventId)
             .putString(KEY_TITLE, cleanTitle)
             .putLong(KEY_END_TIME_MS, endTimeMs)
-            .apply()
+        if (!shouldSilence && eventId.isNotEmpty()) {
+            editor.putString(KEY_ALERTED_EVENT_ID, eventId)
+        }
+        editor.apply()
 
         var startedForeground = false
         try {
@@ -74,7 +114,7 @@ object SpeedCollabStickyHelper {
                 eventId = eventId,
                 title = cleanTitle,
                 endTimeMs = endTimeMs,
-                silent = silent
+                silent = shouldSilence
             )
             startedForeground = true
         } catch (_: Exception) {
@@ -89,7 +129,7 @@ object SpeedCollabStickyHelper {
                 eventId = eventId,
                 title = cleanTitle,
                 endTimeMs = endTimeMs,
-                silent = silent
+                silent = shouldSilence
             )
             try {
                 NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
@@ -104,7 +144,8 @@ object SpeedCollabStickyHelper {
         eventId: String,
         title: String,
         endTimeMs: Long,
-        silent: Boolean
+        silent: Boolean,
+        useTimeoutAfter: Boolean = true
     ): Notification {
         val now = System.currentTimeMillis()
         val cleanTitle = title.trim().ifEmpty { "Speed Collaboration" }
@@ -162,12 +203,19 @@ object SpeedCollabStickyHelper {
             }
         }
 
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        val targetChannelId = if (silent) SILENT_CHANNEL_ID else CHANNEL_ID
+        val targetPriority = if (silent) {
+            NotificationCompat.PRIORITY_DEFAULT
+        } else {
+            NotificationCompat.PRIORITY_HIGH
+        }
+
+        val builder = NotificationCompat.Builder(context, targetChannelId)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("LIVE NOW · $cleanTitle")
             .setContentText(cleanTitle)
             .setColor(0xFF1D4ED8.toInt())
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(targetPriority)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
@@ -182,7 +230,7 @@ object SpeedCollabStickyHelper {
             .setCustomContentView(customView)
             .setCustomBigContentView(customView)
 
-        if (hasValidEnd) {
+        if (useTimeoutAfter && hasValidEnd) {
             builder.setTimeoutAfter(remainingMs)
         }
 
@@ -234,12 +282,16 @@ object SpeedCollabStickyHelper {
         val isActive = prefs.getBoolean(KEY_ACTIVE, false)
         if (!isActive) return
 
-        val endTimeMs = prefs.getLong(KEY_END_TIME_MS, 0L)
         val now = System.currentTimeMillis()
+        val endTimeMs = prefs.getLong(KEY_END_TIME_MS, 0L)
         if (endTimeMs > 0L && now >= endTimeMs) {
             cancel(context)
             return
         }
+
+        val lastRepostMs = prefs.getLong(KEY_LAST_REPOST_MS, 0L)
+        if (now - lastRepostMs < 1_500L) return
+        prefs.edit().putLong(KEY_LAST_REPOST_MS, now).apply()
 
         val eventId = prefs.getString(KEY_EVENT_ID, "") ?: ""
         val title = prefs.getString(KEY_TITLE, "Speed Collaboration") ?: "Speed Collaboration"
@@ -250,7 +302,8 @@ object SpeedCollabStickyHelper {
                 eventId = eventId,
                 title = title,
                 endTimeMs = endTimeMs,
-                silent = true
+                silent = true,
+                useTimeoutAfter = false
             )
             try {
                 NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
@@ -275,6 +328,8 @@ object SpeedCollabStickyHelper {
             .remove(KEY_EVENT_ID)
             .remove(KEY_TITLE)
             .remove(KEY_END_TIME_MS)
+            .remove(KEY_ALERTED_EVENT_ID)
+            .remove(KEY_LAST_REPOST_MS)
             .apply()
 
         SpeedCollabLiveForegroundService.stop(context.applicationContext)
@@ -290,32 +345,48 @@ object SpeedCollabStickyHelper {
         val manager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
 
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            CHANNEL_NAME,
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = CHANNEL_DESC
-            enableVibration(true)
-            setShowBadge(true)
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            val soundResId = context.resources.getIdentifier(
-                "peers_woodblock",
-                "raw",
-                context.packageName
-            )
-            if (soundResId != 0) {
-                val soundUri =
-                    Uri.parse("android.resource://${context.packageName}/$soundResId")
-                val attrs = AudioAttributes.Builder()
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                    .build()
-                setSound(soundUri, attrs)
+        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                CHANNEL_NAME,
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = CHANNEL_DESC
+                enableVibration(true)
+                setShowBadge(true)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                val soundResId = context.resources.getIdentifier(
+                    "peers_woodblock",
+                    "raw",
+                    context.packageName
+                )
+                if (soundResId != 0) {
+                    val soundUri =
+                        Uri.parse("android.resource://${context.packageName}/$soundResId")
+                    val attrs = AudioAttributes.Builder()
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .build()
+                    setSound(soundUri, attrs)
+                }
             }
+            manager.createNotificationChannel(channel)
         }
-        manager.createNotificationChannel(channel)
+
+        if (manager.getNotificationChannel(SILENT_CHANNEL_ID) == null) {
+            val silentChannel = NotificationChannel(
+                SILENT_CHANNEL_ID,
+                SILENT_CHANNEL_NAME,
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = CHANNEL_DESC
+                enableVibration(false)
+                setSound(null, null)
+                setShowBadge(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
+            manager.createNotificationChannel(silentChannel)
+        }
     }
 }

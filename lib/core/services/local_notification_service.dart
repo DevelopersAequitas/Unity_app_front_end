@@ -251,6 +251,7 @@ class LocalNotificationService {
     required String title,
     DateTime? endTime,
     bool isBackgroundIsolate = false,
+    bool silent = false,
   }) async {
     await init(requestPermissions: !isBackgroundIsolate);
 
@@ -275,7 +276,7 @@ class LocalNotificationService {
           'event_id': eventId,
           'title': cleanTitle,
           'end_time_ms': hasValidEnd ? endTime.millisecondsSinceEpoch : 0,
-          'silent': false,
+          'silent': silent,
         });
         if (shown == true) return;
       } catch (e) {
