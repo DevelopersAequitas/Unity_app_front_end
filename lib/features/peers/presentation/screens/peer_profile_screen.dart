@@ -424,7 +424,6 @@ class _PeerProfileViewState extends State<_PeerProfileView> {
                 ),
               ),
             ],
-            const SizedBox(height: 10),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: PeerIntroducedPeersCard(

@@ -290,8 +290,15 @@ class PeerProfileBloc extends Bloc<PeerProfileEvent, PeerProfileState> {
           try {
             final targetMemberId =
                 (profile.id.isNotEmpty) ? profile.id : event.peerId;
-            final introduced =
+            var introduced =
                 await getMemberIntroducedPeersUseCase!(targetMemberId);
+            if (introduced.isEmpty &&
+                profile.userId != null &&
+                profile.userId!.isNotEmpty &&
+                profile.userId != targetMemberId) {
+              introduced =
+                  await getMemberIntroducedPeersUseCase!(profile.userId!);
+            }
             emit(state.copyWith(
               introducedPeers: introduced,
               isIntroducedPeersLoading: false,

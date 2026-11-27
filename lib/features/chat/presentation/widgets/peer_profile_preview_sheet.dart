@@ -10,8 +10,10 @@ import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
+import '../../../highlights/domain/entities/introduced_peer_entity.dart';
 import '../../../milestones/domain/entities/milestone_entity.dart';
 import '../../../peers/domain/entities/peer_entity.dart';
+import '../../../peers/presentation/screens/peer_introduced_peers_screen.dart';
 import '../../../p2p_meetings/presentation/widgets/scheduled/schedule_p2p_meeting_sheet.dart';
 import '../../../profile/domain/entities/profile_entity.dart';
 import '../../../profile/presentation/widgets/intro_video_player_dialog.dart';
@@ -101,6 +103,7 @@ class PeerProfilePreviewSheet extends StatefulWidget {
 class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
   ProfileEntity? _fullProfile;
   List<BadgeDetailEntity> _earnedBadges = const [];
+  List<IntroducedPeerEntity> _introducedPeers = const [];
   // ignore: unused_field
   bool _isLoading = false;
 
@@ -109,6 +112,7 @@ class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
     super.initState();
     _fetchFullProfile();
     _fetchBadges();
+    _fetchIntroducedPeers();
   }
 
   void _fetchFullProfile() {
@@ -144,6 +148,22 @@ class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
             if (mounted) {
               setState(() {
                 _earnedBadges = badges;
+              });
+            }
+          })
+          .catchError((_) {});
+    } catch (_) {}
+  }
+
+  void _fetchIntroducedPeers() {
+    if (widget.peerId.isEmpty) return;
+    try {
+      AppDependencies.instance
+          .getMemberIntroducedPeersUseCase(widget.peerId)
+          .then((peers) {
+            if (mounted && peers.isNotEmpty) {
+              setState(() {
+                _introducedPeers = peers;
               });
             }
           })
@@ -862,6 +882,155 @@ class _PeerProfilePreviewSheetState extends State<PeerProfilePreviewSheet> {
                                             color: isDark
                                                 ? AppColor.darkTextPrimary
                                                 : AppColor.lightTextPrimary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  // Introduced Peers Showcase (shown only if member has introduced peers)
+                  if (_introducedPeers.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFF0F172A).withValues(alpha: 0.6)
+                            : const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: isDark
+                              ? const Color(0xFF334155).withValues(alpha: 0.6)
+                              : const Color(0xFFE2E8F0),
+                          width: 1,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.people_alt_outlined,
+                                size: 17,
+                                color: AppColor.primaryBlue,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Introduced Peers (${_introducedPeers.length})',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: isDark
+                                      ? AppColor.darkTextPrimary
+                                      : AppColor.lightTextPrimary,
+                                ),
+                              ),
+                              const Spacer(),
+                              GestureDetector(
+                                onTap: () {
+                                  HapticFeedback.lightImpact();
+                                  final nav = Navigator.of(context);
+                                  nav.pop();
+                                  nav.push(
+                                    MaterialPageRoute(
+                                      builder: (_) => PeerIntroducedPeersScreen(
+                                        peerId: _fullProfile?.id.isNotEmpty == true
+                                            ? _fullProfile!.id
+                                            : widget.peerId,
+                                        peerName: effectiveName,
+                                        initialPeers: _introducedPeers,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: const Text(
+                                  'View All',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColor.primaryBlue,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            height: 40,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: _introducedPeers.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 8),
+                              itemBuilder: (ctx, idx) {
+                                final item = _introducedPeers[idx];
+                                return GestureDetector(
+                                  onTap: () {
+                                    HapticFeedback.lightImpact();
+                                    if (item.id.isEmpty) return;
+                                    final nav = Navigator.of(context);
+                                    nav.pop();
+                                    nav.pushNamed(
+                                      AppRoutes.peerProfile,
+                                      arguments: item.id,
+                                    );
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? const Color(0xFF1E293B)
+                                          : Colors.white,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: isDark
+                                            ? const Color(0xFF334155)
+                                            : const Color(0xFFE2E8F0),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        AppAvatar(
+                                          imageUrl: item.avatarUrl.isNotEmpty
+                                              ? item.avatarUrl
+                                              : null,
+                                          name: item.name,
+                                          size: 24,
+                                          showOnlineBadge: false,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 130,
+                                          ),
+                                          child: Text(
+                                            item.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w500,
+                                              color: isDark
+                                                  ? AppColor.darkTextPrimary
+                                                  : AppColor.lightTextPrimary,
+                                            ),
                                           ),
                                         ),
                                       ],

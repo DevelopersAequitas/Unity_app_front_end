@@ -35,47 +35,125 @@ class SpeedNetworkingCompletedPeerCard extends StatelessWidget {
         ]),
       );
 
-  Widget _btn({required String label, required IconData icon, required Color color, required Color border, Color? bg, required VoidCallback onTap}) =>
+  Widget _btn({
+    required String label,
+    required IconData icon,
+    required Color color,
+    required Color border,
+    Color? bg,
+    required VoidCallback onTap,
+  }) =>
       Container(
-        height: 26,
-        decoration: BoxDecoration(color: bg ?? AppColor.transparent, borderRadius: BorderRadius.circular(6), border: Border.all(color: border)),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(6),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 11, color: color),
-            const SizedBox(width: 3),
-            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w500, letterSpacing: 0.1, color: color))),
-          ]),
+        height: 36,
+        decoration: BoxDecoration(
+          color: bg ?? AppColor.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: border, width: 1.1),
+        ),
+        child: Material(
+          color: AppColor.transparent,
+          borderRadius: BorderRadius.circular(8),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 13, color: color),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 0.15,
+                      color: color,
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+          ),
         ),
       );
 
   Widget _primaryBtn(bool isDark, Color textSecondary) => Container(
-        height: 26,
+        height: 36,
         decoration: BoxDecoration(
           gradient: !isRequested ? AppColor.brandGradient : null,
-          color: isRequested ? (isDark ? AppColor.darkSurfaceSubtle : AppColor.lightSurfaceSubtle) : null,
-          borderRadius: BorderRadius.circular(6),
-          border: isRequested ? Border.all(color: isDark ? AppColor.darkBorder : AppColor.lightBorder) : null,
+          color: isRequested
+              ? (isDark ? AppColor.darkSurfaceSubtle : AppColor.lightSurfaceSubtle)
+              : null,
+          borderRadius: BorderRadius.circular(8),
+          border: isRequested
+              ? Border.all(color: isDark ? AppColor.darkBorder : AppColor.lightBorder)
+              : null,
         ),
-        padding: !isRequested ? const EdgeInsets.all(1) : EdgeInsets.zero,
+        padding: !isRequested ? const EdgeInsets.all(1.1) : EdgeInsets.zero,
         child: Container(
-          decoration: BoxDecoration(color: isRequested ? AppColor.transparent : (isDark ? AppColor.darkSurface : AppColor.white), borderRadius: BorderRadius.circular(5)),
-          child: InkWell(
-            onTap: onTapPrimaryAction,
-            borderRadius: BorderRadius.circular(5),
-            child: Center(
-              child: isRequested
-                  ? Text('REQUESTED', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w500, letterSpacing: 0.1, color: textSecondary))
-                  : ShaderMask(
-                      blendMode: BlendMode.srcIn,
-                      shaderCallback: (b) => AppColor.brandGradient.createShader(Rect.fromLTWH(0, 0, b.width, b.height)),
-                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(isConnected ? Icons.calendar_month_rounded : Icons.person_add_outlined, size: 11, color: AppColor.white),
-                        const SizedBox(width: 2.5),
-                        Flexible(child: Text(isConnected ? 'SCHEDULE' : 'CONNECT', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w500, letterSpacing: 0.1, color: AppColor.white))),
-                      ]),
-                    ),
+          decoration: BoxDecoration(
+            color: isRequested
+                ? AppColor.transparent
+                : (isDark ? AppColor.darkSurface : AppColor.white),
+            borderRadius: BorderRadius.circular(7),
+          ),
+          child: Material(
+            color: AppColor.transparent,
+            borderRadius: BorderRadius.circular(7),
+            child: InkWell(
+              onTap: onTapPrimaryAction,
+              borderRadius: BorderRadius.circular(7),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Center(
+                  child: isRequested
+                      ? Text(
+                          'REQUESTED',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 0.15,
+                            color: textSecondary,
+                          ),
+                        )
+                      : ShaderMask(
+                          blendMode: BlendMode.srcIn,
+                          shaderCallback: (b) => AppColor.brandGradient
+                              .createShader(Rect.fromLTWH(0, 0, b.width, b.height)),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                isConnected
+                                    ? Icons.calendar_month_rounded
+                                    : Icons.person_add_outlined,
+                                size: 13,
+                                color: AppColor.white,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  isConnected ? 'SCHEDULE' : 'CONNECT',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w500,
+                                    letterSpacing: 0.15,
+                                    color: AppColor.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                ),
+              ),
             ),
           ),
         ),
@@ -103,7 +181,7 @@ class SpeedNetworkingCompletedPeerCard extends StatelessWidget {
         onTap: onTapProfile,
         borderRadius: BorderRadius.circular(10),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               AppAvatar(imageUrl: peer.avatarUrl, name: peer.name, size: 38, showOnlineBadge: true, isOnline: true, isPro: true),
@@ -131,19 +209,55 @@ class SpeedNetworkingCompletedPeerCard extends StatelessWidget {
               const SizedBox(height: 6),
               Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: noteBg, borderRadius: BorderRadius.circular(6), border: Border.all(color: noteBorder)), child: Row(children: [Icon(Icons.notes_outlined, size: 12, color: noteIconColor), const SizedBox(width: 4), Expanded(child: Text(meetingNotes, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: noteTextColor)))])),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Row(children: [
               Expanded(child: _primaryBtn(isDark, textSecondary)),
-              const SizedBox(width: 4),
-              Expanded(child: _btn(label: isFollowing ? 'FOLLOWING' : 'FOLLOW', icon: isFollowing ? Icons.check_rounded : Icons.person_add_alt_1_outlined, color: AppColor.primaryBlue, border: AppColor.primaryBlue, bg: isFollowing ? AppColor.primaryBlue.withValues(alpha: 0.1) : surface, onTap: onTapFollow)),
-              const SizedBox(width: 4),
-              Expanded(child: _btn(label: 'MESSAGE', icon: Icons.chat_bubble_outline_rounded, color: textPrimary, border: border, bg: surface, onTap: onTapMessage)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _btn(
+                  label: isFollowing ? 'FOLLOWING' : 'FOLLOW',
+                  icon: isFollowing ? Icons.check_rounded : Icons.person_add_alt_1_outlined,
+                  color: AppColor.primaryBlue,
+                  border: AppColor.primaryBlue,
+                  bg: isFollowing ? AppColor.primaryBlue.withValues(alpha: 0.1) : surface,
+                  onTap: onTapFollow,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _btn(
+                  label: 'MESSAGE',
+                  icon: Icons.chat_bubble_outline_rounded,
+                  color: AppColor.primaryBlue,
+                  border: AppColor.primaryBlue,
+                  bg: isDark ? AppColor.primaryBlue.withValues(alpha: 0.14) : AppColor.badgeBlueBg,
+                  onTap: onTapMessage,
+                ),
+              ),
             ]),
-            const SizedBox(height: 5),
+            const SizedBox(height: 8),
             Row(children: [
-              Expanded(child: _btn(label: 'GIVE REFERRAL', icon: Icons.card_giftcard_outlined, color: AppColor.primaryBlue, border: AppColor.primaryBlue.withValues(alpha: 0.45), bg: AppColor.primaryBlue.withValues(alpha: 0.06), onTap: onTapGiveReferral)),
-              const SizedBox(width: 4),
-              Expanded(child: _btn(label: meetingNotes.isEmpty ? 'MEETING NOTES' : 'EDIT NOTES', icon: Icons.notes_outlined, color: noteBtnTextColor, border: noteBorder, bg: noteBg, onTap: onTapMeetingNotes)),
+              Expanded(
+                child: _btn(
+                  label: 'GIVE REFERRAL',
+                  icon: Icons.card_giftcard_outlined,
+                  color: AppColor.primaryBlue,
+                  border: AppColor.primaryBlue.withValues(alpha: 0.45),
+                  bg: AppColor.primaryBlue.withValues(alpha: 0.06),
+                  onTap: onTapGiveReferral,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _btn(
+                  label: meetingNotes.isEmpty ? 'MEETING NOTES' : 'EDIT NOTES',
+                  icon: Icons.notes_outlined,
+                  color: noteBtnTextColor,
+                  border: noteBorder,
+                  bg: noteBg,
+                  onTap: onTapMeetingNotes,
+                ),
+              ),
             ]),
           ]),
         ),
