@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:unity_app/features/speed_networking/domain/entities/speed_networking_history_page_entity.dart';
 import 'package:unity_app/core/cache/cache_store.dart';
 import 'package:unity_app/core/network/dio_client.dart';
 import 'package:unity_app/core/router/app_router.dart';
@@ -277,11 +278,15 @@ class _FakeSpeedNetworkingRepository implements SpeedNetworkingRepository {
   Future<Map<String, dynamic>> registerEvent(String eventId) async => {};
 
   @override
-  Future<List<Map<String, dynamic>>> getHistory({
+  Future<SpeedNetworkingHistoryPageEntity> getHistory({
     int page = 1,
     int perPage = 15,
   }) async =>
-      const [];
+      const SpeedNetworkingHistoryPageEntity(
+        items: [],
+        page: 1,
+        hasMore: false,
+      );
 
   @override
   Future<void> saveMeetingNotes({
@@ -1311,7 +1316,7 @@ void main() {
     final summary = await ds.getSummary('ev_skip_test');
     expect(summary.interactedPeers.map((p) => p.id).toList(), ['peer_connected']);
 
-    final history = await ds.getHistory();
+    final history = (await ds.getHistory()).items;
     expect(history.length, 1);
     final evPeers = history.first['interacted_peers'] as List;
     expect(evPeers.length, 1);
