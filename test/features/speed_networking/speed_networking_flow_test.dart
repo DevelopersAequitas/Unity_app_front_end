@@ -51,6 +51,7 @@ import 'package:unity_app/features/speed_networking/presentation/bloc/speed_netw
 import 'package:unity_app/features/speed_networking/presentation/bloc/speed_networking_state.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_blocked_peers_sheet.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_completed_view.dart';
+import 'package:unity_app/features/speed_networking/presentation/widgets/completed/creative/congrats_creative_card.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_leave_sheet.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_lobby_card.dart';
 import 'package:unity_app/features/speed_networking/presentation/widgets/speed_networking_lobby_rules_card.dart';
@@ -133,6 +134,7 @@ class _FakeCallCoordinator extends SpeedNetworkingCallCoordinator {
     required void Function(int uid) onUserJoined,
     required void Function() onUserLeft,
     required void Function(int uid, bool muted) onRemoteVideoMuted,
+    void Function(int uid, bool muted)? onRemoteAudioMuted,
   }) async {}
 
   @override
@@ -1135,7 +1137,7 @@ void main() {
 
     expect(find.text('Founders Collaboration Night'), findsOneWidget);
     expect(find.text('PEERS GLOBAL • COLLABORATION COMPLETED'), findsNothing);
-    expect(find.text('Peers Joined'), findsOneWidget);
+    expect(find.byType(CongratsCreativeCard), findsOneWidget);
     expect(find.text('Lives Impacted'), findsOneWidget);
     expect(find.text('Coins Earned'), findsOneWidget);
     expect(find.text('+1'), findsOneWidget);
@@ -1153,6 +1155,8 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // Save meeting notes for peerB
+    await tester.ensureVisible(find.text('MEETING NOTES'));
+    await tester.pump();
     await tester.tap(find.text('MEETING NOTES'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -1179,6 +1183,10 @@ void main() {
     expect(find.text('EDIT NOTES'), findsOneWidget);
 
     // Tap GIVE REFERRAL -> opens AddReferral route with PeerEntity pre-filled
+    ScaffoldMessenger.of(tester.element(find.text('GIVE REFERRAL')))
+        .removeCurrentSnackBar();
+    await tester.ensureVisible(find.text('GIVE REFERRAL'));
+    await tester.pump();
     await tester.tap(find.text('GIVE REFERRAL'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -1252,18 +1260,24 @@ void main() {
     expect(find.text('CONNECT'), findsOneWidget);
     expect(find.text('FOLLOW'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('CONNECT'));
+    await tester.pump();
     await tester.tap(find.text('CONNECT'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
     expect(peersRepo.requestedConnectionIds, ['peer_b']);
     expect(find.text('REQUESTED'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('FOLLOW'));
+    await tester.pump();
     await tester.tap(find.text('FOLLOW'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
     expect(peersRepo.followedUserIds, ['peer_b']);
     expect(find.text('FOLLOWING'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('FOLLOWING'));
+    await tester.pump();
     await tester.tap(find.text('FOLLOWING'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
@@ -1416,7 +1430,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('2'), findsOneWidget); // Peers Joined = 2
+    expect(find.text('1'), findsOneWidget); // 1 successful P2P meeting (>= 2 min)
     expect(find.text('+1'), findsOneWidget); // Only 1 qualified >= 120s
     expect(find.text('+3,000'), findsOneWidget); // Only 1 * 3,000 Coins
     expect(
