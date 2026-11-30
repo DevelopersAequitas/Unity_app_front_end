@@ -237,6 +237,10 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
   final bool isRemoteVideoMuted;
   final bool isLeavingOrAdvancing;
   final DateTime? callExpiresAt;
+  final bool canExtend;
+  final int extendCooldownSeconds;
+  final bool isExtending;
+  final int currentRound;
 
   const SpeedNetworkingInCall({
     required this.eventId,
@@ -249,6 +253,10 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
     this.isRemoteVideoMuted = false,
     this.isLeavingOrAdvancing = false,
     this.callExpiresAt,
+    this.canExtend = true,
+    this.extendCooldownSeconds = 0,
+    this.isExtending = false,
+    this.currentRound = 1,
   });
 
   SpeedNetworkingInCall copyWith({
@@ -262,6 +270,10 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
     bool? isRemoteVideoMuted,
     bool? isLeavingOrAdvancing,
     DateTime? callExpiresAt,
+    bool? canExtend,
+    int? extendCooldownSeconds,
+    bool? isExtending,
+    int? currentRound,
     bool clearRemoteUid = false,
   }) {
     return SpeedNetworkingInCall(
@@ -275,6 +287,11 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
       isRemoteVideoMuted: isRemoteVideoMuted ?? this.isRemoteVideoMuted,
       isLeavingOrAdvancing: isLeavingOrAdvancing ?? this.isLeavingOrAdvancing,
       callExpiresAt: callExpiresAt ?? this.callExpiresAt,
+      canExtend: canExtend ?? this.canExtend,
+      extendCooldownSeconds:
+          extendCooldownSeconds ?? this.extendCooldownSeconds,
+      isExtending: isExtending ?? this.isExtending,
+      currentRound: currentRound ?? this.currentRound,
     );
   }
 
@@ -290,6 +307,10 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
         isRemoteVideoMuted,
         isLeavingOrAdvancing,
         callExpiresAt,
+        canExtend,
+        extendCooldownSeconds,
+        isExtending,
+        currentRound,
       ];
 }
 

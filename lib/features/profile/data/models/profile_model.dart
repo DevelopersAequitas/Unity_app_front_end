@@ -319,32 +319,37 @@ class ProfileModel extends ProfileEntity {
       }
     }
 
+    String? extractCategoryText(dynamic value) {
+      if (value == null) return null;
+      if (value is Map) {
+        final raw = value['name'] ?? value['title'];
+        final s = raw?.toString().trim();
+        return (s != null && s.isNotEmpty && s.toLowerCase() != 'null')
+            ? s
+            : null;
+      }
+      final s = value.toString().trim();
+      return (s.isNotEmpty && s.toLowerCase() != 'null') ? s : null;
+    }
+
     // Categories parsing
     final List<ProfileCategoryEntity> categoriesList = [];
     if (root['categories'] is List) {
       for (final item in root['categories']) {
         if (item is Map<String, dynamic>) {
-          String? l1, l2, l3, l4;
-          if (item['level1_category'] is Map) {
-            l1 = item['level1_category']['name']?.toString();
-          } else if (item['level1'] != null) {
-            l1 = item['level1'].toString();
-          }
-          if (item['level2_category'] is Map) {
-            l2 = item['level2_category']['name']?.toString();
-          } else if (item['level2'] != null) {
-            l2 = item['level2'].toString();
-          }
-          if (item['level3_category'] is Map) {
-            l3 = item['level3_category']['name']?.toString();
-          } else if (item['level3'] != null) {
-            l3 = item['level3'].toString();
-          }
-          if (item['level4_category'] is Map) {
-            l4 = item['level4_category']['name']?.toString();
-          } else if (item['level4'] != null) {
-            l4 = item['level4'].toString();
-          }
+          final l1 =
+              extractCategoryText(item['level1_category']) ??
+              extractCategoryText(item['level1']);
+          final l2 =
+              extractCategoryText(item['level2_category']) ??
+              extractCategoryText(item['level2']);
+          final l3 =
+              extractCategoryText(item['level3_category']) ??
+              extractCategoryText(item['level3']);
+          final l4 =
+              extractCategoryText(item['level4_category']) ??
+              extractCategoryText(item['level4_category_name']) ??
+              extractCategoryText(item['level4']);
           categoriesList.add(
             ProfileCategoryEntity(
               circleId: (item['circle_id'] ?? '').toString(),
@@ -675,20 +680,14 @@ class ProfileModel extends ProfileEntity {
       contactVisibility: root['contact_visibility']?.toString(),
       sustainabilityAreas: parseStringList(root['sustainability_areas']),
       greenpreneurGoals: parseStringList(root['greenpreneur_goals']),
-      otherCategoryName: root['other_category_name']?.toString(),
+      otherCategoryName: extractCategoryText(root['other_category_name']),
       businessSubCategory:
-          root['business_sub_category']?.toString() ??
-          root['business_subcategory']?.toString() ??
-          (root['business_category'] is Map
-              ? (root['business_category']['name'] ??
-                        root['business_category']['title'])
-                    ?.toString()
-              : root['business_category']?.toString()),
-      businessCategory: root['business_category'] is Map
-          ? (root['business_category']['name'] ??
-                    root['business_category']['title'])
-                ?.toString()
-          : root['business_category']?.toString(),
+          extractCategoryText(root['business_sub_category']) ??
+          extractCategoryText(root['business_subcategory']) ??
+          extractCategoryText(root['level4_category']) ??
+          extractCategoryText(root['level4_category_name']) ??
+          extractCategoryText(root['business_category']),
+      businessCategory: extractCategoryText(root['business_category']),
       mainBusinessCategory: root['main_business_category'] is Map
           ? (root['main_business_category']['name'] ??
                     root['main_business_category']['title'])

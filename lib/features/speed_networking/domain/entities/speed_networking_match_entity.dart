@@ -40,6 +40,8 @@ class SpeedNetworkingMatchEntity extends Equatable {
   final int maxSkipLimit;
   final String? nextStep;
   final bool isPaused;
+  final bool canExtend;
+  final bool extensionUsed;
 
   const SpeedNetworkingMatchEntity({
     required this.eventId,
@@ -80,6 +82,8 @@ class SpeedNetworkingMatchEntity extends Equatable {
     this.maxSkipLimit = 2,
     this.nextStep,
     this.isPaused = false,
+    this.canExtend = true,
+    this.extensionUsed = false,
   });
 
   @override
@@ -122,5 +126,7 @@ class SpeedNetworkingMatchEntity extends Equatable {
         maxSkipLimit,
         nextStep,
         isPaused,
+        canExtend,
+        extensionUsed,
       ];
 }

@@ -6,6 +6,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../cache/app_cache_keys.dart';
@@ -16,6 +17,8 @@ import '../network/dio_client.dart';
 import 'deep_link_service.dart';
 import 'local_notification_service.dart';
 import '../../features/notifications/domain/entities/notification_entity.dart';
+import '../../features/notifications/presentation/bloc/notifications_bloc.dart';
+import '../../features/notifications/presentation/bloc/notifications_event.dart';
 import '../../features/notifications/presentation/widgets/notification_router_helper.dart';
 import '../../features/speed_networking/services/speed_collaboration_live_notification_service.dart';
 
@@ -31,6 +34,16 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   } catch (_) {}
   debugPrint('[PushNotificationService] Background message received: ${message.messageId}');
   try {
+    if (message.data['type'] == 'notification_recall') {
+      final recallKey = (message.data['recall_key'] ?? '').toString().trim();
+      if (recallKey.isNotEmpty) {
+        await LocalNotificationService.cancelRecalledNotificationInBackground(
+          recallKey,
+        );
+      }
+      return;
+    }
+
     if (message.data.isNotEmpty) {
       await SpeedCollaborationLiveNotificationService.handleRemoteLiveEventPayload(
         Map<String, dynamic>.from(message.data),
@@ -141,7 +154,24 @@ class PushNotificationService {
 
       debugPrint('[PushNotificationService] Syncing FCM token to backend: $fcmToken');
 
-      // 1. /user/push-token
+      // 1. /notifications/push-token (Member app isolated endpoint)
+      try {
+        await _dioClient!.dio.post(
+          ApiEndpoints.notificationsPushToken,
+          data: {
+            'token': fcmToken,
+            'platform': platform,
+            'device_id': deviceId,
+            'app_version': appVersion,
+            'app': 'member',
+          },
+        );
+        debugPrint('[PushNotificationService] ✅ Successfully updated: ${ApiEndpoints.notificationsPushToken}');
+      } catch (e) {
+        debugPrint('[PushNotificationService] ⚠️ Error updating ${ApiEndpoints.notificationsPushToken}: $e');
+      }
+
+      // 2. /user/push-token
       try {
         await _dioClient!.dio.post(
           ApiEndpoints.pushTokenRegistration,
@@ -150,6 +180,7 @@ class PushNotificationService {
             'platform': platform,
             'device_id': deviceId,
             'app_version': appVersion,
+            'app': 'member',
           },
         );
         debugPrint('[PushNotificationService] ✅ Successfully updated: ${ApiEndpoints.pushTokenRegistration}');
@@ -163,7 +194,7 @@ class PushNotificationService {
         debugPrint('[PushNotificationService] ⚠️ Error updating ${ApiEndpoints.pushTokenRegistration}: $e');
       }
 
-      // 2. /push-tokens
+      // 3. /push-tokens
       try {
         await _dioClient!.dio.post(
           ApiEndpoints.pushTokens,
@@ -171,6 +202,7 @@ class PushNotificationService {
             'token': fcmToken,
             'platform': platform,
             'device_id': deviceId,
+            'app': 'member',
           },
         );
         debugPrint('[PushNotificationService] ✅ Successfully updated: ${ApiEndpoints.pushTokens}');
@@ -514,6 +546,18 @@ class PushNotificationService {
         debugPrint('[PushNotificationService] Foreground message received: ${message.messageId}');
         final data = extractPayloadFromRemoteMessage(message);
 
+        // Handle silent notification recall (e.g. post unliked)
+        if (data['type'] == 'notification_recall') {
+          final recallKey = (data['recall_key'] ?? '').toString().trim();
+          if (recallKey.isNotEmpty) {
+            await LocalNotificationService.instance.cancelRecalledNotification(
+              recallKey,
+            );
+          }
+          refreshInAppNotifications();
+          return;
+        }
+
         // Handle Speed Collaboration sticky live start / end triggers first
         final handledLive = await SpeedCollaborationLiveNotificationService
             .handleRemoteLiveEventPayload(data);
@@ -574,6 +618,17 @@ class PushNotificationService {
     } catch (e, st) {
       debugPrint('[PushNotificationService] Initialization error: $e\n$st');
     }
+  }
+
+  /// Triggers a silent refresh of the in-app Notifications list & unread badge.
+  void refreshInAppNotifications() {
+    final context = DeepLinkService.instance.navigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
+    try {
+      context.read<NotificationsBloc>().add(
+        const NotificationsRefreshRequested(),
+      );
+    } catch (_) {}
   }
 
   String? _lastHandledMessageKey;

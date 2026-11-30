@@ -52,6 +52,10 @@ class NextPeerDuringCallRequested extends SpeedNetworkingEvent {
   const NextPeerDuringCallRequested();
 }
 
+class ExtendCallRequested extends SpeedNetworkingEvent {
+  const ExtendCallRequested();
+}
+
 class LeaveSpeedNetworkingSession extends SpeedNetworkingEvent {
   final bool showSummary;
 

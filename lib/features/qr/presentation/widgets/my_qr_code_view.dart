@@ -35,22 +35,50 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
     return InviteShareHelper.getReferralUrl(code, fallbackId: profile?.id);
   }
 
-  String? _effectiveCategory(ProfileEntity? p) {
-    if (p == null) return null;
-    final ownCat =
-        (p.isOtherCategory ? p.otherCategoryName : null) ??
-        p.businessSubCategory ??
-        p.otherCategoryName ??
-        (p.categories.isNotEmpty
-            ? (p.categories.first.level4 ?? p.categories.first.circleName)
-            : null) ??
-        p.businessCategory ??
-        p.mainBusinessCategory ??
-        p.businessType;
-    if (ownCat != null && ownCat.trim().isNotEmpty) {
-      return ownCat.trim();
+  String? _firstNonEmpty(Iterable<String?> values) {
+    for (final value in values) {
+      if (value != null) {
+        final trimmed = value.trim();
+        if (trimmed.isNotEmpty && trimmed.toLowerCase() != 'null') {
+          return trimmed;
+        }
+      }
     }
     return null;
+  }
+
+  String? _effectiveCategory(ProfileEntity? p) {
+    if (p == null) return null;
+
+    final activeCircleId = p.activeCircle?.id;
+    ProfileCategoryEntity? activeCat;
+    if (activeCircleId != null && activeCircleId.isNotEmpty) {
+      for (final c in p.categories) {
+        if (c.circleId == activeCircleId) {
+          activeCat = c;
+          break;
+        }
+      }
+    }
+
+    return _firstNonEmpty([
+      if (p.isOtherCategory) p.otherCategoryName,
+      p.businessSubCategory,
+      p.otherCategoryName,
+      activeCat?.level4,
+      ...p.categories.map((c) => c.level4),
+      p.businessCategory,
+      p.mainBusinessCategory,
+      p.businessType,
+      activeCat?.level3,
+      activeCat?.level2,
+      activeCat?.level1,
+      ...p.categories.map((c) => c.level3),
+      ...p.categories.map((c) => c.level2),
+      ...p.categories.map((c) => c.level1),
+      activeCat?.circleName,
+      ...p.categories.map((c) => c.circleName),
+    ]);
   }
 
   void _copyCode(String code) {
@@ -194,25 +222,29 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
     final rawName = profile?.displayName;
     final name = (rawName != null && rawName.trim().isNotEmpty)
         ? rawName.trim()
-        : 'CHIRAG MALI';
-    final company = profile?.companyName?.trim() ?? 'Taskmate AI';
-    final designation = profile?.designation?.trim() ?? 'Devops Engineer';
+        : 'Peers Member';
+    final company = profile?.companyName?.trim() ?? '';
+    final designation = profile?.designation?.trim() ?? '';
     final workText = [
       if (designation.isNotEmpty) designation,
       if (company.isNotEmpty) company,
     ].join(' • ');
 
     final cityName =
-        profile?.city?.name ??
-        profile?.city?.formattedLocation ??
-        profile?.businessCity ??
-        'Ahmedabad';
-    final stateName = profile?.state ?? 'Gujarat';
+        _firstNonEmpty([
+          profile?.city?.name,
+          profile?.city?.formattedLocation,
+          profile?.businessCity,
+        ]) ??
+        '';
+    final stateName = profile?.state?.trim() ?? '';
     final locationText = [
       if (cityName.isNotEmpty) cityName,
-      if (stateName.isNotEmpty) stateName,
+      if (stateName.isNotEmpty &&
+          !cityName.toLowerCase().contains(stateName.toLowerCase()))
+        stateName,
     ].join(', ');
-    final category = _effectiveCategory(profile) ?? 'Mobile App Development (iOS)';
+    final category = _effectiveCategory(profile);
 
     return LiquidGlassCard(
       isDark: isDark,
@@ -279,64 +311,70 @@ class _MyQrCodeViewState extends State<MyQrCodeView> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      workText,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF2563EB),
+                    if (workText.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        workText,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF2563EB),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.sell_outlined,
-                          size: 12,
-                          color: Color(0xFFE11D48),
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            category,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFFE11D48),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                    ],
+                    if (category != null && category.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.sell_outlined,
+                            size: 12,
+                            color: Color(0xFFE11D48),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 12,
-                          color: Color(0xFF94A3B8),
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            locationText,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w400,
-                              color: Color(0xFF64748B),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              category,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFFE11D48),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
+                    if (locationText.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 12,
+                            color: Color(0xFF94A3B8),
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              locationText,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w400,
+                                color: Color(0xFF64748B),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

@@ -67,6 +67,8 @@ import '../../../ai_chatbot/presentation/widgets/ai_chatbot_floating_button.dart
 import '../../../ai_chatbot/presentation/widgets/ai_chatbot_home_banner.dart';
 import '../../../maintenance/presentation/widgets/scheduled_maintenance_banner.dart';
 import '../../../maintenance/services/maintenance_service.dart';
+import '../../../notifications/presentation/bloc/notifications_bloc.dart';
+import '../../../notifications/presentation/bloc/notifications_event.dart';
 import '../../../speed_networking/services/speed_collaboration_live_notification_service.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -387,6 +389,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _loadTimelineCardsConfig(forceRefresh: true);
+      if (mounted) {
+        context.read<NotificationsBloc>().add(
+          const NotificationsRefreshRequested(),
+        );
+      }
     }
   }
 

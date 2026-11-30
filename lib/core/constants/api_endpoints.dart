@@ -184,6 +184,7 @@ class ApiEndpoints {
   static const String notificationPreferences = '/notifications/preferences';
   static const String pushTokens = '/push-tokens';
   static const String pushTokenRegistration = '/user/push-token';
+  static const String notificationsPushToken = '/notifications/push-token';
 
   // Circles
   static const String myCircles = '/circles/my';
@@ -821,6 +822,8 @@ class ApiEndpoints {
       '/speed-networking/events/$eventId/summary';
   static String speedNetworkingMatchAction(String eventId) =>
       '/speed-networking/events/$eventId/match-action';
+  static String speedNetworkingExtend(String eventId) =>
+      '/speed-networking/events/$eventId/extend-connection';
   static const String speedNetworkingBlockedPeers =
       '/speed-networking/blocked-peers';
   static String speedNetworkingUnblockPeer(String peerId) =>

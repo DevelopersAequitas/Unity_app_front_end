@@ -7,6 +7,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'push_notification_service.dart';
 
+/// Deterministic 32-bit FNV-1a hash for mapping a backend recall_key/dedupe_key
+/// to a stable local notification ID across isolates and app restarts.
+int notificationIdFromKey(String key) {
+  var hash = 0x811c9dc5;
+  for (final unit in key.codeUnits) {
+    hash ^= unit;
+    hash = (hash * 0x01000193) & 0x7fffffff;
+  }
+  return hash;
+}
+
 /// Top-level background notification tap handler for local notifications
 @pragma('vm:entry-point')
 void notificationTapBackgroundHandler(NotificationResponse response) {
@@ -169,12 +180,17 @@ class LocalNotificationService {
     required String body,
     Map<String, dynamic>? payload,
   }) async {
-    final notifId =
-        id ?? DateTime.now().millisecondsSinceEpoch.remainder(100000);
+    final recallKey =
+        (payload?['recall_key'] ?? payload?['dedupe_key'] ?? '')
+            .toString()
+            .trim();
+    final notifId = recallKey.isNotEmpty
+        ? notificationIdFromKey(recallKey)
+        : (id ?? DateTime.now().millisecondsSinceEpoch.remainder(100000));
 
     const customSound = RawResourceAndroidNotificationSound(_soundName);
 
-    const androidDetails = AndroidNotificationDetails(
+    final androidDetails = AndroidNotificationDetails(
       _channelId,
       _channelName,
       channelDescription: _channelDescription,
@@ -184,16 +200,18 @@ class LocalNotificationService {
       sound: customSound,
       enableVibration: true,
       icon: '@mipmap/ic_launcher',
+      tag: recallKey.isNotEmpty ? recallKey : null,
     );
 
-    const darwinDetails = DarwinNotificationDetails(
+    final darwinDetails = DarwinNotificationDetails(
       presentAlert: true,
       presentBadge: true,
       presentSound: true,
       sound: '$_soundName.wav',
+      threadIdentifier: recallKey.isNotEmpty ? recallKey : null,
     );
 
-    const notificationDetails = NotificationDetails(
+    final notificationDetails = NotificationDetails(
       android: androidDetails,
       iOS: darwinDetails,
       macOS: darwinDetails,
@@ -208,6 +226,45 @@ class LocalNotificationService {
       notificationDetails: notificationDetails,
       payload: payloadString,
     );
+  }
+
+  /// Cancels a recalled OS-tray notification matching [recallKey].
+  Future<void> cancelRecalledNotification(String recallKey) async {
+    final key = recallKey.trim();
+    if (key.isEmpty) return;
+    await init(requestPermissions: false);
+    try {
+      await _localNotifications.cancel(
+        id: notificationIdFromKey(key),
+        tag: key,
+      );
+      await _localNotifications.cancel(id: 0, tag: key);
+    } catch (e) {
+      debugPrint('[LocalNotificationService] Error cancelling recall ($key): $e');
+    }
+  }
+
+  /// Background-isolate-safe helper to cancel a recalled OS-tray notification.
+  static Future<void> cancelRecalledNotificationInBackground(
+    String recallKey,
+  ) async {
+    final key = recallKey.trim();
+    if (key.isEmpty) return;
+    try {
+      final plugin = FlutterLocalNotificationsPlugin();
+      await plugin.initialize(
+        settings: const InitializationSettings(
+          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          iOS: DarwinInitializationSettings(),
+        ),
+      );
+      await plugin.cancel(id: notificationIdFromKey(key), tag: key);
+      await plugin.cancel(id: 0, tag: key);
+    } catch (e) {
+      debugPrint(
+        '[LocalNotificationService] Background recall cancel error ($key): $e',
+      );
+    }
   }
 
   /// Displays notification directly from a remote FCM payload map

@@ -37,8 +37,14 @@ class SpeedNetworkingMatchModel {
   final bool isRecycledSkip;
   final int skipCount;
   final int maxSkipLimit;
+  @override
   final String? nextStep;
+  @override
   final bool isPaused;
+  @override
+  final bool canExtend;
+  @override
+  final bool extensionUsed;
 
   SpeedNetworkingMatchModel({
     required this.eventId,
@@ -79,6 +85,8 @@ class SpeedNetworkingMatchModel {
     this.maxSkipLimit = 2,
     this.nextStep,
     this.isPaused = false,
+    this.canExtend = true,
+    this.extensionUsed = false,
   });
 
   factory SpeedNetworkingMatchModel.fromJson(Map<String, dynamic> json) {
@@ -168,6 +176,12 @@ class SpeedNetworkingMatchModel {
             2;
     final nextStep = (data['next_step'] ?? json['next_step'])?.toString();
     final isPaused = data['is_paused'] == true || json['is_paused'] == true;
+    final extensionUsed =
+        data['extension_used'] == true || json['extension_used'] == true;
+    final rawCanExtend = data['can_extend'] ?? json['can_extend'];
+    final canExtend = rawCanExtend != null
+        ? (rawCanExtend == true || rawCanExtend == 1 || rawCanExtend == '1')
+        : !extensionUsed;
 
     Map<String, dynamic>? rzPayload;
     if (data['razorpay'] is Map<String, dynamic>) {
@@ -270,6 +284,8 @@ class SpeedNetworkingMatchModel {
       maxSkipLimit: maxSkipLimit,
       nextStep: nextStep,
       isPaused: isPaused,
+      canExtend: canExtend,
+      extensionUsed: extensionUsed,
       interactedPeers: () {
         final raw = data['interacted_peers'] ??
             data['peers_met'] ??

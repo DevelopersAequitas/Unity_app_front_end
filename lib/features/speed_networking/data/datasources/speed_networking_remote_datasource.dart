@@ -1436,11 +1436,41 @@ class SpeedNetworkingRemoteDataSourceImpl
         if (matchId != null && matchId.isNotEmpty) 'match_id': matchId,
         if (reason != null && reason.isNotEmpty) 'reason': reason,
       };
-      final response = await dioClient.dio.post(
-        ApiEndpoints.speedNetworkingMatchAction(eventId),
-        data: body,
-        options: Options(headers: {'Idempotency-Key': resolvedKey}),
-      );
+      Response<dynamic> response;
+      if (normalizedAction == 'extend') {
+        try {
+          response = await dioClient.dio.post(
+            ApiEndpoints.speedNetworkingExtend(eventId),
+            data: {
+              if (matchId != null && matchId.isNotEmpty) 'match_id': matchId,
+              'idempotency_key': resolvedKey,
+            },
+            options: Options(headers: {'Idempotency-Key': resolvedKey}),
+          );
+        } on DioException catch (e) {
+          final status = e.response?.statusCode;
+          final errData = e.response?.data;
+          if (status == 409 && errData is Map<String, dynamic>) {
+            final code = errData['code']?.toString() ?? '';
+            final parsed = SpeedNetworkingMatchModel.fromJson(errData);
+            if (code == 'connection_expired' || code == 'connection_inactive') {
+              return SpeedNetworkingMatchModel.fromJson({
+                ...errData,
+                'match_status': 'expired',
+                'can_extend': false,
+              });
+            }
+            return parsed;
+          }
+          rethrow;
+        }
+      } else {
+        response = await dioClient.dio.post(
+          ApiEndpoints.speedNetworkingMatchAction(eventId),
+          data: body,
+          options: Options(headers: {'Idempotency-Key': resolvedKey}),
+        );
+      }
       if (response.data is Map<String, dynamic>) {
         final json = response.data as Map<String, dynamic>;
         final inner = json['data'] is Map<String, dynamic>
@@ -1453,7 +1483,10 @@ class SpeedNetworkingRemoteDataSourceImpl
             inner.containsKey('peer') ||
             inner.containsKey('is_waiting') ||
             inner.containsKey('completed') ||
-            inner.containsKey('has_met_all_peers');
+            inner.containsKey('has_met_all_peers') ||
+            inner.containsKey('call_expires_at') ||
+            inner.containsKey('expires_at') ||
+            inner.containsKey('remaining_seconds');
         if (hasMatchData) {
           final match = SpeedNetworkingMatchModel.fromJson(json);
           if (normalizedAction == 'skip' || normalizedAction == 'block') {

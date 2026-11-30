@@ -57,6 +57,8 @@ class SpeedNetworkingBloc
   DateTime? _activeCallExpiresAt;
   int _activeCallInitialSeconds = 0;
   int _activeCallTickSeconds = 0;
+  int _userRoundCount = 0;
+  String? _lastCountedRoundChannelId;
   bool _isActionInFlight = false;
   bool _isNextMatchInFlight = false;
 
@@ -93,6 +95,7 @@ class SpeedNetworkingBloc
     on<SyncBlockedPeers>(_onSyncBlockedPeers);
     on<NextMatchRequested>(_onNextMatch);
     on<NextPeerDuringCallRequested>(_onNextPeerDuringCall);
+    on<ExtendCallRequested>(_onExtendCallRequested);
     on<LeaveSpeedNetworkingSession>(_onLeave);
     on<RetrySummaryRequested>(_onRetrySummary);
     on<AppLifecycleResumed>(_onAppLifecycleResumed);
@@ -454,6 +457,8 @@ class SpeedNetworkingBloc
     _activeCallExpiresAt = null;
     _activeCallInitialSeconds = 0;
     _activeCallTickSeconds = 0;
+    _userRoundCount = 0;
+    _lastCountedRoundChannelId = null;
     _isActionInFlight = false;
     _isNextMatchInFlight = false;
 
@@ -733,6 +738,24 @@ class SpeedNetworkingBloc
     if (m.channelId.isNotEmpty) {
       _connectedChannelIds.add(m.channelId);
     }
+    final roundKey = m.channelId.isNotEmpty
+        ? m.channelId
+        : '${m.matchId ?? ''}_${m.peer?.id ?? ''}';
+    if (_userRoundCount == 0) {
+      final currentPeerId = m.peer?.id ?? '';
+      final priorPeersCount = m.interactedPeers
+          .where((p) => p.id.isNotEmpty && p.id != currentPeerId)
+          .length;
+      _userRoundCount = priorPeersCount + 1;
+      if (roundKey.isNotEmpty) {
+        _lastCountedRoundChannelId = roundKey;
+      }
+    } else if (roundKey.isEmpty || _lastCountedRoundChannelId != roundKey) {
+      if (roundKey.isNotEmpty) {
+        _lastCountedRoundChannelId = roundKey;
+      }
+      _userRoundCount += 1;
+    }
     emit(
       SpeedNetworkingInCall(
         eventId: _eventId,
@@ -740,6 +763,8 @@ class SpeedNetworkingBloc
         secondsRemaining: initialSeconds,
         remoteUid: remoteUid ?? _currentRemoteUid,
         callExpiresAt: m.callExpiresAt ?? _activeCallExpiresAt,
+        canExtend: m.canExtend && !m.extensionUsed,
+        currentRound: _userRoundCount,
       ),
     );
     _timers.startCallCountdown(() => add(const CallTimerTicked()));
@@ -1328,15 +1353,18 @@ class SpeedNetworkingBloc
     );
     _timers.stopAll();
     _activeCallExpiresAt = null;
+    _lastCountedRoundChannelId = null;
     if (cur.match.channelId.isNotEmpty) {
       _connectedChannelIds.remove(cur.match.channelId);
     }
     await _leaveAgoraChannel();
 
     final allPeers = _buildInteractedPeers(cur.match);
-    final completedRoundNumber = cur.match.currentRound > 0
-        ? cur.match.currentRound
-        : allPeers.length;
+    final completedRoundNumber = _userRoundCount > 0
+        ? _userRoundCount
+        : (cur.match.currentRound > 0
+              ? cur.match.currentRound
+              : allPeers.length);
 
     emit(
       SpeedNetworkingRoundFinished(
@@ -1361,6 +1389,7 @@ class SpeedNetworkingBloc
     _finalizeActiveCallDuration(cur);
     _timers.stopAll();
     _activeCallExpiresAt = null;
+    _lastCountedRoundChannelId = null;
     if (cur.match.channelId.isNotEmpty) {
       _connectedChannelIds.remove(cur.match.channelId);
     }
@@ -1369,6 +1398,71 @@ class SpeedNetworkingBloc
     // Scenario A: navigate directly to next peer search without intermediate
     // Find Next Peer screen.
     await _fetchNextMatch(emit, fromManualFindNext: false);
+  }
+
+  Future<void> _onExtendCallRequested(
+    ExtendCallRequested e,
+    Emitter<SpeedNetworkingState> emit,
+  ) async {
+    if (state is! SpeedNetworkingInCall) return;
+    final cur = state as SpeedNetworkingInCall;
+    if (cur.isExtending ||
+        cur.isLeavingOrAdvancing ||
+        !cur.canExtend ||
+        cur.extendCooldownSeconds > 0 ||
+        cur.secondsRemaining <= 0) {
+      return;
+    }
+
+    emit(cur.copyWith(isExtending: true));
+    try {
+      final updatedMatch = await submitMatchActionUseCase(
+        eventId: _eventId,
+        action: 'extend',
+        peerId: cur.match.peer?.id ?? '',
+        channelId: cur.match.channelId,
+        matchId: cur.match.matchId,
+        idempotencyKey:
+            '${_eventId}_${cur.match.matchId ?? cur.match.channelId}_extend_${DateTime.now().millisecondsSinceEpoch}',
+      );
+
+      if (state is! SpeedNetworkingInCall) return;
+      final latest = state as SpeedNetworkingInCall;
+
+      if (updatedMatch == null) {
+        emit(latest.copyWith(isExtending: false));
+        return;
+      }
+
+      if (updatedMatch.matchStatus == 'expired') {
+        await _onRoundEnded(const RoundEnded(expiredNaturally: true), emit);
+        return;
+      }
+
+      final serverRemaining = _resolveInitialCallSeconds(updatedMatch);
+      final newRemaining = serverRemaining > 0
+          ? serverRemaining
+          : latest.secondsRemaining;
+      final newExpiresAt =
+          updatedMatch.callExpiresAt ??
+          DateTime.now().add(Duration(seconds: newRemaining));
+
+      _activeCallExpiresAt = newExpiresAt;
+      emit(
+        latest.copyWith(
+          secondsRemaining: newRemaining,
+          callExpiresAt: newExpiresAt,
+          canExtend: updatedMatch.canExtend && !updatedMatch.extensionUsed,
+          isExtending: false,
+          extendCooldownSeconds: 0,
+        ),
+      );
+    } catch (_) {
+      if (state is SpeedNetworkingInCall) {
+        final latest = state as SpeedNetworkingInCall;
+        emit(latest.copyWith(isExtending: false));
+      }
+    }
   }
 
   Future<void> _onStartBreak(
@@ -1496,8 +1590,10 @@ class SpeedNetworkingBloc
 
       // Synchronize local countdown to server-authoritative timestamp if drifted > 2s
       // or when an extension pushes remaining time higher.
+      final nextCanExtend = m.canExtend && !m.extensionUsed;
       if ((serverRemaining - cur.secondsRemaining).abs() > 2 ||
-          serverRemaining > cur.secondsRemaining) {
+          serverRemaining > cur.secondsRemaining ||
+          nextCanExtend != cur.canExtend) {
         _activeCallExpiresAt = DateTime.now().add(
           Duration(seconds: serverRemaining),
         );
@@ -1505,6 +1601,7 @@ class SpeedNetworkingBloc
           cur.copyWith(
             secondsRemaining: serverRemaining,
             callExpiresAt: m.callExpiresAt ?? _activeCallExpiresAt,
+            canExtend: nextCanExtend,
           ),
         );
       }
@@ -1523,8 +1620,16 @@ class SpeedNetworkingBloc
         remaining = wallRemaining;
       }
     }
+    final nextCooldown = cur.extendCooldownSeconds > 0
+        ? cur.extendCooldownSeconds - 1
+        : 0;
     if (remaining > 0) {
-      emit(cur.copyWith(secondsRemaining: remaining));
+      emit(
+        cur.copyWith(
+          secondsRemaining: remaining,
+          extendCooldownSeconds: nextCooldown,
+        ),
+      );
     } else {
       _activeCallTickSeconds = math.max(
         _activeCallTickSeconds,

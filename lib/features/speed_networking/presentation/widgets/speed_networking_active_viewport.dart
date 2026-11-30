@@ -15,6 +15,7 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
   final VoidCallback onSwitchCamera;
   final VoidCallback onNextPeer;
   final VoidCallback onLeave;
+  final VoidCallback? onExtend;
 
   const SpeedNetworkingActiveViewport({
     super.key,
@@ -25,6 +26,7 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
     required this.onSwitchCamera,
     required this.onNextPeer,
     required this.onLeave,
+    this.onExtend,
   });
 
   @override
@@ -61,7 +63,7 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
           right: 0,
           child: SafeArea(
             child: SpeedNetworkingCallTopBar(
-              currentRound: state.match.currentRound,
+              currentRound: state.currentRound,
               totalRounds: state.match.totalRounds,
               secondsRemaining: state.secondsRemaining,
               onLeave: onLeave,
@@ -89,10 +91,17 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
                         isVideoDisabled: state.isVideoDisabled,
                         isNextPeerLoading: state.isLeavingOrAdvancing,
                         secondsRemaining: state.secondsRemaining,
+                        showExtendButton:
+                            state.secondsRemaining <= 30 &&
+                            state.secondsRemaining > 0,
+                        canExtend: state.canExtend,
+                        extendCooldownSeconds: state.extendCooldownSeconds,
+                        isExtending: state.isExtending,
                         onToggleMic: onToggleMic,
                         onToggleVideo: onToggleVideo,
                         onSwitchCamera: onSwitchCamera,
                         onNextPeer: onNextPeer,
+                        onExtend: onExtend,
                       ),
                     ],
                   ),

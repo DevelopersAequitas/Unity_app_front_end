@@ -248,6 +248,9 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   onNextPeer: () => context.read<SpeedNetworkingBloc>().add(
                     const NextPeerDuringCallRequested(),
                   ),
+                  onExtend: () => context.read<SpeedNetworkingBloc>().add(
+                    const ExtendCallRequested(),
+                  ),
                   onLeave: () => _confirmLeave(context),
                 );
               }
