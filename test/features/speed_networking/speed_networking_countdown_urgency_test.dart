@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unity_app/core/services/agora_rtc_service.dart';
 import 'package:unity_app/core/theme/app_color.dart';
+import 'package:unity_app/features/speed_networking/data/models/speed_networking_heartbeat_model.dart';
+import 'package:unity_app/features/speed_networking/data/models/speed_networking_match_model.dart';
 import 'package:unity_app/features/speed_networking/domain/entities/peer_profile_entity.dart';
 import 'package:unity_app/features/speed_networking/domain/entities/speed_networking_event_entity.dart';
 import 'package:unity_app/features/speed_networking/domain/entities/speed_networking_heartbeat_entity.dart';
@@ -75,19 +77,26 @@ SpeedNetworkingMatchEntity _match({
 class _FakeCallCoordinator extends SpeedNetworkingCallCoordinator {
   _FakeCallCoordinator() : super(AgoraRtcService());
 
+  void Function(int uid)? userJoinedCallback;
+  bool leaveCalled = false;
+
   @override
   Future<void> init({
     String? appId,
     required void Function(int uid) onUserJoined,
     required void Function() onUserLeft,
     required void Function(int uid, bool muted) onRemoteVideoMuted,
-  }) async {}
+  }) async {
+    userJoinedCallback = onUserJoined;
+  }
 
   @override
   Future<void> join(String channelId, String token) async {}
 
   @override
-  Future<void> leave() async {}
+  Future<void> leave() async {
+    leaveCalled = true;
+  }
 
   @override
   void dispose() {}
@@ -138,8 +147,17 @@ class _FakeRepo implements SpeedNetworkingRepository {
     String? matchId,
     String? reason,
     String? idempotencyKey,
-  }) async =>
-      null;
+  }) async {
+    if (action == 'extend') {
+      return joinResult.copyWith(
+        remainingSeconds: joinResult.remainingSeconds + 60,
+        callExpiresAt: DateTime.now().toUtc().add(const Duration(seconds: 75)),
+        extensionUsed: true,
+        canExtend: false,
+      );
+    }
+    return null;
+  }
 
   @override
   Future<List<PeerProfileEntity>> getBlockedPeers() async => const [];
@@ -474,6 +492,173 @@ void main() {
         final afterExtend = bloc.state as SpeedNetworkingInCall;
         expect(afterExtend.secondsRemaining, greaterThan(30));
 
+        await bloc.close();
+      },
+    );
+
+    test(
+      'ExtendCallRequested preserves remoteUid and does not leave Agora RTC channel',
+      () async {
+        final now = DateTime.now();
+        final initialExpiry = now.add(const Duration(seconds: 20));
+        final coordinator = _FakeCallCoordinator();
+        final repo = _FakeRepo(
+          joinResult: _match(
+            channelId: 'ch_1',
+            peer: _peer('p_1', 'Chirag'),
+            remainingSeconds: 20,
+            callExpiresAt: initialExpiry,
+            serverTime: now,
+          ),
+        );
+        final bloc = SpeedNetworkingBloc(
+          joinUseCase: JoinSpeedNetworkingUseCase(repo),
+          heartbeatUseCase: SendSpeedNetworkingHeartbeatUseCase(repo),
+          nextMatchUseCase: GetNextSpeedNetworkingMatchUseCase(repo),
+          leaveUseCase: LeaveSpeedNetworkingUseCase(repo),
+          verifyPaymentUseCase: VerifySpeedNetworkingPaymentUseCase(repo),
+          getSummaryUseCase: GetSpeedNetworkingSummaryUseCase(repo),
+          submitMatchActionUseCase: SubmitSpeedNetworkingMatchActionUseCase(repo),
+          getBlockedPeersUseCase: GetSpeedNetworkingBlockedPeersUseCase(repo),
+          blockSpeedNetworkingPeerUseCase:
+              BlockSpeedNetworkingPeerUseCase(repo),
+          unblockSpeedNetworkingPeerUseCase:
+              UnblockSpeedNetworkingPeerUseCase(repo),
+          getEventDetailsUseCase: GetSpeedNetworkingEventDetailsUseCase(repo),
+          coordinator: coordinator,
+        );
+
+        bloc.add(const JoinSpeedNetworkingSession('ev_1'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(bloc.state, isA<SpeedNetworkingInCall>());
+
+        // Simulate remote user joining Agora RTC
+        coordinator.userJoinedCallback?.call(9999);
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        var inCall = bloc.state as SpeedNetworkingInCall;
+        expect(inCall.remoteUid, 9999);
+
+        // Tap Extend
+        bloc.add(const ExtendCallRequested());
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        inCall = bloc.state as SpeedNetworkingInCall;
+        // Verify remoteUid is STILL 9999 and NOT null ("Connecting with peer...")
+        expect(inCall.remoteUid, 9999);
+        // Verify leave was never called on Agora RTC
+        expect(coordinator.leaveCalled, isFalse);
+        // Verify countdown has been extended
+        expect(inCall.secondsRemaining, greaterThan(30));
+
+        await bloc.close();
+      },
+    );
+
+    test('SpeedNetworkingMatchModel and HeartbeatModel parse non-timezone timestamps as UTC', () {
+      final matchJson = {
+        'event_id': 'ev_1',
+        'title': 'Test Meet',
+        'current_round': 1,
+        'total_rounds': 5,
+        'channel_id': 'ch_test',
+        'call_expires_at': '2026-11-30 11:30:00',
+        'server_time': '2026-11-30T11:29:45',
+      };
+      final match = SpeedNetworkingMatchModel.fromJson(matchJson);
+      expect(match.callExpiresAt, isNotNull);
+      expect(match.callExpiresAt!.isUtc, isTrue);
+      expect(match.callExpiresAt!.hour, 11);
+      expect(match.callExpiresAt!.minute, 30);
+
+      final heartbeatJson = {
+        'active_attendees_count': 2,
+        'has_active_match': true,
+        'server_time': '2026-11-30 11:29:45',
+        'match': matchJson,
+      };
+      final heartbeat = SpeedNetworkingHeartbeatModel.fromJson(heartbeatJson);
+      expect(heartbeat.serverTime, isNotNull);
+      expect(heartbeat.serverTime!.isUtc, isTrue);
+      expect(heartbeat.serverTime!.hour, 11);
+      expect(heartbeat.serverTime!.minute, 29);
+      expect(heartbeat.match?.callExpiresAt!.isUtc, isTrue);
+    });
+
+    test(
+      'ExtendCallRequested allows multiple consecutive extensions without lock-out',
+      () async {
+        final now = DateTime.now();
+        final initialExpiry = now.add(const Duration(seconds: 25));
+        final coordinator = _FakeCallCoordinator();
+        final repo = _FakeRepo(
+          joinResult: _match(
+            channelId: 'ch_multi',
+            peer: _peer('p_2', 'Rahul'),
+            remainingSeconds: 25,
+            callExpiresAt: initialExpiry,
+            serverTime: now,
+          ),
+        );
+        final bloc = SpeedNetworkingBloc(
+          joinUseCase: JoinSpeedNetworkingUseCase(repo),
+          heartbeatUseCase: SendSpeedNetworkingHeartbeatUseCase(repo),
+          nextMatchUseCase: GetNextSpeedNetworkingMatchUseCase(repo),
+          leaveUseCase: LeaveSpeedNetworkingUseCase(repo),
+          verifyPaymentUseCase: VerifySpeedNetworkingPaymentUseCase(repo),
+          getSummaryUseCase: GetSpeedNetworkingSummaryUseCase(repo),
+          submitMatchActionUseCase: SubmitSpeedNetworkingMatchActionUseCase(repo),
+          getBlockedPeersUseCase: GetSpeedNetworkingBlockedPeersUseCase(repo),
+          blockSpeedNetworkingPeerUseCase:
+              BlockSpeedNetworkingPeerUseCase(repo),
+          unblockSpeedNetworkingPeerUseCase:
+              UnblockSpeedNetworkingPeerUseCase(repo),
+          getEventDetailsUseCase: GetSpeedNetworkingEventDetailsUseCase(repo),
+          coordinator: coordinator,
+        );
+
+        bloc.add(const JoinSpeedNetworkingSession('ev_1'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(bloc.state, isA<SpeedNetworkingInCall>());
+
+        // 1. First extension
+        bloc.add(const ExtendCallRequested());
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        var inCall = bloc.state as SpeedNetworkingInCall;
+        expect(inCall.canExtend, isTrue);
+        expect(inCall.secondsRemaining, greaterThan(60));
+        final firstExtendedTime = inCall.secondsRemaining;
+
+        // Simulate cooldown elapsing
+        for (int i = 0; i < 5; i++) {
+          bloc.add(const CallTimerTicked());
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        inCall = bloc.state as SpeedNetworkingInCall;
+        expect(inCall.extendCooldownSeconds, 0);
+        expect(inCall.canExtend, isTrue);
+
+        // 2. Second extension - MUST SUCCEED (not locked out!)
+        bloc.add(const ExtendCallRequested());
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        inCall = bloc.state as SpeedNetworkingInCall;
+        expect(inCall.canExtend, isTrue);
+        expect(inCall.secondsRemaining, greaterThan(firstExtendedTime - 5));
+
+        // Simulate cooldown elapsing again
+        for (int i = 0; i < 5; i++) {
+          bloc.add(const CallTimerTicked());
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        // 3. Third extension - MUST ALSO SUCCEED!
+        final secondExtendedTime = inCall.secondsRemaining;
+        bloc.add(const ExtendCallRequested());
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        inCall = bloc.state as SpeedNetworkingInCall;
+        expect(inCall.canExtend, isTrue);
+        expect(inCall.secondsRemaining, greaterThan(secondExtendedTime - 5));
+
+        expect(coordinator.leaveCalled, isFalse);
         await bloc.close();
       },
     );

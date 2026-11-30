@@ -29,7 +29,8 @@ class SpeedNetworkingHeartbeatModel {
         ? json['data'] as Map<String, dynamic>
         : json;
 
-    final count = _parseInt(data['active_attendees_count']) ??
+    final count =
+        _parseInt(data['active_attendees_count']) ??
         _parseInt(json['active_attendees_count']) ??
         0;
     final peersInMeetings =
@@ -52,7 +53,8 @@ class SpeedNetworkingHeartbeatModel {
           json['last_heartbeat_at'],
     );
 
-    final hasMatchFields = (data['channel_id'] != null &&
+    final hasMatchFields =
+        (data['channel_id'] != null &&
             data['channel_id'].toString().isNotEmpty) ||
         (data['channel'] != null && data['channel'].toString().isNotEmpty) ||
         data['completed'] != null ||
@@ -65,16 +67,17 @@ class SpeedNetworkingHeartbeatModel {
     final rawMatch = data['match'] is Map<String, dynamic>
         ? data['match'] as Map<String, dynamic>
         : (data['current_match'] is Map<String, dynamic>
-            ? data['current_match'] as Map<String, dynamic>
-            : (data['active_match'] is Map<String, dynamic>
-                ? data['active_match'] as Map<String, dynamic>
-                : (json['match'] is Map<String, dynamic>
-                    ? json['match'] as Map<String, dynamic>
-                    : (json['current_match'] is Map<String, dynamic>
-                        ? json['current_match'] as Map<String, dynamic>
-                        : (json['active_match'] is Map<String, dynamic>
-                            ? json['active_match'] as Map<String, dynamic>
-                            : (hasMatchFields ? data : null))))));
+              ? data['current_match'] as Map<String, dynamic>
+              : (data['active_match'] is Map<String, dynamic>
+                    ? data['active_match'] as Map<String, dynamic>
+                    : (json['match'] is Map<String, dynamic>
+                          ? json['match'] as Map<String, dynamic>
+                          : (json['current_match'] is Map<String, dynamic>
+                                ? json['current_match'] as Map<String, dynamic>
+                                : (json['active_match'] is Map<String, dynamic>
+                                      ? json['active_match']
+                                            as Map<String, dynamic>
+                                      : (hasMatchFields ? data : null))))));
 
     SpeedNetworkingMatchModel? matchModel;
     if (rawMatch != null) {
@@ -84,10 +87,10 @@ class SpeedNetworkingHeartbeatModel {
     final rawIncoming = data['incoming_match_request'] is Map<String, dynamic>
         ? data['incoming_match_request'] as Map<String, dynamic>
         : (data['incoming_peer'] is Map<String, dynamic>
-            ? data['incoming_peer'] as Map<String, dynamic>
-            : (json['incoming_match_request'] is Map<String, dynamic>
-                ? json['incoming_match_request'] as Map<String, dynamic>
-                : null));
+              ? data['incoming_peer'] as Map<String, dynamic>
+              : (json['incoming_match_request'] is Map<String, dynamic>
+                    ? json['incoming_match_request'] as Map<String, dynamic>
+                    : null));
 
     PeerProfileModel? incomingPeer;
     if (rawIncoming != null) {
@@ -97,7 +100,8 @@ class SpeedNetworkingHeartbeatModel {
       incomingPeer = PeerProfileModel.fromJson(peerMap);
     }
 
-    final hasMatch = data['has_active_match'] == true ||
+    final hasMatch =
+        data['has_active_match'] == true ||
         data['has_active_match'] == 1 ||
         json['has_active_match'] == true ||
         (matchModel != null &&
@@ -106,7 +110,8 @@ class SpeedNetworkingHeartbeatModel {
             !matchModel.isBreakRound &&
             !matchModel.completed);
 
-    final lastHeartbeat = data['last_heartbeat_at']?.toString() ??
+    final lastHeartbeat =
+        data['last_heartbeat_at']?.toString() ??
         DateTime.now().toIso8601String();
     final isPaused = data['is_paused'] == true || json['is_paused'] == true;
 
@@ -131,8 +136,13 @@ class SpeedNetworkingHeartbeatModel {
 
   static DateTime? _parseDateTime(dynamic value) {
     if (value == null) return null;
-    final s = value.toString().trim();
+    var s = value.toString().trim();
     if (s.isEmpty) return null;
+    if (!s.endsWith('Z') &&
+        !s.contains('+') &&
+        !RegExp(r'T?\d{2}:\d{2}:\d{2}-\d{2}').hasMatch(s)) {
+      s = '${s.replaceAll(' ', 'T')}Z';
+    }
     return DateTime.tryParse(s)?.toUtc();
   }
 

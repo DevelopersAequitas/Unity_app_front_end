@@ -92,7 +92,7 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
                         isNextPeerLoading: state.isLeavingOrAdvancing,
                         secondsRemaining: state.secondsRemaining,
                         showExtendButton:
-                            state.secondsRemaining <= 30 &&
+                            state.secondsRemaining <= 60 &&
                             state.secondsRemaining > 0,
                         canExtend: state.canExtend,
                         extendCooldownSeconds: state.extendCooldownSeconds,

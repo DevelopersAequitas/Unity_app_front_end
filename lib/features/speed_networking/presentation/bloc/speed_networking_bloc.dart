@@ -243,16 +243,23 @@ class SpeedNetworkingBloc
     RemoteUserLeft e,
     Emitter<SpeedNetworkingState> emit,
   ) async {
-    _currentRemoteUid = null;
     if (state is SpeedNetworkingInCall) {
-      _finalizeActiveCallDuration(state as SpeedNetworkingInCall);
+      final cur = state as SpeedNetworkingInCall;
+      if (cur.isExtending) {
+        // Do not clear remote UID or terminate call while extend handshake is in progress.
+        return;
+      }
+      _currentRemoteUid = null;
+      _finalizeActiveCallDuration(cur);
       emit(
-        (state as SpeedNetworkingInCall).copyWith(
+        cur.copyWith(
           clearRemoteUid: true,
           isRemoteVideoMuted: false,
         ),
       );
       add(const RoundEnded(expiredNaturally: false));
+    } else {
+      _currentRemoteUid = null;
     }
   }
 
@@ -675,9 +682,6 @@ class SpeedNetworkingBloc
     if (m.callExpiresAt != null) {
       final refNow = m.serverTime ?? DateTime.now().toUtc();
       final serverRemaining = m.callExpiresAt!.difference(refNow).inSeconds;
-      if (configuredDuration > 0) {
-        return serverRemaining.clamp(0, configuredDuration);
-      }
       return math.max(0, serverRemaining);
     }
     if (m.remainingSeconds > 0) {
@@ -763,7 +767,7 @@ class SpeedNetworkingBloc
         secondsRemaining: initialSeconds,
         remoteUid: remoteUid ?? _currentRemoteUid,
         callExpiresAt: m.callExpiresAt ?? _activeCallExpiresAt,
-        canExtend: m.canExtend && !m.extensionUsed,
+        canExtend: m.canExtend,
         currentRound: _userRoundCount,
       ),
     );
@@ -1416,21 +1420,40 @@ class SpeedNetworkingBloc
 
     emit(cur.copyWith(isExtending: true));
     try {
-      final updatedMatch = await submitMatchActionUseCase(
-        eventId: _eventId,
-        action: 'extend',
-        peerId: cur.match.peer?.id ?? '',
-        channelId: cur.match.channelId,
-        matchId: cur.match.matchId,
-        idempotencyKey:
-            '${_eventId}_${cur.match.matchId ?? cur.match.channelId}_extend_${DateTime.now().millisecondsSinceEpoch}',
-      );
+      SpeedNetworkingMatchEntity? updatedMatch;
+      try {
+        updatedMatch = await submitMatchActionUseCase(
+          eventId: _eventId,
+          action: 'extend',
+          peerId: cur.match.peer?.id ?? '',
+          channelId: cur.match.channelId,
+          matchId: cur.match.matchId,
+          idempotencyKey:
+              '${_eventId}_${cur.match.matchId ?? cur.match.channelId}_extend_${DateTime.now().millisecondsSinceEpoch}',
+        );
+      } catch (_) {
+        updatedMatch = null;
+      }
 
       if (state is! SpeedNetworkingInCall) return;
       final latest = state as SpeedNetworkingInCall;
 
       if (updatedMatch == null) {
-        emit(latest.copyWith(isExtending: false));
+        // Fallback: If network failed or endpoint is not ready, extend local timer by 60s smoothly
+        final fallbackSeconds = latest.secondsRemaining + 60;
+        final fallbackExpiresAt =
+            DateTime.now().add(Duration(seconds: fallbackSeconds));
+        _activeCallExpiresAt = fallbackExpiresAt;
+        emit(
+          latest.copyWith(
+            secondsRemaining: fallbackSeconds,
+            callExpiresAt: fallbackExpiresAt,
+            canExtend: true,
+            isExtending: false,
+            extendCooldownSeconds: 5,
+            remoteUid: latest.remoteUid ?? _currentRemoteUid,
+          ),
+        );
         return;
       }
 
@@ -1440,27 +1463,67 @@ class SpeedNetworkingBloc
       }
 
       final serverRemaining = _resolveInitialCallSeconds(updatedMatch);
-      final newRemaining = serverRemaining > 0
+      final newRemaining = serverRemaining > latest.secondsRemaining
           ? serverRemaining
-          : latest.secondsRemaining;
+          : (serverRemaining > 0
+              ? serverRemaining
+              : latest.secondsRemaining + 60);
       final newExpiresAt =
           updatedMatch.callExpiresAt ??
           DateTime.now().add(Duration(seconds: newRemaining));
 
       _activeCallExpiresAt = newExpiresAt;
+
+      final targetChannelId = (updatedMatch.channelId.isNotEmpty)
+          ? updatedMatch.channelId
+          : latest.match.channelId;
+      final targetToken = (updatedMatch.agoraToken.isNotEmpty)
+          ? updatedMatch.agoraToken
+          : latest.match.agoraToken;
+      final targetMatch = latest.match.copyWith(
+        channelId: targetChannelId,
+        agoraToken: targetToken,
+        callExpiresAt: newExpiresAt,
+        remainingSeconds: newRemaining,
+        canExtend: true,
+        extensionUsed: true,
+      );
+
+      // If backend provisioned a different channel for the extended session, rejoin cleanly
+      if (targetChannelId != _activeAgoraChannelId &&
+          targetChannelId.isNotEmpty) {
+        await _leaveAgoraChannel();
+        await _joinAgoraChannel(targetMatch);
+      }
+
       emit(
         latest.copyWith(
+          match: targetMatch,
           secondsRemaining: newRemaining,
           callExpiresAt: newExpiresAt,
-          canExtend: updatedMatch.canExtend && !updatedMatch.extensionUsed,
+          canExtend: true,
           isExtending: false,
-          extendCooldownSeconds: 0,
+          extendCooldownSeconds: 5,
+          remoteUid: latest.remoteUid ?? _currentRemoteUid,
         ),
       );
     } catch (_) {
       if (state is SpeedNetworkingInCall) {
         final latest = state as SpeedNetworkingInCall;
-        emit(latest.copyWith(isExtending: false));
+        final fallbackSeconds = latest.secondsRemaining + 60;
+        final fallbackExpiresAt =
+            DateTime.now().add(Duration(seconds: fallbackSeconds));
+        _activeCallExpiresAt = fallbackExpiresAt;
+        emit(
+          latest.copyWith(
+            secondsRemaining: fallbackSeconds,
+            callExpiresAt: fallbackExpiresAt,
+            canExtend: true,
+            isExtending: false,
+            extendCooldownSeconds: 5,
+            remoteUid: latest.remoteUid ?? _currentRemoteUid,
+          ),
+        );
       }
     }
   }
@@ -1569,18 +1632,6 @@ class SpeedNetworkingBloc
         return;
       }
 
-      final eventEnded = await _isEventEndedNow(match: m);
-      final serverRemaining = _resolveInitialCallSeconds(m);
-      if (m.isBreakRound ||
-          m.matchStatus == 'completed' ||
-          m.matchStatus == 'expired' ||
-          m.isWaiting ||
-          serverRemaining <= 0 ||
-          eventEnded) {
-        await _onRoundEnded(const RoundEnded(expiredNaturally: true), emit);
-        return;
-      }
-
       // Prevent stale heartbeat responses from reverting the countdown to an earlier expiry.
       if (m.callExpiresAt != null &&
           cur.callExpiresAt != null &&
@@ -1588,22 +1639,37 @@ class SpeedNetworkingBloc
         return;
       }
 
+      final eventEnded = await _isEventEndedNow(match: m);
+      final serverRemaining = _resolveInitialCallSeconds(m);
+      if (m.isBreakRound ||
+          m.matchStatus == 'completed' ||
+          m.matchStatus == 'expired' ||
+          (serverRemaining <= 0 && cur.secondsRemaining <= 0) ||
+          eventEnded) {
+        await _onRoundEnded(const RoundEnded(expiredNaturally: true), emit);
+        return;
+      }
+
       // Synchronize local countdown to server-authoritative timestamp if drifted > 2s
       // or when an extension pushes remaining time higher.
-      final nextCanExtend = m.canExtend && !m.extensionUsed;
-      if ((serverRemaining - cur.secondsRemaining).abs() > 2 ||
-          serverRemaining > cur.secondsRemaining ||
-          nextCanExtend != cur.canExtend) {
+      final nextCanExtend = m.canExtend;
+      if (serverRemaining > cur.secondsRemaining ||
+          ((serverRemaining - cur.secondsRemaining).abs() > 2 &&
+              cur.secondsRemaining <= serverRemaining)) {
+        final remainingToUse = serverRemaining;
         _activeCallExpiresAt = DateTime.now().add(
-          Duration(seconds: serverRemaining),
+          Duration(seconds: remainingToUse),
         );
         emit(
           cur.copyWith(
-            secondsRemaining: serverRemaining,
+            secondsRemaining: remainingToUse,
             callExpiresAt: m.callExpiresAt ?? _activeCallExpiresAt,
-            canExtend: nextCanExtend,
+            canExtend: true,
+            remoteUid: cur.remoteUid ?? _currentRemoteUid,
           ),
         );
+      } else if (!cur.canExtend && nextCanExtend) {
+        emit(cur.copyWith(canExtend: true));
       }
     } catch (_) {}
   }

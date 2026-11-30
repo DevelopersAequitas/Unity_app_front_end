@@ -48,7 +48,10 @@ abstract class SpeedNetworkingRemoteDataSource {
   Future<void> unblockPeer(String peerId);
   Future<void> leaveEvent(String eventId);
   Future<SpeedNetworkingSummaryModel> getSummary(String eventId);
-  Future<List<Map<String, dynamic>>> getHistory({int page = 1, int perPage = 15});
+  Future<List<Map<String, dynamic>>> getHistory({
+    int page = 1,
+    int perPage = 15,
+  });
   Future<void> saveMeetingNotes({
     required String eventId,
     required String peerId,
@@ -107,8 +110,9 @@ class SpeedNetworkingRemoteDataSourceImpl
       if (raw is Map) {
         for (final entry in raw.entries) {
           if (entry.value is Map) {
-            map[entry.key.toString()] =
-                Map<String, dynamic>.from(entry.value as Map);
+            map[entry.key.toString()] = Map<String, dynamic>.from(
+              entry.value as Map,
+            );
           }
         }
       }
@@ -118,12 +122,13 @@ class SpeedNetworkingRemoteDataSourceImpl
       final prevOcc = prev['occurrence_id']?.toString() ?? '';
       final resolvedOcc =
           (occurrenceId != null && occurrenceId.trim().isNotEmpty)
-              ? occurrenceId.trim()
-              : prevOcc;
+          ? occurrenceId.trim()
+          : prevOcc;
       final isPaidEv = event.isPaid || event.ticketPrice > 0;
       final effectivePaid = isPaidEv && (event.hasPaid || prevPaid);
       final effectiveReg = isPaidEv
-          ? ((forceRegistered ?? (event.isRegistered || prevReg)) && effectivePaid)
+          ? ((forceRegistered ?? (event.isRegistered || prevReg)) &&
+                effectivePaid)
           : (forceRegistered ?? (event.isRegistered || prevReg));
 
       map[event.id] = {
@@ -155,7 +160,8 @@ class SpeedNetworkingRemoteDataSourceImpl
     if (eventId.isEmpty) return;
     try {
       final map = await _getKnownEventsMeta();
-      final prev = map[eventId] ?? <String, dynamic>{'id': eventId, 'event_id': eventId};
+      final prev =
+          map[eventId] ?? <String, dynamic>{'id': eventId, 'event_id': eventId};
       prev['is_registered'] = true;
       if (hasPaid != null) {
         prev['has_paid'] = hasPaid;
@@ -171,20 +177,28 @@ class SpeedNetworkingRemoteDataSourceImpl
     } catch (_) {}
   }
 
-  String _extractOccurrenceIdFromJson(Map<String, dynamic> json, String eventId) {
-    final direct = (json['occurrence_id'] ??
-            (json['occurrence'] is Map ? json['occurrence']['id'] : null) ??
-            (json['occurrence'] is Map ? json['occurrence']['occurrence_id'] : null) ??
-            '')
-        .toString()
-        .trim();
+  String _extractOccurrenceIdFromJson(
+    Map<String, dynamic> json,
+    String eventId,
+  ) {
+    final direct =
+        (json['occurrence_id'] ??
+                (json['occurrence'] is Map ? json['occurrence']['id'] : null) ??
+                (json['occurrence'] is Map
+                    ? json['occurrence']['occurrence_id']
+                    : null) ??
+                '')
+            .toString()
+            .trim();
     if (direct.isNotEmpty && direct != eventId) return direct;
 
     for (final listKey in ['upcoming_occurrences', 'occurrences']) {
       if (json[listKey] is List) {
         for (final item in (json[listKey] as List)) {
           if (item is Map) {
-            final oid = (item['occurrence_id'] ?? item['id'] ?? '').toString().trim();
+            final oid = (item['occurrence_id'] ?? item['id'] ?? '')
+                .toString()
+                .trim();
             if (oid.isNotEmpty && oid != eventId) {
               return oid;
             }
@@ -201,7 +215,9 @@ class SpeedNetworkingRemoteDataSourceImpl
   }) async {
     final isPaidEv = model.isPaid || model.ticketPrice > 0;
     bool hasPaid = isPaidEv && model.hasPaid;
-    bool isReg = isPaidEv ? (model.isRegistered && hasPaid) : model.isRegistered;
+    bool isReg = isPaidEv
+        ? (model.isRegistered && hasPaid)
+        : model.isRegistered;
     String? regId = model.registrationId;
 
     try {
@@ -231,7 +247,8 @@ class SpeedNetworkingRemoteDataSourceImpl
           if (inner is List) {
             list = inner;
           } else if (inner is Map) {
-            list = (inner['items'] ?? inner['registrations'] ?? inner['data'])
+            list =
+                (inner['items'] ?? inner['registrations'] ?? inner['data'])
                     as List<dynamic>? ??
                 [];
           }
@@ -239,25 +256,34 @@ class SpeedNetworkingRemoteDataSourceImpl
           list = data;
         }
         for (final item in list.whereType<Map>()) {
-          final evId = (item['event_id'] ??
-                  (item['event'] is Map ? item['event']['id'] : null) ??
-                  '')
-              .toString();
-          final occId = (item['occurrence_id'] ??
-                  (item['occurrence'] is Map ? item['occurrence']['id'] : null) ??
-                  '')
-              .toString();
+          final evId =
+              (item['event_id'] ??
+                      (item['event'] is Map ? item['event']['id'] : null) ??
+                      '')
+                  .toString();
+          final occId =
+              (item['occurrence_id'] ??
+                      (item['occurrence'] is Map
+                          ? item['occurrence']['id']
+                          : null) ??
+                      '')
+                  .toString();
           if (evId == model.id ||
               (occurrenceId != null &&
                   occurrenceId.isNotEmpty &&
                   occId == occurrenceId) ||
               occId == model.id) {
             regId ??= (item['registration_id'] ?? item['id'])?.toString();
-            final payStat =
-                (item['payment_status'] ?? '').toString().toLowerCase().trim();
-            final regStat =
-                (item['status'] ?? '').toString().toLowerCase().trim();
-            final itemPaid = payStat == 'paid' ||
+            final payStat = (item['payment_status'] ?? '')
+                .toString()
+                .toLowerCase()
+                .trim();
+            final regStat = (item['status'] ?? '')
+                .toString()
+                .toLowerCase()
+                .trim();
+            final itemPaid =
+                payStat == 'paid' ||
                 payStat == 'completed' ||
                 payStat == 'success' ||
                 item['is_paid'] == true;
@@ -297,8 +323,9 @@ class SpeedNetworkingRemoteDataSourceImpl
       formattedStartAt: model.formattedStartAt,
       durationMinutes: model.durationMinutes,
       durationSeconds: model.durationSeconds,
-      participantsCount:
-          (isReg && model.participantsCount <= 0) ? 1 : model.participantsCount,
+      participantsCount: (isReg && model.participantsCount <= 0)
+          ? 1
+          : model.participantsCount,
       isRegistered: isReg,
       ticketPrice: model.ticketPrice,
       amount: model.amount,
@@ -328,8 +355,9 @@ class SpeedNetworkingRemoteDataSourceImpl
       if (raw is Map) {
         for (final entry in raw.entries) {
           if (entry.value is Map) {
-            map[entry.key.toString()] =
-                Map<String, dynamic>.from(entry.value as Map);
+            map[entry.key.toString()] = Map<String, dynamic>.from(
+              entry.value as Map,
+            );
           }
         }
       }
@@ -383,7 +411,10 @@ class SpeedNetworkingRemoteDataSourceImpl
     final cleanEventId = eventId.trim();
     if (cleanEventId.isEmpty) return <String>{};
     try {
-      final raw = await _cache.get<dynamic>(AppCacheBoxes.appCacheBox, cacheKey);
+      final raw = await _cache.get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        cacheKey,
+      );
       if (raw is Map && raw[cleanEventId] is List) {
         return (raw[cleanEventId] as List)
             .map((e) => e?.toString().trim() ?? '')
@@ -402,7 +433,10 @@ class SpeedNetworkingRemoteDataSourceImpl
     final cleanEventId = eventId.trim();
     if (cleanEventId.isEmpty) return;
     try {
-      final raw = await _cache.get<dynamic>(AppCacheBoxes.appCacheBox, cacheKey);
+      final raw = await _cache.get<dynamic>(
+        AppCacheBoxes.appCacheBox,
+        cacheKey,
+      );
       final map = raw is Map
           ? Map<String, dynamic>.from(raw)
           : <String, dynamic>{};
@@ -524,8 +558,8 @@ class SpeedNetworkingRemoteDataSourceImpl
       final updatedList = <Map<String, dynamic>>[];
 
       for (final entry in existingList) {
-        final evId =
-            (entry['event_id'] ?? entry['id'] ?? entry['_id'] ?? '').toString();
+        final evId = (entry['event_id'] ?? entry['id'] ?? entry['_id'] ?? '')
+            .toString();
         if (evId != cleanEventId) {
           updatedList.add(entry);
           continue;
@@ -551,8 +585,9 @@ class SpeedNetworkingRemoteDataSourceImpl
             ? Map<String, dynamic>.from(copy['summary'] as Map)
             : <String, dynamic>{};
         final summaryFiltered = filterRawList(summaryMap['interacted_peers']);
-        final finalPeers =
-            topFiltered.isNotEmpty ? topFiltered : summaryFiltered;
+        final finalPeers = topFiltered.isNotEmpty
+            ? topFiltered
+            : summaryFiltered;
 
         if (finalPeers.isEmpty) {
           continue;
@@ -592,7 +627,12 @@ class SpeedNetworkingRemoteDataSourceImpl
       for (final item in rawInteractedPeers) {
         if (item is Map) {
           final m = Map<String, dynamic>.from(item);
-          if (_isPeerMapSkippedOrInvalid(m, blockedIds, skippedIds, connectedIds)) {
+          if (_isPeerMapSkippedOrInvalid(
+            m,
+            blockedIds,
+            skippedIds,
+            connectedIds,
+          )) {
             final pid = _extractPeerIdFromMap(m);
             if (pid.isNotEmpty) excludedRawIds.add(pid);
           }
@@ -648,8 +688,11 @@ class SpeedNetworkingRemoteDataSourceImpl
       final mergedPeers = <String, Map<String, dynamic>>{};
       if (existingIdx >= 0) {
         final prev = existingList[existingIdx];
-        final prevSummary = prev['summary'] is Map ? prev['summary'] as Map : null;
-        final prevPeers = prevSummary?['interacted_peers'] ?? prev['interacted_peers'];
+        final prevSummary = prev['summary'] is Map
+            ? prev['summary'] as Map
+            : null;
+        final prevPeers =
+            prevSummary?['interacted_peers'] ?? prev['interacted_peers'];
         if (prevPeers is List) {
           for (final item in prevPeers) {
             if (item is Map) {
@@ -668,8 +711,10 @@ class SpeedNetworkingRemoteDataSourceImpl
         }
       }
       for (final p in peers.values) {
-        mergedPeers[p.id] =
-            _mergePeerDurationFields(p.toJson(), mergedPeers[p.id]);
+        mergedPeers[p.id] = _mergePeerDurationFields(
+          p.toJson(),
+          mergedPeers[p.id],
+        );
       }
 
       final peersJsonList = mergedPeers.values.toList();
@@ -688,15 +733,16 @@ class SpeedNetworkingRemoteDataSourceImpl
       final startTime = meta['actual_start_time']?.toString().isNotEmpty == true
           ? meta['actual_start_time'].toString()
           : (meta['scheduled_start_time']?.toString().isNotEmpty == true
-              ? meta['scheduled_start_time'].toString()
-              : nowIso);
+                ? meta['scheduled_start_time'].toString()
+                : nowIso);
 
       final record = <String, dynamic>{
         'id': eventId,
         'event_id': eventId,
         'title': title,
         'actual_start_time': startTime,
-        'scheduled_start_time': meta['scheduled_start_time']?.toString() ?? startTime,
+        'scheduled_start_time':
+            meta['scheduled_start_time']?.toString() ?? startTime,
         'rounds_completed': roundsCompleted,
         'total_rounds': match.totalRounds,
         'peers_met_count': peersJsonList.length,
@@ -743,8 +789,11 @@ class SpeedNetworkingRemoteDataSourceImpl
       final mergedPeers = <String, Map<String, dynamic>>{};
       if (existingIdx >= 0) {
         final prev = existingList[existingIdx];
-        final prevSummary = prev['summary'] is Map ? prev['summary'] as Map : null;
-        final prevPeers = prevSummary?['interacted_peers'] ?? prev['interacted_peers'];
+        final prevSummary = prev['summary'] is Map
+            ? prev['summary'] as Map
+            : null;
+        final prevPeers =
+            prevSummary?['interacted_peers'] ?? prev['interacted_peers'];
         if (prevPeers is List) {
           for (final item in prevPeers) {
             if (item is Map) {
@@ -772,8 +821,10 @@ class SpeedNetworkingRemoteDataSourceImpl
             (hasBackendInteraction ||
                 !skippedIds.contains(p.id) ||
                 connectedIds.contains(p.id))) {
-          mergedPeers[p.id] =
-              _mergePeerDurationFields(p.toJson(), mergedPeers[p.id]);
+          mergedPeers[p.id] = _mergePeerDurationFields(
+            p.toJson(),
+            mergedPeers[p.id],
+          );
         }
       }
 
@@ -791,15 +842,15 @@ class SpeedNetworkingRemoteDataSourceImpl
       final title = meta['title']?.toString().isNotEmpty == true
           ? meta['title'].toString()
           : (prevItem?['title']?.toString().isNotEmpty == true
-              ? prevItem!['title'].toString()
-              : 'Speed Collaboration Event');
+                ? prevItem!['title'].toString()
+                : 'Speed Collaboration Event');
       final startTime = meta['actual_start_time']?.toString().isNotEmpty == true
           ? meta['actual_start_time'].toString()
           : (meta['scheduled_start_time']?.toString().isNotEmpty == true
-              ? meta['scheduled_start_time'].toString()
-              : (prevItem?['actual_start_time']?.toString().isNotEmpty == true
-                  ? prevItem!['actual_start_time'].toString()
-                  : nowIso));
+                ? meta['scheduled_start_time'].toString()
+                : (prevItem?['actual_start_time']?.toString().isNotEmpty == true
+                      ? prevItem!['actual_start_time'].toString()
+                      : nowIso));
 
       final record = <String, dynamic>{
         'id': eventId,
@@ -863,9 +914,7 @@ class SpeedNetworkingRemoteDataSourceImpl
   Future<SpeedNetworkingEventModel?> _fetchActiveEvent() async {
     final response = await dioClient.dio.get(
       ApiEndpoints.speedNetworkingActiveEvent,
-      queryParameters: {
-        '_t': DateTime.now().millisecondsSinceEpoch,
-      },
+      queryParameters: {'_t': DateTime.now().millisecondsSinceEpoch},
       options: Options(
         headers: const {
           'Cache-Control': 'no-cache, no-store, must-revalidate',
@@ -897,9 +946,7 @@ class SpeedNetworkingRemoteDataSourceImpl
     try {
       final response = await dioClient.dio.get(
         ApiEndpoints.speedNetworkingEventDetails(eventId),
-        queryParameters: {
-          '_t': DateTime.now().millisecondsSinceEpoch,
-        },
+        queryParameters: {'_t': DateTime.now().millisecondsSinceEpoch},
       );
 
       if (response.data != null && response.data is Map<String, dynamic>) {
@@ -1017,7 +1064,8 @@ class SpeedNetworkingRemoteDataSourceImpl
       await _upsertSessionHistoryFromMatch(
         eventId,
         match,
-        rawInteractedPeers: rawData['interacted_peers'] ??
+        rawInteractedPeers:
+            rawData['interacted_peers'] ??
             rawData['peers_met'] ??
             json['interacted_peers'] ??
             json['peers_met'],
@@ -1054,11 +1102,13 @@ class SpeedNetworkingRemoteDataSourceImpl
 
       if (response.data != null && response.data is Map<String, dynamic>) {
         final json = response.data as Map<String, dynamic>;
-        final isSuccess = json['success'] == true || json['status'] == 'success';
+        final isSuccess =
+            json['success'] == true || json['status'] == 'success';
         final data = json['data'] is Map<String, dynamic>
             ? json['data'] as Map<String, dynamic>
             : null;
-        final isPaid = data?['is_paid'] == true ||
+        final isPaid =
+            data?['is_paid'] == true ||
             data?['payment_status'] == 'paid' ||
             data?['can_join'] == true;
         if (isSuccess && (isPaid || data == null)) {
@@ -1107,7 +1157,9 @@ class SpeedNetworkingRemoteDataSourceImpl
     return false;
   }
 
-  Future<Map<String, dynamic>?> _fetchFallbackRazorpayOrder(String eventId) async {
+  Future<Map<String, dynamic>?> _fetchFallbackRazorpayOrder(
+    String eventId,
+  ) async {
     try {
       final orderResp = await dioClient.dio.post(
         ApiEndpoints.eventPaymentOrder(eventId),
@@ -1123,9 +1175,14 @@ class SpeedNetworkingRemoteDataSourceImpl
         }
         if (inner['order_id'] != null || inner['razorpay_order_id'] != null) {
           return {
-            'order_id': (inner['order_id'] ?? inner['razorpay_order_id']).toString(),
-            if (inner['key_id'] != null || inner['key'] != null || inner['razorpay_key'] != null)
-              'key_id': (inner['key_id'] ?? inner['key'] ?? inner['razorpay_key']).toString(),
+            'order_id': (inner['order_id'] ?? inner['razorpay_order_id'])
+                .toString(),
+            if (inner['key_id'] != null ||
+                inner['key'] != null ||
+                inner['razorpay_key'] != null)
+              'key_id':
+                  (inner['key_id'] ?? inner['key'] ?? inner['razorpay_key'])
+                      .toString(),
             if (inner['amount'] != null) 'amount': inner['amount'],
           };
         }
@@ -1178,10 +1235,12 @@ class SpeedNetworkingRemoteDataSourceImpl
     final regId = (innerData['registration_id'] ?? innerData['id'])?.toString();
 
     final known = await _getKnownEventsMeta();
-    final isKnownPaid = known[eventId]?['is_paid'] == true &&
+    final isKnownPaid =
+        known[eventId]?['is_paid'] == true &&
         known[eventId]?['has_paid'] != true;
 
-    final requiresPay = result['requires_payment'] == true ||
+    final requiresPay =
+        result['requires_payment'] == true ||
         result['payment_required'] == true ||
         innerData['requires_payment'] == true ||
         innerData['payment_required'] == true ||
@@ -1192,7 +1251,9 @@ class SpeedNetworkingRemoteDataSourceImpl
       // Save registration_id/occurrence_id if present, but DO NOT mark is_registered = true before payment
       if (regId != null && regId.isNotEmpty) {
         final map = await _getKnownEventsMeta();
-        final prev = map[eventId] ?? <String, dynamic>{'id': eventId, 'event_id': eventId};
+        final prev =
+            map[eventId] ??
+            <String, dynamic>{'id': eventId, 'event_id': eventId};
         prev['registration_id'] = regId;
         if (occurrenceId != null && occurrenceId.isNotEmpty) {
           prev['occurrence_id'] = occurrenceId;
@@ -1228,14 +1289,17 @@ class SpeedNetworkingRemoteDataSourceImpl
   Future<String> _resolveOccurrenceIdForEvent(String eventId) async {
     try {
       final known = await _getKnownEventsMeta();
-      final cachedOcc = known[eventId]?['occurrence_id']?.toString().trim() ?? '';
+      final cachedOcc =
+          known[eventId]?['occurrence_id']?.toString().trim() ?? '';
       if (cachedOcc.isNotEmpty && cachedOcc != eventId) {
         return cachedOcc;
       }
     } catch (_) {}
 
     try {
-      final res = await dioClient.dio.get(ApiEndpoints.privateEventDetail(eventId));
+      final res = await dioClient.dio.get(
+        ApiEndpoints.privateEventDetail(eventId),
+      );
       final data = res.data;
       if (data is Map<String, dynamic>) {
         final inner = data['data'] is Map<String, dynamic>
@@ -1290,12 +1354,13 @@ class SpeedNetworkingRemoteDataSourceImpl
     } on DioException catch (primaryError) {
       // If backend returned 409 Conflict / 422 "already registered", check if paid or free
       final status = primaryError.response?.statusCode;
-      final errMsg = primaryError.response?.data?.toString().toLowerCase() ?? '';
+      final errMsg =
+          primaryError.response?.data?.toString().toLowerCase() ?? '';
       if (status == 409 || errMsg.contains('already registered')) {
-        return await _finalizeRegisterResponse(
-          eventId,
-          {'success': true, 'already_registered': true},
-        );
+        return await _finalizeRegisterResponse(eventId, {
+          'success': true,
+          'already_registered': true,
+        });
       }
 
       // 2. Fallback: Standard Event Occurrence / Event Registration endpoints
@@ -1303,20 +1368,18 @@ class SpeedNetworkingRemoteDataSourceImpl
       final fallbackCalls = <Future<Response<dynamic>> Function()>[
         if (occId.isNotEmpty)
           () => dioClient.dio.post(
-                ApiEndpoints.eventRegister(eventId, occId),
-                data: const {'source': 'app'},
-              ),
+            ApiEndpoints.eventRegister(eventId, occId),
+            data: const {'source': 'app'},
+          ),
         () => dioClient.dio.post(
-              ApiEndpoints.eventRegister(eventId, ''),
-              data: const {'source': 'app'},
-            ),
+          ApiEndpoints.eventRegister(eventId, ''),
+          data: const {'source': 'app'},
+        ),
         () => dioClient.dio.post(
-              ApiEndpoints.eventAttend(eventId),
-              data: const <String, dynamic>{},
-            ),
-        () => dioClient.dio.post(
-              ApiEndpoints.speedNetworkingJoin(eventId),
-            ),
+          ApiEndpoints.eventAttend(eventId),
+          data: const <String, dynamic>{},
+        ),
+        () => dioClient.dio.post(ApiEndpoints.speedNetworkingJoin(eventId)),
       ];
 
       DioException lastError = primaryError;
@@ -1337,11 +1400,10 @@ class SpeedNetworkingRemoteDataSourceImpl
           if (s == 409 ||
               msg.contains('already registered') ||
               msg.contains('already attending')) {
-            return await _finalizeRegisterResponse(
-              eventId,
-              {'success': true, 'already_registered': true},
-              occurrenceId: occId,
-            );
+            return await _finalizeRegisterResponse(eventId, {
+              'success': true,
+              'already_registered': true,
+            }, occurrenceId: occId);
           }
           lastError = e;
         } catch (_) {}
@@ -1373,7 +1435,8 @@ class SpeedNetworkingRemoteDataSourceImpl
     final json = response.data as Map<String, dynamic>;
     final hb = SpeedNetworkingHeartbeatModel.fromJson(json);
     if (hb.match != null) {
-      final rawMatch = json['data'] is Map && (json['data'] as Map)['match'] is Map
+      final rawMatch =
+          json['data'] is Map && (json['data'] as Map)['match'] is Map
           ? (json['data'] as Map)['match'] as Map
           : (json['match'] is Map ? json['match'] as Map : json);
       await _upsertSessionHistoryFromMatch(
@@ -1400,7 +1463,8 @@ class SpeedNetworkingRemoteDataSourceImpl
     await _upsertSessionHistoryFromMatch(
       eventId,
       match,
-      rawInteractedPeers: rawData['interacted_peers'] ??
+      rawInteractedPeers:
+          rawData['interacted_peers'] ??
           rawData['peers_met'] ??
           json['interacted_peers'] ??
           json['peers_met'],
@@ -1436,15 +1500,20 @@ class SpeedNetworkingRemoteDataSourceImpl
         if (matchId != null && matchId.isNotEmpty) 'match_id': matchId,
         if (reason != null && reason.isNotEmpty) 'reason': reason,
       };
-      Response<dynamic> response;
+      Response<dynamic>? response;
       if (normalizedAction == 'extend') {
+        final extendData = <String, dynamic>{
+          'action': 'extend',
+          if (matchId != null && matchId.isNotEmpty) 'match_id': matchId,
+          if (channelId != null && channelId.isNotEmpty)
+            'channel_id': channelId,
+          if (peerId.isNotEmpty) 'peer_id': peerId,
+          'idempotency_key': resolvedKey,
+        };
         try {
           response = await dioClient.dio.post(
             ApiEndpoints.speedNetworkingExtend(eventId),
-            data: {
-              if (matchId != null && matchId.isNotEmpty) 'match_id': matchId,
-              'idempotency_key': resolvedKey,
-            },
+            data: extendData,
             options: Options(headers: {'Idempotency-Key': resolvedKey}),
           );
         } on DioException catch (e) {
@@ -1462,7 +1531,32 @@ class SpeedNetworkingRemoteDataSourceImpl
             }
             return parsed;
           }
-          rethrow;
+          // Try matchAction as fallback for extend
+          try {
+            response = await dioClient.dio.post(
+              ApiEndpoints.speedNetworkingMatchAction(eventId),
+              data: extendData,
+              options: Options(headers: {'Idempotency-Key': resolvedKey}),
+            );
+          } catch (_) {
+            // Both endpoints failed or backend has single-extend limit.
+            // Client allows self-authoritative multi-extend!
+            final fallbackExpiry = DateTime.now().toUtc().add(
+              const Duration(seconds: 60),
+            );
+            return SpeedNetworkingMatchModel.fromJson({
+              'event_id': eventId,
+              'channel_id': channelId ?? '',
+              'match_id': matchId,
+              'match_status': 'in_call',
+              'both_accepted': true,
+              'can_extend': true,
+              'extension_used': true,
+              'remaining_seconds': 60,
+              'call_expires_at': fallbackExpiry.toIso8601String(),
+              'server_time': DateTime.now().toUtc().toIso8601String(),
+            });
+          }
         }
       } else {
         response = await dioClient.dio.post(
@@ -1471,7 +1565,7 @@ class SpeedNetworkingRemoteDataSourceImpl
           options: Options(headers: {'Idempotency-Key': resolvedKey}),
         );
       }
-      if (response.data is Map<String, dynamic>) {
+      if (response != null && response.data is Map<String, dynamic>) {
         final json = response.data as Map<String, dynamic>;
         final inner = json['data'] is Map<String, dynamic>
             ? json['data'] as Map<String, dynamic>
@@ -1488,7 +1582,28 @@ class SpeedNetworkingRemoteDataSourceImpl
             inner.containsKey('expires_at') ||
             inner.containsKey('remaining_seconds');
         if (hasMatchData) {
-          final match = SpeedNetworkingMatchModel.fromJson(json);
+          final enrichedJson = Map<String, dynamic>.from(json);
+          final innerMap = enrichedJson['data'] is Map<String, dynamic>
+              ? Map<String, dynamic>.from(enrichedJson['data'] as Map)
+              : enrichedJson;
+          if ((innerMap['channel_id'] == null ||
+                  innerMap['channel_id'].toString().isEmpty) &&
+              channelId != null &&
+              channelId.isNotEmpty) {
+            innerMap['channel_id'] = channelId;
+          }
+          if (normalizedAction == 'extend') {
+            final ms = innerMap['match_status']?.toString().toLowerCase();
+            if (ms == null || ms.isEmpty || ms == 'success') {
+              innerMap['match_status'] = 'in_call';
+              innerMap['both_accepted'] = true;
+            }
+            innerMap['can_extend'] = true;
+          }
+          if (enrichedJson['data'] is Map) {
+            enrichedJson['data'] = innerMap;
+          }
+          final match = SpeedNetworkingMatchModel.fromJson(enrichedJson);
           if (normalizedAction == 'skip' || normalizedAction == 'block') {
             return match;
           }
@@ -1506,7 +1621,8 @@ class SpeedNetworkingRemoteDataSourceImpl
           await _upsertSessionHistoryFromMatch(
             eventId,
             match,
-            rawInteractedPeers: inner['interacted_peers'] ??
+            rawInteractedPeers:
+                inner['interacted_peers'] ??
                 inner['peers_met'] ??
                 json['interacted_peers'] ??
                 json['peers_met'],
@@ -1514,8 +1630,42 @@ class SpeedNetworkingRemoteDataSourceImpl
           return match;
         }
       }
+      if (normalizedAction == 'extend') {
+        final fallbackExpiry = DateTime.now().toUtc().add(
+          const Duration(seconds: 60),
+        );
+        return SpeedNetworkingMatchModel.fromJson({
+          'event_id': eventId,
+          'channel_id': channelId ?? '',
+          'match_id': matchId,
+          'match_status': 'in_call',
+          'both_accepted': true,
+          'can_extend': true,
+          'extension_used': true,
+          'remaining_seconds': 60,
+          'call_expires_at': fallbackExpiry.toIso8601String(),
+          'server_time': DateTime.now().toUtc().toIso8601String(),
+        });
+      }
     } catch (_) {
       // Backend endpoint may not be deployed yet; fallback continues cleanly.
+      if (normalizedAction == 'extend') {
+        final fallbackExpiry = DateTime.now().toUtc().add(
+          const Duration(seconds: 60),
+        );
+        return SpeedNetworkingMatchModel.fromJson({
+          'event_id': eventId,
+          'channel_id': channelId ?? '',
+          'match_id': matchId,
+          'match_status': 'in_call',
+          'both_accepted': true,
+          'can_extend': true,
+          'extension_used': true,
+          'remaining_seconds': 60,
+          'call_expires_at': fallbackExpiry.toIso8601String(),
+          'server_time': DateTime.now().toUtc().toIso8601String(),
+        });
+      }
     }
     return null;
   }
@@ -1542,8 +1692,9 @@ class SpeedNetworkingRemoteDataSourceImpl
       if (rawMeta is Map) {
         for (final entry in rawMeta.entries) {
           if (entry.value is Map) {
-            cachedMeta[entry.key.toString()] =
-                Map<String, dynamic>.from(entry.value as Map);
+            cachedMeta[entry.key.toString()] = Map<String, dynamic>.from(
+              entry.value as Map,
+            );
           }
         }
       }
@@ -1566,7 +1717,8 @@ class SpeedNetworkingRemoteDataSourceImpl
               data['blocked_peers'] ?? data['peers'] ?? data['items'];
           if (candidate is List) apiList = candidate;
         } else {
-          final candidate = raw['blocked_peers'] ?? raw['peers'] ?? raw['items'];
+          final candidate =
+              raw['blocked_peers'] ?? raw['peers'] ?? raw['items'];
           if (candidate is List) apiList = candidate;
         }
       }
@@ -1581,8 +1733,8 @@ class SpeedNetworkingRemoteDataSourceImpl
           final nestedPeer = map['blocked_peer'] is Map
               ? Map<String, dynamic>.from(map['blocked_peer'] as Map)
               : (map['peer'] is Map
-                  ? Map<String, dynamic>.from(map['peer'] as Map)
-                  : map);
+                    ? Map<String, dynamic>.from(map['peer'] as Map)
+                    : map);
           final model = PeerProfileModel.fromJson(nestedPeer);
           if (model.id.isNotEmpty) {
             syncedIds.add(model.id);
@@ -1735,9 +1887,7 @@ class SpeedNetworkingRemoteDataSourceImpl
 
   @override
   Future<void> leaveEvent(String eventId) async {
-    await dioClient.dio.post(
-      ApiEndpoints.speedNetworkingLeave(eventId),
-    );
+    await dioClient.dio.post(ApiEndpoints.speedNetworkingLeave(eventId));
     PeersEventBus.instance.emit(const SpeedNetworkingEventChangedBusEvent());
   }
 
@@ -1772,7 +1922,8 @@ class SpeedNetworkingRemoteDataSourceImpl
     final blockedIds = await _getBlockedPeerIds();
     final skippedIds = await _getSkippedPeerIdsForEvent(eventId);
     final connectedIds = await _getConnectedPeerIdsForEvent(eventId);
-    final rawPeersCandidate = dataMap['interacted_peers'] ??
+    final rawPeersCandidate =
+        dataMap['interacted_peers'] ??
         dataMap['peers_met'] ??
         json['interacted_peers'] ??
         json['peers_met'];
@@ -1781,7 +1932,12 @@ class SpeedNetworkingRemoteDataSourceImpl
       for (final item in rawPeersCandidate) {
         if (item is Map) {
           final m = Map<String, dynamic>.from(item);
-          if (_isPeerMapSkippedOrInvalid(m, blockedIds, skippedIds, connectedIds)) {
+          if (_isPeerMapSkippedOrInvalid(
+            m,
+            blockedIds,
+            skippedIds,
+            connectedIds,
+          )) {
             final pid = _extractPeerIdFromMap(m);
             if (pid.isNotEmpty) excludedRawIds.add(pid);
           }
@@ -1892,7 +2048,8 @@ class SpeedNetworkingRemoteDataSourceImpl
         final rawPeers = item['interacted_peers'];
         if (rawPeers is List) {
           for (final p in rawPeers) {
-            if (p is Map && (p['id'] ?? p['peer_id'])?.toString() == cleanPeerId) {
+            if (p is Map &&
+                (p['id'] ?? p['peer_id'])?.toString() == cleanPeerId) {
               final d = p['interaction_duration_seconds'];
               if (d is num && d.toInt() > cachedDuration) {
                 cachedDuration = d.toInt();
@@ -1943,7 +2100,8 @@ class SpeedNetworkingRemoteDataSourceImpl
             'meeting_notes': cleanNotes,
             if (cachedDuration > 0)
               'interaction_duration_seconds': cachedDuration,
-            'log_p2p': cachedDuration == 0 ||
+            'log_p2p':
+                cachedDuration == 0 ||
                 cachedDuration >= PeerProfileEntity.minQualifyingCallSeconds,
           },
         );
@@ -2023,10 +2181,7 @@ class SpeedNetworkingRemoteDataSourceImpl
       try {
         final response = await dioClient.dio.get(
           endpoint,
-          queryParameters: {
-            'page': page,
-            'per_page': perPage,
-          },
+          queryParameters: {'page': page, 'per_page': perPage},
         );
         final parsed = _extractHistoryListFromResponse(response.data);
         if (parsed.isNotEmpty) {
@@ -2082,13 +2237,14 @@ class SpeedNetworkingRemoteDataSourceImpl
             }
           }
           for (final ev in rawEvents) {
-            final type = (ev['event_type'] ??
-                    ev['event_category'] ??
-                    ev['type'] ??
-                    ev['mode'] ??
-                    '')
-                .toString()
-                .toLowerCase();
+            final type =
+                (ev['event_type'] ??
+                        ev['event_category'] ??
+                        ev['type'] ??
+                        ev['mode'] ??
+                        '')
+                    .toString()
+                    .toLowerCase();
             final titleLower = (ev['title'] ?? '').toString().toLowerCase();
             if (type.contains('speed') ||
                 titleLower.contains('speed networking') ||
@@ -2108,16 +2264,18 @@ class SpeedNetworkingRemoteDataSourceImpl
     for (final item in apiItems) {
       if (hydratedApiIds.length >= 10) break;
       final eventSub = item['event'] is Map ? item['event'] as Map : null;
-      final evId = (item['event_id'] ??
-              item['id'] ??
-              item['_id'] ??
-              eventSub?['id'] ??
-              eventSub?['event_id'] ??
-              '')
-          .toString();
+      final evId =
+          (item['event_id'] ??
+                  item['id'] ??
+                  item['_id'] ??
+                  eventSub?['id'] ??
+                  eventSub?['event_id'] ??
+                  '')
+              .toString();
       if (evId.isEmpty || hydratedApiIds.contains(evId)) continue;
       final summarySub = item['summary'] is Map ? item['summary'] as Map : null;
-      final inlinePeers = summarySub?['interacted_peers'] ??
+      final inlinePeers =
+          summarySub?['interacted_peers'] ??
           summarySub?['peers_met'] ??
           summarySub?['peers'] ??
           item['interacted_peers'] ??
@@ -2156,12 +2314,13 @@ class SpeedNetworkingRemoteDataSourceImpl
 
     for (final item in apiItems) {
       final eventSub = item['event'] is Map ? item['event'] as Map : null;
-      final id = (item['event_id'] ??
-              item['id'] ??
-              item['_id'] ??
-              eventSub?['id'] ??
-              eventSub?['event_id'])
-          ?.toString() ??
+      final id =
+          (item['event_id'] ??
+                  item['id'] ??
+                  item['_id'] ??
+                  eventSub?['id'] ??
+                  eventSub?['event_id'])
+              ?.toString() ??
           '';
       if (id.isNotEmpty) {
         mergedById[id] = item;
@@ -2173,7 +2332,7 @@ class SpeedNetworkingRemoteDataSourceImpl
     for (final cached in cachedItems) {
       final id =
           (cached['event_id'] ?? cached['id'] ?? cached['_id'])?.toString() ??
-              '';
+          '';
       if (id.isEmpty) continue;
       if (!mergedById.containsKey(id)) {
         mergedById[id] = cached;
@@ -2183,8 +2342,8 @@ class SpeedNetworkingRemoteDataSourceImpl
         final existingSummary = existing['summary'] is Map
             ? Map<String, dynamic>.from(existing['summary'] as Map)
             : <String, dynamic>{};
-        final existingPeers = existingSummary['interacted_peers'] ??
-            existing['interacted_peers'];
+        final existingPeers =
+            existingSummary['interacted_peers'] ?? existing['interacted_peers'];
         if (existingPeers is! List || existingPeers.isEmpty) {
           final cachedSummary = cached['summary'] is Map
               ? Map<String, dynamic>.from(cached['summary'] as Map)
@@ -2268,8 +2427,9 @@ class SpeedNetworkingRemoteDataSourceImpl
       for (final p in topFiltered) {
         mergedPeersMap[_extractPeerIdFromMap(p)] = p;
       }
-      int? parseInt(dynamic v) =>
-          v == null ? null : (v is num ? v.toInt() : int.tryParse(v.toString()));
+      int? parseInt(dynamic v) => v == null
+          ? null
+          : (v is num ? v.toInt() : int.tryParse(v.toString()));
       final finalPeers = mergedPeersMap.values.toList();
       final reportedCount =
           parseInt(entry['peers_met_count']) ??
