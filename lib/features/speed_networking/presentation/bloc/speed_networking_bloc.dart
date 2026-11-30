@@ -491,23 +491,51 @@ class SpeedNetworkingBloc
       const SpeedNetworkingLoading(message: 'Joining Speed Collaboration...'),
     );
     try {
-      try {
-        final blocked = await getBlockedPeersUseCase();
-        _blockedPeerIds
-          ..clear()
-          ..addAll(blocked.map((p) => p.id).where((id) => id.isNotEmpty));
-      } catch (_) {}
+      // 1. Fetch metadata in background concurrently with timeouts so they never block joining
+      unawaited(
+        Future(() async {
+          try {
+            final blocked = await getBlockedPeersUseCase().timeout(
+              const Duration(seconds: 4),
+            );
+            _blockedPeerIds
+              ..clear()
+              ..addAll(blocked.map((p) => p.id).where((id) => id.isNotEmpty));
+          } catch (_) {}
+        }),
+      );
 
       if (getEventDetailsUseCase != null && e.eventId.isNotEmpty) {
-        try {
-          _eventDetails = await getEventDetailsUseCase!(e.eventId);
-          _lastEventDetailsFetchAt = DateTime.now();
-        } catch (_) {}
+        unawaited(
+          Future(() async {
+            try {
+              _eventDetails = await getEventDetailsUseCase!(e.eventId).timeout(
+                const Duration(seconds: 4),
+              );
+              _lastEventDetailsFetchAt = DateTime.now();
+            } catch (_) {}
+          }),
+        );
       }
 
-      await AgoraRtcService.requestPermissions();
-      final match = await joinUseCase(e.eventId);
-      await _ensureAgoraInitialized(match.agoraAppId);
+      // 2. Request mic/camera permissions with safety timeout so dialog never hangs the join flow
+      try {
+        await AgoraRtcService.requestPermissions().timeout(
+          const Duration(seconds: 3),
+        );
+      } catch (_) {}
+
+      // 3. Join the session with safety timeout
+      final match = await joinUseCase(e.eventId).timeout(
+        const Duration(seconds: 10),
+      );
+
+      // 4. Pre-warm Agora RTC initialization asynchronously in background
+      if (match.agoraAppId != null && match.agoraAppId!.isNotEmpty) {
+        unawaited(_ensureAgoraInitialized(match.agoraAppId));
+      }
+
+      // 5. Handle match immediately without waiting for native engine initialization
       await _handleMatch(match, emit);
     } catch (err) {
       emit(SpeedNetworkingError(message: err.toString(), eventId: _eventId));
@@ -590,18 +618,45 @@ class SpeedNetworkingBloc
       if (m.peer != null && m.peer!.id.isNotEmpty) {
         final peerId = m.peer!.id;
 
-        if (_isMatchExcluded(m)) {
-          if (_blockedPeerIds.contains(peerId)) {
-            unawaited(
-              submitMatchActionUseCase(
+        // If explicitly blocked, block and leave immediately
+        if (_blockedPeerIds.contains(peerId)) {
+          unawaited(
+            submitMatchActionUseCase(
+              eventId: _eventId,
+              action: 'block',
+              peerId: peerId,
+              channelId: m.channelId,
+              matchId: m.matchId,
+            ),
+          );
+          await _leaveAgoraChannel();
+          if (fromManualFindNext) {
+            emit(
+              SpeedNetworkingNextPeerRequired(
                 eventId: _eventId,
-                action: 'block',
-                peerId: peerId,
-                channelId: m.channelId,
-                matchId: m.matchId,
+                reason: NextPeerRequiredReason.noPeersAvailable,
+                noPeersAvailable: true,
               ),
             );
+          } else {
+            _enterWaitingRoomForNextPeer(emit, title: m.title);
           }
+          return;
+        }
+
+        // If call is already confirmed active / both accepted, connect immediately
+        if (m.bothAccepted ||
+            m.matchStatus == 'in_call' ||
+            m.matchStatus == 'connected' ||
+            _connectedChannelIds.contains(m.channelId)) {
+          _sessionSkippedPeerIds.remove(peerId);
+          _accumulatedPeers[peerId] = m.peer!;
+          _connectedChannelIds.add(m.channelId);
+          await _connectToCall(m, emit, remoteUid: _currentRemoteUid);
+          return;
+        }
+
+        if (_isMatchExcluded(m)) {
           await _leaveAgoraChannel();
           if (fromManualFindNext) {
             emit(
@@ -619,17 +674,6 @@ class SpeedNetworkingBloc
 
         if (m.isRecycledSkip) {
           _sessionSkippedPeerIds.remove(peerId);
-        }
-
-        if (m.bothAccepted ||
-            m.matchStatus == 'in_call' ||
-            m.matchStatus == 'connected' ||
-            _connectedChannelIds.contains(m.channelId)) {
-          _sessionSkippedPeerIds.remove(peerId);
-          _accumulatedPeers[peerId] = m.peer!;
-          _connectedChannelIds.add(m.channelId);
-          await _connectToCall(m, emit, remoteUid: _currentRemoteUid);
-          return;
         }
 
         await _leaveAgoraChannel();
@@ -910,6 +954,11 @@ class SpeedNetworkingBloc
           peerAccepted: updatedMatch.peerDecision == 'accepted',
           match: updatedMatch,
         ),
+      );
+      _timers.startHeartbeat(
+        () => add(const HeartbeatTriggered()),
+        intervalSeconds: 1,
+        fireImmediately: true,
       );
     } else {
       emit(latest.copyWith(isConnecting: false));
@@ -1676,6 +1725,20 @@ class SpeedNetworkingBloc
       final hb = await heartbeatUseCase(_eventId, userStatus: 'in_call');
       if (state is! SpeedNetworkingInCall) return;
       final cur = state as SpeedNetworkingInCall;
+
+      // Self-healing: ensure Agora channel is connected if it failed or disconnected
+      if (cur.match.channelId.isNotEmpty &&
+          (_activeAgoraChannelId == null ||
+              _activeAgoraChannelId != cur.match.channelId)) {
+        try {
+          await _joinAgoraChannel(cur.match);
+        } catch (_) {}
+      }
+
+      // If remote UID was recorded by Agora callback after initial call state, update it
+      if (cur.remoteUid == null && _currentRemoteUid != null) {
+        emit(cur.copyWith(remoteUid: _currentRemoteUid));
+      }
 
       if (hb.match == null) {
         if (!hb.hasActiveMatch) {
