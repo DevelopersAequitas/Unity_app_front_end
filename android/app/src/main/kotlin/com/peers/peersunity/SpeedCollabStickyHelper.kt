@@ -1,4 +1,4 @@
-package com.peers.peersunity
+﻿package com.peers.peersunity
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -21,7 +21,7 @@ import java.util.TimeZone
 import kotlin.math.abs
 
 /**
- * Native Android manager for the Speed Collaboration LIVE sticky notification.
+ * Native Android manager for the Speed Networking LIVE sticky notification.
  *
  * Attaches the notification to [SpeedCollabLiveForegroundService] when allowed
  * (carrying FLAG_FOREGROUND_SERVICE | FLAG_ONGOING_EVENT | FLAG_NO_CLEAR) and
@@ -40,10 +40,10 @@ object SpeedCollabStickyHelper {
 
     const val CHANNEL_ID = "peers_speed_collab_live_channel"
     const val SILENT_CHANNEL_ID = "peers_speed_collab_live_silent"
-    private const val CHANNEL_NAME = "Speed Collaboration Live"
-    private const val SILENT_CHANNEL_NAME = "Speed Collaboration Live (Pinned)"
+    private const val CHANNEL_NAME = "Speed Networking Live"
+    private const val SILENT_CHANNEL_NAME = "Speed Networking Live (Pinned)"
     private const val CHANNEL_DESC =
-        "Persistent live notification while a Speed Collaboration event is active"
+        "Persistent live notification while a Speed Networking event is active"
     const val NOTIFICATION_ID = 904201
 
     private const val ACTION_DISMISSED =
@@ -76,7 +76,7 @@ object SpeedCollabStickyHelper {
             return
         }
 
-        val cleanTitle = title.trim().ifEmpty { "Speed Collaboration" }
+        val cleanTitle = title.trim().ifEmpty { "Speed Networking" }
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val wasActive = prefs.getBoolean(KEY_ACTIVE, false)
         val prevEventId = prefs.getString(KEY_EVENT_ID, "") ?: ""
@@ -148,7 +148,7 @@ object SpeedCollabStickyHelper {
         useTimeoutAfter: Boolean = true
     ): Notification {
         val now = System.currentTimeMillis()
-        val cleanTitle = title.trim().ifEmpty { "Speed Collaboration" }
+        val cleanTitle = title.trim().ifEmpty { "Speed Networking" }
         ensureChannel(context)
 
         val deepLinkUri = if (eventId.isNotBlank()) {
@@ -294,7 +294,7 @@ object SpeedCollabStickyHelper {
         prefs.edit().putLong(KEY_LAST_REPOST_MS, now).apply()
 
         val eventId = prefs.getString(KEY_EVENT_ID, "") ?: ""
-        val title = prefs.getString(KEY_TITLE, "Speed Collaboration") ?: "Speed Collaboration"
+        val title = prefs.getString(KEY_TITLE, "Speed Networking") ?: "Speed Networking"
 
         if (SpeedCollabLiveForegroundService.isRunning) {
             val notification = buildNotification(

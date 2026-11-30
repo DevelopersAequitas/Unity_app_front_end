@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/di/app_dependencies.dart';
@@ -273,7 +273,7 @@ class _SpeedNetworkingHistoryScreenState
     final eventTitle = (item['title'] ??
             item['event_title'] ??
             eventMap?['title'] ??
-            'Speed Collaboration')
+            'Speed Networking')
         .toString();
     int? qualifyingPeersCount;
     int? lifeImpactEarned;
@@ -316,7 +316,7 @@ class _SpeedNetworkingHistoryScreenState
     final message = serverMessage ??
         summary['message']?.toString() ??
         item['message']?.toString() ??
-        'Past Speed Collaboration summary and connections made.';
+        'Past Speed Networking summary and connections made.';
 
     if (!mounted) return;
     await Navigator.of(context).push(
@@ -352,7 +352,7 @@ class _SpeedNetworkingHistoryScreenState
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppCommonBar(
-          title: 'Speed Collaboration History',
+          title: 'Speed Networking History',
           showBack: true,
           onBackTap: () => Navigator.of(context).pop(),
           showSearch: false,
@@ -415,7 +415,7 @@ class _SpeedNetworkingHistoryScreenState
               ),
               const SizedBox(height: 8),
               Text(
-                'Completed Speed Collaborations and the peers you met will appear here.',
+                'Completed Speed Networking events and the peers you met will appear here.',
                 style: TextStyle(
                   fontSize: 14,
                   color: textSecondary,
@@ -722,7 +722,7 @@ class _SpeedNetworkingHistoryScreenState
     final title = (item['title'] ??
             item['event_title'] ??
             eventMap?['title'] ??
-            'Speed Collaboration')
+            'Speed Networking')
         .toString();
     String extractDateStr(Map<String, dynamic> source) {
       for (final key in [

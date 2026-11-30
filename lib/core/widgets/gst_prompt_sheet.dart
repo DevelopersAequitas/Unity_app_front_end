@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../features/profile/domain/entities/profile_entity.dart';
@@ -27,7 +27,7 @@ class _UpperCaseTextFormatter extends TextInputFormatter {
 ///
 /// Use [ensureBeforePayment] (async) or [ensureGstNumber] (callback) before
 /// initiating ANY paid order/checkout across the app (subscriptions, paid
-/// events, circle fees, brand partner plans, speed collaboration events, or
+/// events, circle fees, brand partner plans, speed networking events, or
 /// any future paid service):
 ///
 /// 1. Checks if `profile.gstNumber` is already saved (loading profile if not yet

@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/app_dependencies.dart';
@@ -150,7 +150,7 @@ class _SpeedNetworkingEventsScreenState
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppCommonBar(
-          title: 'Speed Collaboration',
+          title: 'Speed Networking',
           showBack: Navigator.canPop(context),
           onBackTap: Navigator.canPop(context)
               ? () => Navigator.pop(context)
@@ -161,7 +161,7 @@ class _SpeedNetworkingEventsScreenState
           showProfile: false,
           isSearching: _isSearching,
           searchController: _searchController,
-          searchHint: 'Search speed collaboration events...',
+          searchHint: 'Search speed networking events...',
           onSearchTap: () => setState(() => _isSearching = true),
           onSearchClose: () {
             setState(() => _isSearching = false);
@@ -291,7 +291,7 @@ class _SpeedNetworkingEventsScreenState
                               );
                               _loadSpeedNetworkingForList();
                             },
-                            screenName: 'Speed Collaboration',
+                            screenName: 'Speed Networking',
                           )
                         else if (filtered.isEmpty)
                           Container(
@@ -310,8 +310,8 @@ class _SpeedNetworkingEventsScreenState
                                 const SizedBox(height: 8),
                                 Text(
                                   state.searchQuery.isNotEmpty
-                                      ? 'No speed collaboration events matching "${state.searchQuery}"'
-                                      : 'No speed collaboration events found in this category',
+                                      ? 'No speed networking events matching "${state.searchQuery}"'
+                                      : 'No speed networking events found in this category',
                                   textAlign: TextAlign.center,
                                   style: AppTypography.bodyMedium.copyWith(
                                     color: isDark

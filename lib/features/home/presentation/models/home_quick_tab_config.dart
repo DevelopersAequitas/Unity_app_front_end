@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../../core/router/app_router.dart';
 
 class HomeQuickTabItem {
@@ -282,7 +282,7 @@ class HomeQuickTabConfig {
       items: [
         HomeQuickTabItem(
           id: 'speed_networking',
-          title: 'Speed Collaboration',
+          title: 'Speed Networking',
           icon: Icons.bolt_rounded,
           color: Color(0xFF6366F1),
           imageAsset: 'assets/icons-svg/speed_networking_2d.svg',

@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -70,7 +70,7 @@ class NotificationRouterHelper {
     final tapDest = rawDest.startsWith('/') ? rawDest : '/$rawDest';
     final normalizedDest = tapDest.replaceAll('_', '-').toLowerCase();
 
-    // 0. Speed Collaboration Live Sticky Notification Tap
+    // 0. Speed Networking Live Sticky Notification Tap
     final isSpeedCollabLiveTap =
         rawType == 'speed_collaboration_live' ||
         rawType == 'speed_collab_live_start' ||

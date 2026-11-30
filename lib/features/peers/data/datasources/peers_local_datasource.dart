@@ -1,4 +1,4 @@
-import '../../../../core/cache/app_cache_keys.dart';
+﻿import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/cache/cache_store.dart';
 import '../models/match_peer_model.dart';
 import '../models/peer_model.dart';
@@ -208,7 +208,7 @@ class PeersLocalDataSourceImpl implements PeersLocalDataSource {
       }
     } catch (_) {}
 
-    // Seamless fallback to notes saved during a Speed Collaboration session.
+    // Seamless fallback to notes saved during a Speed Networking session.
     try {
       final rawSpeedNotes = await cacheStore.get<dynamic>(
         AppCacheBoxes.appCacheBox,

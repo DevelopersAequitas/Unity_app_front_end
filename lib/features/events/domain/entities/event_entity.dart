@@ -1,4 +1,4 @@
-import 'package:equatable/equatable.dart';
+﻿import 'package:equatable/equatable.dart';
 import 'user_registration_info.dart';
 
 class EventCircleEntity extends Equatable {
@@ -146,7 +146,7 @@ class EventEntity extends Equatable {
         cat.contains('speed') ||
         m.contains('speed') ||
         t.contains('speed networking') ||
-        t.contains('speed collaboration') ||
+        t.contains('speed networking') ||
         actionButton?.isSpeedNetworking == true;
   }
 
@@ -412,7 +412,7 @@ class EventActionButton extends Equatable {
         t == 'JOIN_SESSION' ||
         t.contains('SPEED_NETWORKING') ||
         l.contains('speed networking') ||
-        l.contains('speed collaboration') ||
+        l.contains('speed networking') ||
         (l.contains('join') && l.contains('collaboration')) ||
         (l.contains('join') && l.contains('networking'));
   }

@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -13,7 +13,7 @@ class LifeImpactDetailSheet extends StatelessWidget {
   static String _sanitize(String text) {
     return text.replaceAll(
       RegExp(r'speed[_\s-]*networking', caseSensitive: false),
-      'Speed Collaboration',
+      'Speed Networking',
     );
   }
 

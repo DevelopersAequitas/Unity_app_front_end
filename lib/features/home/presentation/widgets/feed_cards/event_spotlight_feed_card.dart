@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:unity_app/core/router/app_router.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/theme/app_typography.dart';
@@ -105,7 +105,7 @@ class EventSpotlightFeedCard extends StatelessWidget {
       case EventSpotlightScope.global:
         return 'Global Virtual Summit';
       case EventSpotlightScope.speedCollab:
-        return 'Speed Collaboration Event';
+        return 'Speed Networking Event';
     }
   }
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:unity_app/features/events/domain/entities/user_registration_info.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
@@ -165,7 +165,7 @@ class EventDetailBottomBar extends StatelessWidget {
         }
       } else if (action.isSpeedNetworking ||
           action.label.toLowerCase().contains('speed networking') ||
-          action.label.toLowerCase().contains('speed collaboration') ||
+          action.label.toLowerCase().contains('speed networking') ||
           action.actionType.toUpperCase().contains('SPEED_NETWORKING') ||
           (event.isSpeedNetworking &&
               (action.actionType.toUpperCase().contains('JOIN') ||
@@ -178,7 +178,7 @@ class EventDetailBottomBar extends StatelessWidget {
         } else {
           btnText = action.label.isNotEmpty
               ? action.label
-              : 'Join Speed Collaboration';
+              : 'Join Speed Networking';
           icon = Icons.bolt_rounded;
         }
         onTap =
@@ -246,7 +246,7 @@ class EventDetailBottomBar extends StatelessWidget {
 
       if (isAttendingOrConfirmed) {
         if (event.isSpeedNetworking) {
-          btnText = '⚡ Join Speed Collaboration';
+          btnText = '⚡ Join Speed Networking';
           onTap =
               onJoinSpeedNetworking ??
               () => AppRouter.toSpeedNetworkingCall(
@@ -278,7 +278,7 @@ class EventDetailBottomBar extends StatelessWidget {
     else if (isVisitorWithoutCircle) {
       if (hasActiveReg && isPaidPaymentStatus) {
         if (event.isSpeedNetworking) {
-          btnText = '⚡ Join Speed Collaboration';
+          btnText = '⚡ Join Speed Networking';
           onTap =
               onJoinSpeedNetworking ??
               () => AppRouter.toSpeedNetworkingCall(
@@ -321,7 +321,7 @@ class EventDetailBottomBar extends StatelessWidget {
         icon = Icons.cancel_outlined;
       } else if (hasActiveReg && isPaidPaymentStatus) {
         if (event.isSpeedNetworking) {
-          btnText = '⚡ Join Speed Collaboration';
+          btnText = '⚡ Join Speed Networking';
           onTap =
               onJoinSpeedNetworking ??
               () => AppRouter.toSpeedNetworkingCall(

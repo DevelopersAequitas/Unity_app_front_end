@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/services/agora_rtc_service.dart';
+import '../../services/speed_networking_pip_service.dart';
 import '../bloc/speed_networking_state.dart';
 import 'speed_networking_call_controls.dart';
 import 'speed_networking_call_top_bar.dart';
@@ -16,6 +17,7 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
   final VoidCallback onNextPeer;
   final VoidCallback onLeave;
   final VoidCallback? onExtend;
+  final VoidCallback? onPip;
 
   const SpeedNetworkingActiveViewport({
     super.key,
@@ -27,16 +29,54 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
     required this.onNextPeer,
     required this.onLeave,
     this.onExtend,
+    this.onPip,
   });
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.sizeOf(context).height;
-    final isCompact = screenHeight < 680;
-    final gap = isCompact ? 8.0 : 12.0;
-    final bottomPad = isCompact ? 8.0 : 16.0;
+    return ValueListenableBuilder<bool>(
+      valueListenable: SpeedNetworkingPipService.instance.isInPipNotifier,
+      builder: (context, isInPip, _) {
+        if (isInPip) {
+          // In Picture-in-Picture mode, render clean video feed without distracting controls
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              SpeedNetworkingRemoteVideoView(
+                remoteUid: state.remoteUid,
+                isRemoteVideoMuted: state.isRemoteVideoMuted,
+                isRemoteAudioMuted: state.isRemoteAudioMuted,
+                channelId: state.match.channelId,
+                peer: state.match.peer,
+                agoraService: agoraService,
+              ),
+              if (state.isRemoteAudioMuted && state.remoteUid != null)
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFEF4444),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.mic_off_rounded,
+                      size: 13,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        }
 
-    return Stack(
+        final screenHeight = MediaQuery.sizeOf(context).height;
+        final isCompact = screenHeight < 680;
+        final gap = isCompact ? 8.0 : 12.0;
+        final bottomPad = isCompact ? 8.0 : 16.0;
+
+        return Stack(
       children: [
         Positioned.fill(
           child: SpeedNetworkingRemoteVideoView(
@@ -79,7 +119,7 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
                     ),
                     const SizedBox(width: 5),
                     Text(
-                      '${state.match.peer?.name.isNotEmpty == true ? state.match.peer!.name : 'Peer'} is muted',
+                      'is muted',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,
@@ -112,6 +152,7 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
               totalRounds: state.match.totalRounds,
               secondsRemaining: state.secondsRemaining,
               onLeave: onLeave,
+              onPip: onPip,
             ),
           ),
         ),
@@ -159,6 +200,8 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
           ),
         ),
       ],
+    );
+      },
     );
   }
 }

@@ -1,5 +1,10 @@
-package com.peers.peersunity
+﻿package com.peers.peersunity
 
+import android.app.PictureInPictureParams
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.os.Build
+import android.util.Rational
 import com.android.installreferrer.api.InstallReferrerClient
 import com.android.installreferrer.api.InstallReferrerStateListener
 import io.flutter.embedding.android.FlutterActivity
@@ -9,6 +14,9 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val REFERRER_CHANNEL = "com.peers.peersunity/install_referrer"
     private val STICKY_CHANNEL = "com.peers.peersunity/speed_collab_sticky_android"
+    private val PIP_CHANNEL = "com.peers.peersunity/pip"
+    private var pipChannel: MethodChannel? = null
+    private var isPipEnabled: Boolean = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -27,7 +35,7 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "show" -> {
                         val eventId = call.argument<String>("event_id") ?: ""
-                        val title = call.argument<String>("title") ?: "Speed Collaboration"
+                        val title = call.argument<String>("title") ?: "Speed Networking"
                         val endTimeMs = (call.argument<Number>("end_time_ms")?.toLong()) ?: 0L
                         val silent = call.argument<Boolean>("silent") ?: false
                         SpeedCollabStickyHelper.show(
@@ -46,6 +54,92 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        val pip = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PIP_CHANNEL)
+        pipChannel = pip
+        pip.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "enableAutoPip" -> {
+                    isPipEnabled = true
+                    updatePipParams(autoEnter = true)
+                    result.success(true)
+                }
+                "disableAutoPip" -> {
+                    isPipEnabled = false
+                    updatePipParams(autoEnter = false)
+                    result.success(true)
+                }
+                "enterPip" -> {
+                    val entered = enterPipMode()
+                    result.success(entered)
+                }
+                "isPipSupported" -> {
+                    val supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+                    result.success(supported)
+                }
+                "isInPipMode" -> {
+                    val inPip = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        isInPictureInPictureMode
+                    } else {
+                        false
+                    }
+                    result.success(inPip)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun buildPipParams(autoEnter: Boolean = false): PictureInPictureParams? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
+        val builder = PictureInPictureParams.Builder()
+        builder.setAspectRatio(Rational(9, 16))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setAutoEnterEnabled(autoEnter && isPipEnabled)
+            builder.setSeamlessResizeEnabled(true)
+        }
+        return builder.build()
+    }
+
+    private fun updatePipParams(autoEnter: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                val params = buildPipParams(autoEnter)
+                if (params != null) {
+                    setPictureInPictureParams(params)
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
+    private fun enterPipMode(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
+            return try {
+                val params = buildPipParams(autoEnter = false)
+                if (params != null) {
+                    enterPictureInPictureMode(params)
+                } else {
+                    false
+                }
+            } catch (_: Exception) {
+                false
+            }
+        }
+        return false
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (isPipEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            enterPipMode()
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        pipChannel?.invokeMethod("onPipModeChanged", isInPictureInPictureMode)
     }
 
     private fun fetchInstallReferrer(result: MethodChannel.Result) {

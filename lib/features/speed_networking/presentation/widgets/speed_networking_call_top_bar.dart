@@ -8,6 +8,7 @@ class SpeedNetworkingCallTopBar extends StatelessWidget {
   final int totalRounds;
   final int secondsRemaining;
   final VoidCallback onLeave;
+  final VoidCallback? onPip;
 
   const SpeedNetworkingCallTopBar({
     super.key,
@@ -15,6 +16,7 @@ class SpeedNetworkingCallTopBar extends StatelessWidget {
     required this.totalRounds,
     required this.secondsRemaining,
     required this.onLeave,
+    this.onPip,
   });
 
   static CountdownUrgencyState resolveUrgencyState(int secondsRemaining) {
@@ -49,12 +51,36 @@ class SpeedNetworkingCallTopBar extends StatelessWidget {
           RepaintBoundary(
             child: _SmartCountdownPill(secondsRemaining: secondsRemaining),
           ),
-          IconButton(
-            onPressed: onLeave,
-            icon: const Icon(Icons.close_rounded, color: AppColor.white, size: 24),
-            style: IconButton.styleFrom(
-              backgroundColor: AppColor.black.withValues(alpha: 0.6),
-            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (onPip != null) ...[
+                IconButton(
+                  onPressed: onPip,
+                  tooltip: 'Minimize call',
+                  icon: const Icon(
+                    Icons.picture_in_picture_alt_rounded,
+                    color: AppColor.white,
+                    size: 20,
+                  ),
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColor.black.withValues(alpha: 0.6),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              IconButton(
+                onPressed: onLeave,
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: AppColor.white,
+                  size: 24,
+                ),
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColor.black.withValues(alpha: 0.6),
+                ),
+              ),
+            ],
           ),
         ],
       ),

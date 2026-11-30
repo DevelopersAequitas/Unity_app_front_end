@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
@@ -294,7 +294,7 @@ class _AddImpactTabState extends State<AddImpactTab> {
           : entry;
       return raw.replaceAll(
         RegExp(r'speed[_\s-]*networking', caseSensitive: false),
-        'Speed Collaboration',
+        'Speed Networking',
       );
     }
 

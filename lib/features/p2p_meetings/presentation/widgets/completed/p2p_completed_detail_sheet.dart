@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/theme/app_typography.dart';
 import 'package:unity_app/core/widgets/app_avatar.dart';
@@ -177,7 +177,7 @@ class P2pCompletedDetailSheet extends StatelessWidget {
                   label: 'Location / Venue',
                   value: meeting.meetingPlace!.replaceAll(
                     RegExp(r'speed[_\s-]*networking', caseSensitive: false),
-                    'Speed Collaboration',
+                    'Speed Networking',
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -188,7 +188,7 @@ class P2pCompletedDetailSheet extends StatelessWidget {
                   label: 'Meeting Discussion & Takeaways',
                   value: meeting.remarks!.replaceAll(
                     RegExp(r'speed[_\s-]*networking', caseSensitive: false),
-                    'Speed Collaboration',
+                    'Speed Networking',
                   ),
                 ),
                 const SizedBox(height: 12),

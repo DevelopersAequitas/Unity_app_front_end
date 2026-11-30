@@ -70,7 +70,7 @@ class SpeedNetworkingBlockConfirmDialog extends StatelessWidget {
         ],
       ),
       content: Text(
-        'You will skip $peerName immediately and never be matched with them in current or future Speed Collaboration events.\n\nThis block only applies to Speed Collaboration events and does not block them anywhere else in the app.',
+        'You will skip $peerName immediately and never be matched with them in current or future Speed Networking events.\n\nThis block only applies to Speed Networking events and does not block them anywhere else in the app.',
         style: TextStyle(
           fontSize: 13.5,
           fontWeight: FontWeight.w400,

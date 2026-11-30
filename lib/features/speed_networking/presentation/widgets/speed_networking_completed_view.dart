@@ -45,7 +45,7 @@ class SpeedNetworkingCompletedView extends StatefulWidget {
   const SpeedNetworkingCompletedView({
     super.key,
     this.eventId = '',
-    this.eventTitle = 'Speed Collaboration',
+    this.eventTitle = 'Speed Networking',
     required this.message,
     required this.roundsCompleted,
     this.interactedPeers = const [],
@@ -151,7 +151,7 @@ class _SpeedNetworkingCompletedViewState
           appBar: AppCommonBar(
             title: widget.eventTitle.isNotEmpty
                 ? widget.eventTitle
-                : 'Speed Collaboration',
+                : 'Speed Networking',
             showBack: true,
             onBackTap: widget.onExit,
             showSearch: false,
@@ -256,7 +256,7 @@ class _SpeedNetworkingCompletedViewState
                               children: [
                                 Icon(Icons.people_outline, size: 24, color: textSecondary),
                                 const SizedBox(height: 8),
-                                Text('No peers recorded for this collaboration event yet.', textAlign: TextAlign.center, style: AppTypography.bodyLarge.copyWith(color: textSecondary)),
+                                Text('No peers recorded for this networking event yet.', textAlign: TextAlign.center, style: AppTypography.bodyLarge.copyWith(color: textSecondary)),
                               ],
                             ),
                           )

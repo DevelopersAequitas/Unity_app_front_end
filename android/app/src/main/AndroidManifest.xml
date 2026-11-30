@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+﻿<manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -28,6 +28,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="portrait"
+            android:supportsPictureInPicture="true"
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
@@ -150,7 +151,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Re-pins the Speed Collaboration sticky live notification if dismissed while event is still live -->
+        <!-- Re-pins the Speed Networking sticky live notification if dismissed while event is still live -->
         <receiver
             android:name=".SpeedCollabStickyDismissReceiver"
             android:exported="false" />
@@ -165,14 +166,14 @@
             </intent-filter>
         </receiver>
 
-        <!-- Foreground Service keeping the Speed Collaboration LIVE banner pinned until event ends -->
+        <!-- Foreground Service keeping the Speed Networking LIVE banner pinned until event ends -->
         <service
             android:name=".SpeedCollabLiveForegroundService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Displays an ongoing live Speed Collaboration banner and countdown while an event is live" />
+                android:value="Displays an ongoing live Speed Networking banner and countdown while an event is live" />
         </service>
 
         <!-- Completely remove Agora's internal screen sharing service and activity -->

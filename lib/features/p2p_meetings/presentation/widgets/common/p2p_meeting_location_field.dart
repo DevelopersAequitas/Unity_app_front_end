@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/theme/app_typography.dart';
@@ -45,7 +45,7 @@ class _P2pMeetingLocationFieldState extends State<P2pMeetingLocationField> {
 
     if (_meetingType == 'Virtual') {
       if (lower.contains('speed') || lower.contains('collaboration')) {
-        _selectedPlatform = 'Speed Collaboration';
+        _selectedPlatform = 'Speed Networking';
       } else if (lower.contains('zoom')) {
         _selectedPlatform = 'Zoom Meeting';
       } else if (lower.contains('teams')) {
@@ -228,7 +228,7 @@ class _P2pMeetingLocationFieldState extends State<P2pMeetingLocationField> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                // _buildVirtualChip('Speed Collaboration', Icons.handshake_outlined),
+                // _buildVirtualChip('Speed Networking', Icons.handshake_outlined),
                 // const SizedBox(width: 8),
                 _buildVirtualChip('Google Meet', Icons.video_call_outlined),
                 const SizedBox(width: 8),

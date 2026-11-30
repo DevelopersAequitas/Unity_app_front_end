@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_color.dart';
@@ -116,7 +116,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   children: [
                     MenuItemTile(
                       icon: Icons.bolt_rounded,
-                      title: 'Speed Collaboration',
+                      title: 'Speed Networking',
                       iconColor: const Color(0xFF6366F1),
                       onTap: () => Navigator.pushNamed(
                         context,

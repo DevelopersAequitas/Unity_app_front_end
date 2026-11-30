@@ -438,7 +438,7 @@ class SpeedNetworkingBloc
 
   void _enterWaitingRoomForNextPeer(
     Emitter<SpeedNetworkingState> emit, {
-    String title = 'Speed Collaboration',
+    String title = 'Speed Networking',
     int peersInMeetingsCount = 0,
     int activeAttendeesCount = 0,
     int? availablePeersCount,
@@ -448,7 +448,7 @@ class SpeedNetworkingBloc
     emit(
       SpeedNetworkingWaitingRoom(
         eventId: _eventId,
-        title: title.isNotEmpty ? title : 'Speed Collaboration',
+        title: title.isNotEmpty ? title : 'Speed Networking',
         activeAttendeesCount: activeAttendeesCount,
         peersInMeetingsCount: peersInMeetingsCount,
         availablePeersCount: availablePeersCount,
@@ -488,7 +488,7 @@ class SpeedNetworkingBloc
     _isNextMatchInFlight = false;
 
     emit(
-      const SpeedNetworkingLoading(message: 'Joining Speed Collaboration...'),
+      const SpeedNetworkingLoading(message: 'Joining Speed Networking...'),
     );
     try {
       // 1. Fetch metadata in background concurrently with timeouts so they never block joining
@@ -608,7 +608,7 @@ class SpeedNetworkingBloc
           : localPeers.length;
       await _emitCompletedWithSummary(
         emit,
-        fallbackMessage: m.message ?? 'Speed Collaboration has concluded.',
+        fallbackMessage: m.message ?? 'Speed Networking has concluded.',
         initialRounds: initialRounds,
         localPeers: localPeers,
       );
@@ -1258,7 +1258,7 @@ class SpeedNetworkingBloc
           await _emitCompletedWithSummary(
             emit,
             fallbackMessage:
-                'All Speed Collaboration rounds have concluded. Great conversations and connections made!',
+                'All Speed Networking rounds have concluded. Great conversations and connections made!',
             initialRounds: localPeers.length,
             localPeers: localPeers,
           );
@@ -1308,7 +1308,7 @@ class SpeedNetworkingBloc
           await _emitCompletedWithSummary(
             emit,
             fallbackMessage:
-                'All Speed Collaboration rounds have concluded. Great conversations and connections made!',
+                'All Speed Networking rounds have concluded. Great conversations and connections made!',
             initialRounds: localPeers.length,
             localPeers: localPeers,
           );
@@ -1905,7 +1905,7 @@ class SpeedNetworkingBloc
           await _emitCompletedWithSummary(
             emit,
             fallbackMessage:
-                'All Speed Collaboration rounds have concluded. Great conversations and connections made!',
+                'All Speed Networking rounds have concluded. Great conversations and connections made!',
             initialRounds: localPeers.length,
             localPeers: localPeers,
           );
@@ -1913,7 +1913,7 @@ class SpeedNetworkingBloc
           emit(
             SpeedNetworkingCompleted(
               eventId: _eventId,
-              message: 'This Speed Collaboration event has concluded.',
+              message: 'This Speed Networking event has concluded.',
               roundsCompleted: 0,
               interactedPeers: const [],
             ),
@@ -1976,7 +1976,7 @@ class SpeedNetworkingBloc
     await _emitCompletedWithSummary(
       emit,
       fallbackMessage:
-          'All speed collaboration rounds have concluded. Great conversations and connections made!',
+          'All Speed Networking rounds have concluded. Great conversations and connections made!',
       initialRounds: localPeers.length,
       localPeers: localPeers,
       showLoadingFirst: true,
@@ -1991,7 +1991,7 @@ class SpeedNetworkingBloc
     await _emitCompletedWithSummary(
       emit,
       fallbackMessage:
-          'All speed collaboration rounds have concluded. Great conversations and connections made!',
+          'All Speed Networking rounds have concluded. Great conversations and connections made!',
       initialRounds: localPeers.length,
       localPeers: localPeers,
       showLoadingFirst: true,

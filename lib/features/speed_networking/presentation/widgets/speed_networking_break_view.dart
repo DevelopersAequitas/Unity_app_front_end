@@ -128,7 +128,7 @@ class SpeedNetworkingBreakView extends StatelessWidget {
                       TextButton.icon(
                         onPressed: onLeave,
                         icon: const Icon(Icons.logout_rounded, size: 16),
-                        label: const Text('Leave Speed Collaboration'),
+                        label: const Text('Leave Speed Networking'),
                         style: TextButton.styleFrom(
                           foregroundColor: textSecondary,
                         ),

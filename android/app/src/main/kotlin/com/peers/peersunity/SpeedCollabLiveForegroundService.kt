@@ -1,4 +1,4 @@
-package com.peers.peersunity
+﻿package com.peers.peersunity
 
 import android.app.Service
 import android.content.Context
@@ -12,7 +12,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Foreground Service hosting the Speed Collaboration LIVE sticky notification.
+ * Foreground Service hosting the Speed Networking LIVE sticky notification.
  *
  * Attaching the notification to an active Foreground Service sets
  * FLAG_FOREGROUND_SERVICE alongside FLAG_ONGOING_EVENT | FLAG_NO_CLEAR so it
@@ -27,7 +27,7 @@ class SpeedCollabLiveForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action
         val eventId = intent?.getStringExtra(EXTRA_EVENT_ID) ?: ""
-        val title = intent?.getStringExtra(EXTRA_TITLE) ?: "Speed Collaboration"
+        val title = intent?.getStringExtra(EXTRA_TITLE) ?: "Speed Networking"
         val endTimeMs = intent?.getLongExtra(EXTRA_END_TIME_MS, 0L) ?: 0L
         val silent = intent?.getBooleanExtra(EXTRA_SILENT, true) ?: true
 

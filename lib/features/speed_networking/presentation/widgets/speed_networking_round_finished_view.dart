@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/primary_pill_button.dart';
 import '../../domain/entities/peer_profile_entity.dart';
@@ -257,7 +257,7 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
                   const SizedBox(height: 24),
                   */
 
-                  // Option 3: Leave Speed Collaboration
+                  // Option 3: Leave Speed Networking
                   TextButton.icon(
                     onPressed: onLeave,
                     icon: const Icon(Icons.logout_rounded, size: 18),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../../../core/di/app_dependencies.dart';
@@ -13,6 +13,7 @@ import '../bloc/speed_networking_bloc.dart';
 import '../bloc/speed_networking_event.dart';
 import '../bloc/speed_networking_state.dart';
 import '../../services/speed_collaboration_live_notification_service.dart';
+import '../../services/speed_networking_pip_service.dart';
 import '../widgets/speed_networking_active_viewport.dart';
 import '../widgets/speed_networking_blocked_peers_sheet.dart';
 import '../widgets/speed_networking_call_loading_view.dart';
@@ -75,6 +76,7 @@ class _SpeedNetworkingCallScreenState extends State<SpeedNetworkingCallScreen>
 
   @override
   void dispose() {
+    SpeedNetworkingPipService.instance.disableAutoPip();
     SpeedCollaborationLiveNotificationService.instance
         .setInsideSpeedCollaboration(false);
     WidgetsBinding.instance.removeObserver(this);
@@ -132,6 +134,11 @@ class _SpeedNetworkingCallView extends StatelessWidget {
               try {
                 WakelockPlus.enable();
               } catch (_) {}
+              if (state is SpeedNetworkingInCall) {
+                SpeedNetworkingPipService.instance.enableAutoPip();
+              } else {
+                SpeedNetworkingPipService.instance.disableAutoPip();
+              }
               if (state is SpeedNetworkingMeetingLeft) {
                 Navigator.of(context).pop();
                 return;
@@ -143,7 +150,7 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   state.peer.name.isNotEmpty) {
                 AppSnackBar.showSuccess(
                   context,
-                  '${state.peer.name} blocked for Speed Collaboration events.',
+                  '${state.peer.name} blocked for Speed Networking events.',
                 );
               }
               if (state is SpeedNetworkingNextPeerRequired &&
@@ -154,7 +161,7 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                   !state.noPeersAvailable) {
                 AppSnackBar.showSuccess(
                   context,
-                  '${state.previousPeerName} blocked for Speed Collaboration events.',
+                  '${state.previousPeerName} blocked for Speed Networking events.',
                 );
               }
             },
@@ -252,6 +259,7 @@ class _SpeedNetworkingCallView extends StatelessWidget {
                     const ExtendCallRequested(),
                   ),
                   onLeave: () => _confirmLeave(context),
+                  onPip: () => SpeedNetworkingPipService.instance.enterPip(),
                 );
               }
               if (state is SpeedNetworkingRoundFinished) {
@@ -341,7 +349,7 @@ class _SpeedNetworkingCallView extends StatelessWidget {
           name: p['name']?.toString() ?? 'Peers Global',
           description:
               p['description']?.toString() ??
-              'Speed Collaboration Event Fee - $eventTitle',
+              'Speed Networking Event Fee - $eventTitle',
           orderId: orderId,
           prefillName: prefill?['name']?.toString() ?? profile?.displayName,
           prefillEmail: prefill?['email']?.toString() ?? profile?.email,

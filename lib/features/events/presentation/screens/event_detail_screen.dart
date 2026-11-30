@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity_app/features/events/domain/entities/event_registration_entity.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -496,7 +496,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     if (event.isSpeedNetworking ||
         event.actionButton?.isSpeedNetworking == true ||
         event.actionButton?.label.toLowerCase().contains('speed networking') == true ||
-        event.actionButton?.label.toLowerCase().contains('speed collaboration') ==
+        event.actionButton?.label.toLowerCase().contains('speed networking') ==
             true) {
       _navigateToSpeedNetworking(event);
       return;

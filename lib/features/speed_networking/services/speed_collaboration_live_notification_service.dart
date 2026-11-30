@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -16,7 +16,7 @@ import '../../../core/services/local_notification_service.dart';
 import '../domain/entities/speed_networking_event_entity.dart';
 import '../domain/usecases/get_active_speed_networking_event_usecase.dart';
 
-/// Manages the sticky Speed Collaboration LIVE experience across all platforms:
+/// Manages the sticky Speed Networking LIVE experience across all platforms:
 /// - Android: Persistent ongoing sticky notification with live countdown until event ends.
 /// - iOS (16.1+): ActivityKit Live Activity + Dynamic Island pinned on Lock Screen & top pill.
 /// - In-App: Reactive [liveEventNotifier] driving a slim sticky live bar (hidden while in call).
@@ -31,7 +31,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     'com.peers.peersunity/speed_collab_live_activity',
   );
 
-  /// FCM / push payload `type` values recognized as Speed Collaboration live triggers.
+  /// FCM / push payload `type` values recognized as Speed Networking live triggers.
   static const Set<String> liveStartTypes = {
     'speed_collaboration_live',
     'speed_collab_live_start',
@@ -68,11 +68,11 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
   String? _pendingActivityUpdateToken;
   String? _pendingActivityUpdateEventId;
 
-  /// Currently live Speed Collaboration event (null when no event is live).
+  /// Currently live Speed Networking event (null when no event is live).
   final ValueNotifier<SpeedNetworkingEventEntity?> liveEventNotifier =
       ValueNotifier<SpeedNetworkingEventEntity?>(null);
 
-  /// True while the user is actively on the Speed Collaboration call/lobby screen
+  /// True while the user is actively on the Speed Networking call/lobby screen
   /// so the in-app sticky bar stays out of their way.
   final ValueNotifier<bool> isInsideSpeedCollabNotifier = ValueNotifier<bool>(
     false,
@@ -267,7 +267,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     }
   }
 
-  /// Queries the backend for the currently active Speed Collaboration event
+  /// Queries the backend for the currently active Speed Networking event
   /// and starts/updates or clears the sticky notification + Live Activity.
   Future<void> syncActiveEvent() async {
     final useCase = _getActiveEventUseCase;
@@ -314,7 +314,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
         eventId: event.id,
         title: event.title.trim().isNotEmpty
             ? event.title.trim()
-            : 'Speed Collaboration',
+            : 'Speed Networking',
         endTime: event.endDateTime,
         participantsCount: event.participantsCount,
       );
@@ -348,7 +348,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     }
   }
 
-  /// Handles foreground or background FCM payloads for Speed Collaboration live
+  /// Handles foreground or background FCM payloads for Speed Networking live
   /// start/end events. Safe to call from both main isolate & background isolate.
   static Future<bool> handleRemoteLiveEventPayload(
     Map<String, dynamic> data, {
@@ -379,7 +379,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
           (data['event_id'] ?? data['eventId'] ?? data['id'] ?? '').toString().trim();
       final title = (data['event_title'] ??
               data['title'] ??
-              'Speed Collaboration')
+              'Speed Networking')
           .toString()
           .trim();
       final endTimeRaw =
@@ -390,7 +390,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
           int.tryParse((data['participants_count'] ?? '0').toString()) ?? 0;
 
       final effectiveTitle =
-          title.isNotEmpty ? title : 'Speed Collaboration';
+          title.isNotEmpty ? title : 'Speed Networking';
 
       if (!kIsWeb && Platform.isIOS && !isBackgroundIsolate) {
         final startedLiveActivity = await instance._showOrUpdateIosLiveActivity(
@@ -564,7 +564,7 @@ class SpeedCollaborationLiveNotificationService with WidgetsBindingObserver {
     }
   }
 
-  /// Navigates to the active Speed Collaboration event or lobby.
+  /// Navigates to the active Speed Networking event or lobby.
   void openLiveEvent([BuildContext? explicitContext, String? explicitEventId]) {
     final nav = DeepLinkService.instance.navigatorKey.currentState ??
         (explicitContext != null ? Navigator.of(explicitContext) : null);

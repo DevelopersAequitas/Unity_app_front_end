@@ -157,7 +157,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                           shaderCallback: (bounds) =>
                               AppColor.brandGradient.createShader(bounds),
                           child: const Text(
-                            'PEERS GLOBAL • SPEED COLLABORATION',
+                            'PEERS GLOBAL • SPEED NETWORKING',
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 11,

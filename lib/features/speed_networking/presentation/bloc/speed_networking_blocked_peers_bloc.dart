@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/events/peers_event_bus.dart';
@@ -141,7 +141,7 @@ class SpeedNetworkingBlockedPeersBloc
       try {
         await blockPeerUseCase?.call(
           peerId: peer.id,
-          reason: 'Blocked for Speed Collaboration events',
+          reason: 'Blocked for Speed Networking events',
           peerProfile: peer,
         );
       } catch (_) {}
