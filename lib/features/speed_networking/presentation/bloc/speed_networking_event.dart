@@ -117,6 +117,16 @@ class RemoteVideoMutedChanged extends SpeedNetworkingEvent {
   List<Object?> get props => [uid, isMuted];
 }
 
+class RemoteAudioMutedChanged extends SpeedNetworkingEvent {
+  final int uid;
+  final bool isMuted;
+
+  const RemoteAudioMutedChanged({required this.uid, required this.isMuted});
+
+  @override
+  List<Object?> get props => [uid, isMuted];
+}
+
 class RoundEnded extends SpeedNetworkingEvent {
   final bool expiredNaturally;
 

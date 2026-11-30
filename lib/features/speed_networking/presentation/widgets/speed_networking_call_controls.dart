@@ -35,8 +35,12 @@ class SpeedNetworkingCallControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shouldShowExtend = showExtendButton && secondsRemaining > 0;
-    final isExtendEnabled = shouldShowExtend &&
+    final shouldShowExtend =
+        showExtendButton &&
+        secondsRemaining > 0 &&
+        (canExtend || extendCooldownSeconds > 0);
+    final isExtendEnabled =
+        shouldShowExtend &&
         canExtend &&
         extendCooldownSeconds <= 0 &&
         !isExtending &&
@@ -71,8 +75,7 @@ class SpeedNetworkingCallControls extends StatelessWidget {
             isActive: true,
             onPressed: onSwitchCamera,
           ),
-          if (shouldShowExtend)
-            _buildExtendButton(isEnabled: isExtendEnabled),
+          if (shouldShowExtend) _buildExtendButton(isEnabled: isExtendEnabled),
           ElevatedButton.icon(
             onPressed: isNextPeerLoading ? null : onNextPeer,
             style: ElevatedButton.styleFrom(
@@ -100,10 +103,7 @@ class SpeedNetworkingCallControls extends StatelessWidget {
                 : const Icon(Icons.skip_next_rounded, size: 20),
             label: Text(
               isNextPeerLoading ? 'Advancing...' : 'Next Peer',
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
             ),
           ),
         ],
@@ -131,9 +131,7 @@ class SpeedNetworkingCallControls extends StatelessWidget {
               : AppColor.white.withValues(alpha: 0.18),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       icon: isExtending
           ? const SizedBox(
@@ -147,10 +145,7 @@ class SpeedNetworkingCallControls extends StatelessWidget {
           : const Icon(Icons.more_time_rounded, size: 17),
       label: Text(
         label,
-        style: const TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w500,
-        ),
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
       ),
     );
   }

@@ -12,12 +12,23 @@ class SpeedNetworkingCallCoordinator {
     required void Function(int uid) onUserJoined,
     required void Function() onUserLeft,
     required void Function(int uid, bool muted) onRemoteVideoMuted,
+    void Function(int uid, bool muted)? onRemoteAudioMuted,
   }) async {
     await agoraService.initialize(
       appId: appId,
       eventHandler: RtcEngineEventHandler(
         onUserJoined: (_, uid, _) => onUserJoined(uid),
         onUserOffline: (_, _, _) => onUserLeft(),
+        onUserMuteAudio: (_, uid, muted) => onRemoteAudioMuted?.call(uid, muted),
+        onRemoteAudioStateChanged: (_, uid, state, reason, _) {
+          if (state == RemoteAudioState.remoteAudioStateStopped ||
+              reason == RemoteAudioStateReason.remoteAudioReasonRemoteMuted) {
+            onRemoteAudioMuted?.call(uid, true);
+          } else if (state == RemoteAudioState.remoteAudioStateDecoding ||
+              state == RemoteAudioState.remoteAudioStateStarting) {
+            onRemoteAudioMuted?.call(uid, false);
+          }
+        },
         onUserMuteVideo: (_, uid, muted) => onRemoteVideoMuted(uid, muted),
         onRemoteVideoStateChanged: (_, uid, state, reason, _) {
           if (state == RemoteVideoState.remoteVideoStateStopped ||

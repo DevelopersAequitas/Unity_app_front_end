@@ -127,6 +127,15 @@ class SpeedNetworkingBloc
         );
       }
     });
+    on<RemoteAudioMutedChanged>((e, emit) {
+      if (state is SpeedNetworkingInCall) {
+        emit(
+          (state as SpeedNetworkingInCall).copyWith(
+            isRemoteAudioMuted: e.isMuted,
+          ),
+        );
+      }
+    });
   }
 
   Future<void> _ensureAgoraInitialized(String? appId) async {
@@ -137,6 +146,8 @@ class SpeedNetworkingBloc
       onUserLeft: () => add(const RemoteUserLeft(0)),
       onRemoteVideoMuted: (uid, isMuted) =>
           add(RemoteVideoMutedChanged(uid: uid, isMuted: isMuted)),
+      onRemoteAudioMuted: (uid, isMuted) =>
+          add(RemoteAudioMutedChanged(uid: uid, isMuted: isMuted)),
     );
     _agoraInitialized = true;
   }
@@ -199,8 +210,10 @@ class SpeedNetworkingBloc
       measured = math.max(_activeCallInitialSeconds, _activeCallTickSeconds);
     } else {
       final elapsedByCountdown =
-          (_activeCallInitialSeconds - cur.secondsRemaining)
-              .clamp(0, _activeCallInitialSeconds);
+          (_activeCallInitialSeconds - cur.secondsRemaining).clamp(
+            0,
+            _activeCallInitialSeconds,
+          );
       final elapsedByClock = _activeCallStartedAt != null
           ? DateTime.now().difference(_activeCallStartedAt!).inSeconds
           : 0;
@@ -234,6 +247,7 @@ class SpeedNetworkingBloc
         (state as SpeedNetworkingInCall).copyWith(
           remoteUid: e.uid,
           isRemoteVideoMuted: false,
+          isRemoteAudioMuted: false,
         ),
       );
     }
@@ -255,6 +269,7 @@ class SpeedNetworkingBloc
         cur.copyWith(
           clearRemoteUid: true,
           isRemoteVideoMuted: false,
+          isRemoteAudioMuted: false,
         ),
       );
       add(const RoundEnded(expiredNaturally: false));
@@ -287,14 +302,16 @@ class SpeedNetworkingBloc
     required List<PeerProfileEntity> localPeers,
     bool showLoadingFirst = false,
   }) async {
-    final filteredLocal =
-        localPeers.where((p) => !_blockedPeerIds.contains(p.id)).toList();
+    final filteredLocal = localPeers
+        .where((p) => !_blockedPeerIds.contains(p.id))
+        .toList();
     emit(
       SpeedNetworkingCompleted(
         eventId: _eventId,
         message: fallbackMessage,
-        roundsCompleted:
-            initialRounds > 0 ? initialRounds : filteredLocal.length,
+        roundsCompleted: initialRounds > 0
+            ? initialRounds
+            : filteredLocal.length,
         interactedPeers: filteredLocal,
         isLoadingSummary: showLoadingFirst,
       ),
@@ -348,8 +365,9 @@ class SpeedNetworkingBloc
           SpeedNetworkingCompleted(
             eventId: _eventId,
             message: fallbackMessage,
-            roundsCompleted:
-                initialRounds > 0 ? initialRounds : filteredLocal.length,
+            roundsCompleted: initialRounds > 0
+                ? initialRounds
+                : filteredLocal.length,
             interactedPeers: filteredLocal,
             isLoadingSummary: false,
             summaryError: filteredLocal.isEmpty
@@ -469,7 +487,9 @@ class SpeedNetworkingBloc
     _isActionInFlight = false;
     _isNextMatchInFlight = false;
 
-    emit(const SpeedNetworkingLoading(message: 'Joining Speed Collaboration...'));
+    emit(
+      const SpeedNetworkingLoading(message: 'Joining Speed Collaboration...'),
+    );
     try {
       try {
         final blocked = await getBlockedPeersUseCase();
@@ -767,7 +787,7 @@ class SpeedNetworkingBloc
         secondsRemaining: initialSeconds,
         remoteUid: remoteUid ?? _currentRemoteUid,
         callExpiresAt: m.callExpiresAt ?? _activeCallExpiresAt,
-        canExtend: m.canExtend,
+        canExtend: m.canExtend && (m.extendCount < m.maxExtendLimit),
         currentRound: _userRoundCount,
       ),
     );
@@ -797,8 +817,9 @@ class SpeedNetworkingBloc
     _timers.stopAll();
     if (cur.match.channelId.isNotEmpty) {
       _lockedExcludedChannelIds.add(cur.match.channelId);
-      _debouncedChannelExpirations[cur.match.channelId] =
-          DateTime.now().add(const Duration(seconds: 30));
+      _debouncedChannelExpirations[cur.match.channelId] = DateTime.now().add(
+        const Duration(seconds: 30),
+      );
     }
     if (cur.peer.id.isNotEmpty) {
       _accumulatedPeers.remove(cur.peer.id);
@@ -871,8 +892,8 @@ class SpeedNetworkingBloc
           reason: peerBlocked
               ? NextPeerRequiredReason.blocked
               : (isExpired
-                  ? NextPeerRequiredReason.suggestionExpired
-                  : NextPeerRequiredReason.peerSkipped),
+                    ? NextPeerRequiredReason.suggestionExpired
+                    : NextPeerRequiredReason.peerSkipped),
         );
         return;
       }
@@ -908,8 +929,9 @@ class SpeedNetworkingBloc
     _timers.stopAll();
     if (cur.match.channelId.isNotEmpty) {
       _lockedExcludedChannelIds.add(cur.match.channelId);
-      _debouncedChannelExpirations[cur.match.channelId] =
-          DateTime.now().add(const Duration(seconds: 30));
+      _debouncedChannelExpirations[cur.match.channelId] = DateTime.now().add(
+        const Duration(seconds: 30),
+      );
     }
     if (cur.peer.id.isNotEmpty) {
       _sessionSkippedPeerIds.add(cur.peer.id);
@@ -1024,8 +1046,8 @@ class SpeedNetworkingBloc
           reason: peerBlocked
               ? NextPeerRequiredReason.blocked
               : (isExpired
-                  ? NextPeerRequiredReason.suggestionExpired
-                  : NextPeerRequiredReason.peerSkipped),
+                    ? NextPeerRequiredReason.suggestionExpired
+                    : NextPeerRequiredReason.peerSkipped),
         );
         return;
       }
@@ -1085,8 +1107,9 @@ class SpeedNetworkingBloc
     }
     if (channelId != null && channelId.isNotEmpty) {
       _lockedExcludedChannelIds.add(channelId);
-      _debouncedChannelExpirations[channelId] =
-          DateTime.now().add(const Duration(seconds: 30));
+      _debouncedChannelExpirations[channelId] = DateTime.now().add(
+        const Duration(seconds: 30),
+      );
     }
 
     emit(
@@ -1308,7 +1331,8 @@ class SpeedNetworkingBloc
           return;
         }
 
-        final matchIsGone = !hb.hasActiveMatch ||
+        final matchIsGone =
+            !hb.hasActiveMatch ||
             m == null ||
             m.isWaiting ||
             m.isBreakRound ||
@@ -1336,8 +1360,8 @@ class SpeedNetworkingBloc
               reason: peerBlocked
                   ? NextPeerRequiredReason.blocked
                   : (isExpired
-                      ? NextPeerRequiredReason.suggestionExpired
-                      : NextPeerRequiredReason.peerSkipped),
+                        ? NextPeerRequiredReason.suggestionExpired
+                        : NextPeerRequiredReason.peerSkipped),
             );
           }
         }
@@ -1441,14 +1465,29 @@ class SpeedNetworkingBloc
       if (updatedMatch == null) {
         // Fallback: If network failed or endpoint is not ready, extend local timer by 60s smoothly
         final fallbackSeconds = latest.secondsRemaining + 60;
-        final fallbackExpiresAt =
-            DateTime.now().add(Duration(seconds: fallbackSeconds));
+        final fallbackExpiresAt = DateTime.now().add(
+          Duration(seconds: fallbackSeconds),
+        );
         _activeCallExpiresAt = fallbackExpiresAt;
+        final newCount = latest.match.extendCount + 1;
+        final maxLimit = latest.match.maxExtendLimit > 0
+            ? latest.match.maxExtendLimit
+            : 5;
+        final nextCanExtend = newCount < maxLimit;
+        final targetMatch = latest.match.copyWith(
+          callExpiresAt: fallbackExpiresAt,
+          remainingSeconds: fallbackSeconds,
+          canExtend: nextCanExtend,
+          extensionUsed: true,
+          extendCount: newCount,
+          maxExtendLimit: maxLimit,
+        );
         emit(
           latest.copyWith(
+            match: targetMatch,
             secondsRemaining: fallbackSeconds,
             callExpiresAt: fallbackExpiresAt,
-            canExtend: true,
+            canExtend: nextCanExtend,
             isExtending: false,
             extendCooldownSeconds: 5,
             remoteUid: latest.remoteUid ?? _currentRemoteUid,
@@ -1466,8 +1505,8 @@ class SpeedNetworkingBloc
       final newRemaining = serverRemaining > latest.secondsRemaining
           ? serverRemaining
           : (serverRemaining > 0
-              ? serverRemaining
-              : latest.secondsRemaining + 60);
+                ? serverRemaining
+                : latest.secondsRemaining + 60);
       final newExpiresAt =
           updatedMatch.callExpiresAt ??
           DateTime.now().add(Duration(seconds: newRemaining));
@@ -1480,13 +1519,24 @@ class SpeedNetworkingBloc
       final targetToken = (updatedMatch.agoraToken.isNotEmpty)
           ? updatedMatch.agoraToken
           : latest.match.agoraToken;
+
+      final newCount = (updatedMatch.extendCount > latest.match.extendCount)
+          ? updatedMatch.extendCount
+          : latest.match.extendCount + 1;
+      final maxLimit = updatedMatch.maxExtendLimit > 0
+          ? updatedMatch.maxExtendLimit
+          : latest.match.maxExtendLimit;
+      final nextCanExtend = newCount < maxLimit;
+
       final targetMatch = latest.match.copyWith(
         channelId: targetChannelId,
         agoraToken: targetToken,
         callExpiresAt: newExpiresAt,
         remainingSeconds: newRemaining,
-        canExtend: true,
+        canExtend: nextCanExtend,
         extensionUsed: true,
+        extendCount: newCount,
+        maxExtendLimit: maxLimit,
       );
 
       // If backend provisioned a different channel for the extended session, rejoin cleanly
@@ -1501,7 +1551,7 @@ class SpeedNetworkingBloc
           match: targetMatch,
           secondsRemaining: newRemaining,
           callExpiresAt: newExpiresAt,
-          canExtend: true,
+          canExtend: nextCanExtend,
           isExtending: false,
           extendCooldownSeconds: 5,
           remoteUid: latest.remoteUid ?? _currentRemoteUid,
@@ -1511,14 +1561,29 @@ class SpeedNetworkingBloc
       if (state is SpeedNetworkingInCall) {
         final latest = state as SpeedNetworkingInCall;
         final fallbackSeconds = latest.secondsRemaining + 60;
-        final fallbackExpiresAt =
-            DateTime.now().add(Duration(seconds: fallbackSeconds));
+        final fallbackExpiresAt = DateTime.now().add(
+          Duration(seconds: fallbackSeconds),
+        );
         _activeCallExpiresAt = fallbackExpiresAt;
+        final newCount = latest.match.extendCount + 1;
+        final maxLimit = latest.match.maxExtendLimit > 0
+            ? latest.match.maxExtendLimit
+            : 5;
+        final nextCanExtend = newCount < maxLimit;
+        final targetMatch = latest.match.copyWith(
+          callExpiresAt: fallbackExpiresAt,
+          remainingSeconds: fallbackSeconds,
+          canExtend: nextCanExtend,
+          extensionUsed: true,
+          extendCount: newCount,
+          maxExtendLimit: maxLimit,
+        );
         emit(
           latest.copyWith(
+            match: targetMatch,
             secondsRemaining: fallbackSeconds,
             callExpiresAt: fallbackExpiresAt,
-            canExtend: true,
+            canExtend: nextCanExtend,
             isExtending: false,
             extendCooldownSeconds: 5,
             remoteUid: latest.remoteUid ?? _currentRemoteUid,
@@ -1652,7 +1717,7 @@ class SpeedNetworkingBloc
 
       // Synchronize local countdown to server-authoritative timestamp if drifted > 2s
       // or when an extension pushes remaining time higher.
-      final nextCanExtend = m.canExtend;
+      final nextCanExtend = m.canExtend && (m.extendCount < m.maxExtendLimit);
       if (serverRemaining > cur.secondsRemaining ||
           ((serverRemaining - cur.secondsRemaining).abs() > 2 &&
               cur.secondsRemaining <= serverRemaining)) {
@@ -1664,12 +1729,12 @@ class SpeedNetworkingBloc
           cur.copyWith(
             secondsRemaining: remainingToUse,
             callExpiresAt: m.callExpiresAt ?? _activeCallExpiresAt,
-            canExtend: true,
+            canExtend: nextCanExtend,
             remoteUid: cur.remoteUid ?? _currentRemoteUid,
           ),
         );
-      } else if (!cur.canExtend && nextCanExtend) {
-        emit(cur.copyWith(canExtend: true));
+      } else if (cur.canExtend != nextCanExtend) {
+        emit(cur.copyWith(canExtend: nextCanExtend));
       }
     } catch (_) {}
   }
@@ -1680,8 +1745,9 @@ class SpeedNetworkingBloc
     _activeCallTickSeconds++;
     int remaining = cur.secondsRemaining - 1;
     if (_activeCallExpiresAt != null) {
-      final wallRemaining =
-          _activeCallExpiresAt!.difference(DateTime.now()).inSeconds;
+      final wallRemaining = _activeCallExpiresAt!
+          .difference(DateTime.now())
+          .inSeconds;
       if (wallRemaining < remaining) {
         remaining = wallRemaining;
       }
@@ -1763,7 +1829,11 @@ class SpeedNetworkingBloc
 
     try {
       final nextMatch = await nextMatchUseCase(_eventId);
-      await _handleMatch(nextMatch, emit, fromManualFindNext: fromManualFindNext);
+      await _handleMatch(
+        nextMatch,
+        emit,
+        fromManualFindNext: fromManualFindNext,
+      );
     } catch (err) {
       final eventEnded = await _isEventEndedNow();
       final localPeers = _buildInteractedPeers(null);

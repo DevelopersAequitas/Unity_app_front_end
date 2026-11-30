@@ -8,11 +8,13 @@ import '../../domain/entities/peer_profile_entity.dart';
 class SpeedNetworkingPeerInfoSheet extends StatefulWidget {
   final PeerProfileEntity? peer;
   final GetMemberProfileUseCase? getMemberProfileUseCase;
+  final bool isRemoteAudioMuted;
 
   const SpeedNetworkingPeerInfoSheet({
     super.key,
     required this.peer,
     this.getMemberProfileUseCase,
+    this.isRemoteAudioMuted = false,
   });
 
   @override
@@ -173,6 +175,39 @@ class _SpeedNetworkingPeerInfoSheetState
                         ),
                       ),
                     ),
+                    if (widget.isRemoteAudioMuted) ...[
+                      const SizedBox(width: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEF4444).withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.mic_off_rounded,
+                              size: 9,
+                              color: Colors.white,
+                            ),
+                            SizedBox(width: 2),
+                            Text(
+                              'MUTED',
+                              style: TextStyle(
+                                fontSize: 8,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
                 if (p.city.trim().isNotEmpty)

@@ -37,14 +37,12 @@ class SpeedNetworkingMatchModel {
   final bool isRecycledSkip;
   final int skipCount;
   final int maxSkipLimit;
-  @override
   final String? nextStep;
-  @override
   final bool isPaused;
-  @override
   final bool canExtend;
-  @override
   final bool extensionUsed;
+  final int extendCount;
+  final int maxExtendLimit;
 
   SpeedNetworkingMatchModel({
     required this.eventId,
@@ -87,6 +85,8 @@ class SpeedNetworkingMatchModel {
     this.isPaused = false,
     this.canExtend = true,
     this.extensionUsed = false,
+    this.extendCount = 0,
+    this.maxExtendLimit = 5,
   });
 
   factory SpeedNetworkingMatchModel.fromJson(Map<String, dynamic> json) {
@@ -184,10 +184,22 @@ class SpeedNetworkingMatchModel {
     final isPaused = data['is_paused'] == true || json['is_paused'] == true;
     final extensionUsed =
         data['extension_used'] == true || json['extension_used'] == true;
+    final extendCount =
+        _parseInt(data['extend_count']) ??
+        _parseInt(data['extensions_count']) ??
+        _parseInt(json['extend_count']) ??
+        _parseInt(json['extensions_count']) ??
+        (extensionUsed ? 1 : 0);
+    final maxExtendLimit =
+        _parseInt(data['max_extend_limit']) ??
+        _parseInt(data['max_extensions']) ??
+        _parseInt(json['max_extend_limit']) ??
+        _parseInt(json['max_extensions']) ??
+        5;
     final rawCanExtend = data['can_extend'] ?? json['can_extend'];
     final canExtend = rawCanExtend != null
         ? (rawCanExtend == true || rawCanExtend == 1 || rawCanExtend == '1')
-        : true;
+        : (extendCount < maxExtendLimit);
 
     Map<String, dynamic>? rzPayload;
     if (data['razorpay'] is Map<String, dynamic>) {
@@ -303,6 +315,8 @@ class SpeedNetworkingMatchModel {
       isPaused: isPaused,
       canExtend: canExtend,
       extensionUsed: extensionUsed,
+      extendCount: extendCount,
+      maxExtendLimit: maxExtendLimit,
       interactedPeers: () {
         final raw =
             data['interacted_peers'] ??

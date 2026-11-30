@@ -271,6 +271,10 @@ class SpeedNetworkingRepositoryImpl implements SpeedNetworkingRepository {
       maxSkipLimit: model.maxSkipLimit,
       nextStep: model.nextStep,
       isPaused: model.isPaused,
+      canExtend: model.canExtend,
+      extensionUsed: model.extensionUsed,
+      extendCount: model.extendCount,
+      maxExtendLimit: model.maxExtendLimit,
       interactedPeers: model.interactedPeers
           .map(_mapPeerProfileModelToEntity)
           .toList(),

@@ -78,6 +78,7 @@ class _FakeCallCoordinator extends SpeedNetworkingCallCoordinator {
   _FakeCallCoordinator() : super(AgoraRtcService());
 
   void Function(int uid)? userJoinedCallback;
+  void Function(int uid, bool muted)? remoteAudioMutedCallback;
   bool leaveCalled = false;
 
   @override
@@ -86,8 +87,10 @@ class _FakeCallCoordinator extends SpeedNetworkingCallCoordinator {
     required void Function(int uid) onUserJoined,
     required void Function() onUserLeft,
     required void Function(int uid, bool muted) onRemoteVideoMuted,
+    void Function(int uid, bool muted)? onRemoteAudioMuted,
   }) async {
     userJoinedCallback = onUserJoined;
+    remoteAudioMutedCallback = onRemoteAudioMuted;
   }
 
   @override
@@ -659,6 +662,125 @@ void main() {
         expect(inCall.secondsRemaining, greaterThan(secondExtendedTime - 5));
 
         expect(coordinator.leaveCalled, isFalse);
+        await bloc.close();
+      },
+    );
+
+    test(
+      'RemoteAudioMutedChanged updates isRemoteAudioMuted in SpeedNetworkingInCall state',
+      () async {
+        final now = DateTime.now();
+        final initialExpiry = now.add(const Duration(seconds: 45));
+        final coordinator = _FakeCallCoordinator();
+        final repo = _FakeRepo(
+          joinResult: _match(
+            channelId: 'ch_audio_mute',
+            peer: _peer('p_3', 'Priya'),
+            remainingSeconds: 45,
+            callExpiresAt: initialExpiry,
+            serverTime: now,
+          ),
+        );
+        final bloc = SpeedNetworkingBloc(
+          joinUseCase: JoinSpeedNetworkingUseCase(repo),
+          heartbeatUseCase: SendSpeedNetworkingHeartbeatUseCase(repo),
+          nextMatchUseCase: GetNextSpeedNetworkingMatchUseCase(repo),
+          leaveUseCase: LeaveSpeedNetworkingUseCase(repo),
+          verifyPaymentUseCase: VerifySpeedNetworkingPaymentUseCase(repo),
+          getSummaryUseCase: GetSpeedNetworkingSummaryUseCase(repo),
+          submitMatchActionUseCase: SubmitSpeedNetworkingMatchActionUseCase(repo),
+          getBlockedPeersUseCase: GetSpeedNetworkingBlockedPeersUseCase(repo),
+          blockSpeedNetworkingPeerUseCase:
+              BlockSpeedNetworkingPeerUseCase(repo),
+          unblockSpeedNetworkingPeerUseCase:
+              UnblockSpeedNetworkingPeerUseCase(repo),
+          getEventDetailsUseCase: GetSpeedNetworkingEventDetailsUseCase(repo),
+          coordinator: coordinator,
+        );
+
+        bloc.add(const JoinSpeedNetworkingSession('ev_1'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(bloc.state, isA<SpeedNetworkingInCall>());
+
+        var inCall = bloc.state as SpeedNetworkingInCall;
+        expect(inCall.isRemoteAudioMuted, isFalse);
+
+        // Remote peer mutes mic
+        coordinator.remoteAudioMutedCallback?.call(8888, true);
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        inCall = bloc.state as SpeedNetworkingInCall;
+        expect(inCall.isRemoteAudioMuted, isTrue);
+
+        // Remote peer unmutes mic
+        coordinator.remoteAudioMutedCallback?.call(8888, false);
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        inCall = bloc.state as SpeedNetworkingInCall;
+        expect(inCall.isRemoteAudioMuted, isFalse);
+
+        await bloc.close();
+      },
+    );
+
+    test(
+      'Extend button disappears and canExtend becomes false when admin maxExtendLimit is reached',
+      () async {
+        final now = DateTime.now();
+        final initialExpiry = now.add(const Duration(seconds: 25));
+        final coordinator = _FakeCallCoordinator();
+        final repo = _FakeRepo(
+          joinResult: _match(
+            channelId: 'ch_admin_limit',
+            peer: _peer('p_4', 'Vikram'),
+            remainingSeconds: 25,
+            callExpiresAt: initialExpiry,
+            serverTime: now,
+          ).copyWith(
+            maxExtendLimit: 2,
+            extendCount: 0,
+            canExtend: true,
+          ),
+        );
+        final bloc = SpeedNetworkingBloc(
+          joinUseCase: JoinSpeedNetworkingUseCase(repo),
+          heartbeatUseCase: SendSpeedNetworkingHeartbeatUseCase(repo),
+          nextMatchUseCase: GetNextSpeedNetworkingMatchUseCase(repo),
+          leaveUseCase: LeaveSpeedNetworkingUseCase(repo),
+          verifyPaymentUseCase: VerifySpeedNetworkingPaymentUseCase(repo),
+          getSummaryUseCase: GetSpeedNetworkingSummaryUseCase(repo),
+          submitMatchActionUseCase: SubmitSpeedNetworkingMatchActionUseCase(repo),
+          getBlockedPeersUseCase: GetSpeedNetworkingBlockedPeersUseCase(repo),
+          blockSpeedNetworkingPeerUseCase:
+              BlockSpeedNetworkingPeerUseCase(repo),
+          unblockSpeedNetworkingPeerUseCase:
+              UnblockSpeedNetworkingPeerUseCase(repo),
+          getEventDetailsUseCase: GetSpeedNetworkingEventDetailsUseCase(repo),
+          coordinator: coordinator,
+        );
+
+        bloc.add(const JoinSpeedNetworkingSession('ev_1'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        var inCall = bloc.state as SpeedNetworkingInCall;
+        expect(inCall.canExtend, isTrue);
+
+        // 1st Extend
+        bloc.add(const ExtendCallRequested());
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        inCall = bloc.state as SpeedNetworkingInCall;
+        expect(inCall.canExtend, isTrue); // 1 < 2, still allowed
+
+        // Cooldown tick
+        for (int i = 0; i < 5; i++) {
+          bloc.add(const CallTimerTicked());
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        // 2nd Extend (reaches admin limit 2)
+        bloc.add(const ExtendCallRequested());
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        inCall = bloc.state as SpeedNetworkingInCall;
+        // 2 >= 2, canExtend must now be false!
+        expect(inCall.canExtend, isFalse);
+
         await bloc.close();
       },
     );

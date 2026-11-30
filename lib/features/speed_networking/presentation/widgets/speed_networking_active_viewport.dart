@@ -42,11 +42,56 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
           child: SpeedNetworkingRemoteVideoView(
             remoteUid: state.remoteUid,
             isRemoteVideoMuted: state.isRemoteVideoMuted,
+            isRemoteAudioMuted: state.isRemoteAudioMuted,
             channelId: state.match.channelId,
             peer: state.match.peer,
             agoraService: agoraService,
           ),
         ),
+        if (state.isRemoteAudioMuted && state.remoteUid != null)
+          Positioned(
+            top: 68,
+            left: 16,
+            child: SafeArea(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEF4444).withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.mic_off_rounded,
+                      size: 14,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '${state.match.peer?.name.isNotEmpty == true ? state.match.peer!.name : 'Peer'} is muted',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         Positioned(
           top: 68,
           right: 16,
@@ -84,7 +129,10 @@ class SpeedNetworkingActiveViewport extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      SpeedNetworkingPeerInfoSheet(peer: state.match.peer),
+                      SpeedNetworkingPeerInfoSheet(
+                        peer: state.match.peer,
+                        isRemoteAudioMuted: state.isRemoteAudioMuted,
+                      ),
                       SizedBox(height: gap),
                       SpeedNetworkingCallControls(
                         isMicMuted: state.isMicMuted,

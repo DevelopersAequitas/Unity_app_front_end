@@ -1598,7 +1598,17 @@ class SpeedNetworkingRemoteDataSourceImpl
               innerMap['match_status'] = 'in_call';
               innerMap['both_accepted'] = true;
             }
-            innerMap['can_extend'] = true;
+            if (innerMap['can_extend'] == null) {
+              final count =
+                  (innerMap['extensions_count'] ??
+                  innerMap['extend_count'] ??
+                  1);
+              final maxLimit =
+                  (innerMap['max_extend_limit'] ??
+                  innerMap['max_extensions'] ??
+                  5);
+              innerMap['can_extend'] = count < maxLimit;
+            }
           }
           if (enrichedJson['data'] is Map) {
             enrichedJson['data'] = innerMap;

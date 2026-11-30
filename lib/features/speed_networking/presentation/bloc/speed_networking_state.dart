@@ -235,6 +235,7 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
   final bool isFrontCamera;
   final int? remoteUid;
   final bool isRemoteVideoMuted;
+  final bool isRemoteAudioMuted;
   final bool isLeavingOrAdvancing;
   final DateTime? callExpiresAt;
   final bool canExtend;
@@ -251,6 +252,7 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
     this.isFrontCamera = true,
     this.remoteUid,
     this.isRemoteVideoMuted = false,
+    this.isRemoteAudioMuted = false,
     this.isLeavingOrAdvancing = false,
     this.callExpiresAt,
     this.canExtend = true,
@@ -268,6 +270,7 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
     bool? isFrontCamera,
     int? remoteUid,
     bool? isRemoteVideoMuted,
+    bool? isRemoteAudioMuted,
     bool? isLeavingOrAdvancing,
     DateTime? callExpiresAt,
     bool? canExtend,
@@ -285,6 +288,7 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
       isFrontCamera: isFrontCamera ?? this.isFrontCamera,
       remoteUid: clearRemoteUid ? null : (remoteUid ?? this.remoteUid),
       isRemoteVideoMuted: isRemoteVideoMuted ?? this.isRemoteVideoMuted,
+      isRemoteAudioMuted: isRemoteAudioMuted ?? this.isRemoteAudioMuted,
       isLeavingOrAdvancing: isLeavingOrAdvancing ?? this.isLeavingOrAdvancing,
       callExpiresAt: callExpiresAt ?? this.callExpiresAt,
       canExtend: canExtend ?? this.canExtend,
@@ -305,6 +309,7 @@ class SpeedNetworkingInCall extends SpeedNetworkingState {
         isFrontCamera,
         remoteUid,
         isRemoteVideoMuted,
+        isRemoteAudioMuted,
         isLeavingOrAdvancing,
         callExpiresAt,
         canExtend,

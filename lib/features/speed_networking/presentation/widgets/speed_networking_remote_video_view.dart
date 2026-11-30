@@ -9,6 +9,7 @@ import '../../domain/entities/peer_profile_entity.dart';
 class SpeedNetworkingRemoteVideoView extends StatelessWidget {
   final int? remoteUid;
   final bool isRemoteVideoMuted;
+  final bool isRemoteAudioMuted;
   final String channelId;
   final PeerProfileEntity? peer;
   final AgoraRtcService agoraService;
@@ -17,6 +18,7 @@ class SpeedNetworkingRemoteVideoView extends StatelessWidget {
     super.key,
     required this.remoteUid,
     this.isRemoteVideoMuted = false,
+    this.isRemoteAudioMuted = false,
     required this.channelId,
     required this.peer,
     required this.agoraService,
@@ -93,6 +95,24 @@ class SpeedNetworkingRemoteVideoView extends StatelessWidget {
                       ),
                       child: const Icon(
                         Icons.videocam_off_rounded,
+                        color: Colors.white,
+                        size: 14,
+                      ),
+                    ),
+                  ),
+                if (isRemoteAudioMuted)
+                  Positioned(
+                    bottom: 2,
+                    left: 2,
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEF4444),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                      child: const Icon(
+                        Icons.mic_off_rounded,
                         color: Colors.white,
                         size: 14,
                       ),

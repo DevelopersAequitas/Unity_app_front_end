@@ -42,6 +42,8 @@ class SpeedNetworkingMatchEntity extends Equatable {
   final bool isPaused;
   final bool canExtend;
   final bool extensionUsed;
+  final int extendCount;
+  final int maxExtendLimit;
 
   const SpeedNetworkingMatchEntity({
     required this.eventId,
@@ -84,6 +86,8 @@ class SpeedNetworkingMatchEntity extends Equatable {
     this.isPaused = false,
     this.canExtend = true,
     this.extensionUsed = false,
+    this.extendCount = 0,
+    this.maxExtendLimit = 5,
   });
 
   SpeedNetworkingMatchEntity copyWith({
@@ -127,6 +131,8 @@ class SpeedNetworkingMatchEntity extends Equatable {
     bool? isPaused,
     bool? canExtend,
     bool? extensionUsed,
+    int? extendCount,
+    int? maxExtendLimit,
   }) {
     return SpeedNetworkingMatchEntity(
       eventId: eventId ?? this.eventId,
@@ -172,6 +178,8 @@ class SpeedNetworkingMatchEntity extends Equatable {
       isPaused: isPaused ?? this.isPaused,
       canExtend: canExtend ?? this.canExtend,
       extensionUsed: extensionUsed ?? this.extensionUsed,
+      extendCount: extendCount ?? this.extendCount,
+      maxExtendLimit: maxExtendLimit ?? this.maxExtendLimit,
     );
   }
 
@@ -217,5 +225,7 @@ class SpeedNetworkingMatchEntity extends Equatable {
         isPaused,
         canExtend,
         extensionUsed,
+        extendCount,
+        maxExtendLimit,
       ];
 }
