@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../../../core/di/app_dependencies.dart';
@@ -125,6 +125,7 @@ class _SpeedNetworkingCallView extends StatelessWidget {
         }
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: false,
         backgroundColor: AppColor.darkBackground,
         body: SafeArea(
           top: false,
