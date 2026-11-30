@@ -55,130 +55,165 @@ class SpeedNetworkingRemoteVideoView extends StatelessWidget {
         ),
       ),
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isMini =
+                constraints.maxHeight < 360 || constraints.maxWidth < 220;
+            final avatarSize = isMini ? 48.0 : 108.0;
+            final ringSize = isMini ? 56.0 : 122.0;
+            final nameFontSize = isMini ? 12.0 : 21.0;
+            final spacingAfterAvatar = isMini ? 6.0 : 18.0;
+            final spacingAfterName = isMini ? 4.0 : 12.0;
+
+            return FittedBox(
+              fit: BoxFit.scaleDown,
               alignment: Alignment.center,
-              children: [
-                Container(
-                  width: 122,
-                  height: 122,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isCameraOff
-                        ? const Color(0xFF64748B).withValues(alpha: 0.12)
-                        : AppColor.primaryBlue.withValues(alpha: 0.12),
-                    border: Border.all(
-                      color: isCameraOff
-                          ? const Color(0xFF64748B).withValues(alpha: 0.3)
-                          : AppColor.primaryBlue.withValues(alpha: 0.3),
-                      width: 2,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isMini ? 8 : 24,
+                  vertical: isMini ? 6 : 16,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          width: ringSize,
+                          height: ringSize,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isCameraOff
+                                ? const Color(0xFF64748B).withValues(alpha: 0.12)
+                                : AppColor.primaryBlue.withValues(alpha: 0.12),
+                            border: Border.all(
+                              color: isCameraOff
+                                  ? const Color(0xFF64748B).withValues(alpha: 0.3)
+                                  : AppColor.primaryBlue.withValues(alpha: 0.3),
+                              width: isMini ? 1.5 : 2,
+                            ),
+                          ),
+                        ),
+                        AppAvatar(
+                          imageUrl: peer?.avatarUrl,
+                          name: peer?.name ?? 'Peer',
+                          size: avatarSize,
+                        ),
+                        if (isCameraOff)
+                          Positioned(
+                            bottom: 0,
+                            right: 0,
+                            child: Container(
+                              padding: EdgeInsets.all(isMini ? 3 : 6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEF4444),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: isMini ? 1.5 : 2,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.videocam_off_rounded,
+                                color: Colors.white,
+                                size: isMini ? 9 : 14,
+                              ),
+                            ),
+                          ),
+                        if (isRemoteAudioMuted)
+                          Positioned(
+                            bottom: 0,
+                            left: 0,
+                            child: Container(
+                              padding: EdgeInsets.all(isMini ? 3 : 6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEF4444),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: isMini ? 1.5 : 2,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.mic_off_rounded,
+                                color: Colors.white,
+                                size: isMini ? 9 : 14,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                  ),
-                ),
-                AppAvatar(
-                  imageUrl: peer?.avatarUrl,
-                  name: peer?.name ?? 'Peer',
-                  size: 108,
-                ),
-                if (isCameraOff)
-                  Positioned(
-                    bottom: 2,
-                    right: 2,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
+                    SizedBox(height: spacingAfterAvatar),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isMini ? 6 : 24,
+                      ),
+                      child: Text(
+                        peer?.name ?? 'Connecting...',
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColor.white,
+                          fontSize: nameFontSize,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: spacingAfterName),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isMini ? 8 : 14,
+                        vertical: isMini ? 3 : 7,
+                      ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                        color: isCameraOff
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : AppColor.primaryBlue.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isCameraOff
+                              ? Colors.white.withValues(alpha: 0.15)
+                              : AppColor.primaryBlue.withValues(alpha: 0.25),
+                        ),
                       ),
-                      child: const Icon(
-                        Icons.videocam_off_rounded,
-                        color: Colors.white,
-                        size: 14,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isCameraOff
+                                ? Icons.videocam_off_rounded
+                                : Icons.sync_rounded,
+                            size: isMini ? 10 : 14,
+                            color: isCameraOff
+                                ? const Color(0xFF94A3B8)
+                                : AppColor.primaryBlue,
+                          ),
+                          SizedBox(width: isMini ? 4 : 6),
+                          Text(
+                            isCameraOff
+                                ? 'Camera off'
+                                : (isMini
+                                    ? 'Connecting...'
+                                    : 'Connecting with peer...'),
+                            style: TextStyle(
+                              fontSize: isMini ? 9 : 12,
+                              fontWeight: FontWeight.w500,
+                              color: isCameraOff
+                                  ? const Color(0xFFCBD5E1)
+                                  : AppColor.primaryBlue,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                if (isRemoteAudioMuted)
-                  Positioned(
-                    bottom: 2,
-                    left: 2,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      child: const Icon(
-                        Icons.mic_off_rounded,
-                        color: Colors.white,
-                        size: 14,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Text(
-                peer?.name ?? 'Connecting...',
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColor.white,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.2,
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              decoration: BoxDecoration(
-                color: isCameraOff
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : AppColor.primaryBlue.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isCameraOff
-                      ? Colors.white.withValues(alpha: 0.15)
-                      : AppColor.primaryBlue.withValues(alpha: 0.25),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    isCameraOff
-                        ? Icons.videocam_off_rounded
-                        : Icons.sync_rounded,
-                    size: 14,
-                    color: isCameraOff
-                        ? const Color(0xFF94A3B8)
-                        : AppColor.primaryBlue,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    isCameraOff
-                        ? 'Camera is turned off'
-                        : 'Connecting with peer...',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: isCameraOff
-                          ? const Color(0xFFCBD5E1)
-                          : AppColor.primaryBlue,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

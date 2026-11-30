@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -558,7 +558,7 @@ class PushNotificationService {
           return;
         }
 
-        // Handle Speed Collaboration sticky live start / end triggers first
+        // Handle Speed Networking sticky live start / end triggers first
         final handledLive = await SpeedCollaborationLiveNotificationService
             .handleRemoteLiveEventPayload(data);
         if (handledLive) return;

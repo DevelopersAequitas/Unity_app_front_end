@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
@@ -94,7 +94,7 @@ class _SpeedNetworkingLobbyScreenState
         child: Scaffold(
           backgroundColor: Colors.transparent,
           appBar: const AppCommonBar(
-            title: 'Speed Collaboration',
+            title: 'Speed Networking',
             showBack: true,
             showSearch: false,
             showFilter: false,
@@ -125,7 +125,7 @@ class _SpeedNetworkingLobbyScreenState
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Loading Speed Collaboration details...',
+                          'Loading Speed Networking details...',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w400,
@@ -153,7 +153,7 @@ class _SpeedNetworkingLobbyScreenState
                     return _buildEmptyView(
                       context,
                       message:
-                          'No Speed Collaboration details found at the moment.',
+                          'No Speed Networking details found at the moment.',
                     );
                   }
                   return _buildContent(event);
@@ -197,7 +197,7 @@ class _SpeedNetworkingLobbyScreenState
             ),
             const SizedBox(height: 16),
             Text(
-              'No Live Speed Collaboration Right Now',
+              'No Live Speed Networking Right Now',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -255,7 +255,7 @@ class _SpeedNetworkingLobbyScreenState
       buttonIcon = Icons.summarize_rounded;
       isButtonEnabled = !_isLoadingSummary;
       helperText =
-          'This Speed Collaboration has ended. Tap to view your summary and connections.';
+          'This Speed Networking has ended. Tap to view your summary and connections.';
     } else if (_isVerifyingPayment) {
       buttonLabel = 'Verifying Payment...';
       buttonIcon = Icons.hourglass_top_rounded;
@@ -274,18 +274,18 @@ class _SpeedNetworkingLobbyScreenState
         buttonIcon = Icons.how_to_reg_rounded;
         isButtonEnabled = true;
         helperText =
-            'Pre-register now to secure your spot for this Speed Collaboration.';
+            'Pre-register now to secure your spot for this Speed Networking.';
       } else if (isRegistered) {
         buttonLabel = 'Registered';
         buttonIcon = Icons.check_circle_outline_rounded;
         isButtonEnabled = false;
         helperText =
-            'You are registered for this Speed Collaboration. Direct join unlocks when live.';
+            'You are registered for this Speed Networking. Direct join unlocks when live.';
       } else {
         buttonLabel = 'Register Now';
         buttonIcon = Icons.how_to_reg_rounded;
         helperText =
-            'Pre-register now to receive a notification and join when Speed Collaboration goes live.';
+            'Pre-register now to receive a notification and join when Speed Networking goes live.';
       }
     } else {
       // Event is LIVE: require registration (and payment if paid) before joining
@@ -294,13 +294,13 @@ class _SpeedNetworkingLobbyScreenState
         buttonIcon = Icons.how_to_reg_rounded;
         isButtonEnabled = true;
         helperText = isPaymentNeeded
-            ? 'Speed Collaboration is live. Complete registration and payment to join.'
-            : 'Speed Collaboration is live. Register first to join the event.';
+            ? 'Speed Networking is live. Complete registration and payment to join.'
+            : 'Speed Networking is live. Register first to join the event.';
       } else {
-        buttonLabel = 'Join Speed Collaboration';
+        buttonLabel = 'Join Speed Networking';
         buttonIcon = Icons.bolt_rounded;
         helperText =
-            'Speed Collaboration is live now. Tap to enter the matchmaking pool.';
+            'Speed Networking is live now. Tap to enter the matchmaking pool.';
       }
     }
 
@@ -369,10 +369,10 @@ class _SpeedNetworkingLobbyScreenState
             eventId: event.id,
             eventTitle: event.title.isNotEmpty
                 ? event.title
-                : 'Speed Collaboration',
+                : 'Speed Networking',
             message: summary.message.isNotEmpty
                 ? summary.message
-                : 'Speed Collaboration summary and connections made.',
+                : 'Speed Networking summary and connections made.',
             roundsCompleted: summary.roundsCompleted > 0
                 ? summary.roundsCompleted
                 : summary.interactedPeers.length,
@@ -507,8 +507,8 @@ class _SpeedNetworkingLobbyScreenState
         AppSnackBar.showSuccess(
           context,
           isUpcoming
-              ? 'Successfully registered for Speed Collaboration!'
-              : 'Registered! Tap Join Speed Collaboration to enter now.',
+              ? 'Successfully registered for Speed Networking!'
+              : 'Registered! Tap Join Speed Networking to enter now.',
         );
         if (event.id.isNotEmpty) {
           _lobbyBloc.add(FetchSpeedNetworkingEventDetails(event.id));
@@ -601,7 +601,7 @@ class _SpeedNetworkingLobbyScreenState
     final name = rz['name']?.toString() ?? 'Peers Global Unity';
     final desc =
         rz['description']?.toString() ??
-        'Speed Collaboration Event Fee - ${event.title}';
+        'Speed Networking Event Fee - ${event.title}';
 
     final profile = context.read<ProfileBloc>().state.profile;
 
@@ -662,8 +662,8 @@ class _SpeedNetworkingLobbyScreenState
         AppSnackBar.showSuccess(
           context,
           isUpcoming
-              ? 'Payment verified! You are registered for Speed Collaboration.'
-              : 'Payment verified! You are registered. Tap Join Speed Collaboration to enter.',
+              ? 'Payment verified! You are registered for Speed Networking.'
+              : 'Payment verified! You are registered. Tap Join Speed Networking to enter.',
         );
       } else {
         AppSnackBar.showError(
@@ -690,7 +690,7 @@ class _SpeedNetworkingLobbyScreenState
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
         ),
         content: Text(
-          'This Speed Collaboration is exclusive to active members of $circle. Please join the circle to participate.',
+          'This Speed Networking is exclusive to active members of $circle. Please join the circle to participate.',
           style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w400,

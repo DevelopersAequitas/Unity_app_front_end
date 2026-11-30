@@ -1,4 +1,4 @@
-import 'package:equatable/equatable.dart';
+﻿import 'package:equatable/equatable.dart';
 import '../../../domain/entities/life_impact_entity.dart';
 
 enum LifeImpactStatus { initial, loading, success, failure }
@@ -37,7 +37,7 @@ class LifeImpactState extends Equatable {
             item.activityType == 'speed_collaboration' ||
             item.actionKey == 'speed_networking' ||
             item.actionKey == 'speed_collaboration' ||
-            item.title.toLowerCase().contains('speed collaboration') ||
+            item.title.toLowerCase().contains('speed networking') ||
             item.title.toLowerCase().contains('speed networking');
       }
       if (selectedFilter == 'business_deal') {

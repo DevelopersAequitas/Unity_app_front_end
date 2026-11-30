@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -397,7 +397,7 @@ class DeepLinkService with WidgetsBindingObserver {
       return;
     }
 
-    // ── Special Case: Speed Collaboration Live Activity / Sticky Notification Deep Link ──
+    // ── Special Case: Speed Networking Live Activity / Sticky Notification Deep Link ──
     final isSpeedCollabLink =
         uri.host.toLowerCase() == 'speed-collaboration' ||
         uri.host.toLowerCase() == 'speed_collaboration' ||

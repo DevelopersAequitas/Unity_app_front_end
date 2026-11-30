@@ -86,7 +86,7 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Leave Speed Collaboration?',
+                    'Leave Speed Networking?',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w500,
@@ -99,7 +99,7 @@ class SpeedNetworkingLeaveBottomSheet extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Text(
-                      'You can leave immediately, view your collaboration summary right now, or return to your event.',
+                      'You can leave immediately, view your networking summary right now, or return to your event.',
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w400,

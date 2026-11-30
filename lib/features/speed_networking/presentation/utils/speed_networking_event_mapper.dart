@@ -1,4 +1,4 @@
-import '../../../events/domain/entities/event_entity.dart';
+﻿import '../../../events/domain/entities/event_entity.dart';
 import '../../../events/domain/entities/user_registration_info.dart';
 import '../../domain/entities/speed_networking_event_entity.dart';
 
@@ -25,7 +25,7 @@ SpeedNetworkingEventEntity speedNetworkingEventFromEventEntity(EventEntity e) {
 
   return SpeedNetworkingEventEntity(
     id: e.eventId.isNotEmpty ? e.eventId : e.occurrenceId,
-    title: e.title.isNotEmpty ? e.title : 'Speed Collaboration',
+    title: e.title.isNotEmpty ? e.title : 'Speed Networking',
     description: e.description,
     bannerUrl: e.imageUrl ?? '',
     status: e.isEnded ? 'ended' : (e.isLive ? 'live' : e.status),
@@ -79,7 +79,7 @@ EventEntity eventEntityFromSpeedNetworkingEvent(
   return EventEntity(
     eventId: sn.id,
     occurrenceId: sn.id,
-    title: sn.title.isNotEmpty ? sn.title : 'Speed Collaboration',
+    title: sn.title.isNotEmpty ? sn.title : 'Speed Networking',
     description: sn.description,
     eventType: 'speed_networking',
     eventCategory: 'speed_networking',
@@ -109,7 +109,7 @@ bool _matchesSpeedNetworkingEvent(EventEntity a, EventEntity b) {
       (a.occurrenceId.isNotEmpty && a.occurrenceId == b.occurrenceId);
 }
 
-/// Merges the active speed collaboration event into [baseEvents], filters, and sorts.
+/// Merges the active speed networking event into [baseEvents], filters, and sorts.
 List<EventEntity> mergeAndSortEventsList({
   required List<EventEntity> baseEvents,
   required EventEntity? speedNetworkingEvent,
@@ -146,7 +146,7 @@ List<EventEntity> mergeAndSortEventsList({
     final matchesSearch = q.isEmpty ||
         speedNetworkingEvent.title.toLowerCase().contains(q) ||
         speedNetworkingEvent.description.toLowerCase().contains(q) ||
-        'speed collaboration'.contains(q) ||
+        'speed networking'.contains(q) ||
         'virtual event'.contains(q);
 
     if (!alreadyInList && matchesSearch) {

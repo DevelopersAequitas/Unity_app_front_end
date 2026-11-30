@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:unity_app/features/brand_partner/domain/entities/advertiser_payment_result_entity.dart';
 import 'package:unity_app/features/brand_partner/domain/entities/brand_partner_application_entity.dart';
@@ -2906,7 +2906,7 @@ class AppRouter {
             : const {};
         final eventId = map['eventId']?.toString() ?? '';
         final eventTitle =
-            map['eventTitle']?.toString() ?? 'Speed Collaboration';
+            map['eventTitle']?.toString() ?? 'Speed Networking';
         return MaterialPageRoute(
           builder: (_) => SpeedNetworkingCallScreen(
             eventId: eventId,

@@ -1,4 +1,4 @@
-import '../../domain/entities/life_impact_entity.dart';
+﻿import '../../domain/entities/life_impact_entity.dart';
 import 'life_impact_user_model.dart';
 
 class LifeImpactModel {
@@ -41,7 +41,7 @@ class LifeImpactModel {
   static String _sanitizeSpeedCollaboration(String input) {
     return input.replaceAll(
       RegExp(r'speed[_\s-]*networking', caseSensitive: false),
-      'Speed Collaboration',
+      'Speed Networking',
     );
   }
 

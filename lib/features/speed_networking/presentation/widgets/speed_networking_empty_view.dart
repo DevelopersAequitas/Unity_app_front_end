@@ -81,7 +81,7 @@ class SpeedNetworkingEmptyView extends StatelessWidget {
 
             // Title
             Text(
-              title ?? 'No Live Speed Collaboration',
+              title ?? 'No Live Speed Networking',
               style: AppTypography.titleLarge.copyWith(
                 fontWeight: FontWeight.w600,
                 color: textPrimary,
@@ -96,7 +96,7 @@ class SpeedNetworkingEmptyView extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 320),
               child: Text(
                 message ??
-                'There are no active Speed Collaborations live right now. Stay tuned for upcoming scheduled events!',
+                'There are no active Speed Networking events live right now. Stay tuned for upcoming scheduled events!',
                 style: AppTypography.bodyMedium.copyWith(
                   color: textSecondary,
                   height: 1.5,

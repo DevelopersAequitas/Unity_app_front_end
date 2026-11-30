@@ -85,6 +85,56 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
         ? 'Peer is currently in a meeting'
         : 'Peers are currently in meetings';
 
+    final media = MediaQuery.sizeOf(context);
+    final isMiniWindow =
+        SpeedNetworkingPipService.instance.isInPip ||
+        (media.height < 520 && media.width < 340);
+
+    if (isMiniWindow) {
+      return Scaffold(
+        backgroundColor: const Color(0xFF0F172A),
+        body: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(AppColor.primaryPink),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Finding Next Peer...',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Hold tight! Matchmaking is active',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: AppColor.white.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Container(
       width: double.infinity,
       height: double.infinity,
@@ -157,7 +207,7 @@ class _SpeedNetworkingWaitingViewState extends State<SpeedNetworkingWaitingView>
                           shaderCallback: (bounds) =>
                               AppColor.brandGradient.createShader(bounds),
                           child: const Text(
-                            'PEERS GLOBAL • SPEED COLLABORATION',
+                            'PEERS GLOBAL • SPEED NETWORKING',
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 11,

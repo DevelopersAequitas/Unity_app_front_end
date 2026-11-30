@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:unity_app/core/router/app_router.dart';
 import 'package:unity_app/core/theme/app_color.dart';
 import 'package:unity_app/core/theme/app_typography.dart';
@@ -80,12 +80,12 @@ class P2pCompletedCard extends StatelessWidget {
     final rawLocation = meeting.meetingPlace?.trim() ?? '';
     final location = rawLocation.replaceAll(
       RegExp(r'speed[_\s-]*networking', caseSensitive: false),
-      'Speed Collaboration',
+      'Speed Networking',
     );
     final rawRemarks = meeting.remarks?.trim() ?? '';
     final remarks = rawRemarks.replaceAll(
       RegExp(r'speed[_\s-]*networking', caseSensitive: false),
-      'Speed Collaboration',
+      'Speed Networking',
     );
     final hasMedia = meeting.mediaUrls.isNotEmpty;
 

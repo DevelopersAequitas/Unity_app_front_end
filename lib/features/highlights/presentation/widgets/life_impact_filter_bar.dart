@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 
@@ -15,7 +15,7 @@ class LifeImpactFilterBar extends StatelessWidget {
   static const List<({String key, String label})> _filters = [
     (key: 'all', label: 'All Activities'),
     (key: 'p2p_meeting', label: 'P2P Meetings'),
-    (key: 'speed_collaboration', label: 'Speed Collaboration'),
+    (key: 'speed_collaboration', label: 'Speed Networking'),
     (key: 'business_deal', label: 'Business Deals'),
     (key: 'referral', label: 'Referrals'),
     (key: 'testimonial', label: 'Testimonials'),

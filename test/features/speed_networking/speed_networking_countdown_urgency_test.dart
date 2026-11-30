@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unity_app/core/services/agora_rtc_service.dart';
@@ -51,7 +51,7 @@ SpeedNetworkingMatchEntity _match({
 }) =>
     SpeedNetworkingMatchEntity(
       eventId: 'ev_1',
-      title: 'Speed Collaboration',
+      title: 'Speed Networking',
       currentRound: 1,
       totalRounds: 5,
       roundDurationSeconds: 180,

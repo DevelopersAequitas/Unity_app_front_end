@@ -1,4 +1,4 @@
-import 'ai_chat_message_model.dart';
+﻿import 'ai_chat_message_model.dart';
 
 class AiChatActionEnricher {
   AiChatActionEnricher._();
@@ -88,7 +88,7 @@ class AiChatActionEnricher {
     }
 
     if (lower.contains('speed networking') ||
-        lower.contains('speed collaboration') ||
+        lower.contains('speed networking') ||
         lower.contains('live peer session')) {
       addBtn('nav_speed', 'Live Peer Sessions', '/speed-networking');
     }

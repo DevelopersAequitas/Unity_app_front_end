@@ -1,11 +1,11 @@
-package com.peers.peersunity
+﻿package com.peers.peersunity
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 
 /**
- * Native FCM broadcast listener for Speed Collaboration live start/end pushes.
+ * Native FCM broadcast listener for Speed Networking live start/end pushes.
  *
  * Ensures that even when the app is terminated or in Doze/background, a
  * high-priority data-only FCM (`speed_collaboration_live` / `speed_collaboration_ended`)
@@ -39,7 +39,7 @@ class SpeedCollabFcmReceiver : BroadcastReceiver() {
             val title = (
                 extras.getString("event_title")
                     ?: extras.getString("title")
-                    ?: "Speed Collaboration"
+                    ?: "Speed Networking"
                 ).trim()
             val endTimeRaw = extras.getString("end_time")
                 ?: extras.getString("scheduled_end_time")

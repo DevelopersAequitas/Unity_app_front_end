@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -7,7 +7,7 @@ import '../../services/speed_collaboration_live_notification_service.dart';
 
 /// Sticky in-app LIVE bar shown at the top of the Home feed while a Speed
 /// Collaboration event is actively running (and auto-hidden once the event ends
-/// or while the user is already inside the Speed Collaboration call/lobby).
+/// or while the user is already inside the Speed Networking call/lobby).
 class SpeedCollaborationLiveBanner extends StatefulWidget {
   const SpeedCollaborationLiveBanner({super.key});
 
@@ -81,7 +81,7 @@ class _SpeedCollaborationLiveBannerState
 
             final title = liveEvent.title.trim().isNotEmpty
                 ? liveEvent.title.trim()
-                : 'Speed Collaboration';
+                : 'Speed Networking';
             final countdownText = _formatRemaining(liveEvent.endDateTime);
 
             return Container(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../models/highlight_section_model.dart';
 
 abstract class HighlightsLocalDataSource {
@@ -242,7 +242,7 @@ class HighlightsLocalDataSourceImpl implements HighlightsLocalDataSource {
       // Category 3: Core Collaboration Actions
       HighlightSectionModel(
         id: 'speed_networking',
-        title: 'Speed Collaboration',
+        title: 'Speed Networking',
         category: 'Core Collaboration Actions',
         icon: Icons.bolt_rounded,
         accentColor: Color(0xFF6366F1),

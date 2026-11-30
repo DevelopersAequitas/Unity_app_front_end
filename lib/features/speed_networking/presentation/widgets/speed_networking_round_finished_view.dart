@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/widgets/primary_pill_button.dart';
 import '../../domain/entities/peer_profile_entity.dart';
+import '../../services/speed_networking_pip_service.dart';
 
 class SpeedNetworkingRoundFinishedView extends StatelessWidget {
   final PeerProfileEntity? lastMetPeer;
@@ -25,12 +26,111 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surfaceColor = isDark ? const Color(0xFF1E2230) : AppColor.white;
-    final borderColor = isDark ? const Color(0xFF2C3246) : const Color(0xFFE2E8F0);
+    final borderColor = isDark
+        ? const Color(0xFF2C3246)
+        : const Color(0xFFE2E8F0);
     final textPrimary = isDark ? AppColor.white : AppColor.darkBackground;
-    final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final textSecondary = isDark
+        ? const Color(0xFF94A3B8)
+        : const Color(0xFF64748B);
+
+    final media = MediaQuery.sizeOf(context);
+    final isMiniWindow =
+        SpeedNetworkingPipService.instance.isInPip ||
+    (media.height < 520 && media.width < 340);
+
+    if (isMiniWindow) {
+      // Clean, compact, perfectly-scaled mini view for Picture-in-Picture mode
+      return Scaffold(
+        backgroundColor: const Color(0xFF0F172A),
+        body: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColor.primaryBlue.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColor.primaryBlue.withValues(alpha: 0.35),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        Icons.check_circle_rounded,
+                        color: AppColor.primaryBlue,
+                        size: 24,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Round $currentRound Complete!',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      letterSpacing: -0.2,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    lastMetPeer != null && lastMetPeer!.name.isNotEmpty
+                        ? 'Met with ${lastMetPeer!.name}'
+                        : 'Great pitch!',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w400,
+                      color: textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 34,
+                    child: ElevatedButton.icon(
+                      onPressed: onFindNextMatch,
+                      icon: const Icon(Icons.bolt_rounded, size: 14),
+                      label: const Text(
+                        'Next Peer',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.primaryPink,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        elevation: 0,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
-      backgroundColor: isDark ? AppColor.darkBackground : const Color(0xFFF8FAFC),
+      backgroundColor: isDark
+          ? AppColor.darkBackground
+          : const Color(0xFFF8FAFC),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -95,7 +195,9 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
                         border: Border.all(color: borderColor),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                            color: Colors.black.withValues(
+                              alpha: isDark ? 0.2 : 0.04,
+                            ),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
@@ -105,7 +207,9 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
                         children: [
                           CircleAvatar(
                             radius: 26,
-                            backgroundColor: AppColor.primaryBlue.withValues(alpha: 0.15),
+                            backgroundColor: AppColor.primaryBlue.withValues(
+                              alpha: 0.15,
+                            ),
                             backgroundImage: lastMetPeer!.avatarUrl.isNotEmpty
                                 ? NetworkImage(lastMetPeer!.avatarUrl)
                                 : null,
@@ -174,10 +278,7 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'Instantly matches with any available peer or late joiner.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: textSecondary,
-                    ),
+                    style: TextStyle(fontSize: 12, color: textSecondary),
                   ),
                   const SizedBox(height: 22),
 
@@ -257,7 +358,7 @@ class SpeedNetworkingRoundFinishedView extends StatelessWidget {
                   const SizedBox(height: 24),
                   */
 
-                  // Option 3: Leave Speed Collaboration
+                  // Option 3: Leave Speed Networking
                   TextButton.icon(
                     onPressed: onLeave,
                     icon: const Icon(Icons.logout_rounded, size: 18),

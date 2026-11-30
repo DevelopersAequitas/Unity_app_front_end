@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/app_date_formatter.dart';
@@ -24,7 +24,7 @@ class LifeImpactTile extends StatelessWidget {
   static String _sanitize(String text) {
     return text.replaceAll(
       RegExp(r'speed[_\s-]*networking', caseSensitive: false),
-      'Speed Collaboration',
+      'Speed Networking',
     );
   }
 
@@ -34,7 +34,7 @@ class LifeImpactTile extends StatelessWidget {
         return 'P2P Meeting';
       case 'speed_networking':
       case 'speed_collaboration':
-        return 'Speed Collaboration';
+        return 'Speed Networking';
       case 'business_deal':
         return 'Business Deal';
       case 'referral':

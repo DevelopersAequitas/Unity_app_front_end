@@ -1,4 +1,4 @@
-import 'package:equatable/equatable.dart';
+﻿import 'package:equatable/equatable.dart';
 import '../../domain/entities/peer_profile_entity.dart';
 
 abstract class SpeedNetworkingEvent extends Equatable {
@@ -183,7 +183,7 @@ class BlockAndSkipPeer extends SpeedNetworkingEvent {
 
   const BlockAndSkipPeer({
     required this.peer,
-    this.reason = 'Blocked during Speed Collaboration',
+    this.reason = 'Blocked during Speed Networking',
   });
 
   @override

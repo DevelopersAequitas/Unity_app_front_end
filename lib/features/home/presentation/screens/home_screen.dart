@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -272,7 +272,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
 
-    // 2. Ask Flows overlay commented out; replaced by weekly Speed Collaboration promo overlay
+    // 2. Ask Flows overlay commented out; replaced by weekly Speed Networking promo overlay
     // if (!AskFlowSelectionOverlay.hasShownInSession) {
     //   await Future.delayed(const Duration(milliseconds: 500));
     //   if (!mounted ||
@@ -284,7 +284,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     //   await AskFlowSelectionOverlay.show(context);
     // }
 
-    // 2. Speed Collaboration promo + upcoming session overlay
+    // 2. Speed Networking promo + upcoming session overlay
     if (!SpeedCollaborationPromoOverlay.hasShownInSession) {
       await Future.delayed(const Duration(milliseconds: 500));
       if (!mounted ||

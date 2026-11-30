@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -267,7 +267,7 @@ class _PreviewHeaderRow extends StatelessWidget {
             // const SizedBox(width: 8),
             // _HeaderActionButton(
             //   icon: Icons.close_rounded,
-            //   tooltip: 'Leave Speed Collaboration',
+            //   tooltip: 'Leave Speed Networking',
             //   color: textSecondary,
             //   backgroundColor: surfaceColor,
             //   borderColor: borderColor,

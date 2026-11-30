@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -670,7 +670,7 @@ void main() {
       (tester) async {
     final event = SpeedNetworkingEventEntity(
       id: 'sn_1',
-      title: 'Founders Speed Collaboration',
+      title: 'Founders Speed Networking',
       description: 'Connect with verified peers across chapters.',
       bannerUrl: '',
       status: 'live',
@@ -709,7 +709,7 @@ void main() {
     expect(find.textContaining('Starts in'), findsNothing);
     expect(find.textContaining('20s break'), findsNothing);
     expect(find.text('3m per round'), findsOneWidget);
-    expect(find.text('How Speed Collaboration Works'), findsOneWidget);
+    expect(find.text('How Speed Networking Works'), findsOneWidget);
     expect(find.textContaining('Peer Matching'), findsOneWidget);
     expect(find.textContaining('Join the Live Pool'), findsNothing);
     expect(tester.takeException(), isNull);

@@ -47,8 +47,7 @@ class _SpeedNetworkingPeerInfoSheetState
   }
 
   bool _needsHydration(PeerProfileEntity p) {
-    final hasCategory =
-        p.industry.trim().isNotEmpty || p.skills.isNotEmpty;
+    final hasCategory = p.industry.trim().isNotEmpty || p.skills.isNotEmpty;
     return p.impactScore <= 0 ||
         p.city.trim().isEmpty ||
         p.designation.trim().isEmpty ||
@@ -79,22 +78,22 @@ class _SpeedNetworkingPeerInfoSheetState
   }
 
   Widget _metaRow(IconData icon, String text, Color color) => Padding(
-        padding: const EdgeInsets.only(top: 2),
-        child: Row(
-          children: [
-            Icon(icon, size: 11, color: color),
-            const SizedBox(width: 3),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(fontSize: 11, color: color, height: 1.25),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+    padding: const EdgeInsets.only(top: 2),
+    child: Row(
+      children: [
+        Icon(icon, size: 11, color: color),
+        const SizedBox(width: 3),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(fontSize: 11, color: color, height: 1.25),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -102,9 +101,10 @@ class _SpeedNetworkingPeerInfoSheetState
     if (p == null) return const SizedBox.shrink();
 
     final mutedWhite = AppColor.white.withValues(alpha: 0.78);
-    final roleCompany = [p.designation.trim(), p.company.trim()]
-        .where((s) => s.isNotEmpty)
-        .join(' · ');
+    final roleCompany = [
+      p.designation.trim(),
+      p.company.trim(),
+    ].where((s) => s.isNotEmpty).join(' · ');
     final category = p.industry.trim().isNotEmpty
         ? p.industry.trim()
         : (p.skills.isNotEmpty ? p.skills.first.trim() : '');
@@ -175,45 +175,53 @@ class _SpeedNetworkingPeerInfoSheetState
                         ),
                       ),
                     ),
-                    if (widget.isRemoteAudioMuted) ...[
-                      const SizedBox(width: 5),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEF4444).withValues(alpha: 0.9),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.mic_off_rounded,
-                              size: 9,
-                              color: Colors.white,
-                            ),
-                            SizedBox(width: 2),
-                            Text(
-                              'MUTED',
-                              style: TextStyle(
-                                fontSize: 8,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                                letterSpacing: 0.4,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                    // if (widget.isRemoteAudioMuted) ...[
+                    //   const SizedBox(width: 5),
+                    //   Container(
+                    //     padding: const EdgeInsets.symmetric(
+                    //       horizontal: 5,
+                    //       vertical: 1.5,
+                    //     ),
+                    //     decoration: BoxDecoration(
+                    //       color: const Color(0xFFEF4444).withValues(alpha: 0.9),
+                    //       borderRadius: BorderRadius.circular(4),
+                    //     ),
+                    //     child: const Row(
+                    //       mainAxisSize: MainAxisSize.min,
+                    // children: [
+                    //   Icon(
+                    //     Icons.mic_off_rounded,
+                    //     size: 9,
+                    //     color: Colors.white,
+                    //   ),
+                    //   SizedBox(width: 2),
+                    //   Text(
+                    //     'MUTED',
+                    //     style: TextStyle(
+                    //       fontSize: 8,
+                    //       fontWeight: FontWeight.w700,
+                    //       color: Colors.white,
+                    //       letterSpacing: 0.4,
+                    //     ),
+                    //   ),
+                    // ],
+                    //     ),
+                    //   ),
+                    // ],
                   ],
                 ),
                 if (p.city.trim().isNotEmpty)
-                  _metaRow(Icons.location_on_rounded, p.city.trim(), mutedWhite),
+                  _metaRow(
+                    Icons.location_on_rounded,
+                    p.city.trim(),
+                    mutedWhite,
+                  ),
                 if (roleCompany.isNotEmpty)
-                  _metaRow(Icons.business_center_rounded, roleCompany, mutedWhite),
+                  _metaRow(
+                    Icons.business_center_rounded,
+                    roleCompany,
+                    mutedWhite,
+                  ),
                 if (category.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 3),

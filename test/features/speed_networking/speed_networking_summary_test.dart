@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unity_app/features/speed_networking/data/models/speed_networking_summary_model.dart';
 import 'package:unity_app/features/speed_networking/domain/entities/peer_profile_entity.dart';
@@ -52,7 +52,7 @@ void main() {
               'creative_url':
                   'https://devunity.peersglobal.com/api/v1/files/01a21c74-1e8e-70dd-bf2f-9b48d8adcefd',
               'p2p_logged': true,
-              'meeting_notes': 'Speed Collaboration Round 1 - test 2',
+              'meeting_notes': 'Speed Networking Round 1 - test 2',
             },
           ],
           'interacted_peers': [
@@ -72,7 +72,7 @@ void main() {
               'creative_url':
                   'https://devunity.peersglobal.com/api/v1/files/01a21c74-1e8e-70dd-bf2f-9b48d8adcefd',
               'p2p_logged': true,
-              'meeting_notes': 'Speed Collaboration Round 1 - test 2',
+              'meeting_notes': 'Speed Networking Round 1 - test 2',
             },
           ],
         },
@@ -105,7 +105,7 @@ void main() {
         peer.creativeUrl,
         'https://devunity.peersglobal.com/api/v1/files/01a21c74-1e8e-70dd-bf2f-9b48d8adcefd',
       );
-      expect(peer.meetingNotes, 'Speed Collaboration Round 1 - test 2');
+      expect(peer.meetingNotes, 'Speed Networking Round 1 - test 2');
     },
   );
 
@@ -126,7 +126,7 @@ void main() {
         impactScore: 9,
         interactionDurationSeconds: 155,
         p2pLogged: true,
-        meetingNotes: 'Speed Collaboration Round 1 - test 2',
+        meetingNotes: 'Speed Networking Round 1 - test 2',
       );
 
       // 1. Mount while summary is loading and peers list is empty
@@ -171,7 +171,7 @@ void main() {
       expect(find.text('Peers Joined (1)'), findsOneWidget);
       expect(find.text('+1'), findsOneWidget);
       expect(find.text('+3,000'), findsOneWidget);
-      expect(find.text('Speed Collaboration Round 1 - test 2'), findsOneWidget);
+      expect(find.text('Speed Networking Round 1 - test 2'), findsOneWidget);
     },
   );
 }

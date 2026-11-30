@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
@@ -48,9 +48,9 @@ class LocalNotificationService {
 
   static const String _speedCollabLiveChannelId =
       'peers_speed_collab_live_channel';
-  static const String _speedCollabLiveChannelName = 'Speed Collaboration Live';
+  static const String _speedCollabLiveChannelName = 'Speed Networking Live';
   static const String _speedCollabLiveChannelDescription =
-      'Persistent live notification while a Speed Collaboration event is active';
+      'Persistent live notification while a Speed Networking event is active';
   static const int speedCollabLiveNotificationId = 904201;
   static const MethodChannel _androidStickyChannel = MethodChannel(
     'com.peers.peersunity/speed_collab_sticky_android',
@@ -318,7 +318,7 @@ class LocalNotificationService {
         ? endTime.difference(now).inMilliseconds.clamp(5000, 28800000)
         : null;
     final cleanTitle =
-        title.trim().isNotEmpty ? title.trim() : 'Speed Collaboration';
+        title.trim().isNotEmpty ? title.trim() : 'Speed Networking';
 
     // Prefer native Android sticky helper (Foreground Service + DecoratedCustomViewStyle
     // + deleteIntent BroadcastReceiver). When triggered from the FCM background isolate on
@@ -344,7 +344,7 @@ class LocalNotificationService {
     }
 
     const bodyText =
-        'Speed Collaboration is live! Join 1-on-1 collaboration now.';
+        'Speed Networking is live! Join 1-on-1 collaboration now.';
 
     final androidDetails = AndroidNotificationDetails(
       _speedCollabLiveChannelId,
@@ -370,7 +370,7 @@ class LocalNotificationService {
       styleInformation: BigTextStyleInformation(
         bodyText,
         contentTitle: 'LIVE NOW · $cleanTitle',
-        summaryText: 'Peers Global · Speed Collaboration',
+        summaryText: 'Peers Global · Speed Networking',
       ),
       icon: '@mipmap/ic_launcher',
       actions: const <AndroidNotificationAction>[
@@ -415,7 +415,7 @@ class LocalNotificationService {
     );
   }
 
-  /// Dismisses the persistent Speed Collaboration live notification.
+  /// Dismisses the persistent Speed Networking live notification.
   Future<void> cancelSpeedCollaborationLiveNotification() async {
     if (!kIsWeb && Platform.isAndroid) {
       try {

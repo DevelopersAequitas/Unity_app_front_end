@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+﻿import 'package:dio/dio.dart';
 import '../../../../core/cache/app_cache_keys.dart';
 import '../../../../core/cache/cache_store.dart';
 import '../../../../core/cache/hive_cache_store.dart';
@@ -137,7 +137,7 @@ class SpeedNetworkingRemoteDataSourceImpl
         if (resolvedOcc.isNotEmpty) 'occurrence_id': resolvedOcc,
         'title': event.title.isNotEmpty
             ? event.title
-            : (prev['title']?.toString() ?? 'Speed Collaboration Event'),
+            : (prev['title']?.toString() ?? 'Speed Networking Event'),
         'scheduled_start_time': event.scheduledStartTime,
         'actual_start_time': event.actualStartTime,
         'scheduled_end_time': event.scheduledEndTime,
@@ -729,7 +729,7 @@ class SpeedNetworkingRemoteDataSourceImpl
       final nowIso = DateTime.now().toIso8601String();
       final title = match.title.isNotEmpty
           ? match.title
-          : (meta['title']?.toString() ?? 'Speed Collaboration Event');
+          : (meta['title']?.toString() ?? 'Speed Networking Event');
       final startTime = meta['actual_start_time']?.toString().isNotEmpty == true
           ? meta['actual_start_time'].toString()
           : (meta['scheduled_start_time']?.toString().isNotEmpty == true
@@ -843,7 +843,7 @@ class SpeedNetworkingRemoteDataSourceImpl
           ? meta['title'].toString()
           : (prevItem?['title']?.toString().isNotEmpty == true
                 ? prevItem!['title'].toString()
-                : 'Speed Collaboration Event');
+                : 'Speed Networking Event');
       final startTime = meta['actual_start_time']?.toString().isNotEmpty == true
           ? meta['actual_start_time'].toString()
           : (meta['scheduled_start_time']?.toString().isNotEmpty == true
@@ -2102,9 +2102,9 @@ class SpeedNetworkingRemoteDataSourceImpl
             'peer_id': cleanPeerId,
             if (p2pMeetingId != null && p2pMeetingId.isNotEmpty)
               'p2p_meeting_id': p2pMeetingId,
-            'meeting_place': 'Speed Collaboration',
-            'place': 'Speed Collaboration',
-            'location': 'Speed Collaboration',
+            'meeting_place': 'Speed Networking',
+            'place': 'Speed Networking',
+            'location': 'Speed Networking',
             'notes': cleanNotes,
             'remarks': cleanNotes,
             'meeting_notes': cleanNotes,
@@ -2258,7 +2258,7 @@ class SpeedNetworkingRemoteDataSourceImpl
             final titleLower = (ev['title'] ?? '').toString().toLowerCase();
             if (type.contains('speed') ||
                 titleLower.contains('speed networking') ||
-                titleLower.contains('speed collaboration')) {
+                titleLower.contains('speed networking')) {
               final model = SpeedNetworkingEventModel.fromJson(ev);
               if (model.id.isNotEmpty) {
                 await _saveKnownEventMeta(model);

@@ -111,7 +111,7 @@ class SpeedNetworkingLobbyCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  event.title.isNotEmpty ? event.title : 'Speed Collaboration',
+                  event.title.isNotEmpty ? event.title : 'Speed Networking',
                   style: AppTypography.titleMedium.copyWith(
                     fontWeight: FontWeight.w600,
                     color: textPrimary,

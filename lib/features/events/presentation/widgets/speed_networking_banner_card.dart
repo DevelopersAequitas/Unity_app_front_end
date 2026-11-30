@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -70,7 +70,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
     return e.isStartedByTime && !e.isEndedByTimeOrStatus;
   }
 
-  /// Picks the best Speed Collaboration event when [widget.showUpcoming] is true:
+  /// Picks the best Speed Networking event when [widget.showUpcoming] is true:
   /// LIVE event first, otherwise the earliest upcoming scheduled event.
   SpeedNetworkingEventEntity? get _homeDisplayEvent {
     final candidates = <SpeedNetworkingEventEntity>[
@@ -419,10 +419,10 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
 
   String _displayTitle(SpeedNetworkingEventEntity? event) {
     final raw = event?.title.trim() ?? '';
-    if (raw.isEmpty) return 'Speed Collaboration';
+    if (raw.isEmpty) return 'Speed Networking';
     return raw.replaceAll(
       RegExp(r'speed[_\s-]*networking', caseSensitive: false),
-      'Speed Collaboration',
+      'Speed Networking',
     );
   }
 
@@ -617,7 +617,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
       );
     }
 
-    // Scheduled / Upcoming Speed Collaboration card shown persistently at top of Home
+    // Scheduled / Upcoming Speed Networking card shown persistently at top of Home
     final scheduleText = _formatSchedule(event);
     final countdown = _formatUpcomingCountdown(event);
     final textSecondary = isDark
@@ -835,9 +835,9 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                   event.title.isNotEmpty
                       ? event.title.replaceAll(
                           RegExp(r'speed[_\s-]*networking', caseSensitive: false),
-                          'Speed Collaboration',
+                          'Speed Networking',
                         )
-                      : 'Speed Collaboration',
+                      : 'Speed Networking',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -938,7 +938,7 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                 _buildStatusPill(
                   isDark: isDark,
                   accent: const Color(0xFF6366F1),
-                  label: 'SPEED COLLABORATION',
+                  label: 'SPEED NETWORKING',
                   leading: const Icon(
                     Icons.bolt_rounded,
                     size: 9.5,
@@ -950,9 +950,9 @@ class SpeedNetworkingBannerCardState extends State<SpeedNetworkingBannerCard>
                   event?.title.isNotEmpty == true
                       ? event!.title.replaceAll(
                           RegExp(r'speed[_\s-]*networking', caseSensitive: false),
-                          'Speed Collaboration',
+                          'Speed Networking',
                         )
-                      : 'Speed Collaboration',
+                      : 'Speed Networking',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,

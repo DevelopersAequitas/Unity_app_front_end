@@ -71,7 +71,7 @@ class SpeedNetworkingBlockedPeersSheet extends StatelessWidget {
     if (blockedCount != null && blockedCount > 0 && context.mounted) {
       AppSnackBar.showSuccess(
         context,
-        '$blockedCount ${blockedCount == 1 ? 'peer' : 'peers'} blocked from current and future Speed Collaborations.',
+        '$blockedCount ${blockedCount == 1 ? 'peer' : 'peers'} blocked from current and future Speed Networking events.',
       );
     }
   }
@@ -85,7 +85,7 @@ class SpeedNetworkingBlockedPeersSheet extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         title: const Text('Unblock All Peers'),
         content: Text(
-          'Unblock all ${peers.length} ${peers.length == 1 ? 'peer' : 'peers'} so they can match with you again in Speed Collaboration events?',
+          'Unblock all ${peers.length} ${peers.length == 1 ? 'peer' : 'peers'} so they can match with you again in Speed Networking events?',
         ),
         actions: [
           TextButton(
@@ -111,7 +111,7 @@ class SpeedNetworkingBlockedPeersSheet extends StatelessWidget {
     onChanged?.call();
     AppSnackBar.showSuccess(
       context,
-      'All peers unblocked from Speed Collaboration events.',
+      'All peers unblocked from Speed Networking events.',
     );
   }
 
@@ -290,7 +290,7 @@ class SpeedNetworkingBlockedPeersSheet extends StatelessWidget {
                                         onChanged?.call();
                                         AppSnackBar.showSuccess(
                                           context,
-                                          '${peer.name} unblocked from Speed Collaboration events.',
+                                          '${peer.name} unblocked from Speed Networking events.',
                                         );
                                       },
                                     );
@@ -438,7 +438,7 @@ class _BlockedPeerRow extends StatelessWidget {
                 Text(
                   subtitle.isNotEmpty
                       ? subtitle
-                      : 'Blocked from Speed Collaboration events',
+                      : 'Blocked from Speed Networking events',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
@@ -763,7 +763,7 @@ class _BlockMorePeersBottomSheetState
                                 ),
                               ),
                               Text(
-                                'Blocked peers will never match with you in Speed Collaborations',
+                                'Blocked peers will never match with you in Speed Networking events',
                                 style: AppTypography.bodySmall.copyWith(
                                   color: textSecondary,
                                   fontSize: 11.5,

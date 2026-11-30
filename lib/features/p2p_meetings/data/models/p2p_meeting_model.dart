@@ -1,4 +1,4 @@
-import '../../../../core/constants/app_environment.dart';
+﻿import '../../../../core/constants/app_environment.dart';
 import '../../domain/entities/p2p_meeting_entity.dart';
 
 class P2pMeetingModel {
@@ -52,7 +52,7 @@ class P2pMeetingModel {
     if (input == null) return null;
     return input.replaceAll(
       RegExp(r'speed[_\s-]*networking', caseSensitive: false),
-      'Speed Collaboration',
+      'Speed Networking',
     );
   }
 
